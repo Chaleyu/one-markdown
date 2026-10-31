@@ -1,0 +1,6 @@
+allowBuilds:
+  '@vscode/vsce-sign': true
+  esbuild: true
+minimumReleaseAgeExclude:
+  - '@vscode/web-editors@0.0.2-121'
+  - pele@1.13.0

@@ -1,0 +1,350 @@
+import { rm } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { build } from "esbuild";
+
+const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
+const projectDirectory = path.resolve(scriptDirectory, "..");
+const outputDirectory = path.join(projectDirectory, "out");
+const outputPrefix = `${outputDirectory}${path.sep}`;
+
+if (!outputDirectory.startsWith(`${projectDirectory}${path.sep}`)) {
+  throw new Error("Refusing to write outside the project directory");
+}
+
+await rm(outputDirectory, { recursive: true, force: true });
+if (process.argv.includes("--clean")) {
+  process.exit(0);
+}
+
+const sharedOptions = {
+  absWorkingDir: projectDirectory,
+  bundle: true,
+  logLevel: "info",
+  sourcemap: true,
+  target: "es2022"
+};
+
+await Promise.all([
+  build({
+    ...sharedOptions,
+    entryPoints: ["src/extension.ts"],
+    external: ["vscode"],
+    format: "cjs",
+    outfile: path.join(outputDirectory, "extension.cjs"),
+    platform: "node"
+  }),
+  build({
+    ...sharedOptions,
+    entryPoints: ["src/block-editor/main.ts"],
+    format: "iife",
+    outfile: path.join(outputDirectory, "block-editor.js"),
+    platform: "browser"
+  }),
+  build({
+    ...sharedOptions,
+    entryPoints: ["src/webview/preview.ts"],
+    format: "iife",
+    outfile: path.join(outputDirectory, "preview.js"),
+    platform: "browser"
+  }),
+  build({
+    ...sharedOptions,
+    entryPoints: ["src/renderers/diagram-renderer.ts"],
+    format: "cjs",
+    outfile: path.join(outputDirectory, "verify", "diagram-renderer.cjs"),
+    platform: "node"
+  }),
+  build({
+    ...sharedOptions,
+    entryPoints: ["src/integration/export-host.ts"],
+    external: ["vscode"],
+    format: "cjs",
+    outfile: path.join(outputDirectory, "export-host.cjs"),
+    platform: "node"
+  }),
+  build({
+    ...sharedOptions,
+    entryPoints: ["src/typst/pdf-worker.ts"],
+    format: "cjs",
+    outfile: path.join(outputDirectory, "export-worker.cjs"),
+    platform: "node"
+  }),
+  build({
+    ...sharedOptions,
+    entryPoints: ["src/extension/formatting-service.ts"],
+    external: ["vscode"],
+    format: "cjs",
+    outfile: path.join(outputDirectory, "formatting-service.cjs"),
+    platform: "node"
+  }),
+  build({
+    ...sharedOptions,
+    entryPoints: ["test/renderers.test.ts"],
+    format: "cjs",
+    outfile: path.join(outputDirectory, "test", "renderers.test.cjs"),
+    platform: "node"
+  }),
+  build({
+    ...sharedOptions,
+    entryPoints: ["test/table-formatter.test.ts"],
+    format: "cjs",
+    outfile: path.join(outputDirectory, "test", "table-formatter.test.cjs"),
+    platform: "node"
+  }),
+  build({
+    ...sharedOptions,
+    entryPoints: ["test/list-editing.test.ts"],
+    format: "cjs",
+    outfile: path.join(outputDirectory, "test", "list-editing.test.cjs"),
+    platform: "node"
+  }),
+  build({
+    ...sharedOptions,
+    entryPoints: ["test/list-editing-host.test.ts"],
+    format: "cjs",
+    outfile: path.join(
+      outputDirectory,
+      "test",
+      "list-editing-host.test.cjs"
+    ),
+    platform: "node",
+    plugins: [{
+      name: "vscode-list-mock",
+      setup(context) {
+        context.onResolve({ filter: /^vscode$/ }, () => ({
+          path: path.join(
+            projectDirectory,
+            "test",
+            "support",
+            "vscode-list-mock.ts"
+          )
+        }));
+      }
+    }]
+  }),
+  build({
+    ...sharedOptions,
+    entryPoints: ["test/markdown-editing.test.ts"],
+    format: "cjs",
+    outfile: path.join(
+      outputDirectory,
+      "test",
+      "markdown-editing.test.cjs"
+    ),
+    platform: "node"
+  }),
+  build({
+    ...sharedOptions,
+    entryPoints: ["test/markdown-editing-service.test.ts"],
+    format: "cjs",
+    outfile: path.join(
+      outputDirectory,
+      "test",
+      "markdown-editing-service.test.cjs"
+    ),
+    platform: "node",
+    plugins: [{
+      name: "vscode-markdown-editing-mock",
+      setup(context) {
+        context.onResolve({ filter: /^vscode$/ }, () => ({
+          path: path.join(
+            projectDirectory,
+            "test",
+            "support",
+            "vscode-list-mock.ts"
+          )
+        }));
+      }
+    }]
+  }),
+  build({
+    ...sharedOptions,
+    entryPoints: ["test/markdown-formatter.test.ts"],
+    format: "cjs",
+    outfile: path.join(
+      outputDirectory,
+      "test",
+      "markdown-formatter.test.cjs"
+    ),
+    platform: "node"
+  }),
+  build({
+    ...sharedOptions,
+    entryPoints: ["test/formatting-service.test.ts"],
+    format: "cjs",
+    outfile: path.join(
+      outputDirectory,
+      "test",
+      "formatting-service.test.cjs"
+    ),
+    platform: "node",
+    plugins: [{
+      name: "vscode-formatting-mock",
+      setup(context) {
+        context.onResolve({ filter: /^vscode$/ }, () => ({
+          path: path.join(
+            projectDirectory,
+            "test",
+            "support",
+            "vscode-formatting-mock.ts"
+          )
+        }));
+      }
+    }]
+  }),
+  build({
+    ...sharedOptions,
+    entryPoints: ["test/image-insertion.test.ts"],
+    format: "cjs",
+    outfile: path.join(
+      outputDirectory,
+      "test",
+      "image-insertion.test.cjs"
+    ),
+    platform: "node"
+  }),
+  build({
+    ...sharedOptions,
+    entryPoints: ["test/markdownlint.test.ts"],
+    format: "cjs",
+    outfile: path.join(outputDirectory, "test", "markdownlint.test.cjs"),
+    platform: "node"
+  }),
+  build({
+    ...sharedOptions,
+    entryPoints: ["test/navigation.test.ts"],
+    format: "cjs",
+    outfile: path.join(outputDirectory, "test", "navigation.test.cjs"),
+    platform: "node"
+  }),
+  build({
+    ...sharedOptions,
+    entryPoints: ["test/extension.test.ts"],
+    format: "cjs",
+    outfile: path.join(outputDirectory, "test", "extension.test.cjs"),
+    platform: "node"
+  }),
+  build({
+    ...sharedOptions,
+    entryPoints: ["test/typst-converter.test.ts"],
+    format: "cjs",
+    outfile: path.join(outputDirectory, "test", "typst-converter.test.cjs"),
+    platform: "node"
+  }),
+  build({
+    ...sharedOptions,
+    entryPoints: ["test/typst-formula-edit.test.ts"],
+    format: "cjs",
+    outfile: path.join(outputDirectory, "test", "typst-formula-edit.test.cjs"),
+    platform: "node"
+  }),
+  build({
+    ...sharedOptions,
+    entryPoints: ["test/typst-input-session.test.ts"],
+    format: "cjs",
+    outfile: path.join(outputDirectory, "test", "typst-input-session.test.cjs"),
+    platform: "node"
+  }),
+  build({
+    ...sharedOptions,
+    entryPoints: ["test/typst-formula-service.test.ts"],
+    format: "cjs",
+    outfile: path.join(outputDirectory, "test", "typst-formula-service.test.cjs"),
+    platform: "node",
+    plugins: [{
+      name: "vscode-mock",
+      setup(context) {
+        context.onResolve({ filter: /^vscode$/ }, () => ({
+          path: path.join(
+            projectDirectory,
+            "test",
+            "support",
+            "vscode-mock.ts"
+          )
+        }));
+      }
+    }]
+  }),
+  build({
+    ...sharedOptions,
+    entryPoints: ["test/export-host.test.ts"],
+    format: "cjs",
+    outfile: path.join(outputDirectory, "test", "export-host.test.cjs"),
+    platform: "node",
+    plugins: [{
+      name: "vscode-export-mock",
+      setup(context) {
+        context.onResolve({ filter: /^vscode$/ }, () => ({
+          path: path.join(
+            projectDirectory,
+            "test",
+            "support",
+            "vscode-export-mock.ts"
+          )
+        }));
+      }
+    }]
+  }),
+  build({
+    ...sharedOptions,
+    entryPoints: ["test/typst-runtime.test.ts"],
+    format: "cjs",
+    outfile: path.join(outputDirectory, "test", "typst-runtime.test.cjs"),
+    platform: "node"
+  }),
+  build({
+    ...sharedOptions,
+    entryPoints: ["test/export-markdown.test.ts"],
+    format: "cjs",
+    outfile: path.join(outputDirectory, "test", "export-markdown.test.cjs"),
+    platform: "node"
+  }),
+  build({
+    ...sharedOptions,
+    entryPoints: ["test/export-math-engine.test.ts"],
+    format: "cjs",
+    outfile: path.join(outputDirectory, "test", "export-math-engine.test.cjs"),
+    platform: "node"
+  }),
+  build({
+    ...sharedOptions,
+    entryPoints: ["test/export-math-rendering.test.ts"],
+    format: "cjs",
+    outfile: path.join(
+      outputDirectory,
+      "test",
+      "export-math-rendering.test.cjs"
+    ),
+    platform: "node"
+  }),
+  build({
+    ...sharedOptions,
+    entryPoints: ["test/export-frontmatter.test.ts"],
+    format: "cjs",
+    outfile: path.join(
+      outputDirectory,
+      "test",
+      "export-frontmatter.test.cjs"
+    ),
+    platform: "node"
+  }),
+  build({
+    ...sharedOptions,
+    entryPoints: ["test/export-svg-assets.test.ts"],
+    format: "cjs",
+    outfile: path.join(outputDirectory, "test", "export-svg-assets.test.cjs"),
+    platform: "node"
+  }),
+  build({
+    ...sharedOptions,
+    entryPoints: ["test/export-pdf.test.ts"],
+    format: "cjs",
+    outfile: path.join(outputDirectory, "test", "export-pdf.test.cjs"),
+    platform: "node"
+  })
+]);
+
+if (!outputPrefix.endsWith(path.sep)) {
+  throw new Error("Unexpected output path");
+}

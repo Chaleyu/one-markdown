@@ -1,0 +1,22 @@
+# Dependencies and build outputs
+node_modules/
+out/
+dist/
+*.vsix
+.pnpm-store/
+coverage/
+*.tsbuildinfo
+
+# Local acceptance runs, editor profiles and continuation state
+/.acceptance/
+/.local/
+/.vscode-test/
+/logs/
+/*.log
+
+# Local credentials and OS metadata
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db

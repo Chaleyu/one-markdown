@@ -1,0 +1,24 @@
+* text=auto
+*.ts text eol=lf
+*.js text eol=lf
+*.cjs text eol=lf
+*.mjs text eol=lf
+*.json text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.md text eol=lf
+*.css text eol=lf
+*.html text eol=lf
+*.wasm binary
+*.ttf binary
+*.otf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.pdf binary
+*.vsix binary
+# Vendored bytes and source snapshots must keep their recorded hashes.
+assets/** -text -whitespace
+docs/research/** -text -whitespace
+# This fixture deliberately contains lint violations.
+test/compat/fixtures/lint.md -whitespace

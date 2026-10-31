@@ -1,0 +1,60 @@
+import { MarkdownExportError, type ExportPaperTheme } from "./types";
+
+export const DEFAULT_EXPORT_PAPER: Readonly<ExportPaperTheme> = {
+  pageSize: "a4",
+  margin: "18mm",
+  fontSizePt: 10.5,
+  background: "#ffffff",
+  foreground: "#1f2328",
+  muted: "#59636e",
+  border: "#d0d7de",
+  accent: "#0969da",
+  surface: "#f6f8fa",
+  codeBackground: "#f1f3f5",
+  tableHeader: "#e8f0fe",
+  diagramBackground: "#ffffff",
+  bodyFontFamily: "Noto Sans SC",
+  monoFontFamily: "JetBrains Mono",
+  mathFontFamily: "Noto Sans Math"
+};
+
+export function resolvePaperTheme(
+  overrides: Partial<ExportPaperTheme> = {}
+): ExportPaperTheme {
+  const paper = { ...DEFAULT_EXPORT_PAPER, ...overrides };
+  for (const [name, value] of Object.entries({
+    background: paper.background,
+    foreground: paper.foreground,
+    muted: paper.muted,
+    border: paper.border,
+    accent: paper.accent,
+    surface: paper.surface,
+    codeBackground: paper.codeBackground,
+    tableHeader: paper.tableHeader,
+    diagramBackground: paper.diagramBackground
+  })) {
+    if (!/^#[0-9a-f]{6}$/i.test(value)) {
+      throw new MarkdownExportError(
+        "invalid-paper-theme",
+        `Paper color "${name}" must be a six-digit hex color.`
+      );
+    }
+  }
+  if (!/^(?:[0-9.]+)(?:mm|cm|in|pt)$/.test(paper.margin)) {
+    throw new MarkdownExportError(
+      "invalid-paper-theme",
+      'Paper margin must be a CSS-like length such as "18mm".'
+    );
+  }
+  if (
+    !Number.isFinite(paper.fontSizePt) ||
+    paper.fontSizePt < 6 ||
+    paper.fontSizePt > 24
+  ) {
+    throw new MarkdownExportError(
+      "invalid-paper-theme",
+      "Paper font size must be between 6 and 24 points."
+    );
+  }
+  return paper;
+}

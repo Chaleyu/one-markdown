@@ -1,0 +1,311 @@
+# one-markdown
+
+Native VS Code Markdown enhancements for VS Code 1.144:
+
+- Offline Pele Mermaid and WaveDrom rendering in Preview and the native Markdown Editor.
+- Native Preview footnotes and source-editor footnote insertion.
+- Source-preserving table of contents creation and refresh.
+- GFM table formatting with escaped-pipe, code-span, and East Asian width support.
+- markdownlint diagnostics with a conservative safe-fix command.
+- Accessible diagram zoom, reset, and refresh controls in both render surfaces.
+- Offline, content-complete PDF export with bundled PDF tooling and CJK fonts.
+- Source Editor list continuation, task-list reset, indentation and ordered-item
+  renumbering in Markdown files.
+- Source-only quick Markdown edits and explicit local image insertion.
+- Built-in Markdown link validation enabled by default through one-markdown.
+
+The `.md` file remains the only content source. The extension does not replace
+the native Markdown editor, preview, undo stack or IME. Source list editing is
+an explicit opt-out-able enhancement; the native visual Markdown Editor keeps
+its own list behavior.
+
+## Commands and native entry points
+
+Use the Command Palette while a source document or native Markdown Editor tab is
+active:
+
+- `one-markdown: Format Markdown Tables` (`mde.formatTable`)
+- `one-markdown: Format Document` (`mde.formatDocument`)
+- `one-markdown: Insert Image from File` (`mde.insertImage`)
+- `one-markdown: Create or Update Table of Contents` (`mde.toc.createOrUpdate`)
+- `one-markdown: Insert Footnote` (`mde.footnote.insert`)
+- `one-markdown: Export Diagram as SVG` (`mde.exportDiagramSvg`)
+- `one-markdown: Export Markdown as PDF` (`mde.exportPdf`)
+- `one-markdown: Apply Safe Markdownlint Fixes` (`mde.fixMarkdownlintSafe`)
+- `one-markdown: Check Markdown` (`mde.lintMarkdown`)
+- `one-markdown: Convert Selected Typst Formula to LaTeX`
+  (`mde.typst.convertSelection`)
+- `one-markdown: Paste Typst Formula as LaTeX` (`mde.typst.pasteAsLatex`)
+
+Source Markdown also provides nine atomic editing commands: Toggle Bold,
+Toggle Italic, Toggle Strikethrough, Toggle Inline Code, Toggle Code Block,
+Increase Heading Level, Decrease Heading Level, Toggle Inline Link, and Toggle
+Task List. Bold, italic, strikethrough, heading up/down and task toggling have
+default keys; the other three are available from the Command Palette. The
+defaults stand down when Markdown All in One is installed and can be overridden
+through VS Code's Keyboard Shortcuts editor.
+
+Format and safe-fix are also available from the Markdown Editor title menu.
+Safe fixes appear as Quick Fixes on one-markdown diagnostics.
+
+The five existing source Editor title actions use compact built-in VS Code
+Codicons while retaining their complete command titles for hover, accessibility
+and the Command Palette. Icon mapping and tested-host evidence are recorded in
+`docs/UI_ACCEPTANCE.md`.
+
+Commands resolve the current document from `TabInputText`,
+`TabInputTextDiff`, or `TabInputCustom`. This allows commands to work from the
+native Markdown Editor without relying on `activeTextEditor`.
+
+Use VS Code's built-in **Markdown: Open Preview to the Side** command or
+Preview control for Preview. Use **Open With...** and select the built-in
+Markdown Editor to enter visual editing. Use its built-in source/visual toggle
+to switch representations.
+
+In source Markdown files, Enter continues bullet, task and ordered list items;
+Enter on an empty item ends the current level; Tab and Shift+Tab indent or
+outdent list lines; sibling ordered items are renumbered. These key handlers
+activate only while the active source cursor is on a list line outside fenced
+or indented code. They automatically stand down when Markdown All in One is
+installed, and `oneMarkdown.listEditing.enabled` can disable them. The native
+visual Markdown Editor is not patched.
+
+VS Code's built-in Markdown language feature registers source Editor image/file
+paste and drop edit providers and defaults to copying new media into the
+workspace. End-to-end clipboard/drop relative-path behavior is still a release
+acceptance item rather than a claimed passing feature.
+
+**Insert Image from File** is a separate explicit workflow for selecting one or
+more local images. It copies them into a relative `assets` directory beside the
+Markdown file, inserts portable relative paths, preserves existing same-name
+files with incremental names, and leaves inserted assets in place when the text
+edit is undone. If the active source Editor is the document, insertion uses its
+selection. The native visual Markdown Editor does not expose a cursor to the
+public extension API. With no reliable active source cursor, the command does
+not guess a position: it offers VS Code's own workspace image command instead.
+The command does not read the system clipboard.
+
+## Table of contents and footnotes
+
+`mde.toc.createOrUpdate` manages only the generated block between
+`<!-- mde:toc -->` and `<!-- /mde:toc -->`. It uses Markdown heading tokens,
+stable GFM-style slugs, duplicate suffixes, and leaves fenced-code headings
+alone. A closed leading YAML front matter block is excluded without interpreting
+its values. When an existing TOC becomes stale, a source-editor CodeLens offers
+an explicit refresh; opening or saving the file does not rewrite it.
+
+Footnote rendering uses the standard `[^label]` and `[^label]: definition`
+syntax through `markdown-it-footnote` in Markdown Preview. The insertion
+command generates a unique label and adds the definition at the document end.
+It requires a source Editor cursor; native visual Editor rendering of footnote
+definitions is governed by VS Code and is not claimed by this extension.
+
+## Diagram controls
+
+Each rendered diagram provides keyboard-accessible zoom out, reset, zoom in,
+and refresh controls. In Preview, `Alt` plus the mouse wheel also zooms the
+diagram under the pointer. Refresh restores the latest Markdown source.
+
+## Table formatting
+
+Tables use ordinary GFM syntax:
+
+````markdown
+| 名称 | Value |
+| :--- | ---: |
+| 中文 | `a\|b` |
+````
+
+The command changes only recognized table blocks. It preserves escaped pipes,
+backtick code spans, surrounding prose, existing line endings, and column
+alignment. Display widths account for CJK and emoji graphemes. Running the
+command again is idempotent. Malformed tables are left unchanged and reported
+in the result message.
+
+## markdownlint
+
+The extension bundles markdownlint and publishes diagnostics in Problems for
+open Markdown documents. With the official
+`DavidAnson.vscode-markdownlint` extension installed, diagnostic publishing is
+deferred to that extension in `auto` mode to avoid duplicates. one-markdown commands
+still use the same Markdown file and supported project configuration.
+
+The safe-fix command only applies explicit markdownlint `fixInfo` entries from
+a conservative whitespace and block-boundary rule allowlist. Structural link,
+heading-content, list-indent, and other ambiguous rewrites stay as diagnostics.
+The implementation applies line-scoped `WorkspaceEdit` changes.
+
+one-markdown reads the following project configuration files:
+
+- `.markdownlint.json`, `.jsonc`, `.yaml`, or `.yml`
+- `.markdownlint-cli2.jsonc`, `.yaml`, or `.yml`
+- Relative JSON/YAML `extends` chains
+- VS Code `markdownlint.configFile` and `markdownlint.config`
+
+Project JavaScript configurations (`.cjs`/`.mjs`) and custom JavaScript rules
+are never executed. If a JavaScript-only configuration is in effect,
+one-markdown shows
+a configuration warning and does not lint with a partial configuration.
+
+Set `mde.markdownlint.diagnosticsMode` to `always`, `auto` (default), or
+`never`. Use **Problems** for navigation and the editor Quick Fix menu for safe
+fixes.
+
+one-markdown contributes a default for VS Code's own
+`markdown.validate.enabled` setting so source Markdown link validation is
+available without requiring a manual setup. This is a default value, not a
+write to a user settings file; an explicit user `false` remains authoritative.
+The workflow uses VS Code's Markdown language service rather than a second
+one-markdown link parser. File-move link updating remains at VS Code's default
+`never` and is not silently changed.
+
+## Diagram blocks
+
+```mermaid
+flowchart LR
+  A[Markdown] --> B[Pele SVG]
+```
+
+```wavedrom
+{ signal: [{ name: 'clk', wave: 'p......' }] }
+```
+
+Pele 1.13.0 and WaveDrom 3.5.0 are bundled and render offline. Code-block
+content remains canonical Markdown. Diagram code is parsed as data and is never
+executed as JavaScript. Native Editor code-block editors require a trusted
+workspace.
+
+## Math and PDF export
+
+Inline and display formulas continue to use ordinary `$...$` and `$$...$$`
+LaTeX syntax. Native Preview uses VS Code's built-in math support. one-markdown does not
+replace the native Markdown Editor's math renderer and does not add a private
+rendering hook.
+
+### Typst formula input
+
+Typst is an optional formula-input syntax, not a persistent Markdown syntax.
+The extension converts one explicitly selected or just-completed Typst formula
+to standard LaTeX and writes only that source range back to the `.md` file.
+Supported examples include fractions, roots, sums, scripts, and simple
+matrices. Unsupported identifiers, programs, tables, strings, comments,
+custom definitions, and malformed formulas leave the original source
+unchanged.
+
+Set `oneMarkdown.typstInput.mode` to `sourceEditor` to enable automatic
+conversion after the closing `$` or `$$` is typed in the active source Editor.
+The mode is off by default. The former `oenMd.typstInput.mode` value remains a
+read-only compatibility fallback when the new setting has no explicit user
+value. The input tracker only follows the delimiter pair typed in that edit
+flow, does not scan other formulas or code, checks the document version before
+writing, and uses one edit for undo. The same `WorkspaceEdit` behavior keeps an
+automatic conversion to one undo step that restores the original Typst source.
+
+VS Code 1.144 does not expose the native visual Markdown Editor's cursor,
+selection, IME composition state, or formula-completion event to extensions.
+Automatic conversion and the selection/paste commands are therefore limited to
+the source Editor and are not claimed as verified there. The commands are
+available from the Command Palette and source Editor context menu:
+
+- **one-markdown: Convert Selected Typst Formula to LaTeX**
+- **one-markdown: Paste Typst Formula as LaTeX**
+
+Ordinary Preview paste remains unchanged. The extension does not patch private
+Editor DOM or inject a Typst renderer.
+
+A `typst` fence remains an ordinary code block in Preview, the native Markdown
+Editor, and PDF export. The PDF implementation uses Typst as a private
+typesetting compiler; users do not need to know that implementation detail.
+
+`mde.exportPdf` converts the current `TextDocument` snapshot and compiles an
+offline PDF using a bundled compiler, templates, MathJax for `$` formulas, and
+fonts. Opening or editing ordinary Markdown does not initialize the PDF
+compiler. The first PDF export can take several seconds while the compiler,
+fonts, and any required math support initialize; later exports in the same
+extension process reuse that runtime until it idles out. The compiler runs as
+WebAssembly in a dedicated Node worker and uses CPU and memory while exporting.
+
+PDF export does not use or scrape the Preview DOM. Page layout may differ from
+Preview. The core rejects unsupported HTML, missing or unsafe images, unsafe
+links, unrenderable math, and diagram failures instead of silently dropping
+them. Image resources for PDF export are read only when explicitly referenced
+by Markdown and must remain inside the document's allowed root.
+
+### Compatibility matrix
+
+| Feature | Native Preview | Native Markdown Editor |
+| --- | --- | --- |
+| Pele Mermaid | Yes, markdown-it plugin | Yes, static code-block provider |
+| WaveDrom | Yes, themed inline SVG | Yes, themed static iframe |
+| `typst` fence | Ordinary code block | Ordinary code block |
+| LaTeX math (`$`/`$$`) | VS Code Preview behavior | VS Code native Editor behavior; one-markdown adds no renderer |
+| Typst formula commands | Source Editor only | Source Editor only; native visual selection is unavailable |
+| Typst automatic conversion | Source Editor only when enabled | Not claimed; no public completion/IME event |
+| Footnote syntax | Yes, `markdown-it-footnote` | Only when VS Code itself renders it; insertion requires source cursor |
+| TOC command | Yes, source `WorkspaceEdit` | Yes, source `WorkspaceEdit` |
+| Zoom/reset/refresh | Yes | Yes, inside block editor |
+| PDF export | Source-based command | Source-based command |
+| Diagram SVG export | Source-based command | Source-based command |
+
+No cloud login, telemetry, CDN rendering, external Typst CLI, or browser driver
+is used.
+
+## Development
+
+```sh
+pnpm install
+pnpm check
+pnpm test
+pnpm verify:editor-browser
+pnpm verify:visual
+pnpm package
+```
+
+`pnpm test` performs real Pele and WaveDrom rendering, applies table and
+markdownlint changes to document text, verifies non-empty edits and
+idempotency, checks project-config parsing and rule disabling, and validates
+the extension command/tab contracts. It also exercises strict Typst conversion,
+the source-only input tracker, multi-selection edit planning, and the bundled
+command manifest. The suite loads the bundled PDF compiler,
+generates a real PDF, and checks content for tables, LaTeX formulas,
+diagrams, images, code, links, and footnotes.
+
+Markdown files expose an offline Prettier-based document formatter. Choose
+**one-markdown** in VS Code's **Format Document With...** picker if you want to
+use it for normal Format Document or format-on-save. The extension does not
+change `editor.defaultFormatter` or `editor.formatOnSave`; an existing Prettier
+selection remains authoritative. The explicit `one-markdown: Format Document`
+command always invokes this formatter without changing those settings.
+
+`pnpm verify:editor-browser` launches installed Chrome headlessly across
+separate local resource and host origins. It verifies that the Markdown
+Editor's injected inline bootstrap runs, the external Editor bundle and
+stylesheet load across the resource origin, and the WebEditorClient startup
+path is reached.
+
+`pnpm verify:visual` renders the generated WaveDrom SVG in headless Chrome for
+Dark, Light, and High Contrast host palettes. It checks background coverage,
+neutral waveform lines, preserved bus colors, and unexplained black glyph area,
+then writes PNGs under `out/visual/`.
+
+The packaged extension is written to
+`dist/one-markdown-0.0.0.vsix`. Install it with:
+
+```sh
+code --install-extension dist/one-markdown-0.0.0.vsix
+```
+
+## Scope
+
+This build covers diagrams, table formatting, safe linting, TOC, footnotes,
+Typst formula input conversion, diagram controls, diagram SVG export, and
+content-complete offline PDF export.
+Native Editor rendering of footnote definitions and LaTeX formulas remains
+governed by VS Code itself. Typst is converted to standard LaTeX; `typst`
+fences remain ordinary code blocks.
+
+## Project documentation
+
+See [the documentation index](docs/README.md) for implementation reports,
+acceptance coverage and unfinished features. Development and commit workflow
+are documented in [CONTRIBUTING.md](CONTRIBUTING.md).

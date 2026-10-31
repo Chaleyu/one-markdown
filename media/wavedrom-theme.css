@@ -1,0 +1,19 @@
+:where(html, .mde-diagram) {
+  --mde-wavedrom-background: var(--vscode-editor-background, #ffffff);
+  --mde-wavedrom-foreground: var(--vscode-editor-foreground, #1f2328);
+  --mde-wavedrom-line: var(--vscode-editor-foreground, #1f2328);
+  --mde-wavedrom-muted: var(--vscode-descriptionForeground, #59636e);
+  --mde-wavedrom-grid: color-mix(in srgb, var(--mde-wavedrom-foreground) 38%, transparent);
+  --mde-wavedrom-accent: var(--vscode-textLink-foreground, #0969da);
+  --mde-wavedrom-surface: color-mix(in srgb, var(--mde-wavedrom-background) 88%, var(--mde-wavedrom-foreground));
+  --mde-wavedrom-gap-background: color-mix(in srgb, var(--mde-wavedrom-background) 82%, transparent);
+  --mde-wavedrom-bus-text: #111827;
+  --mde-wavedrom-font: var(--vscode-font-family, sans-serif);
+}
+
+body.vscode-high-contrast,
+body[data-vscode-theme-kind*="high-contrast"],
+html[data-vscode-theme-kind*="high-contrast"] {
+  --mde-wavedrom-grid: var(--vscode-contrastActiveBorder, var(--mde-wavedrom-foreground));
+  --mde-wavedrom-surface: var(--mde-wavedrom-background);
+}

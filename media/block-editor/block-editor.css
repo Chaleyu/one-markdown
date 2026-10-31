@@ -1,0 +1,126 @@
+:root {
+  color-scheme: light dark;
+  --mde-foreground: var(--vscode-editor-foreground, #1f2328);
+  --mde-background: var(--vscode-editor-background, #ffffff);
+  --mde-border: var(--vscode-editorWidget-border, #d0d7de);
+  --mde-error: var(--vscode-errorForeground, #b42318);
+  --mde-muted: var(--vscode-descriptionForeground, #59636e);
+  --mde-code-background: var(--vscode-textCodeBlock-background, rgba(127, 127, 127, 0.1));
+  --mde-wavedrom-background: var(--mde-background);
+  --pele-bg: transparent;
+  --pele-fg: var(--mde-foreground);
+  --pele-muted: var(--mde-muted);
+  --pele-line: var(--mde-foreground);
+  --pele-surface: color-mix(in srgb, var(--mde-background) 88%, var(--mde-foreground));
+  --pele-surface-alt: color-mix(in srgb, var(--mde-background) 94%, var(--mde-foreground));
+  --pele-border: var(--mde-border);
+  --pele-accent: var(--vscode-textLink-foreground, #0969da);
+  --pele-font: var(--vscode-font-family, sans-serif);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--mde-background);
+  color: var(--mde-foreground);
+  font-family: var(--vscode-font-family, sans-serif);
+  font-size: var(--vscode-font-size, 13px);
+}
+
+body {
+  min-height: 180px;
+  padding: 10px 12px;
+}
+
+.diagram-shell {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+
+.diagram-canvas {
+  min-width: 0;
+  overflow: auto;
+  zoom: var(--mde-diagram-zoom, 1);
+}
+
+.diagram-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.diagram-toolbar button {
+  min-width: 28px;
+  min-height: 24px;
+  border: 1px solid var(--vscode-button-border, transparent);
+  border-radius: 3px;
+  background: var(--vscode-button-secondaryBackground, rgba(127, 127, 127, 0.12));
+  color: var(--vscode-button-secondaryForeground, inherit);
+  cursor: pointer;
+  font: inherit;
+}
+
+.diagram-toolbar button:hover {
+  background: var(--vscode-button-secondaryHoverBackground, rgba(127, 127, 127, 0.2));
+}
+
+.diagram-toolbar button:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder, currentColor);
+  outline-offset: 1px;
+}
+
+.diagram-toolbar button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.diagram-canvas svg {
+  display: block;
+  height: auto;
+  max-width: 100%;
+  margin: 0 auto;
+}
+
+.status {
+  min-height: 64px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--mde-border);
+  color: var(--mde-muted);
+}
+
+.status--error {
+  border-left-color: var(--mde-error);
+  color: var(--mde-error);
+  white-space: pre-wrap;
+}
+
+.source {
+  color: var(--mde-muted);
+}
+
+.source summary {
+  cursor: pointer;
+  user-select: none;
+}
+
+.source pre {
+  overflow: auto;
+  margin: 6px 0 0;
+  padding: 8px 10px;
+  border-radius: 4px;
+  background: var(--mde-code-background);
+  color: var(--mde-foreground);
+  font-family: var(--vscode-editor-font-family, monospace);
+  font-size: var(--vscode-editor-font-size, 12px);
+  white-space: pre;
+}
+
+.source code {
+  font: inherit;
+}

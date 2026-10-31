@@ -1,0 +1,531 @@
+{
+  "name": "one-markdown",
+  "displayName": "one-markdown",
+  "description": "Offline Markdown editing, diagrams, linting, and PDF export for VS Code.",
+  "version": "0.0.0",
+  "publisher": "local-development",
+  "license": "MIT",
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "vscode": "^1.144.0",
+    "node": ">=22"
+  },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Markdown commands, Preview, diagnostics, and Typst formula conversion remain available. Code-block editors continue to follow VS Code's workspace trust restrictions."
+    }
+  },
+  "categories": [
+    "Visualization",
+    "Other"
+  ],
+  "activationEvents": [
+    "onLanguage:markdown",
+    "onCommand:mde.exportDiagramSvg",
+    "onCommand:mde.exportPdf",
+    "onCommand:mde.editing.toggleBold",
+    "onCommand:mde.editing.toggleCodeBlock",
+    "onCommand:mde.editing.toggleCodeSpan",
+    "onCommand:mde.editing.toggleHeadingDown",
+    "onCommand:mde.editing.toggleHeadingUp",
+    "onCommand:mde.editing.toggleItalic",
+    "onCommand:mde.editing.toggleLink",
+    "onCommand:mde.editing.toggleStrikethrough",
+    "onCommand:mde.editing.toggleTask",
+    "onCommand:mde.formatTable",
+    "onCommand:mde.footnote.insert",
+    "onCommand:mde.fixMarkdownlintSafe",
+    "onCommand:mde.formatDocument",
+    "onCommand:mde.insertImage",
+    "onCommand:mde.lintMarkdown",
+    "onCommand:mde.list.onEnter",
+    "onCommand:mde.list.onShiftTab",
+    "onCommand:mde.list.onTab",
+    "onCommand:mde.toc.createOrUpdate",
+    "onCommand:mde.typst.convertSelection",
+    "onCommand:mde.typst.pasteAsLatex"
+  ],
+  "main": "./out/extension.cjs",
+  "contributes": {
+    "configurationDefaults": {
+      "markdown.validate.enabled": true
+    },
+    "markdown.markdownItPlugins": true,
+    "markdown.previewStyles": [
+      "./media/wavedrom-theme.css",
+      "./media/preview.css"
+    ],
+    "markdown.previewScripts": [
+      "./out/preview.js"
+    ],
+    "commands": [
+      {
+        "command": "mde.formatTable",
+        "title": "Format Markdown Tables",
+        "category": "one-markdown",
+        "icon": "$(table)"
+      },
+      {
+        "command": "mde.formatDocument",
+        "title": "Format Document",
+        "category": "one-markdown",
+        "icon": "$(file-code)"
+      },
+      {
+        "command": "mde.insertImage",
+        "title": "Insert Image from File",
+        "category": "one-markdown",
+        "icon": "$(file-media)"
+      },
+      {
+        "command": "mde.editing.toggleBold",
+        "title": "Toggle Bold",
+        "category": "one-markdown",
+        "enablement": "editorTextFocus && !editorReadonly && editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
+      },
+      {
+        "command": "mde.editing.toggleItalic",
+        "title": "Toggle Italic",
+        "category": "one-markdown",
+        "enablement": "editorTextFocus && !editorReadonly && editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
+      },
+      {
+        "command": "mde.editing.toggleStrikethrough",
+        "title": "Toggle Strikethrough",
+        "category": "one-markdown",
+        "enablement": "editorTextFocus && !editorReadonly && editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
+      },
+      {
+        "command": "mde.editing.toggleCodeSpan",
+        "title": "Toggle Inline Code",
+        "category": "one-markdown",
+        "enablement": "editorTextFocus && !editorReadonly && editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
+      },
+      {
+        "command": "mde.editing.toggleCodeBlock",
+        "title": "Toggle Code Block",
+        "category": "one-markdown",
+        "enablement": "editorTextFocus && !editorReadonly && editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
+      },
+      {
+        "command": "mde.editing.toggleHeadingUp",
+        "title": "Increase Heading Level",
+        "category": "one-markdown",
+        "enablement": "editorTextFocus && !editorReadonly && editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
+      },
+      {
+        "command": "mde.editing.toggleHeadingDown",
+        "title": "Decrease Heading Level",
+        "category": "one-markdown",
+        "enablement": "editorTextFocus && !editorReadonly && editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
+      },
+      {
+        "command": "mde.editing.toggleLink",
+        "title": "Toggle Inline Link",
+        "category": "one-markdown",
+        "enablement": "editorTextFocus && !editorReadonly && editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
+      },
+      {
+        "command": "mde.editing.toggleTask",
+        "title": "Toggle Task List",
+        "category": "one-markdown",
+        "enablement": "editorTextFocus && !editorReadonly && editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
+      },
+      {
+        "command": "mde.toc.createOrUpdate",
+        "title": "Create or Update Table of Contents",
+        "category": "one-markdown",
+        "icon": "$(list-tree)"
+      },
+      {
+        "command": "mde.exportDiagramSvg",
+        "title": "Export Diagram as SVG",
+        "category": "one-markdown",
+        "icon": "$(file-media)"
+      },
+      {
+        "command": "mde.exportPdf",
+        "title": "Export Markdown as PDF",
+        "category": "one-markdown",
+        "icon": "$(file-pdf)"
+      },
+      {
+        "command": "mde.footnote.insert",
+        "title": "Insert Footnote",
+        "category": "one-markdown",
+        "icon": "$(references)"
+      },
+      {
+        "command": "mde.fixMarkdownlintSafe",
+        "title": "Apply Safe Markdownlint Fixes",
+        "category": "one-markdown",
+        "icon": "$(lightbulb-autofix)"
+      },
+      {
+        "command": "mde.lintMarkdown",
+        "title": "Check Markdown",
+        "category": "one-markdown",
+        "icon": "$(checklist)"
+      },
+      {
+        "command": "mde.typst.convertSelection",
+        "title": "Convert Selected Typst Formula to LaTeX",
+        "category": "one-markdown",
+        "icon": "$(symbol-operator)"
+      },
+      {
+        "command": "mde.typst.pasteAsLatex",
+        "title": "Paste Typst Formula as LaTeX",
+        "category": "one-markdown",
+        "icon": "$(copy)"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "mde.formatTable",
+          "when": "resourceLangId == markdown || editorLangId == markdown || resourceExtname == .md || resourceExtname == .markdown"
+        },
+        {
+          "command": "mde.formatDocument",
+          "when": "resourceLangId == markdown || editorLangId == markdown || resourceExtname == .md || resourceExtname == .markdown"
+        },
+        {
+          "command": "mde.insertImage",
+          "when": "resourceLangId == markdown || editorLangId == markdown || resourceExtname == .md || resourceExtname == .markdown"
+        },
+        {
+          "command": "mde.editing.toggleBold",
+          "when": "editorLangId == markdown"
+        },
+        {
+          "command": "mde.editing.toggleItalic",
+          "when": "editorLangId == markdown"
+        },
+        {
+          "command": "mde.editing.toggleStrikethrough",
+          "when": "editorLangId == markdown"
+        },
+        {
+          "command": "mde.editing.toggleCodeSpan",
+          "when": "editorLangId == markdown"
+        },
+        {
+          "command": "mde.editing.toggleCodeBlock",
+          "when": "editorLangId == markdown"
+        },
+        {
+          "command": "mde.editing.toggleHeadingUp",
+          "when": "editorLangId == markdown"
+        },
+        {
+          "command": "mde.editing.toggleHeadingDown",
+          "when": "editorLangId == markdown"
+        },
+        {
+          "command": "mde.editing.toggleLink",
+          "when": "editorLangId == markdown"
+        },
+        {
+          "command": "mde.editing.toggleTask",
+          "when": "editorLangId == markdown"
+        },
+        {
+          "command": "mde.toc.createOrUpdate",
+          "when": "resourceLangId == markdown || editorLangId == markdown || resourceExtname == .md || resourceExtname == .markdown"
+        },
+        {
+          "command": "mde.exportDiagramSvg",
+          "when": "resourceLangId == markdown || editorLangId == markdown || resourceExtname == .md || resourceExtname == .markdown"
+        },
+        {
+          "command": "mde.exportPdf",
+          "when": "resourceLangId == markdown || editorLangId == markdown || resourceExtname == .md || resourceExtname == .markdown"
+        },
+        {
+          "command": "mde.footnote.insert",
+          "when": "editorLangId == markdown"
+        },
+        {
+          "command": "mde.fixMarkdownlintSafe",
+          "when": "resourceLangId == markdown || editorLangId == markdown || resourceExtname == .md || resourceExtname == .markdown"
+        },
+        {
+          "command": "mde.lintMarkdown",
+          "when": "resourceLangId == markdown || editorLangId == markdown || resourceExtname == .md || resourceExtname == .markdown"
+        },
+        {
+          "command": "mde.typst.convertSelection",
+          "when": "resourceLangId == markdown || editorLangId == markdown || resourceExtname == .md || resourceExtname == .markdown"
+        },
+        {
+          "command": "mde.typst.pasteAsLatex",
+          "when": "resourceLangId == markdown || editorLangId == markdown || resourceExtname == .md || resourceExtname == .markdown"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "mde.typst.convertSelection",
+          "when": "resourceLangId == markdown || editorLangId == markdown || resourceExtname == .md || resourceExtname == .markdown",
+          "group": "1_modification@30"
+        },
+        {
+          "command": "mde.typst.pasteAsLatex",
+          "when": "resourceLangId == markdown || editorLangId == markdown || resourceExtname == .md || resourceExtname == .markdown",
+          "group": "9_cutcopypaste@30"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "mde.formatTable",
+          "when": "resourceLangId == markdown || editorLangId == markdown || resourceExtname == .md || resourceExtname == .markdown",
+          "group": "navigation@20"
+        },
+        {
+          "command": "mde.toc.createOrUpdate",
+          "when": "resourceLangId == markdown || editorLangId == markdown || resourceExtname == .md || resourceExtname == .markdown",
+          "group": "navigation@22"
+        },
+        {
+          "command": "mde.exportDiagramSvg",
+          "when": "resourceLangId == markdown || editorLangId == markdown || resourceExtname == .md || resourceExtname == .markdown",
+          "group": "navigation@23"
+        },
+        {
+          "command": "mde.exportPdf",
+          "when": "resourceLangId == markdown || editorLangId == markdown || resourceExtname == .md || resourceExtname == .markdown",
+          "group": "navigation@24"
+        },
+        {
+          "command": "mde.fixMarkdownlintSafe",
+          "when": "resourceLangId == markdown || editorLangId == markdown || resourceExtname == .md || resourceExtname == .markdown",
+          "group": "navigation@21"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "mde.list.onEnter",
+        "key": "enter",
+        "when": "oneMarkdown.listEditingContext && editorTextFocus && activeEditor == workbench.editors.files.textFileEditor && editorLangId == markdown && !editorReadonly && !editorHasMultipleSelections && (!suggestWidgetVisible || config.editor.acceptSuggestionOnEnter == 'off') && !inlineSuggestionVisible && !renameInputVisible && !inSnippetMode && !hasSnippetCompletions && !hasOtherSuggestions && vim.mode != 'Normal' && vim.mode != 'Visual' && vim.mode != 'VisualBlock' && vim.mode != 'VisualLine' && vim.mode != 'SearchInProgressMode' && vim.mode != 'CommandlineInProgress' && vim.mode != 'Replace' && vim.mode != 'EasyMotionMode' && vim.mode != 'EasyMotionInputMode' && vim.mode != 'SurroundInputMode' && !notebookEditorFocused"
+      },
+      {
+        "command": "mde.list.onTab",
+        "key": "tab",
+        "when": "oneMarkdown.listEditingContext && editorTextFocus && activeEditor == workbench.editors.files.textFileEditor && editorLangId == markdown && !editorReadonly && !editorHasMultipleSelections && !editorTabMovesFocus && !suggestWidgetVisible && !inlineSuggestionVisible && !renameInputVisible && !inSnippetMode && !hasSnippetCompletions && !hasOtherSuggestions && !tabShouldJumpToInlineEdit && !tabShouldAcceptInlineEdit && !notebookEditorFocused"
+      },
+      {
+        "command": "mde.list.onShiftTab",
+        "key": "shift+tab",
+        "when": "oneMarkdown.listEditingContext && editorTextFocus && activeEditor == workbench.editors.files.textFileEditor && editorLangId == markdown && !editorReadonly && !editorHasMultipleSelections && !editorTabMovesFocus && !suggestWidgetVisible && !inlineSuggestionVisible && !renameInputVisible && !inSnippetMode && !hasSnippetCompletions && !hasOtherSuggestions && !tabShouldJumpToInlineEdit && !tabShouldAcceptInlineEdit && !notebookEditorFocused"
+      },
+      {
+        "command": "mde.editing.toggleBold",
+        "key": "ctrl+b",
+        "mac": "cmd+b",
+        "when": "oneMarkdown.markdownEditingContext && editorTextFocus && !editorReadonly && editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
+      },
+      {
+        "command": "mde.editing.toggleItalic",
+        "key": "ctrl+i",
+        "mac": "cmd+i",
+        "when": "oneMarkdown.markdownEditingContext && editorTextFocus && !editorReadonly && editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
+      },
+      {
+        "command": "mde.editing.toggleStrikethrough",
+        "key": "alt+s",
+        "when": "oneMarkdown.markdownEditingContext && editorTextFocus && !editorReadonly && editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !isMac"
+      },
+      {
+        "command": "mde.editing.toggleHeadingUp",
+        "key": "ctrl+shift+]",
+        "mac": "ctrl+shift+]",
+        "when": "oneMarkdown.markdownEditingContext && editorTextFocus && !editorReadonly && editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
+      },
+      {
+        "command": "mde.editing.toggleHeadingDown",
+        "key": "ctrl+shift+[",
+        "mac": "ctrl+shift+[",
+        "when": "oneMarkdown.markdownEditingContext && editorTextFocus && !editorReadonly && editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
+      },
+      {
+        "command": "mde.editing.toggleTask",
+        "key": "alt+c",
+        "when": "oneMarkdown.markdownEditingContext && editorTextFocus && !editorReadonly && editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !isMac"
+      }
+    ],
+    "configuration": {
+      "title": "one-markdown",
+      "properties": {
+        "mde.markdownlint.diagnosticsMode": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "always",
+            "never"
+          ],
+          "default": "auto",
+          "description": "Publish one-markdown markdownlint diagnostics. Auto defers to DavidAnson.vscode-markdownlint when it is installed."
+        },
+        "oneMarkdown.typstInput.mode": {
+          "type": "string",
+          "enum": [
+            "off",
+            "sourceEditor"
+          ],
+          "enumDescriptions": [
+            "Leave dollar-delimited Typst input unchanged automatically.",
+            "Automatically convert a Typst formula after its closing $ or $$ is typed in the active source Editor."
+          ],
+          "default": "off",
+          "markdownDescription": "Explicit Typst formula input mode. Automatic conversion only observes a delimiter pair typed in the active source Editor. It does not scan existing formulas, run in the native visual Markdown Editor, or claim IME composition support."
+        },
+        "oneMarkdown.listEditing.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable source Editor list continuation, task-list continuation, indentation and ordered-list renumbering. Automatically disabled while Markdown All in One is installed."
+        },
+        "oneMarkdown.listEditing.indentation": {
+          "type": "string",
+          "enum": [
+            "adaptive",
+            "inherit"
+          ],
+          "default": "adaptive",
+          "enumDescriptions": [
+            "Indent nested list items to align with the previous list marker.",
+            "Use the source Editor's configured tab size and insert-spaces setting."
+          ]
+        },
+        "oneMarkdown.formatting.printWidth": {
+          "type": "integer",
+          "default": 80,
+          "minimum": 1,
+          "maximum": 10000,
+          "description": "Print width used by the explicit one-markdown Format Document command."
+        },
+        "oneMarkdown.formatting.proseWrap": {
+          "type": "string",
+          "enum": [
+            "always",
+            "never",
+            "preserve"
+          ],
+          "default": "preserve",
+          "description": "Prose wrapping used by the one-markdown Markdown formatter."
+        },
+        "oneMarkdown.formatting.tabWidth": {
+          "type": "integer",
+          "default": 2,
+          "minimum": 1,
+          "maximum": 32,
+          "description": "Tab width used by the explicit one-markdown Format Document command when no provider formatting options are available."
+        },
+        "oneMarkdown.formatting.useTabs": {
+          "type": "boolean",
+          "default": false,
+          "description": "Use tabs in formatted Markdown."
+        },
+        "mde.export.pageSize": {
+          "type": "string",
+          "enum": [
+            "a4",
+            "a5",
+            "a3",
+            "us-letter"
+          ],
+          "default": "a4",
+          "description": "Paper size for one-markdown PDF export."
+        },
+        "mde.export.margin": {
+          "type": "string",
+          "default": "18mm",
+          "description": "PDF page margin, for example 18mm."
+        },
+        "mde.export.fontSizePt": {
+          "type": "number",
+          "minimum": 6,
+          "maximum": 24,
+          "default": 10.5,
+          "description": "PDF body font size in points."
+        }
+      }
+    },
+    "markdown.codeBlockEditorProviders": [
+      {
+        "id": "mde.mermaid",
+        "selector": {
+          "language": "mermaid"
+        },
+        "source": {
+          "kind": "static",
+          "entrypoint": "./media/block-editor/mermaid.html"
+        },
+        "runtimeKey": "mde.mermaid-v1",
+        "contentType": "text",
+        "initialHeight": 220,
+        "presentation": {
+          "resizable": true,
+          "fullWidth": true,
+          "minHeight": 160
+        }
+      },
+      {
+        "id": "mde.wavedrom",
+        "selector": {
+          "language": "wavedrom"
+        },
+        "source": {
+          "kind": "static",
+          "entrypoint": "./media/block-editor/wavedrom.html"
+        },
+        "runtimeKey": "mde.wavedrom-v1",
+        "contentType": "text",
+        "initialHeight": 240,
+        "presentation": {
+          "resizable": true,
+          "fullWidth": true,
+          "minHeight": 180
+        }
+      }
+    ]
+  },
+  "scripts": {
+    "clean": "node scripts/build.mjs --clean",
+    "check": "tsc --noEmit",
+    "build": "node scripts/build.mjs",
+    "test": "node scripts/build.mjs && node --test out/test/renderers.test.cjs out/test/table-formatter.test.cjs out/test/list-editing.test.cjs out/test/list-editing-host.test.cjs out/test/markdown-editing.test.cjs out/test/markdown-editing-service.test.cjs out/test/markdown-formatter.test.cjs out/test/formatting-service.test.cjs out/test/image-insertion.test.cjs out/test/markdownlint.test.cjs out/test/navigation.test.cjs out/test/extension.test.cjs out/test/typst-converter.test.cjs out/test/typst-formula-edit.test.cjs out/test/typst-formula-service.test.cjs out/test/typst-input-session.test.cjs out/test/export-host.test.cjs out/test/typst-runtime.test.cjs out/test/export-markdown.test.cjs out/test/export-math-engine.test.cjs out/test/export-math-rendering.test.cjs out/test/export-frontmatter.test.cjs out/test/export-svg-assets.test.cjs out/test/export-pdf.test.cjs",
+    "verify:editor-browser": "node scripts/build.mjs && node scripts/verify-block-editor-browser.mjs",
+    "verify:writing-host": "pnpm package && node scripts/verify-writing-host.mjs",
+    "verify:visual": "node scripts/build.mjs && node scripts/verify-wavedrom-pixels.mjs",
+    "package": "node scripts/build.mjs && node scripts/package.mjs"
+  },
+  "dependencies": {
+    "@myriaddreamin/typst-ts-web-compiler": "0.7.0",
+    "@myriaddreamin/typst.ts": "0.7.0",
+    "@vscode/web-editors": "0.0.2-121",
+    "json5": "2.2.3",
+    "katex": "0.19.1",
+    "markdown-it-footnote": "4.0.0",
+    "markdownlint": "0.42.0",
+    "mathjax-full": "3.2.2",
+    "onml": "2.1.0",
+    "pele": "1.13.0",
+    "prettier": "3.9.10",
+    "tex2typst": "0.6.2",
+    "wavedrom": "3.5.0",
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "@types/markdown-it": "14.1.2",
+    "@types/node": "24.19.2",
+    "@types/vscode": "1.144.0",
+    "@vscode/vsce": "4.1.0",
+    "esbuild": "0.28.2",
+    "markdown-it": "14.1.0",
+    "parse5": "8.0.1",
+    "pdfjs-dist": "6.4.299",
+    "typescript": "7.0.2"
+  }
+}

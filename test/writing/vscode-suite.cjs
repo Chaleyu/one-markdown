@@ -1,0 +1,555 @@
+"use strict";
+
+const fs = require("node:fs");
+const path = require("node:path");
+const vscode = require("vscode");
+
+const commandIds = [
+  "mde.editing.toggleBold",
+  "mde.editing.toggleItalic",
+  "mde.editing.toggleStrikethrough",
+  "mde.editing.toggleCodeSpan",
+  "mde.editing.toggleCodeBlock",
+  "mde.editing.toggleHeadingUp",
+  "mde.editing.toggleHeadingDown",
+  "mde.editing.toggleLink",
+  "mde.editing.toggleTask",
+  "mde.list.onEnter",
+  "mde.list.onTab",
+  "mde.list.onShiftTab",
+  "mde.formatDocument",
+  "mde.insertImage"
+];
+
+async function run() {
+  const resultPath = process.env.ONE_MARKDOWN_WRITING_RESULT;
+  const workspacePath = process.env.ONE_MARKDOWN_WRITING_WORKSPACE;
+  const listRuntimePath = process.env.ONE_MARKDOWN_LIST_RUNTIME;
+  if (!resultPath || !workspacePath) {
+    throw new Error("Writing acceptance paths are missing.");
+  }
+
+  const result = {
+    vscodeVersion: vscode.version,
+    extensionHostPid: process.pid,
+    commandIds: [],
+    quickEditing: {},
+    listEditing: {},
+    linkValidation: {},
+    failures: []
+  };
+  const markdownConfiguration = vscode.workspace.getConfiguration("markdown");
+  const markdownlintConfiguration =
+    vscode.workspace.getConfiguration("mde.markdownlint");
+  const listConfiguration =
+    vscode.workspace.getConfiguration("oneMarkdown");
+  const { ListEditingContextResolver } = require(listRuntimePath);
+
+  try {
+    const extension = vscode.extensions.getExtension(
+      "local-development.one-markdown"
+    );
+    if (!extension) {
+      throw new Error("one-markdown extension is not installed.");
+    }
+    await extension.activate();
+    const markdownExtension = vscode.extensions.getExtension(
+      "vscode.markdown-language-features"
+    );
+    if (markdownExtension) {
+      await markdownExtension.activate();
+    }
+    result.markdownLanguageExtensionActive =
+      markdownExtension?.isActive === true;
+    const commands = new Set(await vscode.commands.getCommands(true));
+    result.commandIds = commandIds.map(command => ({
+      command,
+      available: commands.has(command)
+    }));
+    const missing = result.commandIds.filter(item => !item.available);
+    if (missing.length) {
+      throw new Error(
+        `Missing commands: ${missing.map(item => item.command).join(", ")}`
+      );
+    }
+
+    result.quickEditing.bold = await runEditingCommand(
+      workspacePath,
+      "quick-bold.md",
+      "word",
+      "mde.editing.toggleBold",
+      text => text === "**word**"
+    );
+    result.quickEditing.italic = await runEditingCommand(
+      workspacePath,
+      "quick-italic.md",
+      "word",
+      "mde.editing.toggleItalic",
+      text => text === "*word*"
+    );
+    result.quickEditing.strikethrough = await runEditingCommand(
+      workspacePath,
+      "quick-strike.md",
+      "word",
+      "mde.editing.toggleStrikethrough",
+      text => text === "~~word~~"
+    );
+    result.quickEditing.codeSpan = await runEditingCommand(
+      workspacePath,
+      "quick-code-span.md",
+      "word",
+      "mde.editing.toggleCodeSpan",
+      text => text === "`word`"
+    );
+    result.quickEditing.codeBlock = await runEditingCommand(
+      workspacePath,
+      "quick-code-block.md",
+      "word",
+      "mde.editing.toggleCodeBlock",
+      text => {
+        const normalized = text.replace(/\r\n/g, "\n");
+        return normalized.startsWith("```\n") && normalized.endsWith("\n```");
+      }
+    );
+    result.quickEditing.headingUp = await runEditingCommand(
+      workspacePath,
+      "quick-heading-up.md",
+      "Title",
+      "mde.editing.toggleHeadingUp",
+      text => text === "# Title"
+    );
+    result.quickEditing.headingDown = await runEditingCommand(
+      workspacePath,
+      "quick-heading-down.md",
+      "# Title",
+      "mde.editing.toggleHeadingDown",
+      text => text === "Title"
+    );
+    result.quickEditing.link = await runEditingCommand(
+      workspacePath,
+      "quick-link.md",
+      "word",
+      "mde.editing.toggleLink",
+      text => text === "[word]()"
+    );
+    result.quickEditing.task = await runEditingCommand(
+      workspacePath,
+      "quick-task.md",
+      "- item",
+      "mde.editing.toggleTask",
+      text => text === "- [ ] item"
+    );
+
+    await markdownlintConfiguration.update(
+      "diagnosticsMode",
+      "never",
+      vscode.ConfigurationTarget.Workspace
+    );
+    result.listEditing.bullet = await runCursorCommand(
+      workspacePath,
+      "list-bullet.md",
+      "- item",
+      "mde.list.onEnter",
+      text => text === "- item\n- "
+    );
+    result.listEditing.taskReset = await runCursorCommand(
+      workspacePath,
+      "list-task.md",
+      "- [x] done",
+      "mde.list.onEnter",
+      text => text === "- [x] done\n- [ ] "
+    );
+    result.listEditing.indent = await runCursorCommand(
+      workspacePath,
+      "list-indent.md",
+      "- item",
+      "mde.list.onTab",
+      text => text === "  - item"
+    );
+    result.listEditing.shiftTab = await runCursorCommand(
+      workspacePath,
+      "list-shift-tab.md",
+      "  - item",
+      "mde.list.onShiftTab",
+      text => text === "- item"
+    );
+    result.largeDocument = await measureLargeDocumentEditing(
+      workspacePath,
+      listConfiguration,
+      ListEditingContextResolver
+    );
+    if (
+      !result.largeDocument.thresholds.paragraphResolverBelow10ms ||
+      !result.largeDocument.thresholds.listResolverBelow10ms
+    ) {
+      throw new Error(
+        `The list context resolver exceeded its 10 ms p95 budget: ${JSON.stringify(result.largeDocument)}`
+      );
+    }
+
+    const linkPath = path.join(workspacePath, "link-validation.md");
+    await write(
+      linkPath,
+      [
+        "# Links",
+        "",
+        "[missing file](./does-not-exist.md)",
+        "",
+        "[missing fragment](#missing-header)",
+        ""
+      ].join("\n")
+    );
+    const linkDocument = await openSource(linkPath);
+    result.linkValidation.defaultEnabled = markdownConfiguration.get(
+      "validate.enabled",
+      null
+    );
+    if (result.linkValidation.defaultEnabled !== true) {
+      throw new Error("markdown.validate.enabled did not receive the one-markdown default.");
+    }
+
+    const firstDiagnostics = await waitForDiagnostics(
+      linkDocument.uri,
+      diagnostics => diagnostics.some(isLinkValidationDiagnostic),
+      20_000
+    );
+    result.linkValidation.missingFileDiagnosticCodes = firstDiagnostics
+      .filter(isLinkValidationDiagnostic)
+      .map(diagnosticCode);
+    result.linkValidation.allDiagnostics = firstDiagnostics.map(item => ({
+      code: diagnosticCode(item),
+      message: diagnosticMessage(item),
+      source: String(item.source ?? "")
+    }));
+    result.linkValidation.missingFileDiagnosticObserved =
+      result.linkValidation.missingFileDiagnosticCodes.length > 0;
+
+    await setWorkspaceSetting("markdown", "validate.enabled", false);
+    const explicitFalse = await waitForDiagnostics(
+      linkDocument.uri,
+      diagnostics => !diagnostics.some(isLinkValidationDiagnostic),
+      8_000
+    );
+    result.linkValidation.explicitFalseCleared = !explicitFalse.some(
+      isLinkValidationDiagnostic
+    );
+    result.linkValidation.explicitFalseEffective = markdownConfiguration.get(
+      "validate.enabled",
+      null
+    ) === false;
+  } catch (error) {
+    result.failures.push(error instanceof Error
+      ? error.stack ?? error.message
+      : String(error));
+  } finally {
+    await markdownlintConfiguration.update(
+      "diagnosticsMode",
+      undefined,
+      vscode.ConfigurationTarget.Workspace
+    );
+    await listConfiguration.update(
+      "listEditing.enabled",
+      undefined,
+      vscode.ConfigurationTarget.Workspace
+    );
+    await setWorkspaceSetting("markdown", "validate.enabled", undefined);
+    result.success = result.failures.length === 0;
+    fs.mkdirSync(path.dirname(resultPath), { recursive: true });
+    fs.writeFileSync(resultPath, `${JSON.stringify(result, null, 2)}\n`);
+    await vscode.commands.executeCommand("workbench.action.closeAllEditors");
+  }
+
+  if (!result.success) {
+    throw new Error(result.failures.join("\n"));
+  }
+}
+
+async function runEditingCommand(
+  workspacePath,
+  fileName,
+  source,
+  command,
+  predicate
+) {
+  const editor = await openText(workspacePath, fileName, source);
+  editor.selection = new vscode.Selection(
+    editor.document.positionAt(0),
+    editor.document.positionAt(source.length)
+  );
+  await vscode.commands.executeCommand(command);
+  return commandResult(editor.document.getText(), predicate);
+}
+
+async function runCursorCommand(
+  workspacePath,
+  fileName,
+  source,
+  command,
+  predicate
+) {
+  const editor = await openText(workspacePath, fileName, source);
+  const end = editor.document.positionAt(source.length);
+  editor.selection = new vscode.Selection(end, end);
+  await delay(100);
+  await vscode.commands.executeCommand(command);
+  return commandResult(editor.document.getText(), predicate);
+}
+
+async function openText(workspacePath, fileName, source) {
+  const filePath = path.join(workspacePath, fileName);
+  await write(filePath, source);
+  return openSource(filePath);
+}
+
+async function openSource(filePath) {
+  const document = await vscode.workspace.openTextDocument(
+    vscode.Uri.file(filePath)
+  );
+  const editor = await vscode.window.showTextDocument(document, {
+    preview: false
+  });
+  await delay(200);
+  return editor;
+}
+
+function commandResult(text, predicate) {
+  const normalized = text.replace(/\r\n/g, "\n");
+  const passed = predicate(text) || predicate(normalized);
+  if (!passed) {
+    throw new Error(`Unexpected command result: ${JSON.stringify(text)}`);
+  }
+  return { passed, text };
+}
+
+async function waitForDiagnostics(uri, predicate, timeoutMilliseconds) {
+  const deadline = Date.now() + timeoutMilliseconds;
+  let latest = [];
+  while (Date.now() < deadline) {
+    latest = vscode.languages.getDiagnostics(uri);
+    if (predicate(latest)) {
+      return latest;
+    }
+    await delay(200);
+  }
+  return latest;
+}
+
+function isLinkValidationDiagnostic(diagnostic) {
+  const code = diagnosticCode(diagnostic);
+  const message = diagnosticMessage(diagnostic);
+  return code === "link.no-such-file" ||
+    code === "link.no-such-header-in-own-file" ||
+    /does not exist at path|could not find file|no header found/i.test(
+      message
+    );
+}
+
+function diagnosticCode(diagnostic) {
+  const code = diagnostic.code;
+  if (code && typeof code === "object" && "value" in code) {
+    return String(code.value);
+  }
+  return String(code ?? "");
+}
+
+function diagnosticMessage(diagnostic) {
+  return String(diagnostic.message ?? "");
+}
+
+async function measureLargeDocumentEditing(
+  workspacePath,
+  listConfiguration,
+  ListEditingContextResolver
+) {
+  const lines = [];
+  for (let index = 0; index < 1_600; index += 1) {
+    lines.push(
+      `## Heading ${index}`,
+      `- item ${index} with ordinary list body text`,
+      `paragraph ${index} with ordinary Markdown body text`,
+      ""
+    );
+  }
+  const source = lines.join("\n");
+  const filePath = path.join(workspacePath, "large-editing.md");
+  await write(filePath, source);
+  const document = await vscode.workspace.openTextDocument(
+    vscode.Uri.file(filePath)
+  );
+  const editor = await vscode.window.showTextDocument(document, {
+    preview: false
+  });
+  await delay(300);
+
+  const paragraphLine = document
+    .getText()
+    .split(/\r?\n/)
+    .findIndex(line => line.startsWith("paragraph "));
+  const paragraphEnd = document.lineAt(paragraphLine).range.end;
+  editor.selection = new vscode.Selection(paragraphEnd, paragraphEnd);
+  await delay(250);
+  const paragraphEnabled = await measureTyping(editor, 15);
+  const paragraphResolver = await measureResolverCalls(
+    editor,
+    ListEditingContextResolver,
+    15
+  );
+
+  const listLine = document
+    .getText()
+    .split(/\r?\n/)
+    .findIndex(line => line.startsWith("- item "));
+  const listEnd = document.lineAt(listLine).range.end;
+  editor.selection = new vscode.Selection(listEnd, listEnd);
+  await delay(350);
+  const listEnabled = await measureTyping(editor, 15);
+  const listResolver = await measureResolverCalls(
+    editor,
+    ListEditingContextResolver,
+    15
+  );
+
+  await listConfiguration.update(
+    "listEditing.enabled",
+    false,
+    vscode.ConfigurationTarget.Workspace
+  );
+  await delay(200);
+  const disabledParagraphEnd = document.lineAt(paragraphLine).range.end;
+  editor.selection = new vscode.Selection(
+    disabledParagraphEnd,
+    disabledParagraphEnd
+  );
+  await delay(200);
+  const paragraphDisabled = await measureTyping(editor, 15);
+  const disabledListEnd = document.lineAt(listLine).range.end;
+  editor.selection = new vscode.Selection(disabledListEnd, disabledListEnd);
+  await delay(200);
+  const listDisabled = await measureTyping(editor, 15);
+
+  const threshold = 10;
+  const paragraphOverheadP50 =
+    paragraphEnabled.p50Ms - paragraphDisabled.p50Ms;
+  const paragraphOverheadP95 =
+    paragraphEnabled.p95Ms - paragraphDisabled.p95Ms;
+  const listOverheadP50 = listEnabled.p50Ms - listDisabled.p50Ms;
+  const listOverheadP95 = listEnabled.p95Ms - listDisabled.p95Ms;
+  return {
+    bytes: Buffer.byteLength(source),
+    paragraph: {
+      enabled: paragraphEnabled,
+      disabled: paragraphDisabled,
+      resolver: paragraphResolver,
+      overheadP50Ms: paragraphOverheadP50,
+      overheadP95Ms: paragraphOverheadP95
+    },
+    list: {
+      enabled: listEnabled,
+      disabled: listDisabled,
+      resolver: listResolver,
+      overheadP50Ms: listOverheadP50,
+      overheadP95Ms: listOverheadP95
+    },
+    thresholds: {
+      thresholdMs: threshold,
+      paragraphResolverBelow10ms: paragraphResolver.p95Ms < 10,
+      listResolverBelow10ms: listResolver.p95Ms < 10,
+      paragraphOverheadBounded:
+        paragraphOverheadP50 < threshold &&
+        paragraphOverheadP95 < threshold + 5 &&
+        paragraphResolver.p95Ms < 10,
+      listOverheadBounded:
+        listOverheadP50 < threshold &&
+        listOverheadP95 < threshold + 5 &&
+        listResolver.p95Ms < 10
+    }
+  };
+}
+
+async function measureResolverCalls(
+  editor,
+  ListEditingContextResolver,
+  count
+) {
+  const resolver = new ListEditingContextResolver();
+  let lastChange;
+  const listener = vscode.workspace.onDidChangeTextDocument(event => {
+    if (event.document === editor.document) {
+      lastChange = event;
+    }
+  });
+  const samples = [];
+  try {
+    resolver.resolve(editor);
+    for (let index = 0; index < count; index += 1) {
+      lastChange = undefined;
+      const position = editor.selection.active;
+      await editor.edit(builder => builder.insert(position, "x"));
+      if (!lastChange) {
+        throw new Error("The resolver measurement did not receive a document change.");
+      }
+      const started = performance.now();
+      resolver.resolve(editor, lastChange);
+      samples.push(performance.now() - started);
+    }
+  } finally {
+    listener.dispose();
+  }
+  const sorted = [...samples].sort((left, right) => left - right);
+  return {
+    samplesMs: samples,
+    p50Ms: percentile(sorted, 0.5),
+    p95Ms: percentile(sorted, 0.95),
+    maxMs: sorted.at(-1) ?? 0
+  };
+}
+
+async function measureTyping(editor, count) {
+  const samples = [];
+  for (let index = 0; index < count; index += 1) {
+    const position = editor.selection.active;
+    const started = performance.now();
+    await editor.edit(builder => builder.insert(position, "x"));
+    samples.push(performance.now() - started);
+  }
+  await delay(150);
+  const sorted = [...samples].sort((left, right) => left - right);
+  return {
+    samplesMs: samples,
+    p50Ms: percentile(sorted, 0.5),
+    p95Ms: percentile(sorted, 0.95),
+    maxMs: sorted.at(-1) ?? 0
+  };
+}
+
+function percentile(sortedValues, percentileValue) {
+  if (!sortedValues.length) {
+    return 0;
+  }
+  return sortedValues[
+    Math.min(
+      sortedValues.length - 1,
+      Math.ceil(sortedValues.length * percentileValue) - 1
+    )
+  ];
+}
+
+async function setWorkspaceSetting(section, key, value) {
+  await vscode.workspace
+    .getConfiguration(section)
+    .update(key, value, vscode.ConfigurationTarget.Workspace);
+  await delay(300);
+}
+
+async function write(file, text) {
+  await vscode.workspace.fs.writeFile(
+    vscode.Uri.file(file),
+    new TextEncoder().encode(text)
+  );
+}
+
+function delay(milliseconds) {
+  return new Promise(resolve => setTimeout(resolve, milliseconds));
+}
+
+module.exports = { run };

@@ -1,0 +1,29 @@
+import { markdownToTypst } from "./markdown-to-typst";
+import {
+  ExportDocumentChangedError,
+  type PdfExportOptions,
+  type PdfExportResult
+} from "./types";
+
+export async function markdownToPdf(
+  options: PdfExportOptions
+): Promise<PdfExportResult> {
+  const converted = await markdownToTypst(options);
+  const pdf = await options.typst.compilePdf(converted.typstSource, {
+    assets: converted.assets.map(asset => ({
+      path: asset.path,
+      data: asset.data
+    }))
+  });
+  if (
+    options.source.getCurrentVersion &&
+    options.source.documentVersion !== undefined &&
+    await options.source.getCurrentVersion() !== options.source.documentVersion
+  ) {
+    throw new ExportDocumentChangedError();
+  }
+  return {
+    ...converted,
+    pdf: pdf.data
+  };
+}

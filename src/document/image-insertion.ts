@@ -1,0 +1,471 @@
+import path from "node:path";
+
+const supportedImageExtensions = new Set([
+  ".avif",
+  ".bmp",
+  ".gif",
+  ".ico",
+  ".jpeg",
+  ".jpg",
+  ".png",
+  ".svg",
+  ".tif",
+  ".tiff",
+  ".webp"
+]);
+
+const markdownExtensions = new Set([
+  ".markdown",
+  ".md",
+  ".mdtext",
+  ".mdtxt",
+  ".mdwn",
+  ".mkd",
+  ".mdown"
+]);
+
+export interface ImageInsertionTarget {
+  readonly uri: string;
+  readonly filePath: string;
+  readonly version: number;
+  readonly text: string;
+  readonly start: number;
+  readonly end: number;
+  readonly selectionAnchor: number;
+  readonly selectionActive: number;
+  readonly selectionGuard: "active-editor" | "explicit-range";
+}
+
+export interface ImageInsertionOptions {
+  readonly assetsDirectory?: string;
+  readonly altText?: string;
+}
+
+export interface ImageInsertionRuntime {
+  pickImageFiles(): Promise<readonly string[] | undefined>;
+  pathExists(filePath: string): Promise<boolean>;
+  readFile(filePath: string): Promise<Uint8Array>;
+  writeFileExclusive(filePath: string, contents: Uint8Array): Promise<boolean>;
+  isTargetCurrent(target: ImageInsertionTarget): Promise<boolean>;
+  applyTextEdit(
+    target: ImageInsertionTarget,
+    start: number,
+    end: number,
+    text: string
+  ): Promise<boolean>;
+}
+
+export interface InsertedImageAsset {
+  readonly sourcePath: string;
+  readonly destinationPath: string;
+  readonly relativePath: string;
+  readonly copied: boolean;
+  readonly reused: boolean;
+}
+
+export type ImageInsertionResult =
+  | {
+      readonly status: "inserted";
+      readonly documentUri: string;
+      readonly markdown: string;
+      readonly assets: readonly InsertedImageAsset[];
+    }
+  | {
+      readonly status:
+        | "cancelled"
+        | "document-changed"
+        | "target-changed";
+      readonly documentUri: string;
+      readonly assets: readonly InsertedImageAsset[];
+    };
+
+export type ImageInsertionErrorCode =
+  | "INVALID_DOCUMENT"
+  | "INVALID_ASSETS_DIRECTORY"
+  | "UNSUPPORTED_IMAGE"
+  | "INVALID_SOURCE_IMAGE"
+  | "CURSOR_UNAVAILABLE"
+  | "NO_AVAILABLE_DESTINATION"
+  | "FILE_WRITE_FAILED";
+
+export class ImageInsertionError extends Error {
+  readonly code: ImageInsertionErrorCode;
+
+  constructor(code: ImageInsertionErrorCode, message: string) {
+    super(message);
+    this.name = "ImageInsertionError";
+    this.code = code;
+  }
+}
+
+export class ImageInsertionService {
+  constructor(private readonly runtime: ImageInsertionRuntime) {}
+
+  async insertFromPicker(
+    target: ImageInsertionTarget,
+    options: ImageInsertionOptions = {},
+    cancellationToken?: { readonly isCancellationRequested: boolean }
+  ): Promise<ImageInsertionResult> {
+    validateTarget(target);
+    if (cancellationToken?.isCancellationRequested) {
+      return { status: "cancelled", documentUri: target.uri, assets: [] };
+    }
+
+    const imagePaths = await this.runtime.pickImageFiles();
+    if (
+      !imagePaths?.length ||
+      cancellationToken?.isCancellationRequested
+    ) {
+      return { status: "cancelled", documentUri: target.uri, assets: [] };
+    }
+    if (!(await this.runtime.isTargetCurrent(target))) {
+      return {
+        status: "target-changed",
+        documentUri: target.uri,
+        assets: []
+      };
+    }
+
+    const uniquePaths = [...new Set(
+      imagePaths
+        .map(imagePath => path.resolve(imagePath))
+        .filter((imagePath, index, all) =>
+          all.findIndex(candidate =>
+            pathsEqual(candidate, imagePath)
+          ) === index
+        )
+    )];
+    const sources = [];
+    for (const sourcePath of uniquePaths) {
+      if (!isSupportedImagePath(sourcePath)) {
+        throw new ImageInsertionError(
+          "UNSUPPORTED_IMAGE",
+          `Unsupported image type: ${path.basename(sourcePath)}`
+        );
+      }
+      const contents = await this.runtime.readFile(sourcePath);
+      if (!(contents instanceof Uint8Array) || contents.byteLength === 0) {
+        throw new ImageInsertionError(
+          "INVALID_SOURCE_IMAGE",
+          `Image is empty or unreadable: ${sourcePath}`
+        );
+      }
+      sources.push({ sourcePath, contents });
+    }
+
+    const assetsDirectory = options.assetsDirectory ?? "assets";
+    const planned: Array<{
+      readonly sourcePath: string;
+      readonly contents: Uint8Array;
+      readonly destinationPath: string;
+      readonly reused: boolean;
+      copied: boolean;
+    }> = [];
+
+    for (const source of sources) {
+      const destination = await this.findDestination(
+        source.sourcePath,
+        source.contents,
+        target.filePath,
+        assetsDirectory,
+        planned
+      );
+      planned.push({
+        ...source,
+        destinationPath: destination.path,
+        reused: destination.reused,
+        copied: false
+      });
+    }
+
+    const assetRecords = () => planned.map(image => ({
+      sourcePath: image.sourcePath,
+      destinationPath: image.destinationPath,
+      relativePath: relativeMarkdownPath(
+        image.destinationPath,
+        target.filePath
+      ),
+      copied: image.copied,
+      reused: image.reused
+    }));
+
+    if (!(await this.runtime.isTargetCurrent(target))) {
+      return {
+        status: "target-changed",
+        documentUri: target.uri,
+        assets: assetRecords()
+      };
+    }
+
+    for (const image of planned) {
+      if (image.reused) {
+        continue;
+      }
+      if (cancellationToken?.isCancellationRequested) {
+        return {
+          status: "cancelled",
+          documentUri: target.uri,
+          assets: assetRecords()
+        };
+      }
+      const written = await this.runtime.writeFileExclusive(
+        image.destinationPath,
+        image.contents
+      );
+      if (!written) {
+        throw new ImageInsertionError(
+          "FILE_WRITE_FAILED",
+          `Could not create image without overwriting: ${image.destinationPath}`
+        );
+      }
+      image.copied = true;
+    }
+
+    if (cancellationToken?.isCancellationRequested) {
+      return {
+        status: "cancelled",
+        documentUri: target.uri,
+        assets: assetRecords()
+      };
+    }
+
+    const markdown = planned.map((image, index) => {
+      const fallbackAlt = path.basename(
+        image.sourcePath,
+        path.extname(image.sourcePath)
+      );
+      const altText =
+        options.altText === undefined
+          ? fallbackAlt
+          : planned.length === 1
+            ? options.altText
+            : `${options.altText} ${index + 1}`;
+      return createMarkdownImageReference(
+        image.destinationPath,
+        target.filePath,
+        altText
+      );
+    }).join("\n");
+
+    if (!(await this.runtime.isTargetCurrent(target))) {
+      return {
+        status: "target-changed",
+        documentUri: target.uri,
+        assets: assetRecords()
+      };
+    }
+
+    const applied = await this.runtime.applyTextEdit(
+      target,
+      target.start,
+      target.end,
+      markdown
+    );
+    const assets = assetRecords();
+    if (applied) {
+      return {
+        status: "inserted",
+        documentUri: target.uri,
+        markdown,
+        assets
+      };
+    }
+    return {
+      status: (await this.runtime.isTargetCurrent(target))
+        ? "document-changed"
+        : "target-changed",
+      documentUri: target.uri,
+      assets
+    };
+  }
+
+  private async findDestination(
+    sourcePath: string,
+    contents: Uint8Array,
+    documentPath: string,
+    assetsDirectory: string,
+    planned: readonly {
+      readonly sourcePath: string;
+      readonly contents: Uint8Array;
+      readonly destinationPath: string;
+    }[]
+  ): Promise<{ readonly path: string; readonly reused: boolean }> {
+    const previous = planned.find(image =>
+      byteArraysEqual(image.contents, contents)
+    );
+    if (previous) {
+      return { path: previous.destinationPath, reused: true };
+    }
+
+    const candidates = imageDestinationCandidates(
+      sourcePath,
+      documentPath,
+      assetsDirectory
+    );
+    for (const candidate of candidates) {
+      if (planned.some(image => pathsEqual(image.destinationPath, candidate))) {
+        continue;
+      }
+      if (pathsEqual(candidate, sourcePath)) {
+        return { path: candidate, reused: true };
+      }
+      if (!(await this.runtime.pathExists(candidate))) {
+        return { path: candidate, reused: false };
+      }
+      const existing = await this.runtime.readFile(candidate);
+      if (byteArraysEqual(existing, contents)) {
+        return { path: candidate, reused: true };
+      }
+    }
+    throw new ImageInsertionError(
+      "NO_AVAILABLE_DESTINATION",
+      `No available destination name for ${path.basename(sourcePath)}.`
+    );
+  }
+}
+
+export function isSupportedImagePath(imagePath: string): boolean {
+  return supportedImageExtensions.has(
+    path.extname(imagePath).toLowerCase()
+  );
+}
+
+export function resolveImageAssetsDirectory(
+  documentPath: string,
+  assetsDirectory = "assets"
+): string {
+  const requested = assetsDirectory.trim() || "assets";
+  if (path.isAbsolute(requested)) {
+    throw new ImageInsertionError(
+      "INVALID_ASSETS_DIRECTORY",
+      "Image assets directory must be relative to the document."
+    );
+  }
+  const documentDirectory = path.dirname(path.resolve(documentPath));
+  const destination = path.resolve(documentDirectory, requested);
+  const relative = path.relative(documentDirectory, destination);
+  if (
+    relative === ".." ||
+    relative.startsWith(`..${path.sep}`) ||
+    path.isAbsolute(relative)
+  ) {
+    throw new ImageInsertionError(
+      "INVALID_ASSETS_DIRECTORY",
+      "Image assets directory must stay inside the document directory."
+    );
+  }
+  return destination;
+}
+
+export function imageDestinationCandidates(
+  sourcePath: string,
+  documentPath: string,
+  assetsDirectory = "assets",
+  maximumCandidates = 10_000
+): string[] {
+  if (!isSupportedImagePath(sourcePath)) {
+    throw new ImageInsertionError(
+      "UNSUPPORTED_IMAGE",
+      `Unsupported image type: ${path.basename(sourcePath)}`
+    );
+  }
+  const directory = resolveImageAssetsDirectory(
+    documentPath,
+    assetsDirectory
+  );
+  const extension = path.extname(sourcePath);
+  const stem = path.basename(sourcePath, extension);
+  return Array.from(
+    { length: maximumCandidates },
+    (_unused, index) =>
+      path.join(directory, `${stem}${index === 0 ? "" : `-${index}`}${extension}`)
+  );
+}
+
+export function createMarkdownImageReference(
+  destinationPath: string,
+  documentPath: string,
+  altText: string
+): string {
+  const relative = escapeMarkdownDestination(
+    relativeMarkdownPath(destinationPath, documentPath)
+  );
+  return `![${escapeMarkdownAltText(altText)}](<${relative}>)`;
+}
+
+export function relativeMarkdownPath(
+  destinationPath: string,
+  documentPath: string
+): string {
+  return path.relative(
+    path.dirname(path.resolve(documentPath)),
+    path.resolve(destinationPath)
+  ).replaceAll("\\", "/");
+}
+
+export function byteArraysEqual(
+  left: Uint8Array,
+  right: Uint8Array
+): boolean {
+  if (left.byteLength !== right.byteLength) {
+    return false;
+  }
+  for (let index = 0; index < left.byteLength; index++) {
+    if (left[index] !== right[index]) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function validateTarget(target: ImageInsertionTarget): void {
+  if (
+    typeof target.uri !== "string" ||
+    typeof target.filePath !== "string" ||
+    !markdownExtensions.has(path.extname(target.filePath).toLowerCase()) ||
+    !Number.isSafeInteger(target.version) ||
+    typeof target.text !== "string" ||
+    !Number.isSafeInteger(target.start) ||
+    !Number.isSafeInteger(target.end) ||
+    target.start < 0 ||
+    target.end < target.start ||
+    target.end > target.text.length ||
+    !Number.isSafeInteger(target.selectionAnchor) ||
+    !Number.isSafeInteger(target.selectionActive) ||
+    target.selectionAnchor < 0 ||
+    target.selectionActive < 0 ||
+    target.selectionAnchor > target.text.length ||
+    target.selectionActive > target.text.length ||
+    target.start !== Math.min(target.selectionAnchor, target.selectionActive) ||
+    target.end !== Math.max(target.selectionAnchor, target.selectionActive)
+  ) {
+    throw new ImageInsertionError(
+      "INVALID_DOCUMENT",
+      "Image insertion requires a saved Markdown document and valid selection offsets."
+    );
+  }
+}
+
+function pathsEqual(left: string, right: string): boolean {
+  const normalizedLeft = path.resolve(left);
+  const normalizedRight = path.resolve(right);
+  return process.platform === "win32"
+    ? normalizedLeft.toLowerCase() === normalizedRight.toLowerCase()
+    : normalizedLeft === normalizedRight;
+}
+
+function escapeMarkdownAltText(value: string): string {
+  return value
+    .replaceAll("\\", "\\\\")
+    .replaceAll("[", "\\[")
+    .replaceAll("]", "\\]")
+    .replace(/[\r\n]+/g, " ");
+}
+
+function escapeMarkdownDestination(value: string): string {
+  return value
+    .replaceAll("<", "%3C")
+    .replaceAll(">", "%3E")
+    .replaceAll("#", "%23")
+    .replaceAll("?", "%3F");
+}

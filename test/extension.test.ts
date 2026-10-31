@@ -1,0 +1,419 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+test("contributes version 0.0.0 commands and Markdown Editor menus", async () => {
+  const manifest = JSON.parse(await readFile("package.json", "utf8")) as {
+    name: string;
+    displayName: string;
+    version: string;
+    activationEvents: string[];
+    contributes: {
+      commands: Array<{ command: string; title: string; icon?: string }>;
+      configurationDefaults: Record<string, unknown>;
+      menus: {
+        "commandPalette": Array<{ command: string }>;
+        "editor/title": Array<{ command: string }>;
+        "editor/context": Array<{ command: string }>;
+      };
+    };
+  };
+
+  assert.equal(manifest.name, "one-markdown");
+  assert.equal(manifest.displayName, "one-markdown");
+  assert.equal(manifest.version, "0.0.0");
+  assert.deepEqual(
+    manifest.contributes.commands.map(item => item.command),
+    [
+      "mde.formatTable",
+      "mde.formatDocument",
+      "mde.insertImage",
+      "mde.editing.toggleBold",
+      "mde.editing.toggleItalic",
+      "mde.editing.toggleStrikethrough",
+      "mde.editing.toggleCodeSpan",
+      "mde.editing.toggleCodeBlock",
+      "mde.editing.toggleHeadingUp",
+      "mde.editing.toggleHeadingDown",
+      "mde.editing.toggleLink",
+      "mde.editing.toggleTask",
+      "mde.toc.createOrUpdate",
+      "mde.exportDiagramSvg",
+      "mde.exportPdf",
+      "mde.footnote.insert",
+      "mde.fixMarkdownlintSafe",
+      "mde.lintMarkdown",
+      "mde.typst.convertSelection",
+      "mde.typst.pasteAsLatex"
+    ]
+  );
+  assert.ok(
+    manifest.contributes.menus["commandPalette"].some(
+      item => item.command === "mde.fixMarkdownlintSafe"
+    )
+  );
+  assert.ok(
+    manifest.contributes.menus["editor/title"].some(
+      item => item.command === "mde.formatTable"
+    )
+  );
+  assert.ok(
+    manifest.contributes.menus["editor/context"].some(
+      item => item.command === "mde.typst.convertSelection"
+    )
+  );
+  assert.equal(
+    manifest.contributes.configurationDefaults["markdown.validate.enabled"],
+    true
+  );
+});
+
+test("resolves document URIs from tab inputs and never from activeTextEditor", async () => {
+  const tabResolver = await readFile(
+    "src/extension/tab-document.ts",
+    "utf8"
+  );
+
+  assert.match(tabResolver, /TabInputText/);
+  assert.match(tabResolver, /TabInputTextDiff/);
+  assert.match(tabResolver, /TabInputCustom/);
+  assert.doesNotMatch(tabResolver, /activeTextEditor/);
+});
+
+test("gates source list-editing keys to active Markdown list context", async () => {
+  const manifest = JSON.parse(await readFile("package.json", "utf8")) as {
+    contributes: {
+      keybindings: Array<{ command: string; key: string; when: string }>;
+    };
+  };
+  const host = await readFile(
+    "src/extension/list-editing-host.ts",
+    "utf8"
+  );
+  const bindings = manifest.contributes.keybindings.filter(item =>
+    item.command.startsWith("mde.list.")
+  );
+
+  assert.deepEqual(
+    bindings.map(item => [item.command, item.key]),
+    [
+      ["mde.list.onEnter", "enter"],
+      ["mde.list.onTab", "tab"],
+      ["mde.list.onShiftTab", "shift+tab"]
+    ]
+  );
+  for (const binding of bindings) {
+    assert.match(binding.when, /oneMarkdown\.listEditingContext/);
+    assert.match(binding.when, /editorLangId == markdown/);
+    assert.match(binding.when, /!editorReadonly/);
+  }
+  assert.match(host, /yzhang\.markdown-all-in-one/);
+  assert.match(host, /isLineInCodeContext/);
+});
+
+test("registers Markdown quick-edit commands and source-only keys", async () => {
+  const manifest = JSON.parse(await readFile("package.json", "utf8")) as {
+    contributes: {
+      commands: Array<{ command: string; enablement?: string }>;
+      keybindings: Array<{ command: string; when: string }>;
+    };
+  };
+  const extension = await readFile("src/extension.ts", "utf8");
+  const commands = manifest.contributes.commands.filter(item =>
+    item.command.startsWith("mde.editing.")
+  );
+  const bindings = manifest.contributes.keybindings.filter(item =>
+    item.command.startsWith("mde.editing.")
+  );
+
+  assert.equal(commands.length, 9);
+  assert.equal(bindings.length, 6);
+  for (const command of commands) {
+    assert.match(command.enablement ?? "", /editorLangId == markdown/);
+  }
+  for (const binding of bindings) {
+    assert.match(binding.when, /oneMarkdown\.markdownEditingContext/);
+    assert.match(binding.when, /!editorReadonly/);
+  }
+  assert.match(extension, /new MarkdownEditingHost\(\)/);
+});
+
+test("offers a TOC refresh CodeLens without save-time rewriting", async () => {
+  const extension = await readFile("src/extension.ts", "utf8");
+  const provider = await readFile(
+    "src/extension/toc-code-lens.ts",
+    "utf8"
+  );
+
+  assert.match(extension, /new TocCodeLensProvider\(\)/);
+  assert.match(provider, /TOC is out of date/);
+  assert.match(provider, /command: "mde\.toc\.createOrUpdate"/);
+  assert.doesNotMatch(provider, /onDidSaveTextDocument/);
+});
+
+test("registers the formatter without changing default or save settings", async () => {
+  const manifestText = await readFile("package.json", "utf8");
+  const extension = await readFile("src/extension.ts", "utf8");
+
+  assert.match(
+    extension,
+    /registerDocumentFormattingEditProvider/
+  );
+  assert.doesNotMatch(
+    extension,
+    /registerDocumentRangeFormattingEditProvider/
+  );
+  assert.match(extension, /mde\.formatDocument/);
+  assert.doesNotMatch(manifestText, /editor\.defaultFormatter/);
+  assert.doesNotMatch(manifestText, /editor\.formatOnSave/);
+});
+
+test("wires explicit image insertion without adding paste or drop providers", async () => {
+  const manifest = JSON.parse(await readFile("package.json", "utf8")) as {
+    activationEvents: string[];
+    contributes: {
+      commands: Array<{ command: string }>;
+    };
+  };
+  const extension = await readFile("src/extension.ts", "utf8");
+
+  assert.ok(manifest.activationEvents.includes("onCommand:mde.insertImage"));
+  assert.ok(
+    manifest.contributes.commands.some(
+      item => item.command === "mde.insertImage"
+    )
+  );
+  assert.match(extension, /new ImageService\(\)/);
+  assert.match(extension, /mde\.insertImage/);
+  assert.match(extension, /CURSOR_UNAVAILABLE/);
+  assert.match(extension, /markdown\.editor\.insertImageFromWorkspace/);
+  assert.doesNotMatch(extension, /registerDocumentPasteEditProvider/);
+  assert.doesNotMatch(extension, /registerDocumentDropEditProvider/);
+});
+
+test("uses an explicit VSIX allowlist with no acceptance or research paths", async () => {
+  const ignore = await readFile(".vscodeignore", "utf8");
+  assert.match(ignore, /^\*\*$/m);
+  assert.match(ignore, /^!out\/extension\.cjs$/m);
+  assert.match(ignore, /^!out\/block-editor\.js$/m);
+  assert.doesNotMatch(ignore, /typst-block/i);
+  assert.match(ignore, /^!out\/export-host\.cjs$/m);
+  assert.match(ignore, /^!out\/export-worker\.cjs$/m);
+  assert.match(ignore, /^!out\/formatting-service\.cjs$/m);
+  assert.match(ignore, /^!assets\/typst\/typst-compiler\.wasm$/m);
+  assert.doesNotMatch(ignore, /typst-renderer/i);
+  assert.match(ignore, /^!assets\/licenses\/MathJax-LICENSE\.txt$/m);
+  assert.match(ignore, /^!assets\/fonts\/NotoSansSC-Regular\.otf$/m);
+  assert.doesNotMatch(ignore, /acceptance/i);
+  assert.doesNotMatch(ignore, /docs\/research/i);
+});
+
+test("static Editor resources allow host inline bootstrap and Webview origins", async () => {
+  const html = await readFile(
+    "media/block-editor/mermaid.html",
+    "utf8"
+  );
+  const bundle = await readFile("out/block-editor.js", "utf8");
+
+  assert.match(html, /script-src[^;]*'unsafe-inline'/);
+  assert.match(
+    html,
+    /script-src[^;]*https:\/\/\*\.vscode-resource\.vscode-cdn\.net/
+  );
+  assert.doesNotMatch(html, /script-src[^;]*\shttps:(?:\s|;)/);
+  assert.match(html, /vscode-webview-resource:/);
+  assert.match(html, /<script defer src="\.\.\/\.\.\/out\/block-editor\.js"><\/script>/);
+  assert.doesNotMatch(html, /<script type="module"/);
+  assert.match(html, /Loading diagram renderer/);
+  assert.match(bundle, /^"use strict";\s*\(\(\)\s*=>\s*\{/);
+});
+
+test("contributes shared Preview theme, Preview script, and generated assets", async () => {
+  const manifest = JSON.parse(await readFile("package.json", "utf8")) as {
+    contributes: {
+      "markdown.previewStyles": string[];
+      "markdown.previewScripts": string[];
+    };
+  };
+  const ignore = await readFile(".vscodeignore", "utf8");
+
+  assert.deepEqual(
+    manifest.contributes["markdown.previewStyles"],
+    ["./media/wavedrom-theme.css", "./media/preview.css"]
+  );
+  assert.deepEqual(
+    manifest.contributes["markdown.previewScripts"],
+    ["./out/preview.js"]
+  );
+  assert.match(ignore, /^!out\/preview\.js$/m);
+  assert.match(ignore, /^!media\/wavedrom-theme\.css$/m);
+});
+
+test("pins the PDF runtime dependencies and lazy host asset", async () => {
+  const manifest = JSON.parse(await readFile("package.json", "utf8")) as {
+    dependencies: Record<string, string>;
+    scripts: Record<string, string>;
+  };
+  const host = await readFile("out/export-host.cjs", "utf8");
+  const worker = await readFile("out/export-worker.cjs", "utf8");
+  const formatting = await readFile(
+    "out/formatting-service.cjs",
+    "utf8"
+  );
+  const extension = await readFile("out/extension.cjs", "utf8");
+
+  assert.equal(manifest.dependencies["@myriaddreamin/typst.ts"], "0.7.0");
+  assert.equal(
+    manifest.dependencies["@myriaddreamin/typst-ts-web-compiler"],
+    "0.7.0"
+  );
+  assert.equal(
+    manifest.dependencies["@myriaddreamin/typst-ts-renderer"],
+    undefined
+  );
+  assert.equal(manifest.dependencies["mathjax-full"], "3.2.2");
+  assert.equal(manifest.dependencies["tex2typst"], "0.6.2");
+  assert.equal(manifest.dependencies["katex"], "0.19.1");
+  assert.match(
+    manifest.scripts.test ?? "",
+    /typst-converter\.test\.cjs/
+  );
+  assert.match(manifest.scripts.test ?? "", /typst-runtime\.test\.cjs/);
+  assert.match(manifest.scripts.test ?? "", /export-pdf\.test\.cjs/);
+  assert.match(manifest.scripts.test ?? "", /export-math-engine\.test\.cjs/);
+  assert.match(manifest.scripts.test ?? "", /export-svg-assets\.test\.cjs/);
+  assert.match(host, /export-worker\.cjs/);
+  assert.doesNotMatch(host, /@myriaddreamin|typst-compiler\.wasm/);
+  assert.match(worker, /createTypstRuntime|markdownToPdf/);
+  assert.match(worker, /typst-compiler\.wasm/);
+  assert.match(formatting, /prettier/i);
+  assert.doesNotMatch(extension, /prettier\/standalone/);
+  assert.doesNotMatch(extension, /@myriaddreamin|typst-compiler\.wasm/);
+  assert.doesNotMatch(extension, /renderTypstFragment|mde\.typst-v1/);
+  assert.match(extension, /convertTypstMath/);
+});
+
+test("wires cancellable PDF progress to the export host token", async () => {
+  const extension = await readFile("src/extension.ts", "utf8");
+
+  assert.match(extension, /cancellable:\s*true/);
+  assert.match(
+    extension,
+    /host\.exportPdf\([\s\S]*?\{\s*token\s*\}/
+  );
+  assert.match(extension, /pdf-export-cancelled/);
+  assert.match(extension, /typeof record\.line === "number"/);
+  assert.match(extension, /line \+ 1/);
+  assert.match(extension, /line === undefined \? ""/);
+});
+
+test("defines an explicit source-only Typst auto-conversion mode", async () => {
+  const manifest = JSON.parse(await readFile("package.json", "utf8")) as {
+    capabilities: {
+      untrustedWorkspaces: {
+        supported: string;
+        description: string;
+      };
+    };
+    engines: { vscode: string };
+    contributes: {
+      configuration: {
+        properties: Record<string, {
+          default?: unknown;
+          enum?: unknown[];
+          description?: string;
+          markdownDescription?: string;
+        }>;
+      };
+    };
+  };
+  const setting = manifest.contributes.configuration.properties[
+    "oneMarkdown.typstInput.mode"
+  ];
+  const inputHost = await readFile(
+    "src/integration/typst-input-host.ts",
+    "utf8"
+  );
+
+  assert.equal(manifest.engines.vscode, "^1.144.0");
+  assert.equal(
+    manifest.capabilities.untrustedWorkspaces.supported,
+    "limited"
+  );
+  assert.match(
+    manifest.capabilities.untrustedWorkspaces.description,
+    /workspace trust restrictions/
+  );
+  assert.equal(setting?.default, "off");
+  assert.deepEqual(setting?.enum, ["off", "sourceEditor"]);
+  assert.equal(
+    manifest.contributes.configuration.properties["oenMd.typstInput.mode"],
+    undefined
+  );
+  assert.match(inputHost, /LEGACY_AUTO_CONVERT_NAMESPACE = "oenMd"/);
+  assert.match(inputHost, /AUTO_CONVERT_NAMESPACE = "oneMarkdown"/);
+  assert.match(
+    `${setting?.description ?? ""} ${setting?.markdownDescription ?? ""}`,
+    /does not.*native visual Markdown Editor/i
+  );
+  assert.match(
+    `${setting?.description ?? ""} ${setting?.markdownDescription ?? ""}`,
+    /IME/
+  );
+});
+
+test("uses the one-markdown brand while retaining mde protocol IDs", async () => {
+  const manifest = JSON.parse(await readFile("package.json", "utf8")) as {
+    contributes: {
+      commands: Array<{ command: string; category: string }>;
+    };
+  };
+  const packageScript = await readFile("scripts/package.mjs", "utf8");
+  const notices = await readFile("THIRD_PARTY_NOTICES.md", "utf8");
+
+  assert.ok(
+    manifest.contributes.commands.every(
+      command => command.category === "one-markdown"
+    )
+  );
+  assert.ok(
+    manifest.contributes.commands.every(
+      command => command.command.startsWith("mde.")
+    )
+  );
+  assert.match(packageScript, /\$\{manifest\.name\}-\$\{manifest\.version\}\.vsix/);
+  assert.match(notices, /^one-markdown bundles/m);
+  assert.match(notices, /tex2typst 0\.6\.2/);
+  assert.match(notices, /KaTeX 0\.19\.1/);
+});
+
+test("keeps bundled internal PDF compiler and font assets byte-identical", async () => {
+  const expected = new Map([
+    [
+      "assets/typst/typst-compiler.wasm",
+      "1FC968438A672366DFEC39C96C842C26ED29CAFF4EB1BCAAB19A6C60867DE5FD"
+    ],
+    [
+      "assets/fonts/NotoSansSC-Regular.otf",
+      "FAA6C9DF652116DDE789D351359F3D7E5D2285A2B2A1F04A2D7244DF706D5EA9"
+    ],
+    [
+      "assets/fonts/NotoSansMath-Regular.ttf",
+      "3F495FE933C06786E4D5F6D86B8EE70B6753A68EE3B9D87528726DE0F6E2C47D"
+    ],
+    [
+      "assets/fonts/JetBrainsMono-Regular.ttf",
+      "E6FD0D7E91550B3ED2B735D4312474362C4716EDC4FC0577A0F61ED782D5AED1"
+    ]
+  ]);
+
+  for (const [file, digest] of expected) {
+    const data = await readFile(file);
+    assert.equal(
+      createHash("sha256").update(data).digest("hex").toUpperCase(),
+      digest,
+      file
+    );
+  }
+});

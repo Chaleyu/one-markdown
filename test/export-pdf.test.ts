@@ -1,0 +1,170 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+import { markdownToPdf } from "../src/export";
+import { createTypstRuntime } from "../src/typst";
+
+test("exports a real offline PDF containing Markdown, math, tables, diagrams, images, code, and footnotes", {
+  timeout: 180_000
+}, async () => {
+  const [png, svg] = await Promise.all([
+    readFile("assets/typst/sample.png"),
+    readFile("assets/typst/sample.svg")
+  ]);
+  const typst = createTypstRuntime({
+    readAsset: path => readFile(path)
+  });
+  const markdown = [
+    "# one-markdown PDF export core",
+    "",
+    "Chinese 中文完整正文 and English text.[^core]",
+    "",
+    "Inline math: $E = mc^2$.",
+    "",
+    "$$",
+    "\\frac{1}{2} + \\frac{1}{3} = \\frac{5}{6}",
+    "$$",
+    "",
+    "- Item one",
+    "  - Nested item",
+    "- Item two",
+    "",
+    "| Signal | Meaning | Value |",
+    "| --- | --- | ---: |",
+    ...Array.from(
+      { length: 28 },
+      (_, index) => `| signal_${index} | TABLE_CONTENT_${index} | ${index} |`
+    ),
+    "",
+    "```mermaid",
+    "flowchart LR",
+    "  A[Markdown] --> B[Typst]",
+    "  B --> C[PDF]",
+    "```",
+    "",
+    "```wavedrom",
+    "{ signal: [{ name: 'clk', wave: 'p......' }] }",
+    "```",
+    "",
+    "```typst",
+    "$ sum_(k=1)^n k = (n(n+1))/2 $",
+    "```",
+    "",
+    "```typst",
+    "#table(columns: 2, [Typst], [Table], [Offline], [PDF])",
+    "```",
+    "",
+    "$$ x + y $$ SAME_LINE_TAIL_TEXT",
+    "",
+    "$$",
+    "BLOCK_BODY_TEXT",
+    "$$ MULTILINE_TAIL_TEXT",
+    "",
+    "![fixture](samples/sample.png)",
+    "",
+    "![fixture](samples/sample.svg)",
+    "",
+    "```javascript",
+    "const CODE_CONTENT = true;",
+    "```",
+    "",
+    "[OpenAI](https://openai.com)",
+    "",
+    "[^core]: FOOTNOTE_CONTENT_中文.",
+    ""
+  ].join("\n");
+
+  const result = await markdownToPdf({
+    source: {
+      markdown,
+      documentUri: "file:///workspace/report.md",
+      documentVersion: 12,
+      getCurrentVersion: async () => 12
+    },
+    resources: {
+      async readImage({ target }) {
+        return target.endsWith(".png")
+          ? { data: png, mediaType: "image/png", displayName: target }
+          : { data: svg, mediaType: "image/svg+xml", displayName: target };
+      }
+    },
+    typst,
+    paper: {
+      pageSize: "a4",
+      background: "#fffdf7",
+      foreground: "#1d1b18",
+      accent: "#7a3e00",
+      diagramBackground: "#fffdf7"
+    }
+  });
+
+  assert.equal(
+    new TextDecoder("ascii").decode(result.pdf.subarray(0, 5)),
+    "%PDF-"
+  );
+  assert.ok(result.pdf.byteLength > 20_000);
+  assert.match(result.typstSource, /TABLE\\_CONTENT\\_27/);
+  assert.match(result.typstSource, /CODE_CONTENT/);
+  assert.match(result.typstSource, /FOOTNOTE\\_CONTENT/);
+  assert.match(result.typstSource, /SAME\\_LINE\\_TAIL\\_TEXT/);
+  assert.match(result.typstSource, /BLOCK\\_BODY\\_TEXT/);
+  assert.match(result.typstSource, /MULTILINE\\_TAIL\\_TEXT/);
+  assert.ok(result.assets.length >= 6);
+  assert.equal(
+    result.assets.filter(asset => asset.source === "Typst fragment").length,
+    0
+  );
+  assert.equal(
+    (result.typstSource.match(/lang: "typst"/g) ?? []).length,
+    2
+  );
+  assert.match(result.sourceHash, /^[0-9a-f]{64}$/);
+
+  const pdfText = await extractPdfText(result.pdf);
+  assert.match(pdfText, /SAME_LINE_TAIL_TEXT/);
+  assert.match(pdfText, /BLOCK_BODY_TEXT/);
+  assert.match(pdfText, /MULTILINE_TAIL_TEXT/);
+  assert.doesNotMatch(
+    pdfText,
+    /[\u0000\uFFFD]/,
+    "PDF text must not contain missing glyphs for nested list markers"
+  );
+  assert.ok(
+    (pdfText.match(/•/g) ?? []).length >= 3,
+    "all bullet levels should use the verified bullet marker"
+  );
+});
+
+async function extractPdfText(data: Uint8Array): Promise<string> {
+  const moduleName = "pdfjs-dist/legacy/build/pdf.mjs";
+  const pdfjs = await import(moduleName) as unknown as {
+    getDocument(input: {
+      readonly data: Uint8Array;
+      readonly disableFontFace: boolean;
+      readonly useSystemFonts: boolean;
+    }): {
+      readonly promise: Promise<{
+        readonly numPages: number;
+        getPage(pageNumber: number): Promise<{
+          getTextContent(): Promise<{
+            readonly items: ReadonlyArray<{ readonly str?: string }>;
+          }>;
+        }>;
+      }>;
+    };
+  };
+  const document = await pdfjs.getDocument({
+    data,
+    disableFontFace: true,
+    useSystemFonts: false
+  }).promise;
+  const pages: string[] = [];
+  for (let page = 1; page <= document.numPages; page++) {
+    const content = await (await document.getPage(page)).getTextContent();
+    pages.push(
+      content.items.map(item => item.str ?? "").join(" ")
+    );
+  }
+  return pages.join("\n");
+}

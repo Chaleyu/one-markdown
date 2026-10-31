@@ -1,0 +1,740 @@
+import type MarkdownIt from "markdown-it";
+import MarkdownItRuntime from "markdown-it";
+import type Token from "markdown-it/lib/token.mjs";
+import * as vscode from "vscode";
+
+import type {
+  ExportPaperTheme
+} from "./export";
+import { formatMarkdownTables } from "./document/table-formatter";
+import { ImageInsertionError } from "./document/image-insertion";
+import { insertFootnote } from "./document/footnotes";
+import { createOrUpdateToc } from "./document/toc";
+import { convertTypstMath } from "./document/typst-converter";
+import {
+  installDiagramPreviewPlugin
+} from "./renderers/markdown-it-plugin";
+import {
+  renderDiagram,
+  type DiagramLanguage
+} from "./renderers/diagram-renderer";
+import { MarkdownlintService } from "./extension/markdownlint-service";
+import { ListEditingHost } from "./extension/list-editing-host";
+import { MarkdownEditingHost } from "./extension/markdown-editing-service";
+import { ImageService } from "./extension/image-service";
+import { TocCodeLensProvider } from "./extension/toc-code-lens";
+import {
+  convertSelectedTypstFormula,
+  pasteTypstAsLatex
+} from "./extension/typst-formula-service";
+import { getActiveDocumentUri } from "./extension/tab-document";
+import { applyDocumentEdits } from "./extension/workspace-edit";
+import type { FormattingService } from "./extension/formatting-service";
+import type { ExportHost } from "./integration/export-host";
+import { TypstInputHost } from "./integration/typst-input-host";
+
+interface MdeExtensionApi {
+  extendMarkdownIt(markdown: MarkdownIt): MarkdownIt;
+}
+
+let markdownlintService: MarkdownlintService | undefined;
+let exportHost: ExportHost | undefined;
+let exportHostContext: vscode.ExtensionContext | undefined;
+let formattingService: FormattingService | undefined;
+let formattingServiceContext: vscode.ExtensionContext | undefined;
+const imageService = new ImageService();
+let pdfExportInProgress = false;
+
+export function activate(context: vscode.ExtensionContext): MdeExtensionApi {
+  exportHostContext = context;
+  markdownlintService = new MarkdownlintService();
+
+  context.subscriptions.push(
+    markdownlintService,
+    new ListEditingHost(),
+    new MarkdownEditingHost(),
+    new TocCodeLensProvider(),
+    new TypstInputHost(),
+    new vscode.Disposable(() => {
+      void exportHost?.dispose();
+      exportHost = undefined;
+    }),
+    vscode.commands.registerCommand(
+      "mde.exportPdf",
+      async (argument?: unknown) => {
+        await exportPdf(argument);
+      }
+    ),
+    vscode.commands.registerCommand(
+      "mde.formatDocument",
+      async (argument?: unknown) => {
+        await formatMarkdownDocument(argument);
+      }
+    ),
+    vscode.commands.registerCommand(
+      "mde.insertImage",
+      async (argument?: unknown) => {
+        await insertImageFromPicker(argument, imageService);
+      }
+    ),
+    vscode.commands.registerCommand(
+      "mde.exportDiagramSvg",
+      async (argument?: unknown) => {
+        await exportDiagramSvg(argument);
+      }
+    ),
+    vscode.commands.registerCommand(
+      "mde.formatTable",
+      async (argument?: unknown) => {
+        await formatTables(argument);
+      }
+    ),
+    vscode.commands.registerCommand(
+      "mde.toc.createOrUpdate",
+      async (argument?: unknown) => {
+        await createOrUpdateTableOfContents(argument);
+      }
+    ),
+    vscode.commands.registerCommand(
+      "mde.footnote.insert",
+      async (argument?: unknown) => {
+        await insertFootnoteAtCursor(argument);
+      }
+    ),
+    vscode.commands.registerCommand(
+      "mde.fixMarkdownlintSafe",
+      async (argument?: unknown) => {
+        await fixMarkdownlintSafely(argument);
+      }
+    ),
+    vscode.commands.registerCommand(
+      "mde.lintMarkdown",
+      async (argument?: unknown) => {
+        await lintMarkdown(argument);
+      }
+    ),
+    vscode.commands.registerCommand(
+      "mde.typst.convertSelection",
+      async (argument?: unknown) => {
+        await convertSelectedTypstFormula(argument, convertTypstMath);
+      }
+    ),
+    vscode.commands.registerCommand(
+      "mde.typst.pasteAsLatex",
+      async (argument?: unknown) => {
+        await pasteTypstAsLatex(argument, convertTypstMath);
+      }
+    ),
+    vscode.languages.registerDocumentFormattingEditProvider(
+      { language: "markdown" },
+      new LazyMarkdownFormattingProvider(context)
+    )
+  );
+
+  return {
+    extendMarkdownIt(markdown: MarkdownIt): MarkdownIt {
+      return installDiagramPreviewPlugin(markdown);
+    }
+  };
+}
+
+export function deactivate(): void {
+  markdownlintService = undefined;
+  exportHostContext = undefined;
+  formattingServiceContext = undefined;
+  formattingService = undefined;
+}
+
+function getExportHost(context: vscode.ExtensionContext): ExportHost {
+  if (exportHostContext !== context) {
+    exportHostContext = context;
+    exportHost = undefined;
+  }
+  if (!exportHost) {
+    const modulePath = vscode.Uri.joinPath(
+      context.extensionUri,
+      "out",
+      "export-host.cjs"
+    ).fsPath;
+    const loaded = require(modulePath) as {
+      readonly ExportHost: new (
+        context: vscode.ExtensionContext,
+        onTypstState?: (state: string) => void
+      ) => ExportHost;
+    };
+    exportHost = new loaded.ExportHost(context, state => {
+      if (state === "loading") {
+        void vscode.window.setStatusBarMessage(
+          "$(sync~spin) one-markdown: preparing offline PDF engine",
+          5_000
+        );
+      }
+    });
+  }
+  return exportHost;
+}
+
+class LazyMarkdownFormattingProvider
+implements vscode.DocumentFormattingEditProvider {
+  readonly #context: vscode.ExtensionContext;
+
+  constructor(context: vscode.ExtensionContext) {
+    this.#context = context;
+  }
+
+  async provideDocumentFormattingEdits(
+    document: vscode.TextDocument,
+    options: vscode.FormattingOptions,
+    token: vscode.CancellationToken
+  ): Promise<vscode.TextEdit[]> {
+    return getFormattingService(this.#context)
+      .provideDocumentFormattingEdits(document, options, token);
+  }
+}
+
+function getFormattingService(
+  context: vscode.ExtensionContext
+): FormattingService {
+  if (formattingServiceContext !== context) {
+    formattingServiceContext = context;
+    formattingService = undefined;
+  }
+  if (!formattingService) {
+    const modulePath = vscode.Uri.joinPath(
+      context.extensionUri,
+      "out",
+      "formatting-service.cjs"
+    ).fsPath;
+    const loaded = require(modulePath) as {
+      readonly createMarkdownFormattingService: () => FormattingService;
+    };
+    formattingService = loaded.createMarkdownFormattingService();
+  }
+  return formattingService;
+}
+
+async function formatMarkdownDocument(argument?: unknown): Promise<void> {
+  const document = await resolveMarkdownDocument(argument);
+  if (!document) {
+    return;
+  }
+  const context = exportHostContext ?? currentContext();
+  try {
+    const applied = await getFormattingService(context)
+      .formatDocument(document);
+    void vscode.window.showInformationMessage(
+      applied
+        ? "one-markdown: formatted the document."
+        : "one-markdown: the document already matches the selected formatting or changed during formatting."
+    );
+  } catch (error) {
+    void vscode.window.showErrorMessage(
+      `one-markdown: formatting failed. ${
+        error instanceof Error ? error.message : String(error)
+      }`
+    );
+  }
+}
+
+async function insertImageFromPicker(
+  argument: unknown,
+  service: ImageService
+): Promise<void> {
+  const document = await resolveMarkdownDocument(argument);
+  if (!document) {
+    return;
+  }
+
+  try {
+    const result = await vscode.window.withProgress({
+      location: vscode.ProgressLocation.Notification,
+      title: "one-markdown: inserting image",
+      cancellable: true
+    }, async (_progress, token) =>
+      service.insertFromPicker(document, {}, token)
+    );
+    if (result.status === "cancelled") {
+      return;
+    }
+    if (result.status === "document-changed") {
+      void vscode.window.showWarningMessage(
+        "one-markdown: the document changed while inserting the image; no reference was added."
+      );
+      return;
+    }
+    if (result.status === "target-changed") {
+      void vscode.window.showWarningMessage(
+        "one-markdown: the source editor selection changed while inserting the image; no reference was added."
+      );
+      return;
+    }
+    void vscode.window.showInformationMessage(
+      `one-markdown: inserted ${result.assets.length} image${result.assets.length === 1 ? "" : "s"}.`
+    );
+  } catch (error) {
+    if (
+      error instanceof ImageInsertionError &&
+      error.code === "CURSOR_UNAVAILABLE"
+    ) {
+      const useNative = "Insert Image from Workspace";
+      const choice = await vscode.window.showWarningMessage(
+        "one-markdown: explicit insertion requires an active source Markdown cursor. Use VS Code's workspace image command for the visual editor.",
+        useNative
+      );
+      if (choice === useNative) {
+        await vscode.commands.executeCommand(
+          "markdown.editor.insertImageFromWorkspace"
+        );
+      }
+      return;
+    }
+    void vscode.window.showErrorMessage(
+      `one-markdown: image insertion failed. ${
+        error instanceof Error ? error.message : String(error)
+      }`
+    );
+  }
+}
+
+async function exportPdf(argument?: unknown): Promise<void> {
+  const document = await resolveMarkdownDocument(argument);
+  if (!document) {
+    return;
+  }
+  if (pdfExportInProgress) {
+    void vscode.window.showInformationMessage(
+      "one-markdown: a PDF export is already running."
+    );
+    return;
+  }
+
+  const defaultUri = document.uri.scheme === "file"
+    ? vscode.Uri.joinPath(
+        document.uri,
+        "..",
+        `${baseName(document.uri.path)}.pdf`
+      )
+    : undefined;
+  const destination = await vscode.window.showSaveDialog({
+    title: "Export Markdown as PDF",
+    defaultUri,
+    filters: { PDF: ["pdf"] },
+    saveLabel: "Export PDF"
+  });
+  if (!destination) {
+    return;
+  }
+
+  pdfExportInProgress = true;
+  try {
+    const result = await vscode.window.withProgress({
+      location: vscode.ProgressLocation.Notification,
+      title: "one-markdown: exporting Markdown to PDF",
+      cancellable: true
+    }, async (progress, token) => {
+      progress.report({ message: "converting Markdown and diagrams..." });
+      const host = getExportHost(exportHostContext ?? currentContext());
+      const output = await host.exportPdf(
+        document,
+        exportPaperOverrides(),
+        { token }
+      );
+      if (!(output.pdf instanceof Uint8Array) || output.pdf.byteLength === 0) {
+        throw new Error("PDF export produced no content.");
+      }
+      progress.report({ message: "writing PDF..." });
+      await vscode.workspace.fs.writeFile(destination, output.pdf);
+      return output;
+    });
+    void vscode.window.showInformationMessage(
+      `one-markdown: exported ${Math.ceil(result.pdf.byteLength / 1024).toLocaleString()} KiB PDF.`
+    );
+  } catch (error) {
+    if (isPdfCancellation(error)) {
+      void vscode.window.showInformationMessage(
+        "one-markdown: PDF export cancelled."
+      );
+      return;
+    }
+    await showExportFailure(document, "PDF export", error);
+  } finally {
+    pdfExportInProgress = false;
+  }
+}
+
+async function exportDiagramSvg(argument?: unknown): Promise<void> {
+  const document = await resolveMarkdownDocument(argument);
+  if (!document) {
+    return;
+  }
+  const diagrams = collectDiagramFences(document.getText());
+  if (!diagrams.length) {
+    void vscode.window.showInformationMessage(
+      "one-markdown: no Mermaid or WaveDrom fences were found."
+    );
+    return;
+  }
+
+  const sourceEditor = vscode.window.visibleTextEditors.find(editor =>
+    editor.document.uri.toString() === document.uri.toString()
+  );
+  const selectedLine = sourceEditor?.selection.active.line;
+  let selected = diagrams.find(diagram =>
+    selectedLine !== undefined &&
+    selectedLine >= diagram.startLine &&
+    selectedLine < diagram.endLine
+  );
+  if (!selected && diagrams.length === 1) {
+    selected = diagrams[0];
+  }
+  if (!selected) {
+    const choice = await vscode.window.showQuickPick(
+      diagrams.map(diagram => ({
+        label: `${diagram.language === "mermaid" ? "Pele Mermaid" : "WaveDrom"} at line ${diagram.startLine + 1}`,
+        description: diagram.source.trim().split(/\r?\n/, 1)[0],
+        diagram
+      })),
+      { placeHolder: "Select the diagram to export as SVG" }
+    );
+    selected = choice?.diagram;
+  }
+  if (!selected) {
+    return;
+  }
+
+  const rendered = renderDiagram(selected.language, selected.source, {
+    idPrefix: `export-${selected.language}-${selected.startLine + 1}`,
+    ordinal: selected.startLine + 1,
+    theme: "light"
+  });
+  if (!rendered.ok) {
+    await showExportFailure(document, "SVG export", new Error(rendered.message));
+    return;
+  }
+
+  const defaultUri = document.uri.scheme === "file"
+    ? vscode.Uri.joinPath(
+        document.uri,
+        "..",
+        `${baseName(document.uri.path)}-${selected.language}-${selected.startLine + 1}.svg`
+      )
+    : undefined;
+  const destination = await vscode.window.showSaveDialog({
+    title: "Export Diagram as SVG",
+    defaultUri,
+    filters: { SVG: ["svg"] },
+    saveLabel: "Export SVG"
+  });
+  if (!destination) {
+    return;
+  }
+  await vscode.workspace.fs.writeFile(
+    destination,
+    new TextEncoder().encode(rendered.svg)
+  );
+  void vscode.window.showInformationMessage(
+    `one-markdown: exported ${selected.language} SVG.`
+  );
+}
+
+function collectDiagramFences(markdown: string): Array<{
+  readonly language: DiagramLanguage;
+  readonly source: string;
+  readonly startLine: number;
+  readonly endLine: number;
+}> {
+  const parser = new MarkdownItRuntime();
+  return parser.parse(markdown, {})
+    .filter((token): token is Token & { map: [number, number] } =>
+      token.type === "fence" &&
+      Boolean(token.map) &&
+      (
+        token.info.trim().split(/\s+/, 1)[0]?.toLowerCase() === "mermaid" ||
+        token.info.trim().split(/\s+/, 1)[0]?.toLowerCase() === "wavedrom"
+      )
+    )
+    .map(token => ({
+      language: token.info.trim().split(/\s+/, 1)[0]?.toLowerCase() as DiagramLanguage,
+      source: token.content,
+      startLine: token.map[0],
+      endLine: token.map[1]
+    }));
+}
+
+function exportPaperOverrides(): Partial<ExportPaperTheme> {
+  const configuration = vscode.workspace.getConfiguration("mde.export");
+  const pageSize = configuration.get<ExportPaperTheme["pageSize"]>(
+    "pageSize",
+    "a4"
+  );
+  const margin = configuration.get<string>("margin", "18mm");
+  const fontSizePt = configuration.get<number>("fontSizePt", 10.5);
+  return { pageSize, margin, fontSizePt };
+}
+
+async function showExportFailure(
+  document: vscode.TextDocument,
+  operation: string,
+  error: unknown
+): Promise<void> {
+  const record = isRecordLike(error) ? error : {};
+  const line = typeof record.line === "number" ? record.line : undefined;
+  const location = line === undefined ? "" : ` at line ${line + 1}`;
+  const reason = exportErrorText(error);
+  const showSource = "Show Source";
+  const choice = await vscode.window.showErrorMessage(
+    `one-markdown ${operation} failed${location}: ${reason}`,
+    showSource
+  );
+  if (choice !== showSource || line === undefined) {
+    return;
+  }
+  const editor = await vscode.window.showTextDocument(document, {
+    preview: false
+  });
+  const target = Math.min(Math.max(0, line), Math.max(0, document.lineCount - 1));
+  const position = new vscode.Position(
+    target,
+    document.lineAt(target).range.end.character
+  );
+  editor.selection = new vscode.Selection(position, position);
+  editor.revealRange(
+    new vscode.Range(position, position),
+    vscode.TextEditorRevealType.InCenter
+  );
+}
+
+function isPdfCancellation(error: unknown): boolean {
+  return isRecordLike(error) &&
+    error.code === "pdf-export-cancelled";
+}
+
+function exportErrorText(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function brandUserMessage(message: string): string {
+  return message
+    .replace(/\bMDE markdownlint\b/g, "one-markdown markdownlint")
+    .replace(/\bMDE\b/g, "one-markdown");
+}
+
+function isRecordLike(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === "object";
+}
+
+function baseName(path: string): string {
+  const name = path.split("/").pop() ?? "document";
+  const dot = name.lastIndexOf(".");
+  return dot > 0 ? name.slice(0, dot) : name;
+}
+
+function currentContext(): vscode.ExtensionContext {
+  if (!exportHostContext) {
+    throw new Error("The one-markdown extension context is unavailable.");
+  }
+  return exportHostContext;
+}
+
+async function createOrUpdateTableOfContents(
+  argument?: unknown
+): Promise<void> {
+  const document = await resolveMarkdownDocument(argument);
+  if (!document) {
+    return;
+  }
+  try {
+    const result = createOrUpdateToc(document.getText());
+    if (!result.headings.length) {
+      void vscode.window.showInformationMessage(
+        "one-markdown: no Markdown headings were found."
+      );
+      return;
+    }
+    if (!result.edit) {
+      void vscode.window.showInformationMessage(
+        "one-markdown: the table of contents is already up to date."
+      );
+      return;
+    }
+    const applied = await applyDocumentEdits(document, [result.edit]);
+    if (!applied) {
+      void vscode.window.showErrorMessage(
+        "one-markdown: the table of contents edit could not be applied."
+      );
+      return;
+    }
+    void vscode.window.showInformationMessage(
+      `one-markdown: updated ${result.headings.length} heading(s) in the table of contents.`
+    );
+  } catch (error) {
+    void vscode.window.showWarningMessage(
+      `one-markdown: ${brandUserMessage(
+        error instanceof Error ? error.message : String(error)
+      )}`
+    );
+  }
+}
+
+async function insertFootnoteAtCursor(argument?: unknown): Promise<void> {
+  const document = await resolveMarkdownDocument(argument);
+  if (!document) {
+    return;
+  }
+  const editor = vscode.window.visibleTextEditors.find(candidate =>
+    candidate.document.uri.toString() === document.uri.toString()
+  );
+  if (!editor) {
+    void vscode.window.showWarningMessage(
+      "one-markdown: footnote insertion requires a source Editor cursor. Preview rendering remains available in Markdown Preview."
+    );
+    return;
+  }
+
+  const selection = editor.selection;
+  const selectedText = selection.isEmpty ? "" : document.getText(selection);
+  const result = insertFootnote(
+    document.getText(),
+    document.offsetAt(selection.active),
+    selectedText
+  );
+  const applied = await applyDocumentEdits(document, result.edits);
+  if (!applied) {
+    void vscode.window.showErrorMessage(
+      "one-markdown: the footnote could not be inserted."
+    );
+    return;
+  }
+  void vscode.window.showInformationMessage(
+    `one-markdown: inserted footnote ${result.label}.`
+  );
+}
+
+async function formatTables(argument?: unknown): Promise<void> {
+  const document = await resolveMarkdownDocument(argument);
+  if (!document) {
+    return;
+  }
+
+  const text = document.getText();
+  const result = formatMarkdownTables(text);
+  if (result.tableCount === 0) {
+    void vscode.window.showInformationMessage(
+      "one-markdown: no GFM table blocks were found in this Markdown document."
+    );
+    return;
+  }
+  if (result.edits.length === 0) {
+    void vscode.window.showInformationMessage(
+      `one-markdown: ${result.tableCount} table(s) are already formatted.`
+    );
+    return;
+  }
+  if (text !== document.getText()) {
+    void vscode.window.showWarningMessage(
+      "one-markdown: the document changed while tables were being formatted. Run the command again."
+    );
+    return;
+  }
+
+  const applied = await applyDocumentEdits(document, result.edits);
+  if (!applied) {
+    void vscode.window.showErrorMessage(
+      "one-markdown: the table formatting edit could not be applied."
+    );
+    return;
+  }
+  const skipped = result.skippedTableCount
+    ? ` ${result.skippedTableCount} malformed table(s) were left unchanged.`
+    : "";
+  void vscode.window.showInformationMessage(
+    `one-markdown: formatted ${result.changedTableCount} table(s).${skipped}`
+  );
+}
+
+async function fixMarkdownlintSafely(argument?: unknown): Promise<void> {
+  const document = await resolveMarkdownDocument(argument);
+  if (!document || !markdownlintService) {
+    return;
+  }
+
+  const run = await markdownlintService.createSafeFixRun(document);
+  if (run.configWarning) {
+    void vscode.window.showWarningMessage(
+      `one-markdown: ${brandUserMessage(run.configWarning)}`
+    );
+    return;
+  }
+  if (run.result.edits.length === 0) {
+    void vscode.window.showInformationMessage(
+      `one-markdown: ${run.result.errors.length} markdownlint finding(s), no safe automatic fixes available.`
+    );
+    return;
+  }
+
+  const current = await vscode.workspace.openTextDocument(document.uri);
+  if (current.version !== run.documentVersion) {
+    void vscode.window.showWarningMessage(
+      "one-markdown: the document changed while checking fixes. Run the command again."
+    );
+    return;
+  }
+  const applied = await applyDocumentEdits(current, run.result.edits);
+  if (!applied) {
+    void vscode.window.showErrorMessage(
+      "one-markdown: the safe fixes could not be applied."
+    );
+    return;
+  }
+  void vscode.window.showInformationMessage(
+    `one-markdown: applied safe fixes for ${run.result.appliedRules.join(", ")}.`
+  );
+}
+
+async function lintMarkdown(argument?: unknown): Promise<void> {
+  const document = await resolveMarkdownDocument(argument);
+  if (!document || !markdownlintService) {
+    return;
+  }
+
+  const snapshot = await markdownlintService.lintDocument(document, true);
+  if (snapshot.configWarning) {
+    void vscode.window.showWarningMessage(
+      `one-markdown: ${brandUserMessage(snapshot.configWarning)}`
+    );
+    return;
+  }
+  void vscode.window.showInformationMessage(
+    `one-markdown: ${snapshot.analysis.errors.length} markdownlint finding(s), ${snapshot.analysis.safeFixableErrors.length} safely fixable.`
+  );
+}
+
+async function resolveMarkdownDocument(
+  argument: unknown
+): Promise<vscode.TextDocument | undefined> {
+  const uri = argument instanceof vscode.Uri
+    ? argument
+    : getActiveDocumentUri();
+  if (!uri) {
+    void vscode.window.showWarningMessage(
+      "one-markdown: could not resolve a Markdown document from the active tab."
+    );
+    return undefined;
+  }
+
+  try {
+    const document = await vscode.workspace.openTextDocument(uri);
+    if (document.languageId !== "markdown") {
+      void vscode.window.showWarningMessage(
+        "one-markdown: the active tab is not a Markdown document."
+      );
+      return undefined;
+    }
+    return document;
+  } catch (error) {
+    void vscode.window.showErrorMessage(
+      `one-markdown: could not open the active document. ${error instanceof Error ? error.message : String(error)}`
+    );
+    return undefined;
+  }
+}

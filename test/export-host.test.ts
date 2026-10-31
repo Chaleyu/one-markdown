@@ -1,0 +1,367 @@
+import assert from "node:assert/strict";
+import { EventEmitter } from "node:events";
+import path from "node:path";
+import { performance } from "node:perf_hooks";
+import test from "node:test";
+import { Worker } from "node:worker_threads";
+
+import {
+  ExportHost,
+  PdfExportCancelledError,
+  PdfExportTimeoutError,
+  type PdfWorkerFactory
+} from "../src/integration/export-host";
+import { MarkdownExportError } from "../src/export";
+import {
+  deserializeWorkerError,
+  serializeWorkerError,
+  type WorkerExportResponse
+} from "../src/typst/worker-protocol";
+import {
+  CancellationTokenSource,
+  MockTextDocument,
+  Uri,
+  getReadRecords,
+  resetExportMock,
+  workspace
+} from "./support/vscode-export-mock";
+
+interface FakeWorker extends EventEmitter {
+  readonly sent: unknown[];
+  readonly terminateCount: number;
+  postMessage(message: unknown): void;
+  terminate(): Promise<number>;
+}
+
+class WorkerDouble extends EventEmitter implements FakeWorker {
+  readonly sent: unknown[] = [];
+  #terminateCount = 0;
+
+  get terminateCount(): number {
+    return this.#terminateCount;
+  }
+
+  postMessage(message: unknown): void {
+    this.sent.push(message);
+  }
+
+  async terminate(): Promise<number> {
+    this.#terminateCount += 1;
+    return 0;
+  }
+}
+
+function context(workspaceRoot = process.cwd()): never {
+  return {
+    extensionUri: Uri.file(workspaceRoot),
+    subscriptions: []
+  } as never;
+}
+
+test("ignores stale worker error, exit and resource responses after replacement", async () => {
+  const document = resetExportMock("plain Markdown", { readDelayMs: 30 });
+  const workers: WorkerDouble[] = [];
+  const host = new ExportHost(context(), undefined, {
+    workerFactory: (() => {
+      const worker = new WorkerDouble();
+      workers.push(worker);
+      return worker;
+    }) as unknown as PdfWorkerFactory,
+    idleTimeoutMs: 60_000
+  });
+
+  const first = host.exportPdf(toVscodeDocument(document));
+  const firstRejection = assert.rejects(
+    first,
+    /old worker failure/
+  );
+  await waitUntil(() => workers.length === 1 &&
+    Boolean(workers[0]?.sent.some(isExportRequest)));
+  const oldWorker = workers[0];
+  assert.ok(oldWorker);
+  oldWorker.emit("message", {
+    type: "resource-request",
+    id: 77,
+    method: "readAsset",
+    path: "assets/typst/LICENSE-typst.ts.txt"
+  });
+  await waitUntil(() => getReadRecords().length > 0);
+  oldWorker.emit("error", new Error("old worker failure"));
+  await firstRejection;
+
+  const second = host.exportPdf(toVscodeDocument(document));
+  await waitUntil(() => workers.length === 2);
+  const replacement = workers[1];
+  assert.ok(replacement);
+
+  oldWorker.emit("error", new Error("late stale worker error"));
+  oldWorker.emit("message", exportSuccess(requestId(replacement)));
+  oldWorker.emit("exit", 1);
+  await new Promise(resolve => setTimeout(resolve, 50));
+  assert.equal(
+    replacement.sent.some(isResourceResponse),
+    false,
+    "an old asynchronous resource read must not answer the replacement worker"
+  );
+  assert.equal(replacement.terminateCount, 0);
+
+  replacement.emit("message", exportSuccess(requestId(replacement)));
+  const result = await second;
+  assert.equal(new TextDecoder().decode(result.pdf), "pdf");
+  await host.dispose();
+});
+
+test("preserves structured export code and source line through a real worker", {
+  timeout: 90_000
+}, async () => {
+  const serialized = serializeWorkerError(
+    new MarkdownExportError("unsupported-markdown", "bad source", 3)
+  );
+  const restored = deserializeWorkerError(serialized);
+  assert.equal(
+    (restored as Error & { code?: string }).code,
+    "unsupported-markdown"
+  );
+  assert.equal((restored as Error & { line?: number }).line, 3);
+
+  const workers: Worker[] = [];
+  const document = resetExportMock([
+    "# Valid title",
+    "",
+    "<div>unsupported HTML</div>",
+    ""
+  ].join("\n"));
+  const host = new ExportHost(context(), undefined, {
+    idleTimeoutMs: 30_000,
+    workerFactory: trackingFactory(workers)
+  });
+  await assert.rejects(
+    host.exportPdf(toVscodeDocument(document), {}, { timeoutMs: 60_000 }),
+    (error: unknown) => {
+      assert.equal(
+        (error as Error & { code?: string }).code,
+        "unsupported-markdown"
+      );
+      assert.equal((error as Error & { line?: number }).line, 2);
+      return true;
+    }
+  );
+  await host.dispose();
+  assert.equal(workers.length, 1);
+});
+
+test("real worker cancellation terminates sync work and allows retry", {
+  timeout: 90_000
+}, async () => {
+  const workers: Worker[] = [];
+  const document = resetExportMock(longMarkdown(45));
+  const host = new ExportHost(context(), undefined, {
+    idleTimeoutMs: 30_000,
+    workerFactory: trackingFactory(workers)
+  });
+  const cancellation = new CancellationTokenSource();
+  const pending = host.exportPdf(
+    toVscodeDocument(document),
+    {},
+    {
+      token: cancellation.token as never,
+      timeoutMs: 60_000
+    }
+  );
+  await waitUntil(() => getReadRecords().length > 0, 10_000);
+  await delay(150);
+  const started = performance.now();
+  cancellation.cancel();
+  await assert.rejects(
+    pending,
+    (error: unknown) => error instanceof PdfExportCancelledError
+  );
+  assert.ok(
+    performance.now() - started < 2_000,
+    "cancellation should terminate the worker instead of waiting for WASM"
+  );
+
+  const result = await host.exportPdf(
+    toVscodeDocument(new MockTextDocument(document.uri, smallMarkdown())),
+    {},
+    { timeoutMs: 60_000 }
+  );
+  assert.equal(pdfMagic(result.pdf), "%PDF-");
+  assert.ok(workers.length >= 2);
+  await host.dispose();
+});
+
+test("real worker timeout is bounded and the next export retries with a new worker", {
+  timeout: 90_000
+}, async () => {
+  const workers: Worker[] = [];
+  const document = resetExportMock(longMarkdown(45));
+  const host = new ExportHost(context(), undefined, {
+    workerFactory: trackingFactory(workers),
+    idleTimeoutMs: 30_000
+  });
+  const started = performance.now();
+  await assert.rejects(
+    host.exportPdf(toVscodeDocument(document), {}, { timeoutMs: 120 }),
+    error => error instanceof PdfExportTimeoutError
+  );
+  assert.ok(performance.now() - started < 2_000);
+
+  const retry = await host.exportPdf(
+    toVscodeDocument(new MockTextDocument(document.uri, smallMarkdown())),
+    {},
+    { timeoutMs: 60_000 }
+  );
+  assert.equal(pdfMagic(retry.pdf), "%PDF-");
+  assert.ok(workers.length >= 2);
+  await host.dispose();
+});
+
+test("real idle worker is released and a later export starts a fresh worker", {
+  timeout: 90_000
+}, async () => {
+  const workers: Worker[] = [];
+  const exits: number[] = [];
+  const host = new ExportHost(context(), undefined, {
+    workerFactory: trackingFactory(workers, exits),
+    idleTimeoutMs: 80
+  });
+  const document = toVscodeDocument(
+    resetExportMock(smallMarkdown())
+  );
+  await host.exportPdf(document, {}, { timeoutMs: 60_000 });
+  await waitUntil(() => exits.length > 0, 5_000);
+  assert.equal(workers.length, 1);
+
+  await host.exportPdf(document, {}, { timeoutMs: 60_000 });
+  assert.equal(workers.length, 2);
+  await host.dispose();
+});
+
+test("disposing a real host terminates an in-flight worker", {
+  timeout: 90_000
+}, async () => {
+  const workers: Worker[] = [];
+  const exits: number[] = [];
+  const document = resetExportMock(longMarkdown(45));
+  const host = new ExportHost(context(), undefined, {
+    idleTimeoutMs: 30_000,
+    workerFactory: trackingFactory(workers, exits)
+  });
+  const pending = host.exportPdf(
+    toVscodeDocument(document),
+    {},
+    { timeoutMs: 60_000 }
+  );
+  const rejection = assert.rejects(
+    pending,
+    /export host has been disposed/
+  );
+  await waitUntil(() => getReadRecords().length > 0, 10_000);
+  await host.dispose();
+  await rejection;
+  await waitUntil(() => exits.length > 0, 5_000);
+  assert.equal(workers.length, 1);
+});
+
+function toVscodeDocument(document: MockTextDocument): never {
+  return document as never;
+}
+
+function trackingFactory(
+  workers: Worker[],
+  exits: number[] = []
+): PdfWorkerFactory {
+  return workerPath => {
+    const worker = new Worker(workerPath);
+    workers.push(worker);
+    worker.once("exit", code => exits.push(code));
+    return worker;
+  };
+}
+
+function isExportRequest(value: unknown): boolean {
+  return Boolean(value) &&
+    (value as { type?: unknown }).type === "export";
+}
+
+function isResourceResponse(value: unknown): boolean {
+  return Boolean(value) &&
+    (value as { type?: unknown }).type === "resource-response";
+}
+
+function requestId(worker: FakeWorker): number {
+  const request = worker.sent.find(isExportRequest) as { id?: unknown } | undefined;
+  if (!request || typeof request.id !== "number") {
+    throw new Error("Expected a numeric worker export request id.");
+  }
+  return request.id;
+}
+
+function exportSuccess(id: number): WorkerExportResponse {
+  return {
+    type: "export-result",
+    id,
+    ok: true,
+    result: {
+      typstSource: "",
+      assets: [],
+      paper: {} as never,
+      sourceHash: "",
+      pdf: new TextEncoder().encode("pdf")
+    }
+  };
+}
+
+function pdfMagic(pdf: Uint8Array): string {
+  return new TextDecoder("ascii").decode(pdf.subarray(0, 5));
+}
+
+function smallMarkdown(): string {
+  return [
+    "# Worker retry",
+    "",
+    "中文正文 and English.",
+    "",
+    "$$",
+    String.raw`\frac{1}{2}`,
+    "$$",
+    ""
+  ].join("\n");
+}
+
+function longMarkdown(sections: number): string {
+  return [
+    "# Long PDF",
+    "",
+    ...Array.from({ length: sections }, (_, index) => [
+      `## Section ${index}`,
+      "",
+      "A long paragraph with English and 中文.",
+      "",
+      "| Key | Value |",
+      "| --- | ---: |",
+      `| row | ${index} |`,
+      "",
+      String.raw`$$ \frac{${index + 1}}{${index + 2}} $$`,
+      ""
+    ]).flat()
+  ].join("\n");
+}
+
+async function waitUntil(
+  predicate: () => boolean,
+  timeoutMs = 5_000
+): Promise<void> {
+  const deadline = performance.now() + timeoutMs;
+  while (!predicate()) {
+    if (performance.now() >= deadline) {
+      throw new Error("Timed out waiting for test condition.");
+    }
+    await delay(10);
+  }
+}
+
+async function delay(milliseconds: number): Promise<void> {
+  await new Promise(resolve => setTimeout(resolve, milliseconds));
+}

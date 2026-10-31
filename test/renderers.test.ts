@@ -1,0 +1,349 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import test from "node:test";
+import MarkdownIt from "markdown-it";
+
+import { renderDiagram } from "../src/renderers/diagram-renderer";
+import { installDiagramPreviewPlugin } from "../src/renderers/markdown-it-plugin";
+
+const mermaidSource = `flowchart LR
+  request[Markdown source] --> editor[VS Code Editor]
+  editor --> preview[Preview]
+  preview --> request`;
+
+const timingSource = `{
+  signal: [
+    { name: 'clk', wave: 'p......' },
+    { name: 'data', wave: 'x.3x=x.', data: ['A', 'B', 'C'] },
+    {},
+    { name: 'req', wave: '0.1..0.' },
+    { name: 'ack', wave: '0..1.0.' }
+  ],
+  edge: ['a~>b'],
+  head: { text: 'Editor loop', tick: 0 }
+}`;
+
+const registerSource = `{
+  reg: [
+    { bits: 8, name: 'status', type: 4 },
+    { bits: 8, name: 'control', type: 3 },
+    { bits: 8, name: 'payload', type: 2 }
+  ],
+  config: { hscale: 2 }
+}`;
+
+test("renders a Pele Mermaid flowchart to isolated SVG", () => {
+  const first = renderDiagram("mermaid", mermaidSource, {
+    idPrefix: "test-mermaid-1",
+    ordinal: 1
+  });
+  const second = renderDiagram("mermaid", mermaidSource, {
+    idPrefix: "test-mermaid-2",
+    ordinal: 2
+  });
+
+  assert.equal(first.ok, true);
+  assert.equal(second.ok, true);
+  if (!first.ok || !second.ok) {
+    return;
+  }
+
+  assert.match(first.svg, /^<svg\b/);
+  assert.match(first.svg, /request|Markdown source/i);
+  assert.doesNotMatch(first.svg, /<script\b/i);
+  assert.notEqual(first.svg, second.svg);
+});
+
+test("renders WaveDrom timing and register diagrams without executing source", () => {
+  const timing = renderDiagram("wavedrom", timingSource, {
+    idPrefix: "test-timing",
+    ordinal: 1
+  });
+  const register = renderDiagram("wavedrom", registerSource, {
+    idPrefix: "test-register",
+    ordinal: 2
+  });
+
+  assert.equal(timing.ok, true);
+  assert.equal(register.ok, true);
+  if (!timing.ok || !register.ok) {
+    return;
+  }
+
+  assert.match(timing.svg, /^<svg\b/);
+  assert.match(timing.svg, /clk/);
+  assert.match(timing.svg, /Editor loop/);
+  assert.match(register.svg, /status/);
+  assert.match(register.svg, /control/);
+  assert.doesNotMatch(timing.svg, /<script\b/i);
+});
+
+test("keeps invalid source visible and escapes the error", () => {
+  const markdown = new MarkdownIt();
+  installDiagramPreviewPlugin(markdown);
+
+  const html = markdown.render(
+    "```wavedrom\n{ signal: [ <script>alert(1)</script> }\n```"
+  );
+
+  assert.match(html, /could not be rendered/i);
+  assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+  assert.doesNotMatch(html, /<script>alert/);
+});
+
+test("renders multiple diagrams with distinct preview IDs and preserves normal fences", () => {
+  const markdown = new MarkdownIt();
+  installDiagramPreviewPlugin(markdown);
+
+  const html = markdown.render([
+    "```mermaid",
+    mermaidSource,
+    "```",
+    "",
+    "```wavedrom",
+    timingSource,
+    "```",
+    "",
+    "```ts",
+    "const value = 1;",
+    "```"
+  ].join("\n"));
+
+  assert.match(html, /id="preview-mermaid-1-pele-/);
+  assert.match(html, /id="preview-wavedrom-2-wavedrom-/);
+  assert.match(html, /class="language-ts"/);
+  assert.equal((html.match(/class="mde-diagram /g) ?? []).length, 2);
+});
+
+test("ships the 1.144 static code block editor contract and browser asset", async () => {
+  const packageJson = JSON.parse(await readFile("package.json", "utf8")) as {
+    contributes: {
+      "markdown.codeBlockEditorProviders": Array<{
+        selector: { language?: string };
+        id: string;
+        source: {
+          kind?: string;
+          entrypoint?: string;
+          apiVersion?: number;
+        };
+      }>;
+    };
+  };
+  const providers = packageJson.contributes["markdown.codeBlockEditorProviders"];
+
+  assert.deepEqual(
+    providers.map(provider => provider.selector.language),
+    ["mermaid", "wavedrom"]
+  );
+  assert.equal(providers[0]?.source.kind, "static");
+  assert.equal(providers[1]?.source.kind, "static");
+
+  for (const provider of providers) {
+    assert.equal(typeof provider.source.entrypoint, "string");
+    const entrypoint = await readFile(
+      path.resolve(provider.source.entrypoint as string),
+      "utf8"
+    );
+    assert.match(entrypoint, /block-editor\.js/);
+  }
+});
+
+test("renders the mixed acceptance document without touching unsupported fences", async () => {
+  const markdown = new MarkdownIt();
+  installDiagramPreviewPlugin(markdown);
+  const fixture = await readFile(
+    "docs/acceptance/mixed-diagrams.md",
+    "utf8"
+  );
+  const html = markdown.render(fixture);
+
+  assert.equal((html.match(/class="mde-diagram /g) ?? []).length, 5);
+  assert.equal(
+    (html.match(/class="mde-diagram--error /g) ?? []).length,
+    0
+  );
+  assert.match(html, /读取 Markdown/);
+  assert.match(html, /sequenceDiagram|Human|File/);
+  assert.match(html, /RESERVED/);
+  assert.match(html, /class="language-javascript"/);
+  assert.match(html, /class="language-typst"/);
+  assert.match(html, /not executable/);
+});
+
+test("keeps every error local and leaves the rest of the acceptance document readable", async () => {
+  const markdown = new MarkdownIt({ html: false });
+  installDiagramPreviewPlugin(markdown);
+  const fixture = await readFile(
+    "docs/acceptance/error-cases.md",
+    "utf8"
+  );
+  const html = markdown.render(fixture);
+
+  assert.equal(
+    (html.match(/class="mde-diagram mde-diagram--error /g) ?? []).length,
+    3
+  );
+  assert.equal((html.match(/class="mde-diagram /g) ?? []).length, 5);
+  assert.match(html, /class="language-unknown-diagram"/);
+  assert.match(html, /This block must remain a code block/);
+  assert.match(html, /所有错误之后的正文必须正常显示/);
+  assert.match(html, /&lt;script&gt; &amp; &quot;quoted&quot;/);
+  assert.doesNotMatch(html, /<img src=x onerror=/);
+  assert.doesNotMatch(html, /alert\('must-not-execute'\)/);
+});
+
+test("maps the WaveDrom canvas, text, lines, and grid to host theme variables", () => {
+  const result = renderDiagram("wavedrom", timingSource, {
+    idPrefix: "theme-mapping",
+    ordinal: 1
+  });
+
+  assert.equal(result.ok, true);
+  if (!result.ok) {
+    return;
+  }
+
+  assert.match(
+    result.svg,
+    /fill\s*:\s*var\(--mde-wavedrom-background\)/
+  );
+  assert.match(
+    result.svg,
+    /fill\s*:\s*var\(--mde-wavedrom-foreground\)/
+  );
+  assert.match(
+    result.svg,
+    /stroke\s*:\s*var\(--mde-wavedrom-line\)/
+  );
+  assert.match(
+    result.svg,
+    /stroke\s*:\s*var\(--mde-wavedrom-grid\)/
+  );
+  assert.doesNotMatch(result.svg, /fill:white/);
+});
+
+test("keeps WaveDrom semantic bus colors while replacing only theme chrome", () => {
+  const result = renderDiagram("wavedrom", timingSource, {
+    idPrefix: "theme-semantics",
+    ordinal: 1
+  });
+
+  assert.equal(result.ok, true);
+  if (!result.ok) {
+    return;
+  }
+
+  assert.match(result.svg, /#theme-semantics-wavedrom-svgcontent_1\s+\.s8\{[^}]*fill:#ffffb4/i);
+  assert.match(result.svg, /#theme-semantics-wavedrom-svgcontent_1\s+\.s10\{[^}]*fill:#b9e0ff/i);
+  assert.match(result.svg, /#theme-semantics-wavedrom-svgcontent_1\s+\.s14\{[^}]*fill:#f5c2c0/i);
+  assert.match(result.svg, /marker[^>]+style="fill:#0041c4"/i);
+  assert.match(
+    result.svg,
+    /class="s1"\s+style="[^"]*stroke:var\(--mde-wavedrom-line\)/i
+  );
+  assert.match(
+    result.svg,
+    /class="s10"\s+style="[^"]*fill:#b9e0ff/i
+  );
+});
+
+test("Preview and Editor styles use explicit WaveDrom variables without whole-SVG invert", async () => {
+  const previewCss = await readFile("media/preview.css", "utf8");
+  const editorCss = await readFile(
+    "media/block-editor/block-editor.css",
+    "utf8"
+  );
+  const sharedCss = await readFile("media/wavedrom-theme.css", "utf8");
+
+  for (const css of [previewCss, editorCss]) {
+    assert.doesNotMatch(css, /filter:\s*invert/i);
+  }
+  assert.match(sharedCss, /--mde-wavedrom-background:/);
+  assert.match(sharedCss, /--mde-wavedrom-foreground:/);
+  assert.match(sharedCss, /--mde-wavedrom-line:/);
+  assert.match(sharedCss, /--mde-wavedrom-grid:/);
+});
+
+test("scopes every WaveDrom skin rule to its own SVG root", () => {
+  const first = renderDiagram("wavedrom", timingSource, {
+    idPrefix: "scope-first",
+    ordinal: 1
+  });
+  const second = renderDiagram("wavedrom", timingSource, {
+    idPrefix: "scope-second",
+    ordinal: 2
+  });
+
+  assert.equal(first.ok, true);
+  assert.equal(second.ok, true);
+  if (!first.ok || !second.ok) {
+    return;
+  }
+
+  assert.match(first.svg, /#scope-first-wavedrom-svgcontent_1\s+text\{/);
+  assert.match(first.svg, /#scope-first-wavedrom-svgcontent_1\s+\.s1\{/);
+  assert.doesNotMatch(first.svg, /#scope-second-wavedrom-svgcontent_2/);
+  assert.match(second.svg, /#scope-second-wavedrom-svgcontent_2\s+text\{/);
+  assert.match(second.svg, /#scope-second-wavedrom-svgcontent_2\s+\.s1\{/);
+  assert.doesNotMatch(second.svg, /#scope-first-wavedrom-svgcontent_1/);
+});
+
+test("materializes standalone light SVG for export consumers", () => {
+  const mermaid = renderDiagram("mermaid", mermaidSource, {
+    idPrefix: "export-mermaid",
+    theme: "light"
+  });
+  const wavedrom = renderDiagram("wavedrom", timingSource, {
+    idPrefix: "export-wavedrom",
+    theme: "light"
+  });
+
+  assert.equal(mermaid.ok, true);
+  assert.equal(wavedrom.ok, true);
+  if (!mermaid.ok || !wavedrom.ok) {
+    return;
+  }
+  assert.doesNotMatch(mermaid.svg, /var\(--pele-/);
+  assert.doesNotMatch(mermaid.svg, /var\(--_/);
+  assert.match(mermaid.svg, /--_bg:#fff/);
+  assert.doesNotMatch(wavedrom.svg, /var\(--mde-wavedrom-/);
+  assert.match(wavedrom.svg, /fill:#ffffff/);
+  assert.match(wavedrom.svg, /fill\s*:\s*#111827/);
+  assert.match(wavedrom.svg, /fill:#ffffb4/);
+});
+
+test("assigns a root id and themes id-less WaveDrom register diagrams", () => {
+  const source = `{
+    reg: [
+      { bits: 8, name: "DATA" },
+      { bits: 4, name: "CTRL" },
+      { bits: 4, name: 0 }
+    ],
+    config: { bits: 16 }
+  }`;
+  const result = renderDiagram("wavedrom", source, {
+    idPrefix: "reg-review",
+    ordinal: 1
+  });
+
+  assert.equal(result.ok, true);
+  if (!result.ok) {
+    return;
+  }
+  assert.match(result.svg, /^<svg\b[^>]*\bid="reg-review-wavedrom-root"/);
+  assert.match(result.svg, /<style\b/);
+  assert.match(result.svg, /data-mde-background/);
+  assert.match(
+    result.svg,
+    /#reg-review-wavedrom-root\s+\[stroke="black"\]/i
+  );
+  assert.match(
+    result.svg,
+    /stroke:\s*var\(--mde-wavedrom-line\)\s*!important/i
+  );
+  assert.match(
+    result.svg,
+    /#reg-review-wavedrom-root\s+text\{[^}]*fill:\s*var\(--mde-wavedrom-foreground\)/i
+  );
+});

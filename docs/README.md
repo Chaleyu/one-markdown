@@ -1,0 +1,39 @@
+# Documentation
+
+## Product and progress
+
+- [Development plan](DEVELOPMENT_PLAN.md)
+- [Feature matrix](FEATURE_MATRIX.md)
+- [Current implementation and outstanding acceptance](STATUS.md)
+
+## Implementation guides
+
+- [Source editing commands](EDITING.md)
+- [Document formatting](FORMATTING.md)
+- [Images](IMAGES.md)
+- [Typst input conversion](TYPST_CONVERSION.md)
+- [Offline PDF implementation](EXPORT_IMPLEMENTATION.md)
+- [Front matter](FRONTMATTER.md)
+
+## Verification
+
+- [Acceptance checklist](acceptance/CHECKLIST.md)
+- [PDF math sample](acceptance/pdf-math.md)
+- [Math acceptance](MATH_ACCEPTANCE.md)
+- [Performance](PERFORMANCE.md)
+- [Extension compatibility](COMPATIBILITY.md)
+- [Command icons](UI_ACCEPTANCE.md)
+
+Reports distinguish source implementation, isolated tests, actual VS Code host
+tests and unverified platforms. Older package names and hashes are historical
+evidence, not the current product identity. Generated evidence remains in the
+ignored `.acceptance/` directory; the permanent harnesses live in `scripts/` and
+`test/` so checks can be repeated on another checkout.
+
+## Research
+
+- [Initial research](RESEARCH.md)
+- [Upstream reference matrix](REFERENCE_MATRIX.md)
+- Primary-source snapshots are retained under `research/`.
+
+Local agent and scheduling state is described in [continuation policy](CONTINUATION.md).

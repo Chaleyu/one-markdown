@@ -1,0 +1,324 @@
+import MarkdownIt from "markdown-it";
+import type Token from "markdown-it/lib/token.mjs";
+
+import { blankFrontMatterLines } from "./frontmatter";
+import { formatMarkdownTables } from "./table-formatter";
+import { preferredLineEnding, splitTextLines, type ReplacementEdit } from "./text-lines";
+
+export type TableAlignment = "left" | "center" | "right";
+export type TableEditOperation =
+  | { readonly kind: "insert-row"; readonly side: "before" | "after" }
+  | { readonly kind: "delete-row" }
+  | { readonly kind: "insert-column"; readonly side: "before" | "after" }
+  | { readonly kind: "delete-column" }
+  | { readonly kind: "align-column"; readonly alignment: TableAlignment };
+
+export interface TableEditSelection {
+  readonly start: number;
+  readonly end: number;
+}
+
+export interface TableEditingContext {
+  readonly startLine: number;
+  readonly endLine: number;
+  readonly row: number;
+  readonly rowKind: "header" | "delimiter" | "body";
+  readonly column: number;
+  readonly columnCount: number;
+  readonly bodyRowCount: number;
+  readonly canDeleteRow: boolean;
+  readonly canDeleteColumn: boolean;
+}
+
+export type TableEditResult =
+  | {
+      readonly ok: true;
+      readonly edits: readonly ReplacementEdit[];
+      readonly cursorOffset: number;
+      readonly context: TableEditingContext;
+    }
+  | { readonly ok: false; readonly message: string };
+
+interface Cell {
+  readonly text: string;
+  readonly start: number;
+  readonly end: number;
+}
+
+interface SourceRow {
+  readonly prefix: string;
+  readonly cells: readonly Cell[];
+}
+
+interface ParsedTable {
+  readonly startLine: number;
+  readonly endLine: number;
+  readonly tokenStart: number;
+  readonly tokenEnd: number;
+  readonly rows: readonly SourceRow[];
+  readonly alignments: readonly string[];
+}
+
+interface ParsedDocument {
+  readonly tokens: readonly Token[];
+  readonly tables: readonly ParsedTable[];
+}
+
+// These bounds also limit work when a table-like delimiter occurs repeatedly.
+const MAX_SOURCE_LENGTH = 2 * 1024 * 1024;
+const MAX_TABLE_LINES = 1000;
+const MAX_COLUMNS = 64;
+
+/** Returns a context only when both selection endpoints map to the same cell. */
+export function getTableEditingContext(
+  text: string,
+  selection: TableEditSelection
+): TableEditingContext | undefined {
+  return locate(text, selection)?.context;
+}
+
+/** Plans one source-range replacement; it never writes the document. */
+export function planTableEdit(
+  text: string,
+  selection: TableEditSelection,
+  operation: TableEditOperation
+): TableEditResult {
+  const located = locate(text, selection);
+  if (!located) {
+    return reject("Place one source Editor selection inside a reliably mapped GFM table cell.");
+  }
+  const { parsed, table, context } = located;
+  const rows = table.rows.map(row => ({ prefix: row.prefix, cells: row.cells.map(cell => cell.text) }));
+  const { row, column, columnCount } = context;
+  let cursorRow = row;
+  let cursorColumn = column;
+  switch (operation.kind) {
+    case "insert-row": {
+      if (operation.side !== "before" && operation.side !== "after") return reject("Invalid row insertion side.");
+      const at = row < 2 ? 2 : row + (operation.side === "after" ? 1 : 0);
+      rows.splice(at, 0, {
+        // The delimiter has the continuation prefix, never the list item marker.
+        prefix: rows[1]!.prefix,
+        cells: Array.from({ length: columnCount }, () => "")
+      });
+      cursorRow = at;
+      break;
+    }
+    case "delete-row":
+      if (!context.canDeleteRow) return reject("The header and delimiter rows cannot be deleted. Select a body row.");
+      rows.splice(row, 1);
+      cursorRow = Math.min(row, rows.length - 1);
+      break;
+    case "insert-column": {
+      if (operation.side !== "before" && operation.side !== "after") return reject("Invalid column insertion side.");
+      if (columnCount >= MAX_COLUMNS) return reject(`Tables are limited to ${MAX_COLUMNS} editable columns.`);
+      const at = column + (operation.side === "after" ? 1 : 0);
+      rows.forEach((value, index) => value.cells.splice(at, 0, index === 1 ? "---" : ""));
+      cursorColumn = at;
+      break;
+    }
+    case "delete-column":
+      if (!context.canDeleteColumn) return reject("Keep at least two columns for the source table formatter.");
+      rows.forEach(value => value.cells.splice(column, 1));
+      cursorColumn = Math.min(column, columnCount - 2);
+      break;
+    case "align-column":
+      if (!["left", "center", "right"].includes(operation.alignment)) return reject("Invalid table alignment.");
+      rows[1]!.cells[column] = operation.alignment === "left" ? ":---" : operation.alignment === "right" ? "---:" : ":---:";
+      break;
+    default:
+      return reject("Unsupported table edit operation.");
+  }
+
+  const lines = splitTextLines(text);
+  const first = lines[table.startLine]!;
+  const last = lines[table.endLine - 1]!;
+  const eol = first.ending || preferredLineEnding(text);
+  const logical = rows.map(value => `| ${value.cells.join(" | ")} |`).join(eol);
+  const formatted = formatMarkdownTables(logical);
+  if (formatted.tableCount !== 1 || formatted.skippedTableCount !== 0) {
+    return reject("The table formatter cannot safely format this table.");
+  }
+  const formattedLines = splitTextLines(formatted.text);
+  if (formattedLines.length !== rows.length) return reject("Formatting changed the table row structure.");
+  const replacement = formattedLines.map((line, index) => rows[index]!.prefix + line.content).join(eol);
+  const next = text.slice(0, first.start) + replacement + text.slice(last.contentEnd);
+  const checked = parseTables(next);
+  const nextTable = checked?.tables.find(value => value.startLine === table.startLine);
+  if (!checked || !nextTable || !sameRows(nextTable, rows.map(value => value.cells)) ||
+      !sameOutsideTable(parsed, table, checked, nextTable)) {
+    return reject("The edit would change Markdown structure outside the intended table cells.");
+  }
+
+  const nextLines = splitTextLines(next);
+  const targetRow = nextTable.rows[cursorRow]!;
+  const targetCell = targetRow.cells[cursorColumn]!;
+  const cursorOffset = nextLines[nextTable.startLine + cursorRow]!.start + targetRow.prefix.length + targetCell.start;
+  const newContext = makeContext(nextTable, cursorRow, cursorColumn);
+  const original = text.slice(first.start, last.contentEnd);
+  let prefix = 0;
+  while (prefix < original.length && prefix < replacement.length && original[prefix] === replacement[prefix]) prefix++;
+  let suffix = 0;
+  while (suffix < original.length - prefix && suffix < replacement.length - prefix &&
+      original[original.length - suffix - 1] === replacement[replacement.length - suffix - 1]) suffix++;
+  return {
+    ok: true,
+    edits: original === replacement ? [] : [{
+      start: first.start + prefix,
+      end: last.contentEnd - suffix,
+      newText: replacement.slice(prefix, replacement.length - suffix)
+    }],
+    cursorOffset,
+    context: newContext
+  };
+}
+
+function reject(message: string): TableEditResult {
+  return { ok: false, message };
+}
+
+function locate(text: string, selection: TableEditSelection): {
+  parsed: ParsedDocument;
+  table: ParsedTable;
+  context: TableEditingContext;
+} | undefined {
+  if (!Number.isInteger(selection.start) || !Number.isInteger(selection.end) ||
+      selection.start < 0 || selection.end < selection.start || selection.end > text.length) return undefined;
+  const parsed = parseTables(text);
+  if (!parsed) return undefined;
+  const lines = splitTextLines(text);
+  for (const table of parsed.tables) {
+    for (let row = 0; row < table.rows.length; row++) {
+      const sourceRow = table.rows[row]!;
+      const offset = lines[table.startLine + row]!.start + sourceRow.prefix.length;
+      for (let column = 0; column < sourceRow.cells.length; column++) {
+        const cell = sourceRow.cells[column]!;
+        if (selection.start >= offset + cell.start && selection.end <= offset + cell.end) {
+          return { parsed, table, context: makeContext(table, row, column) };
+        }
+      }
+    }
+  }
+  return undefined;
+}
+
+function makeContext(table: ParsedTable, row: number, column: number): TableEditingContext {
+  return {
+    startLine: table.startLine,
+    endLine: table.endLine,
+    row,
+    rowKind: row === 0 ? "header" : row === 1 ? "delimiter" : "body",
+    column,
+    columnCount: table.alignments.length,
+    bodyRowCount: table.rows.length - 2,
+    canDeleteRow: row >= 2,
+    canDeleteColumn: table.alignments.length > 2
+  };
+}
+
+function parseTables(text: string): ParsedDocument | undefined {
+  if (text.length > MAX_SOURCE_LENGTH || text.includes("\0") || /\r(?!\n)/.test(text)) return undefined;
+  const lines = splitTextLines(text);
+  const candidates = new Map<number, Array<{ prefixLength: number; logical: string }>>();
+  const parser = new MarkdownIt({ html: true });
+  // Observe the mature table rule at its source-map boundary, while list and
+  // quote rules still expose their adjusted bMarks/tShift. Never infer a table
+  // from this observation: only actual table_open/tr_open tokens authorize it.
+  parser.block.ruler.before("table", "table-edit-source-map", (state, start, end, silent) => {
+    if (silent || start + 1 >= end) return false;
+    const delimiter = state.src.slice(state.bMarks[start + 1]! + state.tShift[start + 1]!, state.eMarks[start + 1]);
+    if (!/^[\s|:-]*-[\s|:-]*$/.test(delimiter)) return false;
+    const mapped: Array<{ prefixLength: number; logical: string }> = [];
+    for (let row = start; row < Math.min(end, start + MAX_TABLE_LINES); row++) {
+      const offset = state.bMarks[row]! + state.tShift[row]!;
+      const lineStart = state.src.lastIndexOf("\n", offset - 1) + 1;
+      const logical = state.src.slice(offset, state.eMarks[row]);
+      if (!logical.trim()) break;
+      mapped.push({ prefixLength: offset - lineStart, logical });
+    }
+    candidates.set(start, mapped);
+    return false;
+  });
+  const tokens = parser.parse(blankFrontMatterLines(text), {});
+  const tables: ParsedTable[] = [];
+  for (let index = 0; index < tokens.length; index++) {
+    const token = tokens[index]!;
+    if (token.type !== "table_open" || !token.map) continue;
+    const [startLine, endLine] = token.map;
+    const tokenEnd = tokens.findIndex((value, at) => at > index && value.type === "table_close");
+    const mapped = candidates.get(startLine);
+    if (tokenEnd < 0 || !mapped || endLine - startLine > mapped.length) continue;
+    const rows: SourceRow[] = [];
+    for (let row = startLine; row < endLine; row++) {
+      const source = lines[row];
+      const map = mapped[row - startLine];
+      if (!source || !map || source.content.slice(map.prefixLength) !== map.logical) break;
+      const cells = splitCells(map.logical);
+      if (!cells) break;
+      rows.push({ prefix: source.content.slice(0, map.prefixLength), cells });
+    }
+    if (rows.length !== endLine - startLine || rows.length < 2) continue;
+    const columns = rows[0]!.cells.length;
+    if (columns < 2 || columns > MAX_COLUMNS || rows.some(value => value.cells.length !== columns)) continue;
+    const alignments = rows[1]!.cells.map(cell => alignment(cell.text));
+    if (alignments.some(value => value === undefined)) continue;
+    const table: ParsedTable = { startLine, endLine, tokenStart: index, tokenEnd, rows, alignments: alignments as string[] };
+    if (!matchesTokens(tokens.slice(index, tokenEnd + 1), table)) continue;
+    tables.push(table);
+  }
+  return { tokens, tables };
+}
+
+// GFM splits unescaped pipes even inside code spans. In particular, a pipe
+// immediately after a backslash belongs to the cell (markdown-it table rule).
+function splitCells(value: string): Cell[] | undefined {
+  let start = value.search(/\S/);
+  if (start < 0) return undefined;
+  let end = value.trimEnd().length;
+  if (value[start] === "|") start++;
+  if (value[end - 1] === "|" && value[end - 2] !== "\\") end--;
+  const cells: Cell[] = [];
+  let cellStart = start;
+  for (let index = start; index <= end; index++) {
+    if (index === end || (value[index] === "|" && value[index - 1] !== "\\")) {
+      cells.push({ text: value.slice(cellStart, index).trim(), start: cellStart, end: index });
+      cellStart = index + 1;
+    }
+  }
+  return cells;
+}
+
+function alignment(value: string): string | undefined {
+  if (!/^:?-+:?$/.test(value)) return undefined;
+  return value.startsWith(":") ? value.endsWith(":") ? "center" : "left" : value.endsWith(":") ? "right" : "";
+}
+
+function matchesTokens(tokens: readonly Token[], table: ParsedTable): boolean {
+  const cellTokens = tokens.filter(token => token.type === "inline");
+  const expected = table.rows.filter((_, index) => index !== 1).flatMap(row => row.cells);
+  const rowTokens = tokens.filter(token => token.type === "tr_open");
+  const expectedLines = table.rows.map((_, index) => table.startLine + index).filter((_, index) => index !== 1);
+  return cellTokens.length === expected.length && cellTokens.every((token, index) =>
+    token.content === expected[index]!.text.replace(/\\\|/g, "|")
+  ) && rowTokens.length === expectedLines.length && rowTokens.every((token, index) =>
+    token.map?.[0] === expectedLines[index] && token.map?.[1] === expectedLines[index]! + 1
+  );
+}
+
+function sameRows(table: ParsedTable, rows: readonly (readonly string[])[]): boolean {
+  return table.rows.length === rows.length && table.rows.every((row, index) =>
+    row.cells.length === rows[index]!.length && row.cells.every((cell, column) =>
+      index === 1 ? alignment(cell.text) === alignment(rows[index]![column]!) : cell.text === rows[index]![column]
+    )
+  );
+}
+
+function sameOutsideTable(before: ParsedDocument, oldTable: ParsedTable, after: ParsedDocument, newTable: ParsedTable): boolean {
+  const fingerprint = (tokens: readonly Token[]): string => JSON.stringify(tokens.map(token => ({
+    type: token.type, tag: token.tag, nesting: token.nesting, attrs: token.attrs,
+    content: token.content, markup: token.markup, info: token.info, hidden: token.hidden,
+    children: token.children ? fingerprint(token.children) : null
+  })));
+  return fingerprint(before.tokens.slice(0, oldTable.tokenStart)) === fingerprint(after.tokens.slice(0, newTable.tokenStart)) &&
+    fingerprint(before.tokens.slice(oldTable.tokenEnd + 1)) === fingerprint(after.tokens.slice(newTable.tokenEnd + 1));
+}

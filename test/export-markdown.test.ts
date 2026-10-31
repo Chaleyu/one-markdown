@@ -1,0 +1,205 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+import {
+  ExportDocumentChangedError,
+  MarkdownExportError,
+  UnsupportedMarkdownStructureError,
+  markdownToTypst
+} from "../src/export";
+import { createTypstRuntime } from "../src/typst";
+
+test("preserves Markdown semantics in Typst source, including long tables and footnotes", async () => {
+  const png = await readFile("assets/typst/sample.png");
+  const svg = await readFile("assets/typst/sample.svg");
+  const typst = createTypstRuntime({
+    readAsset: path => readFile(path)
+  });
+  const result = await markdownToTypst({
+    source: {
+      markdown: [
+        "# Export",
+        "",
+        "Text[^note] with **strong**, *emphasis*, `code`, and [link](https://example.com).",
+        "",
+        "- first",
+        "  - nested",
+        "- second",
+        "",
+        "| Name | Value |",
+        "| :--- | ---: |",
+        ...Array.from({ length: 18 }, (_, index) => `| row ${index} | ${index} |`),
+        "",
+        "![SVG sample](samples/sample.svg)",
+        "",
+        "![PNG sample](samples/sample.png)",
+        "",
+        "```javascript",
+        "const value = 1;",
+        "```",
+        "",
+        '[^note]: Footnote *body* with 中文.'
+      ].join("\n"),
+      documentUri: "file:///workspace/document.md",
+      documentVersion: 7
+    },
+    resources: {
+      async readImage({ target }) {
+        if (target.endsWith(".png")) {
+          return {
+            data: png,
+            mediaType: "image/png",
+            displayName: target
+          };
+        }
+        return {
+          data: svg,
+          mediaType: "image/svg+xml",
+          displayName: target
+        };
+      }
+    },
+    typst
+  });
+
+  assert.match(result.typstSource, /#set page\(paper: "a4"/);
+  assert.match(result.typstSource, /table\.header\(repeat: true/);
+  assert.match(result.typstSource, /table\.cell\(align: right\)\[Value\]/);
+  assert.match(result.typstSource, /row 17/);
+  assert.match(result.typstSource, /#footnote\[/);
+  assert.match(result.typstSource, /#link\("https:\/\/example\.com"\)/);
+  assert.match(result.typstSource, /#raw\("const value = 1;\n"/);
+  assert.equal(
+    result.assets.filter(asset => asset.mediaType.startsWith("image/")).length,
+    2
+  );
+  assert.match(
+    new TextDecoder().decode(result.assets[0]?.data) ?? "",
+    /<svg|PNG/i
+  );
+  assert.equal(typst.state, "idle");
+  assert.equal(result.documentVersion, 7);
+});
+
+test("fails explicitly for raw HTML and changed documents", async () => {
+  const typst = createTypstRuntime({
+    readAsset: path => readFile(path)
+  });
+  await assert.rejects(
+    markdownToTypst({
+      source: {
+        markdown: "<video src=\"movie.mp4\"></video>",
+        documentUri: "file:///workspace/raw.md"
+      },
+      resources: {
+        readImage: () => Promise.reject(new Error("unexpected image"))
+      },
+      typst
+    }),
+    UnsupportedMarkdownStructureError
+  );
+
+  let version = 2;
+  await assert.rejects(
+    markdownToTypst({
+      source: {
+        markdown: "Text",
+        documentUri: "file:///workspace/changing.md",
+        documentVersion: 1,
+        getCurrentVersion: async () => version
+      },
+      resources: {
+        readImage: () => Promise.reject(new Error("unexpected image"))
+      },
+      typst
+    }),
+    ExportDocumentChangedError
+  );
+  version = 1;
+});
+
+test("fails before PDF export when an SVG image references a relative resource", async () => {
+  const typst = createTypstRuntime({
+    readAsset: path => readFile(path)
+  });
+  const unsafeSvg = new TextEncoder().encode([
+    '<svg xmlns="http://www.w3.org/2000/svg">',
+    '<image href="assets/missing.png"/>',
+    "</svg>"
+  ].join(""));
+
+  await assert.rejects(
+    markdownToTypst({
+      source: {
+        markdown: "![unsafe](unsafe.svg)",
+        documentUri: "file:///workspace/unsafe.md"
+      },
+      resources: {
+        readImage: async () => ({
+          data: unsafeSvg,
+          mediaType: "image/svg+xml",
+          displayName: "unsafe.svg"
+        })
+      },
+      typst
+    }),
+    /may reference only an internal fragment/
+  );
+  assert.equal(typst.state, "idle");
+});
+
+test("adds known Markdown source lines to isolated math rendering errors", async () => {
+  const inline = await captureMarkdownExportError({
+    markdown: "Title\n\nBefore $broken$ after",
+    error: new Error("undefined command")
+  });
+  assert.equal(inline.code, "math-render-failed");
+  assert.equal(inline.line, 2);
+
+  const block = await captureMarkdownExportError({
+    markdown: "Title\n\n$$\n\\frac{1}\n$$",
+    error: new MarkdownExportError("empty-math", "A math expression is empty.")
+  });
+  assert.equal(block.code, "empty-math");
+  assert.equal(block.line, 2);
+
+  const located = await captureMarkdownExportError({
+    markdown: "Title\n\nBefore $broken$ after",
+    error: new MarkdownExportError(
+      "math-syntax",
+      "Math syntax error at its own source position.",
+      7
+    )
+  });
+  assert.equal(located.code, "math-syntax");
+  assert.equal(located.line, 7);
+});
+
+async function captureMarkdownExportError(options: {
+  readonly markdown: string;
+  readonly error: Error;
+}): Promise<MarkdownExportError> {
+  const typst = createTypstRuntime({
+    readAsset: path => readFile(path)
+  });
+  try {
+    await markdownToTypst({
+      source: {
+        markdown: options.markdown,
+        documentUri: "file:///workspace/math-error.md"
+      },
+      resources: {
+        readImage: () => Promise.reject(new Error("unexpected image"))
+      },
+      typst,
+      mathRenderer: async () => {
+        throw options.error;
+      }
+    });
+  } catch (error) {
+    assert.ok(error instanceof MarkdownExportError);
+    return error;
+  }
+  assert.fail("expected the injected math renderer to fail");
+}

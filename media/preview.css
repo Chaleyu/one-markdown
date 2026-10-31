@@ -1,0 +1,87 @@
+.mde-diagram {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  margin: 1em 0;
+  padding: 14px;
+  border: 1px solid var(--vscode-editorWidget-border, rgba(127, 127, 127, 0.28));
+  border-radius: 6px;
+  background: var(--vscode-editor-background, transparent);
+  color: var(--vscode-editor-foreground, inherit);
+  --mde-wavedrom-background: var(--vscode-editor-background, #ffffff);
+  --pele-bg: transparent;
+  --pele-fg: var(--vscode-editor-foreground, #1f2328);
+  --pele-muted: var(--vscode-descriptionForeground, #59636e);
+  --pele-line: var(--vscode-editor-foreground, #1f2328);
+  --pele-surface: color-mix(in srgb, var(--vscode-editor-background, white) 88%, var(--vscode-editor-foreground, black));
+  --pele-surface-alt: color-mix(in srgb, var(--vscode-editor-background, white) 94%, var(--vscode-editor-foreground, black));
+  --pele-border: var(--vscode-editorWidget-border, #d0d7de);
+  --pele-accent: var(--vscode-textLink-foreground, #0969da);
+  --pele-font: var(--vscode-font-family, sans-serif);
+}
+
+.mde-diagram__canvas {
+  min-width: 0;
+  overflow-x: auto;
+  text-align: center;
+  zoom: var(--mde-diagram-zoom, 1);
+}
+
+.mde-diagram__toolbar {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.mde-diagram__toolbar button {
+  min-width: 28px;
+  min-height: 24px;
+  border: 1px solid var(--vscode-button-border, transparent);
+  border-radius: 3px;
+  background: var(--vscode-button-secondaryBackground, rgba(127, 127, 127, 0.12));
+  color: var(--vscode-button-secondaryForeground, inherit);
+  cursor: pointer;
+  font: inherit;
+}
+
+.mde-diagram__toolbar button:hover {
+  background: var(--vscode-button-secondaryHoverBackground, rgba(127, 127, 127, 0.2));
+}
+
+.mde-diagram__toolbar button:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder, currentColor);
+  outline-offset: 1px;
+}
+
+.mde-diagram__toolbar button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.mde-diagram__canvas svg {
+  display: inline-block;
+  max-width: 100%;
+  height: auto;
+}
+
+.mde-diagram__source {
+  color: var(--vscode-descriptionForeground, #59636e);
+}
+
+.mde-diagram__source summary {
+  cursor: pointer;
+  user-select: none;
+}
+
+.mde-diagram__source pre {
+  max-height: 24rem;
+  overflow: auto;
+}
+
+.mde-diagram__error {
+  display: grid;
+  gap: 4px;
+  padding-left: 12px;
+  border-left: 3px solid var(--vscode-errorForeground, #b42318);
+  color: var(--vscode-errorForeground, #b42318);
+}
