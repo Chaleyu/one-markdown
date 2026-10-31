@@ -22,6 +22,7 @@
 - [Acceptance checklist](acceptance/CHECKLIST.md)
 - [Human/AI source-file handoff](acceptance/source-sync-review.md)
 - [Native links and anchors](acceptance/link-workflow-review.md)
+- [Mixed-diagram browser protocol](acceptance/mixed-diagrams-review.md)
 - [PDF math sample](acceptance/pdf-math.md)
 - [Math acceptance](MATH_ACCEPTANCE.md)
 - [Performance](PERFORMANCE.md)
