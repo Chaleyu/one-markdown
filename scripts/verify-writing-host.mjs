@@ -196,8 +196,20 @@ if (!result.success || child.status !== 0) {
 }
 
 async function runActivationProbeProfiles() {
-  const expectedSha256 =
-    "AB95A6974DD14D972AF177DE327EB63361EA7FAAC23ED5C8467D6E4EB9E7A9DD";
+  const expectedVersion = argumentValue("--candidate-version=") ??
+    manifest.version;
+  const expectedSha256 = argumentValue("--candidate-sha256=")?.toUpperCase();
+  if (!expectedSha256) {
+    throw new Error(
+      "Activation probe requires --candidate-sha256=<fixed-vsix-sha256>."
+    );
+  }
+  if (expectedVersion !== manifest.version) {
+    throw new Error(
+      `Activation probe version ${expectedVersion} does not match ` +
+      `manifest version ${manifest.version}.`
+    );
+  }
   const profileCount = 3;
   const runId = `activation-${new Date().toISOString().replace(/[:.]/g, "-")}`;
   const runDirectory = path.join(
@@ -319,7 +331,8 @@ async function runActivationProbeProfiles() {
         ...isolated.environment,
         ONE_MARKDOWN_WRITING_READY_PATH: readyPath,
         ONE_MARKDOWN_ACTIVATION_RESULT: resultPath,
-        ONE_MARKDOWN_ACTIVATION_WORKSPACE: workspacePath
+        ONE_MARKDOWN_ACTIVATION_WORKSPACE: workspacePath,
+        ONE_MARKDOWN_ACTIVATION_EXPECTED_VERSION: expectedVersion
       },
       120_000
     );
@@ -364,7 +377,7 @@ async function runActivationProbeProfiles() {
       bytes: candidateBytes.byteLength,
       sha256: candidateSha256,
       name: manifest.name,
-      version: manifest.version
+      version: expectedVersion
     },
     profileCount,
     success: profiles.length === profileCount &&
@@ -385,6 +398,12 @@ async function runActivationProbeProfiles() {
     "utf8"
   );
   return report;
+}
+
+function argumentValue(prefix) {
+  return process.argv
+    .find(argument => argument.startsWith(prefix))
+    ?.slice(prefix.length);
 }
 
 function runProcess(file, args, env, timeout) {

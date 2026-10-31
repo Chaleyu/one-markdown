@@ -1,6 +1,4 @@
 import type MarkdownIt from "markdown-it";
-import MarkdownItRuntime from "markdown-it";
-import type Token from "markdown-it/lib/token.mjs";
 import * as vscode from "vscode";
 
 import type {
@@ -10,15 +8,15 @@ import { formatMarkdownTables } from "./document/table-formatter";
 import { ImageInsertionError } from "./document/image-insertion";
 import { insertFootnote } from "./document/footnotes";
 import { createOrUpdateToc } from "./document/toc";
-import { convertTypstMath } from "./document/typst-converter";
-import {
-  installDiagramPreviewPlugin
-} from "./renderers/markdown-it-plugin";
-import {
-  renderDiagram,
-  type DiagramLanguage
+import type {
+  TypstMathConversionResult
+} from "./document/typst-converter";
+import type {
+  DiagramLanguage,
+  DiagramRenderOptions,
+  DiagramRenderResult
 } from "./renderers/diagram-renderer";
-import { MarkdownlintService } from "./extension/markdownlint-service";
+import type { MarkdownlintService } from "./extension/markdownlint-service";
 import { ListEditingHost } from "./extension/list-editing-host";
 import { MarkdownEditingHost } from "./extension/markdown-editing-service";
 import { ImageService } from "./extension/image-service";
@@ -34,31 +32,52 @@ import { applyDocumentEdits } from "./extension/workspace-edit";
 import type { FormattingService } from "./extension/formatting-service";
 import type { ExportHost } from "./integration/export-host";
 import { TypstInputHost } from "./integration/typst-input-host";
+import type { DiagramFence } from "./extension/lazy-diagram-runtime";
+import {
+  installLazyDiagramPreviewPlugin
+} from "./extension/lazy-diagram-preview-plugin";
+import { LazyMarkdownlintHost } from "./extension/lazy-markdownlint-host";
+import type { TypstMathConverter } from "./integration/typst-formula-edit";
 
 interface MdeExtensionApi {
   extendMarkdownIt(markdown: MarkdownIt): MarkdownIt;
 }
 
-let markdownlintService: MarkdownlintService | undefined;
+interface DiagramRuntimeModule {
+  collectDiagramFences(source: string): DiagramFence[];
+  renderDiagram(
+    language: DiagramLanguage,
+    source: string,
+    options: DiagramRenderOptions
+  ): DiagramRenderResult;
+}
+
+let markdownlintHost: LazyMarkdownlintHost | undefined;
 let exportHost: ExportHost | undefined;
 let exportHostContext: vscode.ExtensionContext | undefined;
 let formattingService: FormattingService | undefined;
 let formattingServiceContext: vscode.ExtensionContext | undefined;
+let diagramRuntime: DiagramRuntimeModule | undefined;
+let diagramRuntimeContext: vscode.ExtensionContext | undefined;
+let typstConverter: TypstMathConverter | undefined;
+let typstConverterContext: vscode.ExtensionContext | undefined;
 const imageService = new ImageService();
 let pdfExportInProgress = false;
 
 export function activate(context: vscode.ExtensionContext): MdeExtensionApi {
   exportHostContext = context;
-  markdownlintService = new MarkdownlintService();
+  markdownlintHost = new LazyMarkdownlintHost(
+    () => getMarkdownlintService(context)
+  );
 
   context.subscriptions.push(
-    markdownlintService,
+    markdownlintHost,
     new ListEditingHost(),
     new MarkdownEditingHost(),
     new FootnoteNavigationHost(),
     new TableEditingHost(),
     new TocCodeLensProvider(),
-    new TypstInputHost(),
+    new TypstInputHost(() => getTypstConverter(context)),
     new vscode.Disposable(() => {
       void exportHost?.dispose();
       exportHost = undefined;
@@ -120,13 +139,19 @@ export function activate(context: vscode.ExtensionContext): MdeExtensionApi {
     vscode.commands.registerCommand(
       "mde.typst.convertSelection",
       async (argument?: unknown) => {
-        await convertSelectedTypstFormula(argument, convertTypstMath);
+        await convertSelectedTypstFormula(
+          argument,
+          source => getTypstConverter(context)(source)
+        );
       }
     ),
     vscode.commands.registerCommand(
       "mde.typst.pasteAsLatex",
       async (argument?: unknown) => {
-        await pasteTypstAsLatex(argument, convertTypstMath);
+        await pasteTypstAsLatex(
+          argument,
+          source => getTypstConverter(context)(source)
+        );
       }
     ),
     vscode.languages.registerDocumentFormattingEditProvider(
@@ -137,16 +162,78 @@ export function activate(context: vscode.ExtensionContext): MdeExtensionApi {
 
   return {
     extendMarkdownIt(markdown: MarkdownIt): MarkdownIt {
-      return installDiagramPreviewPlugin(markdown);
+      return installLazyDiagramPreviewPlugin(
+        markdown,
+        () => getDiagramRuntime(context)
+      );
     }
   };
 }
 
 export function deactivate(): void {
-  markdownlintService = undefined;
+  markdownlintHost = undefined;
   exportHostContext = undefined;
   formattingServiceContext = undefined;
   formattingService = undefined;
+  diagramRuntimeContext = undefined;
+  diagramRuntime = undefined;
+  typstConverterContext = undefined;
+  typstConverter = undefined;
+}
+
+function getMarkdownlintService(
+  context: vscode.ExtensionContext
+): MarkdownlintService {
+  const modulePath = vscode.Uri.joinPath(
+    context.extensionUri,
+    "out",
+    "markdownlint-service.cjs"
+  ).fsPath;
+  const loaded = require(modulePath) as {
+    readonly MarkdownlintService: new () => MarkdownlintService;
+  };
+  return new loaded.MarkdownlintService();
+}
+
+function getDiagramRuntime(
+  context: vscode.ExtensionContext
+): DiagramRuntimeModule {
+  if (diagramRuntimeContext !== context) {
+    diagramRuntimeContext = context;
+    diagramRuntime = undefined;
+  }
+  if (!diagramRuntime) {
+    const modulePath = vscode.Uri.joinPath(
+      context.extensionUri,
+      "out",
+      "diagram-runtime.cjs"
+    ).fsPath;
+    diagramRuntime = require(modulePath) as DiagramRuntimeModule;
+  }
+  return diagramRuntime;
+}
+
+function getTypstConverter(
+  context: vscode.ExtensionContext
+): TypstMathConverter {
+  if (typstConverterContext !== context) {
+    typstConverterContext = context;
+    typstConverter = undefined;
+  }
+  if (!typstConverter) {
+    const modulePath = vscode.Uri.joinPath(
+      context.extensionUri,
+      "out",
+      "typst-converter.cjs"
+    ).fsPath;
+    const loaded = require(modulePath) as {
+      readonly convertTypstMath: (
+        input: string
+      ) => TypstMathConversionResult;
+    };
+    typstConverter = loaded.convertTypstMath;
+  }
+  return typstConverter;
 }
 
 function getExportHost(context: vscode.ExtensionContext): ExportHost {
@@ -371,7 +458,8 @@ async function exportDiagramSvg(argument?: unknown): Promise<void> {
   if (!document) {
     return;
   }
-  const diagrams = collectDiagramFences(document.getText());
+  const diagram = getDiagramRuntime(exportHostContext ?? currentContext());
+  const diagrams = diagram.collectDiagramFences(document.getText());
   if (!diagrams.length) {
     void vscode.window.showInformationMessage(
       "one-markdown: no Mermaid or WaveDrom fences were found."
@@ -406,7 +494,7 @@ async function exportDiagramSvg(argument?: unknown): Promise<void> {
     return;
   }
 
-  const rendered = renderDiagram(selected.language, selected.source, {
+  const rendered = diagram.renderDiagram(selected.language, selected.source, {
     idPrefix: `export-${selected.language}-${selected.startLine + 1}`,
     ordinal: selected.startLine + 1,
     theme: "light"
@@ -439,30 +527,6 @@ async function exportDiagramSvg(argument?: unknown): Promise<void> {
   void vscode.window.showInformationMessage(
     `one-markdown: exported ${selected.language} SVG.`
   );
-}
-
-function collectDiagramFences(markdown: string): Array<{
-  readonly language: DiagramLanguage;
-  readonly source: string;
-  readonly startLine: number;
-  readonly endLine: number;
-}> {
-  const parser = new MarkdownItRuntime();
-  return parser.parse(markdown, {})
-    .filter((token): token is Token & { map: [number, number] } =>
-      token.type === "fence" &&
-      Boolean(token.map) &&
-      (
-        token.info.trim().split(/\s+/, 1)[0]?.toLowerCase() === "mermaid" ||
-        token.info.trim().split(/\s+/, 1)[0]?.toLowerCase() === "wavedrom"
-      )
-    )
-    .map(token => ({
-      language: token.info.trim().split(/\s+/, 1)[0]?.toLowerCase() as DiagramLanguage,
-      source: token.content,
-      startLine: token.map[0],
-      endLine: token.map[1]
-    }));
 }
 
 function exportPaperOverrides(): Partial<ExportPaperTheme> {
@@ -658,11 +722,12 @@ async function formatTables(argument?: unknown): Promise<void> {
 
 async function fixMarkdownlintSafely(argument?: unknown): Promise<void> {
   const document = await resolveMarkdownDocument(argument);
-  if (!document || !markdownlintService) {
+  const service = markdownlintHost?.getService();
+  if (!document || !service) {
     return;
   }
 
-  const run = await markdownlintService.createSafeFixRun(document);
+  const run = await service.createSafeFixRun(document);
   if (run.configWarning) {
     void vscode.window.showWarningMessage(
       `one-markdown: ${brandUserMessage(run.configWarning)}`
@@ -697,11 +762,12 @@ async function fixMarkdownlintSafely(argument?: unknown): Promise<void> {
 
 async function lintMarkdown(argument?: unknown): Promise<void> {
   const document = await resolveMarkdownDocument(argument);
-  if (!document || !markdownlintService) {
+  const service = markdownlintHost?.getService();
+  if (!document || !service) {
     return;
   }
 
-  const snapshot = await markdownlintService.lintDocument(document, true);
+  const snapshot = await service.lintDocument(document, true);
   if (snapshot.configWarning) {
     void vscode.window.showWarningMessage(
       `one-markdown: ${brandUserMessage(snapshot.configWarning)}`

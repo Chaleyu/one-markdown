@@ -25,12 +25,13 @@ const sharedOptions = {
   target: "es2022"
 };
 
-await Promise.all([
+const buildResults = await Promise.all([
   build({
     ...sharedOptions,
     entryPoints: ["src/extension.ts"],
     external: ["vscode"],
     format: "cjs",
+    metafile: true,
     outfile: path.join(outputDirectory, "extension.cjs"),
     platform: "node"
   }),
@@ -76,6 +77,29 @@ await Promise.all([
     external: ["vscode"],
     format: "cjs",
     outfile: path.join(outputDirectory, "formatting-service.cjs"),
+    platform: "node"
+  }),
+  build({
+    ...sharedOptions,
+    entryPoints: ["src/extension/lazy-diagram-runtime.ts"],
+    external: ["vscode"],
+    format: "cjs",
+    outfile: path.join(outputDirectory, "diagram-runtime.cjs"),
+    platform: "node"
+  }),
+  build({
+    ...sharedOptions,
+    entryPoints: ["src/document/typst-converter.ts"],
+    format: "cjs",
+    outfile: path.join(outputDirectory, "typst-converter.cjs"),
+    platform: "node"
+  }),
+  build({
+    ...sharedOptions,
+    entryPoints: ["src/extension/markdownlint-service.ts"],
+    external: ["vscode"],
+    format: "cjs",
+    outfile: path.join(outputDirectory, "markdownlint-service.cjs"),
     platform: "node"
   }),
   build({
@@ -308,6 +332,25 @@ await Promise.all([
   }),
   build({
     ...sharedOptions,
+    entryPoints: ["test/lazy-runtime.test.ts"],
+    format: "cjs",
+    outfile: path.join(outputDirectory, "test", "lazy-runtime.test.cjs"),
+    platform: "node",
+    plugins: [{
+      name: "vscode-lazy-runtime-mock",
+      setup(context) {
+        context.onResolve({ filter: /^vscode$/ }, () => ({
+          path: path.join(
+            projectDirectory,
+            "test",
+            "lazy-runtime-vscode-mock.test.ts"
+          )
+        }));
+      }
+    }]
+  }),
+  build({
+    ...sharedOptions,
     entryPoints: ["test/typst-converter.test.ts"],
     format: "cjs",
     outfile: path.join(outputDirectory, "test", "typst-converter.test.cjs"),
@@ -458,6 +501,24 @@ await Promise.all([
     platform: "node"
   })
 ]);
+
+const extensionOutputs = Object.values(
+  buildResults[0].metafile?.outputs ?? {}
+);
+const extensionInputs = Object.keys(
+  extensionOutputs[0]?.inputs ?? {}
+);
+const eagerlyBundledModules = extensionInputs.filter(input =>
+  /(?:^|\/)node_modules\/\.pnpm\/(?:pele|wavedrom|katex|tex2typst|markdownlint|re2js)@/.test(
+    input.replace(/\\/g, "/")
+  )
+);
+if (eagerlyBundledModules.length) {
+  throw new Error(
+    "Heavy optional modules entered the activation bundle:\n" +
+    eagerlyBundledModules.join("\n")
+  );
+}
 
 if (!outputPrefix.endsWith(path.sep)) {
   throw new Error("Unexpected output path");

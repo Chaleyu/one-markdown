@@ -257,6 +257,10 @@ fonts, and any required math support initialize; later exports in the same
 extension process reuse that runtime until it idles out. The compiler runs as
 WebAssembly in a dedicated Node worker and uses CPU and memory while exporting.
 
+Optional heavy engines remain lazy: Mermaid/WaveDrom preview rendering, Typst
+conversion, Markdownlint analysis, formatting, and PDF work are loaded only by
+their relevant preview, command, document-event or export path.
+
 PDF export does not use or scrape the Preview DOM. Page layout may differ from
 Preview. The core rejects unsupported HTML, missing or unsafe images, unsafe
 links, unrenderable math, and diagram failures instead of silently dropping
@@ -341,10 +345,10 @@ neutral waveform lines, preserved bus colors, and unexplained black glyph area,
 then writes PNGs under `out/visual/`.
 
 The packaged extension is written to
-`dist/one-markdown-0.0.5.vsix`. Install it with:
+`dist/one-markdown-0.0.6.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.0.5.vsix
+code --install-extension dist/one-markdown-0.0.6.vsix
 ```
 
 ## Scope

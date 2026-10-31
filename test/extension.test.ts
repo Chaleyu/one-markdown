@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-test("contributes version 0.0.5 commands and Markdown Editor menus", async () => {
+test("contributes version 0.0.6 commands and Markdown Editor menus", async () => {
   const manifest = JSON.parse(await readFile("package.json", "utf8")) as {
     name: string;
     displayName: string;
@@ -22,7 +22,7 @@ test("contributes version 0.0.5 commands and Markdown Editor menus", async () =>
 
   assert.equal(manifest.name, "one-markdown");
   assert.equal(manifest.displayName, "one-markdown");
-  assert.equal(manifest.version, "0.0.5");
+  assert.equal(manifest.version, "0.0.6");
   assert.deepEqual(
     manifest.contributes.commands.map(item => item.command),
     [
@@ -330,6 +330,24 @@ test("pins the PDF runtime dependencies and lazy host asset", async () => {
   assert.doesNotMatch(extension, /@myriaddreamin|typst-compiler\.wasm/);
   assert.doesNotMatch(extension, /renderTypstFragment|mde\.typst-v1/);
   assert.match(extension, /convertTypstMath/);
+});
+
+test("keeps optional heavy runtimes in packaged lazy chunks", async () => {
+  const extension = await readFile("out/extension.cjs", "utf8");
+  const diagram = await readFile("out/diagram-runtime.cjs", "utf8");
+  const typst = await readFile("out/typst-converter.cjs", "utf8");
+  const markdownlint = await readFile("out/markdownlint-service.cjs", "utf8");
+  const ignore = await readFile(".vscodeignore", "utf8");
+
+  assert.match(extension, /diagram-runtime\.cjs/);
+  assert.match(extension, /typst-converter\.cjs/);
+  assert.match(extension, /markdownlint-service\.cjs/);
+  assert.match(diagram, /renderDiagram/);
+  assert.match(typst, /convertTypstMath/);
+  assert.match(markdownlint, /MarkdownlintService/);
+  assert.match(ignore, /^!out\/diagram-runtime\.cjs$/m);
+  assert.match(ignore, /^!out\/typst-converter\.cjs$/m);
+  assert.match(ignore, /^!out\/markdownlint-service\.cjs$/m);
 });
 
 test("wires cancellable PDF progress to the export host token", async () => {

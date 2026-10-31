@@ -1,8 +1,6 @@
 import * as vscode from "vscode";
 
-import {
-  convertTypstMath
-} from "../document/typst-converter";
+import type { TypstMathConverter } from "./typst-formula-edit";
 import {
   TypstInputSession,
   type CompletedTypstInput
@@ -31,10 +29,12 @@ export class TypstInputHost implements vscode.Disposable {
   readonly #sessions = new Map<string, TypstInputSession>();
   readonly #expected = new Map<string, ExpectedConversion>();
   readonly #inFlight = new Set<string>();
+  readonly #getConverter: () => TypstMathConverter;
   readonly #disposables: vscode.Disposable[];
   #disposed = false;
 
-  constructor() {
+  constructor(getConverter: () => TypstMathConverter) {
+    this.#getConverter = getConverter;
     this.#disposables = [
       vscode.workspace.onDidChangeTextDocument(event => {
         void this.#handleChange(event);
@@ -134,7 +134,7 @@ export class TypstInputHost implements vscode.Disposable {
         return;
       }
 
-      const result = convertTypstMath(candidate.source);
+      const result = this.#getConverter()(candidate.source);
       if (!result.ok) {
         session.reset();
         void vscode.window.setStatusBarMessage(

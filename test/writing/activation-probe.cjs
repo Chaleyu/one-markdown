@@ -6,13 +6,17 @@ const vscode = require("vscode");
 
 const EXTENSION_ID = "local-development.one-markdown";
 const EDIT_COUNT = 60;
-const HEAVY_MODULE_PATTERN =
-  /(?:export-host|export-worker|formatting-service|typst-compiler\.wasm)/i;
+const OPTIONAL_MODULE_PATTERN =
+  /(?:diagram-runtime|typst-converter|markdownlint-service|export-host|export-worker|formatting-service|typst-compiler\.wasm)/i;
+const PDF_MODULE_PATTERN =
+  /(?:export-host|export-worker|typst-compiler\.wasm)/i;
 
 async function run() {
   const resultPath = process.env.ONE_MARKDOWN_ACTIVATION_RESULT;
   const workspacePath = process.env.ONE_MARKDOWN_ACTIVATION_WORKSPACE;
-  if (!resultPath || !workspacePath) {
+  const expectedVersion =
+    process.env.ONE_MARKDOWN_ACTIVATION_EXPECTED_VERSION;
+  if (!resultPath || !workspacePath || !expectedVersion) {
     throw new Error("Activation-probe paths are missing.");
   }
 
@@ -41,9 +45,15 @@ async function run() {
       extensionPath: extension.extensionPath,
       isActiveBefore: extension.isActive
     };
+    if (extension.packageJSON.version !== expectedVersion) {
+      throw new Error(
+        `Expected one-markdown ${expectedVersion}, received ` +
+        `${extension.packageJSON.version}.`
+      );
+    }
     result.commandsBeforeActivation = await mdeCommandCount();
     result.moduleCache = {
-      beforeActivation: heavyModules()
+      beforeActivation: optionalModules()
     };
     result.activeResources = {
       beforeActivation: process.getActiveResourcesInfo()
@@ -65,11 +75,12 @@ async function run() {
     };
     result.extension.isActiveAfter = extension.isActive;
     result.commandsAfterActivation = await mdeCommandCount();
-    result.moduleCache.afterActivation = heavyModules();
+    result.moduleCache.afterActivation = optionalModules();
 
     const editorResult = await measureEditorEdits(workspacePath);
     result.editor = editorResult;
-    result.moduleCache.afterEdits = heavyModules();
+    result.moduleCache.afterMarkdownOpen = editorResult.moduleCacheAfterOpen;
+    result.moduleCache.afterEdits = editorResult.moduleCacheAfterEdits;
     result.activeResources.afterEdits = process.getActiveResourcesInfo();
 
     if (result.extension.isActiveBefore !== false) {
@@ -82,10 +93,43 @@ async function run() {
     }
     if (result.moduleCache.afterActivation.length !== 0) {
       result.failures.push(
-        "A PDF-heavy module was loaded during activation."
+        "An optional runtime chunk was loaded during activation."
       );
     }
-    if (result.moduleCache.afterEdits.length !== 0) {
+    const unexpectedOpenModules = result.moduleCache.afterMarkdownOpen.filter(
+      modulePath => !/(?:diagram-runtime|markdownlint-service)/i.test(
+        modulePath
+      )
+    );
+    if (unexpectedOpenModules.length !== 0) {
+      result.failures.push(
+        "An unexpected optional runtime loaded while opening Markdown."
+      );
+    }
+    const newEditModules = result.moduleCache.afterEdits.filter(
+      modulePath => !result.moduleCache.afterMarkdownOpen.includes(modulePath)
+    );
+    const unexpectedNewEditModules = newEditModules.filter(
+      modulePath => !/diagram-runtime/i.test(modulePath)
+    );
+    if (unexpectedNewEditModules.length !== 0) {
+      result.failures.push(
+        "An optional runtime loaded during ordinary Markdown editing."
+      );
+    }
+    if (
+      result.moduleCache.afterMarkdownOpen.some(path =>
+        /typst-converter/i.test(path)
+      ) ||
+      result.moduleCache.afterEdits.some(path =>
+        /typst-converter/i.test(path)
+      )
+    ) {
+      result.failures.push(
+        "The Typst converter loaded while its automatic mode was off."
+      );
+    }
+    if (result.moduleCache.afterEdits.some(path => PDF_MODULE_PATTERN.test(path))) {
       result.failures.push(
         "A PDF-heavy module was loaded during ordinary Markdown editing."
       );
@@ -116,10 +160,13 @@ async function measureEditorEdits(workspacePath) {
     preview: false
   });
   await delay(100);
+  const moduleCacheAfterOpen = optionalModules();
 
   const samples = [];
   let failedEdits = 0;
   const initialVersion = document.version;
+  const moduleLoadTimeline = [];
+  let previousModules = moduleCacheAfterOpen;
   const sampler = startEventLoopSampler(10);
   try {
     for (let index = 0; index < EDIT_COUNT; index += 1) {
@@ -139,6 +186,19 @@ async function measureEditorEdits(workspacePath) {
       ) {
         failedEdits += 1;
       }
+      const currentModules = optionalModules();
+      if (
+        currentModules.length !== previousModules.length ||
+        currentModules.some(modulePath =>
+          !previousModules.includes(modulePath)
+        )
+      ) {
+        moduleLoadTimeline.push({
+          afterEdit: index + 1,
+          modules: currentModules
+        });
+        previousModules = currentModules;
+      }
     }
   } finally {
     await delay(200);
@@ -157,7 +217,10 @@ async function measureEditorEdits(workspacePath) {
     failedEdits,
     editAwait: summarizeSamples(samples),
     eventLoop,
+    moduleLoadTimeline,
     finalMarker: finalText.endsWith("x".repeat(EDIT_COUNT)),
+    moduleCacheAfterOpen,
+    moduleCacheAfterEdits: optionalModules(),
     success:
       failedEdits === 0 &&
       document.version - initialVersion === EDIT_COUNT &&
@@ -226,9 +289,9 @@ function percentile(sortedValues, value) {
   ];
 }
 
-function heavyModules() {
+function optionalModules() {
   return Object.keys(require.cache)
-    .filter(value => HEAVY_MODULE_PATTERN.test(path.normalize(value)))
+    .filter(value => OPTIONAL_MODULE_PATTERN.test(path.normalize(value)))
     .sort();
 }
 
