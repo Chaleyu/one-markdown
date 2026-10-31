@@ -1,4 +1,5 @@
 import { spawn, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -10,13 +11,16 @@ const projectDirectory = path.resolve(scriptDirectory, "..");
 const manifest = JSON.parse(
   await readFile(path.join(projectDirectory, "package.json"), "utf8")
 );
+const activationProbeMode = process.argv.includes("--activation-probe");
+if (activationProbeMode) {
+  const report = await runActivationProbeProfiles();
+  process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
+  if (!report.success) {
+    process.exitCode = 1;
+  }
+} else {
 const runId = new Date().toISOString().replace(/[:.]/g, "-");
-const runDirectory = path.join(
-  projectDirectory,
-  ".acceptance",
-  "writing-host",
-  runId
-);
+const runDirectory = path.join(projectDirectory, ".acceptance", "writing-host", runId);
 const userDataPath = path.join(runDirectory, "user-data");
 const extensionsPath = path.join(runDirectory, "extensions");
 const workspacePath = path.join(runDirectory, "workspace");
@@ -188,6 +192,199 @@ await writeFile(
 process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
 if (!result.success || child.status !== 0) {
   process.exitCode = 1;
+}
+}
+
+async function runActivationProbeProfiles() {
+  const expectedSha256 =
+    "AB95A6974DD14D972AF177DE327EB63361EA7FAAC23ED5C8467D6E4EB9E7A9DD";
+  const profileCount = 3;
+  const runId = `activation-${new Date().toISOString().replace(/[:.]/g, "-")}`;
+  const runDirectory = path.join(
+    projectDirectory,
+    ".acceptance",
+    "writing-host",
+    runId
+  );
+  const vsixPath = path.join(
+    projectDirectory,
+    "dist",
+    `${manifest.name}-${manifest.version}.vsix`
+  );
+  const codeCommand = path.join(process.env.VSCODE_ROOT ?? path.join(process.env.LOCALAPPDATA ?? "", "Programs", "Microsoft VS Code"), "bin", "code.cmd");
+  const codeExecutable = path.join(process.env.VSCODE_ROOT ?? path.join(process.env.LOCALAPPDATA ?? "", "Programs", "Microsoft VS Code"), "Code.exe");
+  const harnessPath = path.join(
+    projectDirectory,
+    "test",
+    "writing",
+    "harness"
+  );
+  const suitePath = path.join(
+    projectDirectory,
+    "test",
+    "writing",
+    "activation-probe.cjs"
+  );
+  const candidateBytes = await readFile(vsixPath);
+  const candidateSha256 = createHash("sha256")
+    .update(candidateBytes)
+    .digest("hex")
+    .toUpperCase();
+  if (candidateSha256 !== expectedSha256) {
+    throw new Error(
+      `Activation probe expected fixed 0.0.5 SHA ${expectedSha256}, ` +
+      `received ${candidateSha256}.`
+    );
+  }
+
+  await mkdir(runDirectory, { recursive: true });
+  const profiles = [];
+  for (let index = 1; index <= profileCount; index += 1) {
+    const profileDirectory = path.join(runDirectory, `profile-${index}`);
+    const userDataPath = path.join(profileDirectory, "user-data");
+    const extensionsPath = path.join(profileDirectory, "extensions");
+    const workspacePath = path.join(profileDirectory, "workspace");
+    const resultPath = path.join(profileDirectory, "result.json");
+    const readyPath = path.join(profileDirectory, "ready.json");
+    const logPath = path.join(profileDirectory, "host.log");
+    for (const directory of [
+      userDataPath,
+      extensionsPath,
+      workspacePath,
+      path.join(workspacePath, ".vscode")
+    ]) {
+      await mkdir(directory, { recursive: true });
+    }
+    await writeFile(
+      path.join(workspacePath, ".vscode", "settings.json"),
+      "{}\n",
+      "utf8"
+    );
+
+    const isolated = createIsolatedVSCodeEnvironment(process.env);
+    const install = spawnSync(
+      process.env.ComSpec ?? "C:\\Windows\\System32\\cmd.exe",
+      [
+        "/d",
+        "/s",
+        "/c",
+        "call",
+        codeCommand,
+        `--user-data-dir=${userDataPath}`,
+        `--extensions-dir=${extensionsPath}`,
+        "--disable-updates",
+        "--disable-telemetry",
+        "--install-extension",
+        vsixPath,
+        "--force"
+      ],
+      {
+        encoding: "utf8",
+        env: isolated.environment,
+        timeout: 120_000,
+        windowsHide: true
+      }
+    );
+    if (install.status !== 0) {
+      throw new Error(
+        `Activation profile ${index} extension install failed: ${install.stderr}`
+      );
+    }
+
+    const args = [
+      `--extensionDevelopmentPath=${harnessPath}`,
+      `--extensionTestsPath=${suitePath}`,
+      `--user-data-dir=${userDataPath}`,
+      `--extensions-dir=${extensionsPath}`,
+      "--disable-updates",
+      "--disable-telemetry",
+      "--skip-welcome",
+      "--skip-release-notes",
+      "--no-cached-data",
+      "--disable-gpu",
+      workspacePath
+    ];
+    await writeFile(
+      logPath,
+      [
+        `$ Code.exe ${args.map(value => JSON.stringify(value)).join(" ")}`,
+        `install=${install.stdout.trim()}`
+      ].join("\n") + "\n",
+      "utf8"
+    );
+    const child = await runProcess(
+      codeExecutable,
+      args,
+      {
+        ...isolated.environment,
+        ONE_MARKDOWN_WRITING_READY_PATH: readyPath,
+        ONE_MARKDOWN_ACTIVATION_RESULT: resultPath,
+        ONE_MARKDOWN_ACTIVATION_WORKSPACE: workspacePath
+      },
+      120_000
+    );
+    let result;
+    let resultError;
+    try {
+      result = JSON.parse(await readFile(resultPath, "utf8"));
+    } catch (error) {
+      resultError =
+        error instanceof Error ? error.message : String(error);
+    }
+    profiles.push({
+      profile: index,
+      profileDirectory,
+      userDataPath,
+      extensionsPath,
+      workspacePath,
+      resultPath,
+      logPath,
+      ready: await fileExists(readyPath),
+      process: {
+        status: child.status,
+        signal: child.signal,
+        stdoutBytes: Buffer.byteLength(child.stdout),
+        stderrBytes: Buffer.byteLength(child.stderr)
+      },
+      result,
+      resultError,
+      success:
+        child.status === 0 &&
+        result?.success === true &&
+        resultError === undefined
+    });
+  }
+
+  const report = {
+    generatedAt: new Date().toISOString(),
+    mode: "activation-probe",
+    runDirectory,
+    candidate: {
+      path: vsixPath,
+      bytes: candidateBytes.byteLength,
+      sha256: candidateSha256,
+      name: manifest.name,
+      version: manifest.version
+    },
+    profileCount,
+    success: profiles.length === profileCount &&
+      profiles.every(profile => profile.success),
+    profiles
+  };
+  await writeFile(
+    path.join(runDirectory, "report.json"),
+    `${JSON.stringify(report, null, 2)}\n`,
+    "utf8"
+  );
+  await mkdir(path.join(projectDirectory, ".acceptance", "activation"), {
+    recursive: true
+  });
+  await writeFile(
+    path.join(projectDirectory, ".acceptance", "activation", "latest.json"),
+    `${JSON.stringify(report, null, 2)}\n`,
+    "utf8"
+  );
+  return report;
 }
 
 function runProcess(file, args, env, timeout) {

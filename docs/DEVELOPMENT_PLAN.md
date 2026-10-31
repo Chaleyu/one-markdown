@@ -1,8 +1,8 @@
 # one-markdown 开发计划
 
 基线：2026-11-01；VS Code 1.144。当前 Windows 候选为
-`one-markdown 0.0.4`，核心写作、图表、Typst 源码输入转换和离线 PDF 已实现；
-真实 UI、深层容器数学、100 页验收与跨平台仍按 `docs/STATUS.md` 继续。预览与
+`one-markdown 0.0.5`，核心写作、图表、Typst 源码输入转换和离线 PDF 已实现；
+实际容器数学和 115 页包后检查已通过，真实 UI、首次保存与跨平台按 `docs/STATUS.md` 继续。预览与
 PDF 不要求严格一致。
 
 ## 产品范围
@@ -93,8 +93,8 @@ PDF 数学按实际 MathJax 基准字号检查可读性。默认 10.5 pt 正文�
 8.4 pt；继续缩小才能放下的公式返回 `math-layout-overflow` 和 Markdown 源行，
 并提示使用标准 LaTeX `aligned` 或更大纸张。仍可读的 constrained inline 公式
 可提升为独立 block，但不改写原 LaTeX。页面预判通过后仍检查实际 quote/list
-容器；当前 0.0.4 已确认 6/7-root inline 在深层容器中的裁切缺陷，修复完成前
-不把该路径计为通过。
+容器；0.0.5 已修复 0.0.4 中深层列表行内数学裁切，含多位编号导致实际宽度
+小于估算宽度的边界回归。适配仍可读的公式，不可读时明确拒绝。
 
 借鉴 Overleaf 的错误定位和编译状态反馈，不引入其服务器和部署体系。PDF 预览可作为导出检查入口，不承担正文直接编辑，也不要求每次按键重新生成整篇 PDF。
 
@@ -123,7 +123,7 @@ PDF 数学按实际 MathJax 基准字号检查可读性。默认 10.5 pt 正文�
 | --- | --- | --- |
 | A：原生增强与工程图 | Editor/Preview 适配、错误隔离、20 图 synthetic 热更新和主题像素已实现 | 原生 visual iframe 池、真实 Preview 刷新、UI 延迟和长时内存 |
 | B：统一写作能力 | 列表、表格、脚注、TOC、格式化、快捷编辑和 Typst 源码转换已实现 | 物理按键/菜单组合、formatter cold-first-save、系统剪贴板/拖放、native visual/IME 边界 |
-| C：PDF | 离线 worker、取消/超时/释放、正常数学、宽表和长公式门槛已实现 | 深层容器 6/7-root inline 裁切修复、100 页综合验收、原生导出 UI |
+| C：PDF | 离线 worker、取消/超时/释放、正常数学、宽表、实际容器守卫和 115 页综合验收通过 | 原生导出 UI 与跨平台 |
 | D：兼容与发布 | 0.0.4 六 profile、source host、包字节和 238 项回归通过 | 可恢复真实 UI 会话、长时资源、macOS/Linux、后续 VS Code stable |
 
 阶段 A 本身就是可用的原生图表增强插件。完整验收包含 PDF，但不包含 Typst 用户语法。原生 Editor 不提供数学渲染前替换钩子，因此 Preview 与 PDF 仅使用标准 LaTeX 分隔符；原生 Editor 的公式显示由 VS Code 决定。
@@ -148,7 +148,7 @@ MPE 和 all-four 六 profile，并完成 provider-ready 的真实保存对照。
 cold-first-save 可复现差异，验收真正 picker、物理按键/菜单和长时交互；不改
 全局默认设置。
 
-性能：断网新装和 100 页量级综合文档仍须最终提交验收；普通文件不初始化 PDF
+性能：115 页包后综合文档已通过；真正断网新机器安装仍未验。普通文件不初始化 PDF
 运行时的边界、PDF 超时/取消/idle 释放和图表 synthetic 资源基线已有证据。
 仍需记录真实 UI 下的日常预览、长时运行和导出内存/耗时。
 
@@ -159,7 +159,7 @@ cold-first-save 可复现差异，验收真正 picker、物理按键/菜单和�
 新增主命令为表格格式化、安全修复、PDF 导出和图表 SVG 导出；打开 Editor／Preview 和切换源码复用原生入口。默认即可使用，纸张与字号等为可选设置，无账号和 API Key。
 
 当前使用 `pnpm check`、`pnpm test`、`pnpm verify:editor-browser`、
-`pnpm verify:visual` 与 `pnpm package`。0.0.4 的根套件为 238/238，并已在
+`pnpm verify:visual` 与 `pnpm package`。0.0.5 的根套件为 245/245，并已在
 真实 VS Code 1.144 source host 与固定安装包上验证。浏览器脚本覆盖 Editor
 跨 origin 资源与 WaveDrom 主题像素；它不等同原生 visual Editor 或 Preview
 像素验收。

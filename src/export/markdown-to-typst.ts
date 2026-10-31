@@ -9,10 +9,13 @@ import {
   type DiagramRenderResult
 } from "../renderers/diagram-renderer";
 import {
+  fitMarkdownMathSizeToWidth,
   installMarkdownMathPlugin,
+  markdownMathPageContentWidthPt,
   measureMarkdownMathSvg,
   readMarkdownMathToken,
-  renderMarkdownMathSvg
+  renderMarkdownMathSvg,
+  type MarkdownMathSize
 } from "./markdown-math";
 import { resolvePaperTheme } from "./paper";
 import { assertSupportedTableText, planExportTableLayout, tableLayoutDefinitions, tableLayoutFailureMessage } from "./table-layout";
@@ -44,6 +47,9 @@ const TABLE_OPEN = "table_open";
 const TABLE_CLOSE = "table_close";
 const LIST_ITEM_OPEN = "list_item_open";
 const LIST_ITEM_CLOSE = "list_item_close";
+const LIST_INDENT_EM = 1.5;
+// Typst's quote layout reserves one em on each side.
+const QUOTE_INSET_EM = 2;
 
 interface FootnoteDefinition {
   readonly label: string;
@@ -65,6 +71,10 @@ interface BuilderContext {
   readonly diagramCounter: { value: number };
   readonly mathCounter: { value: number };
   readonly imageCache: Map<string, string>;
+}
+
+interface MarkdownLayout {
+  readonly availableWidthPt: number;
 }
 
 interface TableCell {
@@ -115,7 +125,15 @@ export async function markdownToTypst(
     imageCache: new Map()
   };
 
-  const body = await renderBlocks(tokens, 0, tokens.length, context);
+  const body = await renderBlocks(
+    tokens,
+    0,
+    tokens.length,
+    context,
+    {
+      availableWidthPt: markdownMathPageContentWidthPt(context.paper)
+    }
+  );
   await assertDocumentCurrent(source);
   const typstSource = buildDocument(body, context.paper);
   return {
@@ -131,7 +149,8 @@ async function renderBlocks(
   tokens: readonly Token[],
   start: number,
   end: number,
-  context: BuilderContext
+  context: BuilderContext,
+  layout: MarkdownLayout
 ): Promise<string> {
   const blocks: string[] = [];
   let index = start;
@@ -147,7 +166,23 @@ async function renderBlocks(
       if (inline?.type !== "inline") {
         throw new UnsupportedMarkdownStructureError("empty paragraph", line);
       }
-      blocks.push(await renderInline(inline.children ?? [], line, context, true));
+      const children = inline.children ?? [];
+      const mathArea = containsInlineMath(children)
+        ? "mde-inline-math-area"
+        : undefined;
+      const rendered = await renderInline(
+        children,
+        line,
+        context,
+        layout,
+        true,
+        mathArea ? `${mathArea}.width` : undefined
+      );
+      blocks.push(
+        mathArea
+          ? renderMeasuredInlineLayout(rendered, mathArea)
+          : rendered
+      );
       index += 3;
       continue;
     }
@@ -163,8 +198,22 @@ async function renderBlocks(
       ) {
         throw new UnsupportedMarkdownStructureError("invalid heading", line);
       }
+      const children = inline.children ?? [];
+      const mathArea = containsInlineMath(children)
+        ? "mde-inline-heading-area"
+        : undefined;
+      const rendered = `${"=".repeat(level)} ${await renderInline(
+        children,
+        line,
+        context,
+        layout,
+        false,
+        mathArea ? `${mathArea}.width` : undefined
+      )}`;
       blocks.push(
-        `${"=".repeat(level)} ${await renderInline(inline.children ?? [], line, context)}`
+        mathArea
+          ? renderMeasuredInlineLayout(rendered, mathArea)
+          : rendered
       );
       index += 3;
       continue;
@@ -187,7 +236,8 @@ async function renderBlocks(
           index + 1,
           close,
           token.type === "ordered_list_open",
-          context
+          context,
+          layout
         )
       );
       index = close + 1;
@@ -202,7 +252,16 @@ async function renderBlocks(
         "blockquote_close",
         end
       );
-      const content = await renderBlocks(tokens, index + 1, close, context);
+      const content = await renderBlocks(
+        tokens,
+        index + 1,
+        close,
+        context,
+        shrinkLayout(
+          layout,
+          QUOTE_INSET_EM * context.paper.fontSizePt
+        )
+      );
       blocks.push(`#quote(block: true)[\n${content.trim()}\n]`);
       index = close + 1;
       continue;
@@ -216,7 +275,13 @@ async function renderBlocks(
         TABLE_CLOSE,
         end
       );
-      blocks.push(await renderTable(tokens, index + 1, close, context));
+      blocks.push(await renderTable(
+        tokens,
+        index + 1,
+        close,
+        context,
+        layout
+      ));
       index = close + 1;
       continue;
     }
@@ -234,7 +299,7 @@ async function renderBlocks(
     }
 
     if (token.type === "math_block") {
-      blocks.push(await renderMathBlock(token, context));
+      blocks.push(await renderMathBlock(token, context, layout));
       index++;
       continue;
     }
@@ -305,7 +370,8 @@ async function renderList(
   start: number,
   end: number,
   ordered: boolean,
-  context: BuilderContext
+  context: BuilderContext,
+  layout: MarkdownLayout
 ): Promise<string> {
   const items: string[] = [];
   let index = start;
@@ -325,7 +391,17 @@ async function renderList(
       LIST_ITEM_CLOSE,
       end
     );
-    const content = (await renderBlocks(tokens, index + 1, close, context))
+    const childLayout = shrinkLayout(
+      layout,
+      LIST_INDENT_EM * context.paper.fontSizePt
+    );
+    const content = (await renderBlocks(
+      tokens,
+      index + 1,
+      close,
+      context,
+      childLayout
+    ))
       .trim()
       .split("\n");
     const marker = ordered ? "+" : "-";
@@ -343,11 +419,18 @@ async function renderTable(
   tokens: readonly Token[],
   start: number,
   end: number,
-  context: BuilderContext
+  context: BuilderContext,
+  layoutContext: MarkdownLayout
 ): Promise<string> {
   const line = tokens[start - 1]?.map?.[0];
   const columnCount = tokens.slice(start, end).filter(token => token.type === "th_open").length;
   const layout = planExportTableLayout(columnCount, context.paper, line);
+  const cellLayout: MarkdownLayout = {
+    ...layoutContext,
+    availableWidthPt:
+      layoutContext.availableWidthPt / layout.columns -
+      2 * layout.insetPt
+  };
   const rows: TableCell[][] = [];
   let row: TableCell[] | undefined;
   let rowLine = line;
@@ -373,9 +456,20 @@ async function renderTable(
       const failure = tableLayoutFailureMessage(message, rowLine);
       const plain = children.every(child => ["text", "text_special", "entity", "softbreak"].includes(child.type));
       const code = children.length === 1 && children[0]?.type === "code_inline";
+      const mathWidthExpression = containsInlineMath(children)
+        ? "mde-table-width"
+        : undefined;
+      const inline = await renderInline(
+        children,
+        rowLine,
+        context,
+        cellLayout,
+        false,
+        mathWidthExpression
+      );
       const content = plain || code
         ? `#mde-table-wrap(${quoteTypst(children.map(child => child.type === "softbreak" ? " " : child.content).join("") || " ")}, ${quoteTypst(failure)}${code ? ", code: true" : ""})`
-        : `#mde-table-atom([${await renderInline(children, rowLine, context)}], ${quoteTypst(failure)})`;
+        : `#mde-table-atom([${inline}], ${quoteTypst(failure)})`;
       row.push({
         content,
         alignment: cellAlignment
@@ -474,7 +568,9 @@ async function renderInline(
   tokens: readonly Token[],
   line: number | undefined,
   context: BuilderContext,
-  allowMathBlock = false
+  layout: MarkdownLayout,
+  allowMathBlock = false,
+  mathWidthExpression?: string
 ): Promise<string> {
   const output: string[] = [];
   for (const token of tokens) {
@@ -541,9 +637,30 @@ async function renderInline(
           "image/svg+xml",
           "LaTeX math formula"
         );
-        if (size.constrained) {
-          if (!allowMathBlock) throw new MarkdownExportError("math-layout-overflow", mathLayoutAdvice(), line);
-          output.push(renderSizedMathBlock(path, size.widthPt, line));
+        const fitted = fitMathForLayout(size, layout, line);
+        if (mathWidthExpression && !size.constrained) {
+          output.push(
+            renderMeasuredInlineMath(
+              path,
+              size,
+              line,
+              mathWidthExpression
+            )
+          );
+        } else if (size.constrained || fitted.constrained) {
+          if (!allowMathBlock) {
+            throw new MarkdownExportError(
+              "math-layout-overflow",
+              mathLayoutAdvice(),
+              line
+            );
+          }
+          output.push(renderSizedMathBlock(
+            path,
+            fitted.widthPt,
+            line,
+            layout.availableWidthPt
+          ));
         } else {
           output.push(`#box(image(${quoteTypst(path)}, height: ${formatPoints(size.naturalHeightPt)}pt))`);
         }
@@ -563,9 +680,35 @@ async function renderInline(
           "image/svg+xml",
           "LaTeX math formula"
         );
-        if (size.constrained && !allowMathBlock) throw new MarkdownExportError("math-layout-overflow", mathLayoutAdvice(), line);
-        output.push(size.constrained ? renderSizedMathBlock(path, size.widthPt, line) :
-          `#box(image(${quoteTypst(path)}, width: ${formatPoints(size.widthPt)}pt))`);
+        const fitted = fitMathForLayout(size, layout, line);
+        if (mathWidthExpression && !size.constrained) {
+          output.push(
+            renderMeasuredInlineMath(
+              path,
+              size,
+              line,
+              mathWidthExpression
+            )
+          );
+        } else if (
+          (size.constrained || fitted.constrained) &&
+          !allowMathBlock
+        ) {
+          throw new MarkdownExportError(
+            "math-layout-overflow",
+            mathLayoutAdvice(),
+            line
+          );
+        } else {
+          output.push(size.constrained || fitted.constrained
+            ? renderSizedMathBlock(
+                path,
+                fitted.widthPt,
+                line,
+                layout.availableWidthPt
+              )
+            : `#box(image(${quoteTypst(path)}, width: ${formatPoints(fitted.widthPt)}pt))`);
+        }
         break;
       }
       case "footnote_ref": {
@@ -583,7 +726,14 @@ async function renderInline(
             definition.tokens,
             0,
             definition.tokens.length,
-            context
+            context,
+            {
+              ...layout,
+              availableWidthPt: Math.max(
+                1,
+                layout.availableWidthPt - context.paper.fontSizePt
+              )
+            }
           )}]`
         );
         break;
@@ -601,7 +751,8 @@ async function renderInline(
 
 async function renderMathBlock(
   token: Token,
-  context: BuilderContext
+  context: BuilderContext,
+  layout: MarkdownLayout
 ): Promise<string> {
   const info = readMarkdownMathToken(token);
   const { svg, size } = await renderMathSvg(
@@ -617,19 +768,87 @@ async function renderMathBlock(
     "LaTeX math formula"
   );
   context.mathCounter.value++;
-  return renderSizedMathBlock(path, size.widthPt, token.map?.[0]);
+  const fitted = fitMathForLayout(size, layout, token.map?.[0]);
+  return renderSizedMathBlock(
+    path,
+    fitted.widthPt,
+    token.map?.[0],
+    layout.availableWidthPt
+  );
 }
 
 function mathLayoutAdvice(): string {
   return "The formula cannot fit readably in this PDF layout. Split it using standard LaTeX aligned inside $$...$$, or choose a larger paper size.";
 }
 
-function renderSizedMathBlock(path: string, widthPt: number, line: number | undefined): string {
+function containsInlineMath(tokens: readonly Token[]): boolean {
+  return tokens.some(
+    token => token.type === "math_inline" || token.type === "math_display"
+  );
+}
+
+function renderMeasuredInlineLayout(
+  content: string,
+  areaVariable: string
+): string {
+  return `#block(width: 100%)[#layout(${areaVariable} => [\n${content}\n])]`;
+}
+
+function renderMeasuredInlineMath(
+  path: string,
+  size: MarkdownMathSize,
+  line: number | undefined,
+  widthExpression: string
+): string {
+  const failure = `MDE_MATH_LAYOUT_OVERFLOW(line=${line ?? "none"}): ${mathLayoutAdvice()}`;
+  const naturalWidthPt = formatPoints(size.naturalWidthPt);
+  const naturalHeightPt = formatPoints(size.naturalHeightPt);
+  const minimumWidthPt = formatPoints(
+    size.widthPt * size.minimumBaseFontPt / size.effectiveBaseFontPt
+  );
+  return `#if ${widthExpression} + 0.01pt < ${minimumWidthPt}pt ` +
+    `{ panic(${quoteTypst(failure)}) } ` +
+    `else { if ${widthExpression} + 0.01pt < ${naturalWidthPt}pt ` +
+    `{ box(image(${quoteTypst(path)}, width: calc.min(${naturalWidthPt}pt, ${widthExpression}))) } ` +
+    `else { box(image(${quoteTypst(path)}, height: ${naturalHeightPt}pt)) } }`;
+}
+
+function renderSizedMathBlock(
+  path: string,
+  widthPt: number,
+  line: number | undefined,
+  availableWidthPt: number
+): string {
   const failure = `MDE_MATH_LAYOUT_OVERFLOW(line=${line ?? "none"}): ${mathLayoutAdvice()}`;
   return `#block(width: 100%, breakable: false)[#layout(mde-math-size => {\n` +
-    `if mde-math-size.width + 0.01pt < ${formatPoints(widthPt)}pt { panic(${quoteTypst(failure)}) }\n` +
+    `if mde-math-size.width + 0.01pt < ${formatPoints(Math.min(widthPt, availableWidthPt))}pt { panic(${quoteTypst(failure)}) }\n` +
     `[#align(center)[#image(${quoteTypst(path)}, width: ${formatPoints(widthPt)}pt)]]\n` +
     `})]`;
+}
+
+function fitMathForLayout(
+  size: ReturnType<typeof measureMarkdownMathSvg>,
+  layout: MarkdownLayout,
+  line: number | undefined
+): MarkdownMathSize {
+  const fitted = fitMarkdownMathSizeToWidth(size, layout.availableWidthPt);
+  if (fitted.effectiveBaseFontPt + 1e-6 < fitted.minimumBaseFontPt) {
+    throw new MarkdownExportError(
+      "math-layout-overflow",
+      `The formula would shrink to ${fitted.effectiveBaseFontPt.toFixed(2)}pt in the current PDF container, below the ${fitted.minimumBaseFontPt.toFixed(2)}pt readable base size. ${mathLayoutAdvice()}`,
+      line
+    );
+  }
+  return fitted;
+}
+
+function shrinkLayout(
+  layout: MarkdownLayout,
+  amountPt: number
+): MarkdownLayout {
+  return {
+    availableWidthPt: Math.max(1, layout.availableWidthPt - amountPt)
+  };
 }
 
 async function renderMathSvg(

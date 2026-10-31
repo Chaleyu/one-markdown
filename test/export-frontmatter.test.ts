@@ -42,11 +42,11 @@ const metadata = [
   "---"
 ].join("\n");
 
-function normalizeTableDiagnosticLines(source: string): string {
+function normalizeLayoutDiagnosticLines(source: string): string {
   return source
     .replace(
-      /MDE_TABLE_LAYOUT_OVERFLOW\(line=\d+\)/g,
-      "MDE_TABLE_LAYOUT_OVERFLOW(line=<line>)"
+      /MDE_(TABLE|MATH)_LAYOUT_OVERFLOW\(line=(?:\d+|none)\)/g,
+      "MDE_$1_LAYOUT_OVERFLOW(line=<line>)"
     )
     .replace(
       /Markdown line \d+/g,
@@ -74,8 +74,8 @@ test("omits only closed leading metadata and keeps the complete body", async () 
         const markdown = bom + `${header}\n\n${body}`.replace(/\n/g, ending);
         const result = await convert(markdown);
         assert.equal(
-          normalizeTableDiagnosticLines(result.typstSource),
-          normalizeTableDiagnosticLines(expected.typstSource)
+          normalizeLayoutDiagnosticLines(result.typstSource),
+          normalizeLayoutDiagnosticLines(expected.typstSource)
         );
         assert.doesNotMatch(result.typstSource, /METADATAONLY|AUTHORONLY|METACODEONLY/);
         assert.equal(result.assets.length, 1);

@@ -131,7 +131,7 @@ export function measureMarkdownMathSvg(
     );
   }
 
-  const maxWidthPt = pageContentWidthPoints(paper);
+  const maxWidthPt = markdownMathPageContentWidthPt(paper);
   const widthPt = Math.min(naturalWidth, maxWidthPt);
   const scale = widthPt / naturalWidth;
   return {
@@ -143,6 +143,41 @@ export function measureMarkdownMathSvg(
     effectiveBaseFontPt: viewBox ? widthPt * 1000 / viewBox.width : paper.fontSizePt * scale,
     minimumBaseFontPt: Math.min(paper.fontSizePt, Math.max(8, paper.fontSizePt * 0.8)),
     heightPt: viewBox ? widthPt * viewBox.height / viewBox.width : naturalHeight * scale
+  };
+}
+
+/**
+ * Re-evaluates a page-sized measurement against the width of the current
+ * Markdown container. Typst clips oversized inline images, so callers must use
+ * this result before emitting a local image.
+ */
+export function fitMarkdownMathSizeToWidth(
+  size: MarkdownMathSize,
+  availableWidthPt: number
+): MarkdownMathSize {
+  if (
+    !Number.isFinite(availableWidthPt) ||
+    availableWidthPt <= 0 ||
+    size.naturalWidthPt <= 0
+  ) {
+    throw new MarkdownExportError(
+      "math-size-unavailable",
+      "The current PDF container has no usable width for inline math."
+    );
+  }
+  const widthPt = Math.min(size.naturalWidthPt, availableWidthPt);
+  const scale = widthPt / size.naturalWidthPt;
+  const referenceWidth = size.widthPt > 0 ? size.widthPt : size.naturalWidthPt;
+  return {
+    naturalWidthPt: size.naturalWidthPt,
+    naturalHeightPt: size.naturalHeightPt,
+    widthPt,
+    maxWidthPt: availableWidthPt,
+    constrained: widthPt + 1e-6 < size.naturalWidthPt,
+    effectiveBaseFontPt:
+      size.effectiveBaseFontPt * widthPt / referenceWidth,
+    minimumBaseFontPt: size.minimumBaseFontPt,
+    heightPt: size.naturalHeightPt * scale
   };
 }
 
@@ -382,7 +417,9 @@ function toPoints(value: string | undefined, fontSizePt: number): number | undef
   }
 }
 
-function pageContentWidthPoints(paper: ExportPaperTheme): number {
+export function markdownMathPageContentWidthPt(
+  paper: ExportPaperTheme
+): number {
   const pageWidths: Readonly<Record<ExportPaperTheme["pageSize"], number>> = {
     a4: 595.276,
     a5: 419.528,

@@ -110,11 +110,10 @@ test("renders representative LaTeX into self-contained assets and a real PDF", {
       )
     );
 
-    const inlineMatch = result.typstSource.match(
-      /Inline before #box\(image\("([^"]+)", height: ([0-9.]+)pt\)\) and after\./
+    assert.match(
+      result.typstSource,
+      /#layout\(mde-inline-math-area => \[[\s\S]*?Inline before #if mde-inline-math-area\.width [\s\S]*?calc\.min\([0-9.]+pt, mde-inline-math-area\.width\)[\s\S]*?height: [0-9.]+pt[\s\S]*?and after\./
     );
-    assert.ok(inlineMatch, "inline math must use a height-sized box in the text run");
-    assert.match(inlineMatch[2] ?? "", /^(?:[0-9]|1[0-9])(?:\.[0-9]+)?$/);
 
     const evidence: Array<{
       readonly name: string;

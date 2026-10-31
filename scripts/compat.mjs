@@ -49,6 +49,8 @@ function parseArguments(argv) {
     modes: ["folder", "empty"],
     coldActivation: "explicit",
     coldDefaultFormatter: "product",
+    coldProviderTrace: false,
+    coldSaveApi: "document",
     coldSettings: "before-save",
     coldSettleMilliseconds: 0,
     postExitGraceMilliseconds: 15_000,
@@ -68,6 +70,10 @@ function parseArguments(argv) {
       );
     } else if (argument.startsWith("--cold-settings=")) {
       options.coldSettings = argument.slice("--cold-settings=".length);
+    } else if (argument === "--cold-provider-trace") {
+      options.coldProviderTrace = true;
+    } else if (argument.startsWith("--cold-save-api=")) {
+      options.coldSaveApi = argument.slice("--cold-save-api=".length);
     } else if (argument.startsWith("--repetitions=")) {
       options.repetitions = Number(argument.slice("--repetitions=".length));
     } else if (argument.startsWith("--only=")) {
@@ -97,7 +103,7 @@ function parseArguments(argv) {
       options.reuseAddons = argument.slice("--reuse-addons=".length);
     } else if (argument === "--help") {
       process.stdout.write(
-        "Usage: node scripts/compat.mjs [--devmode=cold-format-save] [--cold-activation=explicit|natural-on-language] [--cold-default-formatter=product|prettier] [--cold-settings=before-save|prewritten] [--repetitions=3] [--cold-settle-ms=0] [--only=name[,name]] [--manifest=path] [--candidate=path] [--modes=folder,empty] [--reuse-extensions=path] [--reuse-addons=path] [--timeout-ms=90000] [--post-exit-grace-ms=15000]\n"
+        "Usage: node scripts/compat.mjs [--devmode=cold-format-save] [--cold-activation=explicit|natural-on-language] [--cold-default-formatter=product|prettier] [--cold-provider-trace] [--cold-save-api=document|command] [--cold-settings=before-save|prewritten] [--repetitions=3] [--cold-settle-ms=0] [--only=name[,name]] [--manifest=path] [--candidate=path] [--modes=folder,empty] [--reuse-extensions=path] [--reuse-addons=path] [--timeout-ms=90000] [--post-exit-grace-ms=15000]\n"
       );
       process.exit(0);
     } else {
@@ -146,6 +152,9 @@ function parseArguments(argv) {
   }
   if (!["before-save", "prewritten"].includes(options.coldSettings)) {
     throw new Error("--cold-settings must be before-save or prewritten.");
+  }
+  if (!["document", "command"].includes(options.coldSaveApi)) {
+    throw new Error("--cold-save-api must be document or command.");
   }
   if (
     options.modes.length === 0 ||
@@ -280,18 +289,134 @@ async function writeColdWorkspaceSettings(workspacePath, identity, options) {
   await writeFile(
     path.join(vscodeDirectory, "settings.json"),
     `${JSON.stringify({
-      "editor.formatOnSave": true,
-      "editor.defaultFormatter":
-        options.coldDefaultFormatter === "prettier"
-          ? RELATED_EXTENSIONS.prettier.id
-          : identity.extensionId,
-      "oneMarkdown.formatting.printWidth": 24,
-      "oneMarkdown.formatting.proseWrap": "never",
-      "prettier.printWidth": 24,
-      "prettier.proseWrap": "never"
+      "editor.formatOnSave": false,
+      "editor.defaultFormatter": "example.invalid-formatter",
+      "[markdown]": {
+        "editor.formatOnSave": true,
+        "editor.defaultFormatter":
+          options.coldDefaultFormatter === "prettier"
+            ? RELATED_EXTENSIONS.prettier.id
+            : identity.extensionId,
+        "oneMarkdown.formatting.printWidth": 24,
+        "oneMarkdown.formatting.proseWrap": "never",
+        "prettier.printWidth": 24,
+        "prettier.proseWrap": "never"
+      }
     }, null, 2)}\n`,
     "utf8"
   );
+}
+
+async function instrumentInstalledProductProvider(
+  extensionsPath,
+  identity,
+  scenarioRoot
+) {
+  const metadata = JSON.parse(
+    await readFile(path.join(extensionsPath, "extensions.json"), "utf8")
+  );
+  const product = metadata.find(
+    entry =>
+      String(entry.identifier?.id ?? "").toLowerCase() ===
+      identity.extensionId.toLowerCase()
+  );
+  if (!product?.relativeLocation) {
+    throw new Error("Could not locate the installed product for provider tracing.");
+  }
+  const extensionPath = path.join(extensionsPath, product.relativeLocation);
+  const targetPath = path.join(extensionPath, "out", "formatting-service.cjs");
+  const originalPath = path.join(
+    extensionPath,
+    "out",
+    "formatting-service.original.cjs"
+  );
+  const tracePath = path.join(scenarioRoot, "provider-trace.jsonl");
+  const original = await readFile(targetPath, "utf8");
+  if (original.includes("one-markdown cold provider probe")) {
+    throw new Error("Provider trace instrumentation was already applied.");
+  }
+  const marker = "function createMarkdownFormattingService() {";
+  if (!original.includes(marker)) {
+    throw new Error("Could not find the provider factory in the installed bundle.");
+  }
+  await copyFile(targetPath, originalPath);
+  const instrumentation = [
+    "/* one-markdown cold provider probe: experimental installed extension copy */",
+    "const __mdeProbeOriginalProvide = MarkdownFormattingService.prototype.provideDocumentFormattingEdits;",
+    "MarkdownFormattingService.prototype.provideDocumentFormattingEdits = async function(document, options, token) {",
+    "  const __mdeProbeFs = require(\"node:fs\");",
+    "  const __mdeProbePath = process.env.ONE_MARKDOWN_PROVIDER_TRACE;",
+    "  const __mdeProbeStart = Date.now();",
+    "  let __mdeProbeCancelled = token?.isCancellationRequested === true;",
+    "  const __mdeProbeWrite = (value) => {",
+    "    if (!__mdeProbePath) return;",
+    "    try {",
+    "      __mdeProbeFs.appendFileSync(__mdeProbePath, JSON.stringify(value) + \"\\n\");",
+    "    } catch {}",
+    "  };",
+    "  const __mdeProbeBase = {",
+    "    pid: process.pid,",
+    "    uri: document.uri.toString(),",
+    "    documentVersion: document.version,",
+    "    textLength: document.getText().length,",
+    "    textEndsWithNewlineSpace: document.getText().endsWith(\"\\n \"),",
+    "    dirty: document.isDirty,",
+    "    tokenIsCancellationRequestedAtStart: token?.isCancellationRequested === true",
+    "  };",
+    "  __mdeProbeWrite({ event: \"start\", at: new Date().toISOString(), ...__mdeProbeBase });",
+    "  const __mdeProbeCancelListener = token?.onCancellationRequested?.(() => {",
+    "    __mdeProbeCancelled = true;",
+    "  });",
+    "  try {",
+    "    const __mdeProbeEdits = await __mdeProbeOriginalProvide.call(this, document, options, token);",
+    "    __mdeProbeWrite({",
+    "      event: \"end\",",
+    "      elapsedMs: Date.now() - __mdeProbeStart,",
+    "      ...__mdeProbeBase,",
+    "      editCount: Array.isArray(__mdeProbeEdits) ? __mdeProbeEdits.length : null,",
+    "      replacementTextLengths: Array.isArray(__mdeProbeEdits)",
+    "        ? __mdeProbeEdits.map(edit => String(edit.newText ?? \"\").length)",
+    "        : [],",
+    "      tokenIsCancellationRequestedAtEnd: token?.isCancellationRequested === true,",
+    "      cancellationObserved: __mdeProbeCancelled,",
+    "      documentVersionAtEnd: document.version",
+    "    });",
+    "    return __mdeProbeEdits;",
+    "  } catch (error) {",
+    "    __mdeProbeWrite({",
+    "      event: \"error\",",
+    "      elapsedMs: Date.now() - __mdeProbeStart,",
+    "      ...__mdeProbeBase,",
+    "      tokenIsCancellationRequestedAtEnd: token?.isCancellationRequested === true,",
+    "      cancellationObserved: __mdeProbeCancelled,",
+    "      documentVersionAtEnd: document.version,",
+    "      error: error instanceof Error ? error.message : String(error)",
+    "    });",
+    "    throw error;",
+    "  } finally {",
+    "    __mdeProbeCancelListener?.dispose();",
+    "  }",
+    "};",
+    marker
+  ].join("\n");
+  await writeFile(targetPath, original.replace(marker, instrumentation), "utf8");
+  await writeFile(tracePath, "", "utf8");
+  const traceMetadata = {
+    experimentalPackageCopy: true,
+    modifiedExtensionPath: extensionPath,
+    originalProviderPath: originalPath,
+    tracedProviderPath: targetPath,
+    tracePath,
+    originalSha256: await hashFile(originalPath),
+    modifiedSha256: await hashFile(targetPath),
+    eligibleAsFixed055: false
+  };
+  await writeFile(
+    path.join(scenarioRoot, "provider-trace-metadata.json"),
+    `${JSON.stringify(traceMetadata, null, 2)}\n`,
+    "utf8"
+  );
+  return traceMetadata;
 }
 
 async function verifyCopies(workspacePath, originalHashes) {
@@ -782,6 +907,13 @@ async function runScenario(
           logsPath
         );
     }
+    if (options.coldProviderTrace) {
+      installation.providerTrace = await instrumentInstalledProductProvider(
+        extensionsPath,
+        identity,
+        scenarioRoot
+      );
+    }
   } catch (error) {
     const failed = failureResult(
       scenario,
@@ -823,10 +955,18 @@ async function runScenario(
                 options.coldActivation,
               ONE_MARKDOWN_COMPAT_COLD_FORMATTER:
                 options.coldDefaultFormatter,
+              ONE_MARKDOWN_COMPAT_COLD_SAVE_API:
+                options.coldSaveApi,
               ONE_MARKDOWN_COMPAT_COLD_SETTINGS:
                 options.coldSettings,
               ONE_MARKDOWN_COMPAT_COLD_SETTLE_MS:
-                String(options.coldSettleMilliseconds)
+                String(options.coldSettleMilliseconds),
+              ...(installation.providerTrace
+                ? {
+                    ONE_MARKDOWN_PROVIDER_TRACE:
+                      installation.providerTrace.tracePath
+                  }
+                : {})
             }
           : {}
       );
@@ -858,6 +998,11 @@ async function runScenario(
         result.hostExit = host;
         result.startupLogSignals = startupLogSignals;
         result.postExitWait = postExitWait;
+        if (installation.providerTrace) {
+          result.providerTraceEvents = await readProviderTrace(
+            installation.providerTrace.tracePath
+          );
+        }
       } else if (classification === "startup-blocked") {
         result = failureResult(
           scenario,
@@ -970,6 +1115,7 @@ async function runScenario(
       modeResults.map(modeResult => [modeResult.hostMode, modeResult])
     ),
     installation,
+    providerTrace: installation.providerTrace ?? null,
     copies,
     copyIntegrity,
     vscodeVersionObservedByLauncher: codeVersion,
@@ -981,6 +1127,26 @@ async function runScenario(
     "utf8"
   );
   return result;
+}
+
+async function readProviderTrace(tracePath) {
+  if (!(await fileExists(tracePath))) {
+    return [];
+  }
+  return (await readFile(tracePath, "utf8"))
+    .split(/\r?\n/)
+    .filter(Boolean)
+    .map((line, index) => {
+      try {
+        return JSON.parse(line);
+      } catch (error) {
+        return {
+          event: "parse-error",
+          line: index + 1,
+          error: error instanceof Error ? error.message : String(error)
+        };
+      }
+    });
 }
 
 async function runColdFormatSaveMatrix({
@@ -1029,6 +1195,8 @@ async function runColdFormatSaveMatrix({
           "result.json"
         ),
         coldFirstSave: mode?.coldFirstSave ?? null,
+        providerTraceMetadata: result.providerTrace ?? null,
+        providerTrace: mode?.providerTraceEvents ?? [],
         checks: mode?.checks ?? []
       });
       process.stdout.write(
@@ -1048,6 +1216,8 @@ async function runColdFormatSaveMatrix({
     repetitions: options.repetitions,
     coldActivation: options.coldActivation,
     coldDefaultFormatter: options.coldDefaultFormatter,
+    coldProviderTrace: options.coldProviderTrace,
+    coldSaveApi: options.coldSaveApi,
     coldSettings: options.coldSettings,
     coldSettleMilliseconds: options.coldSettleMilliseconds,
     scenarios: selected.map(scenario => scenario.name),

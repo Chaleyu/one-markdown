@@ -314,7 +314,11 @@ async function run() {
         result.coldFirstSave.activationReadyAtSave &&
           result.coldFirstSave.editorEditAccepted &&
           result.coldFirstSave.saveResolved &&
-          result.coldFirstSave.saveReturned === true &&
+          (
+            result.coldFirstSave.saveApi === "command"
+              ? result.coldFirstSave.saveCommandResolved === true
+              : result.coldFirstSave.saveReturned === true
+          ) &&
           result.coldFirstSave.formatOnSaveReadback === true &&
           result.coldFirstSave.defaultFormatterReadback ===
             result.coldFirstSave.formatterId &&
@@ -740,9 +744,27 @@ async function runColdFirstSaveAcceptance(
     : EXTENSIONS.product;
   const settingsMode =
     process.env.ONE_MARKDOWN_COMPAT_COLD_SETTINGS ?? "before-save";
+  const saveApi =
+    process.env.ONE_MARKDOWN_COMPAT_COLD_SAVE_API ?? "document";
+  const providerTracePath = process.env.ONE_MARKDOWN_PROVIDER_TRACE;
   const filePath = path.join(workspaceRoot, "cold-first-save.md");
   await fs.promises.writeFile(filePath, expectedText, "utf8");
   const start = performance.now();
+  const traceHarnessEvent = (phase, detail = {}) => {
+    if (!providerTracePath) {
+      return;
+    }
+    fs.appendFileSync(
+      providerTracePath,
+      `${JSON.stringify({
+        event: "harness",
+        phase,
+        at: new Date().toISOString(),
+        elapsedMs: performance.now() - start,
+        ...detail
+      })}\n`
+    );
+  };
   const productBeforeOpen = extensionRecord(
     vscode.extensions.getExtension(EXTENSIONS.product)
   );
@@ -863,12 +885,28 @@ async function runColdFirstSaveAcceptance(
       );
     }
     const settingsAppliedAtMs = performance.now() - start;
-    const defaultFormatterReadback = vscode.workspace
-      .getConfiguration("editor", document.uri)
-      .get("defaultFormatter", null);
-    const formatOnSaveReadback = vscode.workspace
-      .getConfiguration("editor", document.uri)
-      .get("formatOnSave", null);
+    const uriConfiguration = vscode.workspace.getConfiguration(
+      "editor",
+      document.uri
+    );
+    const targetLanguageConfiguration = vscode.workspace.getConfiguration(
+      "editor",
+      { uri: document.uri, languageId: document.languageId }
+    );
+    const defaultFormatterReadback = targetLanguageConfiguration.get(
+      "defaultFormatter",
+      null
+    );
+    const formatOnSaveReadback = targetLanguageConfiguration.get(
+      "formatOnSave",
+      null
+    );
+    traceHarnessEvent("settings-readback", {
+      settingsMode,
+      defaultFormatter: defaultFormatterReadback,
+      formatOnSave: formatOnSaveReadback,
+      targetLanguage: document.languageId
+    });
     const requestedColdSettleMs = Number(
       process.env.ONE_MARKDOWN_COMPAT_COLD_SETTLE_MS ?? 0
     );
@@ -885,8 +923,16 @@ async function runColdFirstSaveAcceptance(
     const versionBefore = document.version;
     const dirtyBeforeSave = document.isDirty;
     const saveStarted = performance.now();
+    traceHarnessEvent("first-save-start", {
+      saveApi,
+      documentVersion: versionBefore,
+      dirty: dirtyBeforeSave,
+      textBeforeSave
+    });
     const saveOutcome = await Promise.race([
-      document.save().then(value => ({
+      (saveApi === "command"
+        ? vscode.commands.executeCommand("workbench.action.files.save")
+        : document.save()).then(value => ({
         resolved: true,
         value
       })),
@@ -895,8 +941,19 @@ async function runColdFirstSaveAcceptance(
         timedOut: true
       }))
     ]);
+    traceHarnessEvent("first-save-api-settled", {
+      saveApi,
+      resolved: saveOutcome.resolved === true,
+      returned: saveOutcome.value ?? null,
+      timedOut: saveOutcome.timedOut === true
+    });
     const saveElapsedMs = performance.now() - saveStarted;
     await waitUntil(() => saveCount > 0, 5_000);
+    traceHarnessEvent("first-save-event-observed", {
+      saveCount,
+      documentVersion: document.version,
+      textAfterSave: document.getText()
+    });
     await delay(1_500);
     const textAfterSave = document.getText();
     const versionAfter = document.version;
@@ -913,12 +970,21 @@ async function runColdFirstSaveAcceptance(
       change => change.contentChanges.length === 0
     );
     const postSaveProbeStarted = performance.now();
+    traceHarnessEvent("post-save-provider-probe-start", {
+      formatterId,
+      documentVersion: document.version,
+      dirty: document.isDirty
+    });
     const postSaveProviderProbe = await providerRun(
       document,
       formatterId
     );
     const postSaveProviderProbeElapsedMs =
       performance.now() - postSaveProbeStarted;
+    traceHarnessEvent("post-save-provider-probe-end", {
+      ok: postSaveProviderProbe.ok,
+      editCount: postSaveProviderProbe.editCount ?? null
+    });
     const changesBeforeFollowUp = changes.length;
     const followUpEditStarted = performance.now();
     const followUpEditAccepted = await editor.edit(builder =>
@@ -940,11 +1006,37 @@ async function runColdFirstSaveAcceptance(
       formatterRole,
       formatterId,
       settingsMode,
+      saveApi,
+      saveCommand:
+        saveApi === "command" ? "workbench.action.files.save" : null,
       settingsWritesBeforeSave: settingTimeline.length,
       formatOnSaveEnabled: formatOnSaveReadback,
       defaultFormatter: formatterId,
       defaultFormatterReadback,
       formatOnSaveReadback,
+      configurationScopes: {
+        uri: {
+          defaultFormatter: uriConfiguration.get("defaultFormatter", null),
+          formatOnSave: uriConfiguration.get("formatOnSave", null),
+          formatOnSaveMode: uriConfiguration.get("formatOnSaveMode", null)
+        },
+        targetLanguage: {
+          uri: document.uri.toString(),
+          languageId: document.languageId,
+          defaultFormatter: targetLanguageConfiguration.get(
+            "defaultFormatter",
+            null
+          ),
+          formatOnSave: targetLanguageConfiguration.get(
+            "formatOnSave",
+            null
+          ),
+          formatOnSaveMode: targetLanguageConfiguration.get(
+            "formatOnSaveMode",
+            null
+          )
+        }
+      },
       coldKind: activationMode === "natural-on-language"
         ? "activation-cold"
         : "formatter-cold",
@@ -971,7 +1063,10 @@ async function runColdFirstSaveAcceptance(
       saveStartedAtMs: saveStarted - start,
       saveElapsedMs,
       saveResolved: saveOutcome.resolved === true,
-      saveReturned: saveOutcome.value ?? null,
+      saveReturned:
+        saveApi === "document" ? saveOutcome.value ?? null : null,
+      saveCommandResolved:
+        saveApi === "command" ? saveOutcome.resolved === true : null,
       timedOut: saveOutcome.timedOut === true,
       timeoutMs: 10_000,
       cancellationObserved: false,

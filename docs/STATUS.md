@@ -4,44 +4,49 @@ Updated: 2026-11-01 (Asia/Shanghai)
 
 ## Current baseline
 
-The fixed 0.0.4 Windows candidate is the current release candidate. It is not
-published. Version 0.0.4 targets VS Code 1.144 and contains offline PDF worker
+The fixed 0.0.5 Windows candidate is the current release candidate. It is not
+published. Version 0.0.5 targets VS Code 1.144 and contains offline PDF worker
 lifecycle handling, table editing/cache fixes, source writing tools, source-only
 Typst formula conversion, and the long-formula readability guard.
 
-- Package: `dist/one-markdown-0.0.4.vsix`, 21,711,842 bytes, SHA-256
-  `2f83d54815b8d20014bc165549cc98ac8ccce447829b7d5aa0da5c4f205aa04d`.
-- `pnpm check` and the rebuilt root suite pass **238/238**.
+- Package: `dist/one-markdown-0.0.5.vsix`, 21,712,930 bytes, SHA-256
+  `ab95a6974dd14d972af177de327eb63361ea7faac23ed5c8467d6e4eb9e7a9dd`.
+- `pnpm check` and the rebuilt root suite pass **245/245**.
 - The installed public writing host passes command registration, quick editing,
   source lists, footnotes, table align/undo/insert, and incremental table cache
   updates.
 - The packaged worker preserves offline assets, exports normal math, and returns
   typed `math-layout-overflow` or `invalid-math` errors with source lines.
-- The fixed 0.0.4 package passes the six-profile compatibility matrix and the
-  prepared-provider one-markdown/Prettier save comparison.
+- The actual container width now guards inline formulas, including the gap
+  between estimated list width and multi-digit ordered-list layout. The parent
+  inspected the normal two-page M01–M10 PDF and the corrected deep-list output.
+- The final packaged-host large-document repeat passes 34 checks on 115 pages,
+  including full paragraphs, footnotes, table cells, source/hash preservation,
+  cancellation, timeout, idle release and recovery.
+- The fixed 0.0.5 package passes the six-profile empty-window compatibility
+  matrix. This standard run does not execute the cold-save experiment. A
+  separate 0.0.5 first-save probe reproduces a formatting miss even with correct
+  Markdown language overrides. Earlier prepared-provider saves also had
+  subsequent misses, so those paths are not deterministic passes.
 - Packaged source/build files, manifest identity, commands, settings, renderer
   assets and capabilities have been compared with a fresh build. VSCE renames
   the packaged license entry to `LICENSE.txt`; that mapping is expected.
 
 ## Current confirmed gaps
 
-1. The fixed 0.0.4 package can clip unconstrained 6- or 7-root inline formulas
-   inside deeply nested quote/list containers even when the formula is narrower
-   than the page body. A local-container guard or explicit
-   `math-layout-overflow` rejection is required. A separate review and fix
-   evidence are being prepared; this defect is not accepted as fixed.
-2. Formatter provider-ready and real-save comparisons pass. Fresh-profile
-   first-save probes also reproduce a trailing space surviving save without
-   prewarming the formatter. The activation/save participant cause is not
-   isolated, so cold-first-save behavior remains open.
-3. The 100-page mixed-document harness is still under review. A run has produced
-   uncommitted evidence, but it is not accepted until its review and evidence are
-   committed. Do not mark the large-document target complete yet.
-4. Native UI input was verified only for the exact recorded Enter, Tab,
+1. First-save formatter misses remain reproducible. Instrumented experimental
+   installed copies show no provider invocation during failing document-save
+   and public save-command attempts; a post-save probe invokes it successfully.
+   The deeper dispatch cause and physical UI behavior remain unverified.
+2. Native UI input was verified only for the exact recorded Enter, Tab,
    Shift+Tab, Ctrl+B and undo/save sequence. The next input attempt failed to
    activate the captured window. Other physical keys remain unverified and need
    a fresh externally recoverable UI session.
-5. macOS, Linux and VS Code versions other than 1.144 have not been tested.
+3. macOS, Linux and VS Code versions other than 1.144 have not been tested.
+4. Cold activation in three independently repeated installed hosts produced
+   107–113 ms event-loop gaps, above the 50 ms target. Lazy-loading work is in
+   progress; no improved candidate is accepted yet. Ordinary-edit completion
+   passed, but plugin-only overhead was not isolated by idle subtraction.
 
 ## Current public API boundaries
 
@@ -62,10 +67,10 @@ Typst formula conversion, and the long-formula readability guard.
 
 ## Current remaining acceptance
 
-- Fix and verify the deep-container inline-math clipping without regressing page
-  overflow, readable inline promotion or normal M01-M10 formulas.
 - Isolate the cold-first-save formatter participant interaction.
-- Commit and independently review the 100-page mixed-document evidence.
+- Reduce and remeasure cold-activation stalls in fresh installed hosts.
+- Preserve separate compatibility and first-save evidence; do not accept
+  intermittent save misses as green.
 - Repeat true UI checks for system clipboard/drop, physical quick-edit and list
   keys, All in One coexistence, table context menu, footnote keys/Palette,
   formatter picker, PDF cancel/timeout feedback and icon hover/narrow layout.
@@ -81,10 +86,14 @@ Typst formula conversion, and the long-formula readability guard.
 - [Source-file human/AI handoff](acceptance/source-sync-review.md)
 - [Native links and anchors](acceptance/link-workflow-review.md)
 - [Native source keyboard subset](acceptance/native-source-ui-review.md)
+- [Actual-host activation and ordinary edits](acceptance/activation-review.md)
+- [Isolated installation and installed PDF worker](acceptance/isolated-install-review.md)
 - [Mixed-diagram browser protocol and resource baseline](acceptance/mixed-diagrams-review.md)
 - [PDF math content](acceptance/pdf-math.md)
 - [PDF content review](acceptance/pdf-content-review.md)
 - [Long-formula readability](acceptance/long-math-review.md)
+- [Container-math fix and package verification](acceptance/math-container-review.md)
+- [115-page mixed-document acceptance](acceptance/large-document-review.md)
 - [Source-writing commands](acceptance/writing-review.md)
 - [Command icons](acceptance/ui-icons-review.md)
 - [Compatibility matrix](COMPATIBILITY.md)
@@ -94,7 +103,7 @@ Typst formula conversion, and the long-formula readability guard.
 
 The sections below are retained for implementation and package provenance. They
 describe earlier candidates and completed checks; they are not current release
-status. Version 0.0.4 supersedes 0.0.3 and earlier writing candidates.
+status. Version 0.0.5 supersedes 0.0.4 and earlier writing candidates.
 
 | Historical candidate | Retained evidence |
 | --- | --- |

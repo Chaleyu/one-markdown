@@ -279,6 +279,9 @@ inline formulas are promoted to an independent PDF block without changing the
 original LaTeX or MathJax `display: false` input, so surrounding Chinese text
 is not stretched across the line. Use standard LaTeX `aligned` rows inside
 `$$...$$` or choose a larger paper when a formula cannot fit readably.
+Promoted formulas also check the actual Typst layout width, so a formula that
+fits the page can still fail explicitly inside a deeper quote or list container
+instead of being clipped.
 
 ### Compatibility matrix
 
@@ -338,10 +341,10 @@ neutral waveform lines, preserved bus colors, and unexplained black glyph area,
 then writes PNGs under `out/visual/`.
 
 The packaged extension is written to
-`dist/one-markdown-0.0.4.vsix`. Install it with:
+`dist/one-markdown-0.0.5.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.0.4.vsix
+code --install-extension dist/one-markdown-0.0.5.vsix
 ```
 
 ## Scope

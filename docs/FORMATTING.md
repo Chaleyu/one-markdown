@@ -229,10 +229,50 @@ The natural-activation group confirmed the product was inactive before opening
 Markdown and active after the language-open wait. The prewritten group had zero
 configuration writes before save and correct `formatOnSave` and
 `defaultFormatter` readbacks. The Prettier-default control shows the first-save
-skip is not specific to this formatter. Public evidence shows no formatter edit
-applied after `onWillSave`; it does not distinguish provider invocation,
-cancellation or edit application, or establish an internal VS Code defect or a
-physical keyboard result.
+skip is not specific to this formatter.
+
+A language-scope probe exercised conflicting base values and `[markdown]`
+overrides. URI-only configuration reported the invalid base formatter and
+`formatOnSave=false`; both `{uri, languageId: "markdown"}` and TextDocument
+scope returned one-markdown with `formatOnSave=true`. The workspace remained
+untrusted while the Markdown model and active `TabInputText` editor were ready.
+This matches the installed workbench source, which reads formatter settings
+with `overrideIdentifier=languageId` and `resource=uri`.
+
+A subsequent fresh natural-activation run applied those Markdown overrides
+through `.vscode/settings.json`. Its URI-only readback remained intentionally
+invalid/false, target-language readback was MDE/true, and the first save still
+skipped formatter entry. The post-save probe then invoked it.
+
+A bounded provider wrapper in an isolated installed extension copy removed the
+remaining ambiguity. In a red sample, no provider `start/end` occurred during
+the first save; after the save completed, the probe invoked the provider,
+which saw document version 2 and returned one correction with a non-cancelled
+token. In a green sample, provider `start/end` occurred before the save settled,
+with version 2 input, a non-cancelled token, and one edit in 21 ms; the save
+event then observed version 3.
+
+The public `workbench.action.files.save` command was also run in the same
+natural-activation/prewritten configuration. It was 0/3, with the same red
+trace: command resolution, one save event, and no provider entry until the
+post-save probe. The command exposes no boolean return, so it is compared by
+resolution and event order. The copied extension is experimental and marked
+`eligibleAsFixed055: false`; the fixed package was not modified.
+
+No formatter-skip reason appeared in the public host logs. The installed
+workbench bundle shows that its formatter selector receives the currently
+available provider list, matches the configured extension ID in that list, and
+only then invokes `provideDocumentFormattingEdits`. The red trace proves the
+method was not entered. It does not capture the actual provider list or the
+selector's decision during that save, so the reason for skipping invocation
+remains unresolved.
+
+A dev-only formatter registered directly by an isolated test harness was also
+active and correctly configured, with a ready Markdown model and active source
+editor, but was likewise not entered on the first save in either an untrusted
+folder or trusted-empty host. Since that test-harness provider was not exposed
+through the same selection path as an installed provider, this control is
+inconclusive and is not counted as a pass.
 
 Even the prepared path is not completely deterministic: a later two-profile
 rerun passed `prettier`, while one-markdown selected inside `all-four` skipped
@@ -246,6 +286,12 @@ Evidence:
 - `.acceptance/compat/runs/2026-10-31T17-15-34-962Z/cold-first-save-summary.json`
 - `.acceptance/compat/runs/2026-10-31T17-19-12-204Z/cold-first-save-summary.json`
 - `.acceptance/compat/runs/2026-10-31T17-16-43-588Z/cold-first-save-summary.json`
+- `.acceptance/compat/runs/2026-10-31T17-33-48-823Z/cold-first-save-summary.json`
+- `.acceptance/compat/runs/2026-10-31T17-34-10-171Z/cold-first-save-summary.json`
+- `.acceptance/compat/runs/2026-10-31T17-34-58-194Z/cold-first-save-summary.json`
+- `.acceptance/compat/runs/2026-10-31T17-51-23-182Z/cold-first-save-summary.json`
+- `.acceptance/compat/provider-control/2026-10-31T17-50-58-408Z/result.json`
+- `.acceptance/compat/cold-config-scope/2026-10-31T17-49-06-833Z/result.json`
 
 The cold probe is not picker interaction and cannot substitute for the real
 save, save count, post-save-content-change, or distinct-output checks. Empty

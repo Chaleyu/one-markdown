@@ -2,6 +2,26 @@
 
 Last executed: 2026-11-01 (Asia/Shanghai)
 
+## Current fixed 0.0.5 evidence
+
+The six empty-window profiles passed their required checks on the unchanged
+21,712,930-byte package, SHA-256
+`AB95A6974DD14D972AF177DE327EB63361EA7FAAC23ED5C8467D6E4EB9E7A9DD`:
+one-markdown-only, All in One, markdownlint, Prettier, MPE and all-four.
+The actual packaged manifest was used, with no root rebuild, trust bypass or
+global configuration change. Evidence:
+`.acceptance/compat/runs/2026-10-31T17-52-41-186Z/summary.json`.
+
+This standard matrix does not request the cold-save experiment and does not
+establish physical key handling or pixel rendering. A separate coordinator
+fresh-profile 0.0.5 probe reproduced the first-save miss with correct Markdown
+language overrides: save returned true, the trailing space survived, and the
+document stayed at version 2. Evidence:
+`.acceptance/compat/runs/2026-10-31T17-55-39-986Z/cold-first-save-summary.json`.
+The scope regression intentionally sets invalid/false URI-only base values
+while `[markdown]` selects one-markdown and enables format-on-save. Both scopes
+are recorded; acceptance uses the target-language values.
+
 ## Brand transition
 
 The product's final manifest name and display name are now `one-markdown`.
@@ -126,6 +146,45 @@ It also distinguishes settings delivery:
 The folder workspaces remained untrusted. The harness did not disable trust
 checks, answer a trust prompt, or change global settings.
 
+An isolated configuration-scope probe set a conflicting base
+`editor.defaultFormatter="example.invalid-formatter"` and
+`editor.formatOnSave=false`, with Markdown overrides selecting
+`local-development.one-markdown` and enabling save formatting. Before any
+provider call it recorded:
+
+- URI-only scope: invalid base formatter and `formatOnSave=false`.
+- `{uri, languageId: "markdown"}` scope: MDE formatter and
+  `formatOnSave=true`.
+- The same MDE/true values under TextDocument scope.
+- `workspace.isTrusted=false`; the Markdown model and active `TabInputText`
+  editor were ready, with matching URI and language ID.
+- `mde.formatDocument` and `mde.insertImage` were registered.
+
+The installed VS Code 1.144 workbench bundle independently shows that the save
+participant builds `{ resource: model.uri, overrideIdentifier:
+model.getLanguageId() }` before reading formatter settings. This confirms that
+URI-only reads omit language overrides and is not the live workbench lookup.
+
+A subsequent fresh natural-activation run used the same conflicting base and
+`[markdown]` overrides. It again skipped formatting on the first save while the
+target-language readback was MDE/true. The provider trace had no entry between
+save start and save completion; the post-save probe then entered it.
+
+The public host logs did not emit an explicit formatter-skip reason. The
+workbench source narrows the silent result: its formatter selector receives the
+current formatter-provider list, looks for the configured extension ID in that
+list, and only invokes a provider if one is selected. When the configured
+extension exists but is absent from that supplied list, the code produces a
+formatter-selection explanation instead of calling the provider.
+
+An isolated development harness also registered its own Markdown formatter.
+The extension was active, target-language configuration selected it, and the
+source editor/model were ready, but its first save did not enter the provider
+in either the untrusted-folder or trusted-empty variant. Because the
+extension-test harness provider was not exposed through the same formatter
+selection path, this control is inconclusive and is retained rather than
+counted as a pass.
+
 Corrected fresh-profile results:
 
 | Scenario | Fresh runs | First saves formatted |
@@ -134,6 +193,8 @@ Corrected fresh-profile results:
 | natural language activation, prewritten MDE default | 9 | 0 |
 | explicit activation, before-save MDE default | 5 | 1 |
 | explicit activation, prewritten Prettier default | 6 | 0 |
+| natural activation, prewritten MDE, traced TextDocument.save | 3 | 0 |
+| natural activation, prewritten MDE, traced save command | 3 | 0 |
 
 A separate 500 ms settle experiment still passed only 3/9, so a fixed delay is
 not a fix.
@@ -171,11 +232,34 @@ from updating settings immediately before save.
 
 The same failure occurs when the installed Prettier extension is the selected
 default formatter, so it is not specific to one-markdown's formatting core.
-The public evidence shows a successful save after `onWillSave` without a
-formatter edit being applied. Provider invocation, cancellation and edit
-application were not individually instrumented in the frozen package, so the
-exact failing stage remains unknown. The extension is active and a provider
-probe returns the correction immediately after the save.
+
+A second bounded experiment wrapped the provider in an isolated installed
+extension copy. The fixed VSIX and product source were unchanged. The copy
+recorded provider entry and exit, document version, cancellation state, edit
+count and elapsed time. Its metadata records original/modified hashes and
+`eligibleAsFixed055: false`.
+
+Provider trace results:
+
+- In a red first save, there was no provider `start/end` between
+  `first-save-start` and `first-save-api-settled`. The save returned true and
+  emitted one event; only the post-save probe then entered the provider. That
+  post-save invocation saw document version 2, the trailing space and a
+  non-cancelled token, then returned one correction.
+- In a green first save, provider `start/end` occurred before the save promise
+  settled. The token was not cancelled, input was version 2, and the provider
+  returned one edit in 21 ms. The save event then observed version 3 without
+  the trailing space.
+- The selected formatter and activation state were already correct in both.
+  The miss therefore occurs before provider entry, not inside `format()` or
+  the one-markdown formatter core.
+
+The public `workbench.action.files.save` command was compared with
+`TextDocument.save()` under the same natural-activation, prewritten MDE
+settings. Command runs were 0/3: each command resolved, one save event occurred,
+and the provider was invoked only by the post-save probe. The command has no
+boolean return value, so its evidence compares command resolution and the same
+event/trace sequence instead of inventing `saveReturned=true`.
 
 Evidence:
 
@@ -184,6 +268,12 @@ Evidence:
 - `.acceptance/compat/runs/2026-10-31T17-19-12-204Z/cold-first-save-summary.json`
 - `.acceptance/compat/runs/2026-10-31T17-16-43-588Z/cold-first-save-summary.json`
 - `.acceptance/compat/runs/2026-10-31T17-10-48-605Z/cold-first-save-summary.json`
+- `.acceptance/compat/runs/2026-10-31T17-33-48-823Z/cold-first-save-summary.json`
+- `.acceptance/compat/runs/2026-10-31T17-34-10-171Z/cold-first-save-summary.json`
+- `.acceptance/compat/runs/2026-10-31T17-34-58-194Z/cold-first-save-summary.json`
+- `.acceptance/compat/runs/2026-10-31T17-51-23-182Z/cold-first-save-summary.json`
+- `.acceptance/compat/cold-config-scope/2026-10-31T17-49-06-833Z/result.json`
+- `.acceptance/compat/provider-control/2026-10-31T17-50-58-408Z/result.json`
 
 Some early exploratory runs are retained but excluded from the table because
 the probe referenced a misspelled result field or a misnamed settings timeline
@@ -196,14 +286,16 @@ Representative cold checks:
 ```powershell
 node scripts/compat.mjs --devmode=cold-format-save `
   --cold-activation=natural-on-language --cold-settings=prewritten `
-  --cold-default-formatter=product --repetitions=3 `
+  --cold-default-formatter=product --cold-provider-trace `
+  --cold-save-api=document --repetitions=3 --only=one-markdown-only `
   --manifest=.acceptance/compat/manifests/one-markdown-0.0.4-parent-package.json `
   --candidate=dist/one-markdown-0.0.4.vsix `
   --reuse-addons=.acceptance/compat/runs/2026-10-31T13-49-06-087Z/all-four/extensions
 
 node scripts/compat.mjs --devmode=cold-format-save `
-  --cold-activation=explicit --cold-settings=prewritten `
-  --cold-default-formatter=prettier --only=prettier,all-four --repetitions=3 `
+  --cold-activation=natural-on-language --cold-settings=prewritten `
+  --cold-default-formatter=product --cold-provider-trace `
+  --cold-save-api=command --repetitions=3 --only=one-markdown-only `
   --manifest=.acceptance/compat/manifests/one-markdown-0.0.4-parent-package.json `
   --candidate=dist/one-markdown-0.0.4.vsix `
   --reuse-addons=.acceptance/compat/runs/2026-10-31T13-49-06-087Z/all-four/extensions
