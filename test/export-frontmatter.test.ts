@@ -42,6 +42,18 @@ const metadata = [
   "---"
 ].join("\n");
 
+function normalizeTableDiagnosticLines(source: string): string {
+  return source
+    .replace(
+      /MDE_TABLE_LAYOUT_OVERFLOW\(line=\d+\)/g,
+      "MDE_TABLE_LAYOUT_OVERFLOW(line=<line>)"
+    )
+    .replace(
+      /Markdown line \d+/g,
+      "Markdown line <line>"
+    );
+}
+
 function convert(markdown: string) {
   return markdownToTypst({
     source: { markdown, documentUri: "file:///workspace/frontmatter.md" },
@@ -61,7 +73,10 @@ test("omits only closed leading metadata and keeps the complete body", async () 
         const header = metadata.replace(/---$/, closing);
         const markdown = bom + `${header}\n\n${body}`.replace(/\n/g, ending);
         const result = await convert(markdown);
-        assert.equal(result.typstSource, expected.typstSource);
+        assert.equal(
+          normalizeTableDiagnosticLines(result.typstSource),
+          normalizeTableDiagnosticLines(expected.typstSource)
+        );
         assert.doesNotMatch(result.typstSource, /METADATAONLY|AUTHORONLY|METACODEONLY/);
         assert.equal(result.assets.length, 1);
         assert.equal(result.sourceHash, createHash("sha256").update(markdown).digest("hex"));

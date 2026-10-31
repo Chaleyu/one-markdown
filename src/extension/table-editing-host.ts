@@ -99,6 +99,9 @@ export class TableEditingHost implements vscode.Disposable {
         this.#scheduleRefresh();
       }),
       vscode.workspace.onDidChangeTextDocument(event => {
+        if (event.contentChanges.length === 0) {
+          return;
+        }
         const key = event.document.uri.toString();
         const change = event.contentChanges[0];
         const applied =

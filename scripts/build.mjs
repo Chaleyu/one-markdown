@@ -383,6 +383,17 @@ await Promise.all([
   }),
   build({
     ...sharedOptions,
+    entryPoints: ["test/export-table-layout.test.ts"],
+    format: "cjs",
+    outfile: path.join(
+      outputDirectory,
+      "test",
+      "export-table-layout.test.cjs"
+    ),
+    platform: "node"
+  }),
+  build({
+    ...sharedOptions,
     entryPoints: ["test/export-math-engine.test.ts"],
     format: "cjs",
     outfile: path.join(outputDirectory, "test", "export-math-engine.test.cjs"),

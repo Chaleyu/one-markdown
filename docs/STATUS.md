@@ -4,15 +4,27 @@ Updated: 2026-10-31 (Asia/Shanghai)
 
 ## Current baseline
 
-PDF layout acceptance is not complete: the fixed 0.0.1 package's 18-column
-sample contains overlapping glyphs despite complete extractable text. Very long
-formulas also become too small after width scaling. The coordinator confirmed
-the wide-table page visually; a table layout correction is assigned. See
-[the content review](acceptance/pdf-content-review.md). Ordinary math samples,
-180-row table pagination and the tested Chinese paragraphs passed their
-respective checks; these do not establish arbitrary-width layout correctness.
+PDF layout acceptance is not complete. The 0.0.1 package's confirmed wide-table
+overlap is corrected in 0.0.3 by measured cell wrapping and explicit refusal
+when readable content cannot fit. The coordinator rebuilt all 231 tests and
+checked all 15 runtime/asset files against the candidate. Very long formulas
+still become too small after width scaling. See
+[the content review](acceptance/pdf-content-review.md). Passing the tested
+tables, Chinese paragraphs and ordinary math does not establish arbitrary-width
+layout correctness.
 
-- Version: `0.0.2`; target VS Code: `1.144`.
+- Version: `0.0.3`; target VS Code: `1.144`.
+- Parent verification: `pnpm check`, rebuilt **231/231** tests, 18-column
+  cell reconstruction and no-overlap geometry, 180-row pagination with repeated
+  headers, typed overflow/glyph errors, and all 15 packaged runtime/asset byte
+  comparisons passed. The fixed package exported the unchanged two-page math
+  sample (13 assets, 96,443 bytes) through its actual worker. Table footnote
+  export also passed an independent before/after package probe.
+- Current 0.0.3 candidate: 21,711,165 bytes, SHA-256
+  `277b5202abb17141ddc6cc7251160784928d6f4af48e51ac1a27a6e3ce7d0fa9`.
+  Evidence: `.acceptance/parent-pdf-layout-root-tests.log`,
+  `.acceptance/table-layout-fix/`, `.acceptance/parent-package-054/`.
+  Physical UI and the new host-event measurement fix remain separate checks.
 - Existing code covers native Preview and Markdown Editor diagram blocks,
   diagram controls and SVG export, table formatting, footnotes, TOC, safe
   markdownlint fixes, and offline PDF export.

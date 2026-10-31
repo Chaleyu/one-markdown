@@ -72,3 +72,31 @@ node .acceptance/pdf-content-052-review/review.cjs
 ```
 
 该脚本要求解包内容仍位于上述 `package/extension`，且命令行可找到 Poppler `pdftoppm`；复核 JSON 及 PDF.js 使用既有本地开发依赖。工具产物目录未纳入产品包，也不是桌面宿主自动测试。没有运行 root build/package 或产品修复测试；本批结论仅针对上述固定包、输入和实测输出。
+
+## 0.0.3 宽表修复复验
+
+后续修复通过 Typst 实际字体测量列宽，对普通文本和代码按 grapheme 换行，
+保持正文字号；富文本原子内容放不下时明确拒绝。嵌套表按实际容器宽度复核，
+表格溢出和 emoji 缺字预检都返回具体错误码及零起始 Markdown 源行。
+
+父代理独立执行 `pnpm check` 和重建后的 **231/231** 全套测试，确认：
+
+- 18 列宽表 144 个单元格分片全部重建、0 重叠、最小字号 10.5pt，末段保留。
+- 180 行长表仍为 5 页，每页重复表头，540 个单元格各出现一次。
+- 已测中文、代码、短富文本、链接、组合音标、嵌套表和表内公式保留。
+- 容器或富文本超宽返回 `table-layout-overflow`，缺字预检返回
+  `table-glyph-unsupported`；原 Markdown 与 source hash 不变。
+- 父代理查看宽表修复 PNG，未见旧版相邻列字形覆盖。
+
+候选 `one-markdown-0.0.3.vsix` 为 21,711,165 字节，SHA-256：
+`277b5202abb17141ddc6cc7251160784928d6f4af48e51ac1a27a6e3ce7d0fa9`。
+其 15 个运行时/资源文件均与父代理新构建逐字节一致。父代理还从该包实际
+worker 导出正常数学样本和表内脚注；不是仅检查文件头或编译成功。
+
+证据：`.acceptance/parent-pdf-layout-root-tests.log`、
+`.acceptance/table-layout-fix/wide-fixed-evidence.json`、
+`.acceptance/table-layout-fix/typed-error-evidence.json` 及
+`.acceptance/parent-package-054/`。
+
+本节修复宽表问题，不撤销前文的 0.0.1 历史结果，也不把极长公式的过度缩小、
+原生导出按钮或跨平台交互计为通过。宽富文本和 emoji 的完整排版仍不支持。

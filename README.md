@@ -263,6 +263,14 @@ links, unrenderable math, and diagram failures instead of silently dropping
 them. Image resources for PDF export are read only when explicitly referenced
 by Markdown and must remain inside the document's allowed root.
 
+Wide tables use measured column widths and adaptive cell insets; plain text and
+inline code can wrap at grapheme boundaries without reducing the configured
+body font size. Tables that cannot remain readable fail with
+`table-layout-overflow` and the originating Markdown line. Emoji presentation
+sequences that the bundled offline fonts cannot render reliably fail with
+`table-glyph-unsupported` instead of producing `.notdef` glyphs or NUL text.
+Long ordinary tables retain repeating headers across pages.
+
 ### Compatibility matrix
 
 | Feature | Native Preview | Native Markdown Editor |
@@ -321,10 +329,10 @@ neutral waveform lines, preserved bus colors, and unexplained black glyph area,
 then writes PNGs under `out/visual/`.
 
 The packaged extension is written to
-`dist/one-markdown-0.0.2.vsix`. Install it with:
+`dist/one-markdown-0.0.3.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.0.2.vsix
+code --install-extension dist/one-markdown-0.0.3.vsix
 ```
 
 ## Scope

@@ -526,10 +526,34 @@ async function measureTableContextCache(
   }
   const cached = summarizeSamples(samples);
   const incrementalSamples = [];
-  let latestChange;
+  const documentKey = editor.document.uri.toString();
+  let currentEditStarted = 0;
+  let observedEvents = [];
+  const eventDelivery = {
+    immediate: 0,
+    delayed: 0,
+    maxDelayMs: 0,
+    emptyChangeEvents: 0,
+    multiChangeEvents: 0,
+    sameDocumentIdentity: 0,
+    matchedByUriOnly: 0
+  };
   const listener = vscode.workspace.onDidChangeTextDocument(event => {
-    if (event.document === editor.document) {
-      latestChange = event;
+    if (event.document.uri.toString() === documentKey) {
+      if (event.contentChanges.length === 0) {
+        eventDelivery.emptyChangeEvents += 1;
+      } else if (event.contentChanges.length > 1) {
+        eventDelivery.multiChangeEvents += 1;
+      }
+      observedEvents.push({
+        event,
+        deliveredMs: performance.now() - currentEditStarted
+      });
+      if (event.document === editor.document) {
+        eventDelivery.sameDocumentIdentity += 1;
+      } else {
+        eventDelivery.matchedByUriOnly += 1;
+      }
     }
   });
   try {
@@ -537,13 +561,114 @@ async function measureTableContextCache(
       const text = editor.document.getText();
       const at = text.indexOf("two") + 3;
       const position = editor.document.positionAt(at);
-      latestChange = undefined;
-      await editor.edit(builder => builder.insert(position, "x"));
-      const event = latestChange;
+      const beforeVersion = editor.document.version;
+      observedEvents = [];
+      currentEditStarted = performance.now();
+      const editApplied = await editor.edit(builder =>
+        builder.insert(position, "x")
+      );
+      const afterEditAwait = performance.now();
+      const afterText = editor.document.getText();
+      const afterVersion = editor.document.version;
+      if (!editApplied) {
+        throw new Error(
+          `VS Code rejected the incremental table edit: ${JSON.stringify({
+            index,
+            beforeVersion,
+            afterVersion,
+            textChanged: afterText !== text
+          })}`
+        );
+      }
+      if (afterText === text || afterVersion === beforeVersion) {
+        throw new Error(
+          `The incremental edit returned true without changing the document: ${JSON.stringify({
+            index,
+            beforeVersion,
+            afterVersion,
+            textChanged: afterText !== text
+          })}`
+        );
+      }
+      while (
+        !observedEvents.some(({ event }) =>
+          event.document.version === afterVersion &&
+          event.contentChanges.some(change =>
+            change.text === "x" &&
+            change.rangeLength === 0 &&
+            change.range.start.line === position.line &&
+            change.range.start.character === position.character
+          )
+        ) &&
+        performance.now() - currentEditStarted < 250
+      ) {
+        await delay(5);
+      }
+      // VS Code can emit a later empty event after the event carrying this
+      // edit. Select by version and source range instead of by arrival order.
+      const matching = observedEvents.find(({ event }) =>
+        event.document.version === afterVersion &&
+        event.contentChanges.some(change =>
+          change.text === "x" &&
+          change.rangeLength === 0 &&
+          change.range.start.line === position.line &&
+          change.range.start.character === position.character
+        )
+      );
+      const deliveryMs = matching?.deliveredMs ??
+        performance.now() - currentEditStarted;
+      const event = matching?.event;
       if (!event || event.contentChanges.length !== 1) {
-        throw new Error("The incremental table edit event was not observed.");
+        throw new Error(
+          `The incremental table edit event was not observed: ${JSON.stringify({
+            index,
+            editApplied,
+            beforeVersion,
+            afterVersion,
+            beforeBytes: Buffer.byteLength(text),
+            afterBytes: Buffer.byteLength(afterText),
+            eventCount: observedEvents.length,
+            deliveryMs,
+            eventDelivery,
+            observedEvents: observedEvents.map(({ event, deliveredMs }) => ({
+              version: event.document.version,
+              contentChanges: event.contentChanges.map(change => ({
+                rangeLength: change.rangeLength,
+                text: change.text
+              })),
+              deliveredMs
+            }))
+          })}`
+        );
+      }
+      if (matching.deliveredMs <= afterEditAwait - currentEditStarted) {
+        eventDelivery.immediate += 1;
+      } else {
+        eventDelivery.delayed += 1;
+        eventDelivery.maxDelayMs = Math.max(
+          eventDelivery.maxDelayMs,
+          deliveryMs
+        );
       }
       const change = event.contentChanges[0];
+      if (
+        event.document.version !== afterVersion ||
+        change.text !== "x" ||
+        change.rangeLength !== 0 ||
+        change.range.start.line !== position.line ||
+        change.range.start.character !== position.character
+      ) {
+        throw new Error(
+          `The incremental table edit event did not match the applied edit: ${JSON.stringify({
+            index,
+            eventVersion: event.document.version,
+            afterVersion,
+            changeText: change.text,
+            changeStart: change.range.start,
+            expectedStart: position
+          })}`
+        );
+      }
       source = editor.document.getText();
       const started = performance.now();
       const applied = cache.applyChange(
@@ -599,6 +724,7 @@ async function measureTableContextCache(
     incrementalCount: cache.incrementalCount,
     cached,
     incremental,
+    eventDelivery,
     under10ms: cached.p95Ms < 10 && incremental.p95Ms < 10
   };
 }

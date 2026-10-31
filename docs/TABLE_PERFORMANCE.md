@@ -24,6 +24,10 @@ cover the one-shot table edit transactions.
   or multi-change event deletes that document entry immediately, so a later
   same-line edit cannot reuse a context made stale by an earlier structural
   change.
+- Empty document-change events preserve the last valid cache and do not request
+  a context refresh. VS Code can emit these events for dirty or metadata state
+  after a real edit; treating them as failed incremental updates forced an
+  unnecessary full-source read.
 - Document close: delete its entry.
 - Host dispose: clear every entry.
 - Selection and document events: coalesced by a 50 ms refresh timer.
@@ -86,6 +90,8 @@ Evidence:
 - permanent bounded single-table version-update regression
 - permanent stale-context regression: an outside-table fence change invalidates
   the cache before a later equal-length cell edit
+- permanent host regression: a real cell change followed by a same-version
+  empty event performs two total reads, not a third full-document fallback
 - permanent host close/dispose regression
 - permanent selection-event coalescing regression
 

@@ -65,7 +65,7 @@ test("preserves Markdown semantics in Typst source, including long tables and fo
 
   assert.match(result.typstSource, /#set page\(paper: "a4"/);
   assert.match(result.typstSource, /table\.header\(repeat: true/);
-  assert.match(result.typstSource, /table\.cell\(align: right\)\[Value\]/);
+  assert.match(result.typstSource, /table\.cell\(align: right\)\[#mde-table-wrap\("Value"/);
   assert.match(result.typstSource, /row 17/);
   assert.match(result.typstSource, /#footnote\[/);
   assert.match(result.typstSource, /#link\("https:\/\/example\.com"\)/);

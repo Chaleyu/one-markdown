@@ -15,6 +15,7 @@ import {
   renderMarkdownMathSvg
 } from "./markdown-math";
 import { resolvePaperTheme } from "./paper";
+import { assertSupportedTableText, planExportTableLayout, tableLayoutDefinitions, tableLayoutFailureMessage } from "./table-layout";
 import {
   materializeDiagramSvg,
   sanitizeStandaloneSvg
@@ -344,8 +345,12 @@ async function renderTable(
   end: number,
   context: BuilderContext
 ): Promise<string> {
+  const line = tokens[start - 1]?.map?.[0];
+  const columnCount = tokens.slice(start, end).filter(token => token.type === "th_open").length;
+  const layout = planExportTableLayout(columnCount, context.paper, line);
   const rows: TableCell[][] = [];
   let row: TableCell[] | undefined;
+  let rowLine = line;
   let cellAlignment = "left";
   let index = start;
   while (index < end) {
@@ -355,14 +360,24 @@ async function renderTable(
     }
     if (token.type === "tr_open") {
       row = [];
+      rowLine = token.map?.[0] ?? line;
       cellAlignment = "left";
     } else if (token.type === "th_open" || token.type === "td_open") {
       cellAlignment =
         token.attrGet("style")?.match(/text-align:\s*(left|center|right)/i)?.[1] ??
         "left";
     } else if (token.type === "inline" && row) {
+      const children = token.children ?? [];
+      for (const child of children) assertSupportedTableText(child.content, rowLine);
+      const message = `PDF table cell${rowLine === undefined ? "" : ` at Markdown line ${rowLine + 1}`} cannot fit its column without overlap. Use fewer columns, a larger page, or move wide rich content outside the table.`;
+      const failure = tableLayoutFailureMessage(message, rowLine);
+      const plain = children.every(child => ["text", "text_special", "entity", "softbreak"].includes(child.type));
+      const code = children.length === 1 && children[0]?.type === "code_inline";
+      const content = plain || code
+        ? `#mde-table-wrap(${quoteTypst(children.map(child => child.type === "softbreak" ? " " : child.content).join("") || " ")}, ${quoteTypst(failure)}${code ? ", code: true" : ""})`
+        : `#mde-table-atom([${await renderInline(children, rowLine, context)}], ${quoteTypst(failure)})`;
       row.push({
-        content: await renderInline(token.children ?? [], token.map?.[0], context),
+        content,
         alignment: cellAlignment
       });
     } else if (token.type === "tr_close" && row) {
@@ -396,9 +411,16 @@ async function renderTable(
 
   return [
     "#align(center)[",
-    `#table(columns: (${columnSpec},), inset: 5pt, stroke: 0.5pt + rgb(${quoteTypst(context.paper.border)}),`,
+    "#layout(mde-table-size => {",
+    tableLayoutDefinitions(layout),
+    "[",
+    "#set par(justify: false)",
+    "#set text(overhang: false, hyphenate: false)",
+    `#table(columns: (${columnSpec},), inset: ${layout.insetPt}pt, stroke: 0.5pt + rgb(${quoteTypst(context.paper.border)}),`,
     cells.join(",\n"),
     ")",
+    "]",
+    "})",
     "]"
   ].join("\n");
 }

@@ -104,7 +104,12 @@ test("exports a real offline PDF containing Markdown, math, tables, diagrams, im
     "%PDF-"
   );
   assert.ok(result.pdf.byteLength > 20_000);
-  assert.match(result.typstSource, /TABLE\\_CONTENT\\_27/);
+  for (let index = 0; index < 28; index += 1) {
+    assert.match(
+      result.typstSource,
+      new RegExp(`TABLE\\\\?_CONTENT\\\\?_${index}\\b`)
+    );
+  }
   assert.match(result.typstSource, /CODE_CONTENT/);
   assert.match(result.typstSource, /FOOTNOTE\\_CONTENT/);
   assert.match(result.typstSource, /SAME\\_LINE\\_TAIL\\_TEXT/);
@@ -122,6 +127,13 @@ test("exports a real offline PDF containing Markdown, math, tables, diagrams, im
   assert.match(result.sourceHash, /^[0-9a-f]{64}$/);
 
   const pdfText = await extractPdfText(result.pdf);
+  const compactPdfText = pdfText.replace(/\s/g, "");
+  for (let index = 0; index < 28; index += 1) {
+    assert.ok(
+      compactPdfText.includes(`TABLE_CONTENT_${index}`),
+      `TABLE_CONTENT_${index}`
+    );
+  }
   assert.match(pdfText, /SAME_LINE_TAIL_TEXT/);
   assert.match(pdfText, /BLOCK_BODY_TEXT/);
   assert.match(pdfText, /MULTILINE_TAIL_TEXT/);

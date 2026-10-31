@@ -1,4 +1,5 @@
 import { markdownToTypst } from "./markdown-to-typst";
+import { readTableLayoutError } from "./table-layout";
 import {
   ExportDocumentChangedError,
   type PdfExportOptions,
@@ -9,11 +10,16 @@ export async function markdownToPdf(
   options: PdfExportOptions
 ): Promise<PdfExportResult> {
   const converted = await markdownToTypst(options);
-  const pdf = await options.typst.compilePdf(converted.typstSource, {
-    assets: converted.assets.map(asset => ({
-      path: asset.path,
-      data: asset.data
-    }))
+  const pdf = await options.typst.compilePdf(
+    converted.typstSource,
+    {
+      assets: converted.assets.map(asset => ({
+        path: asset.path,
+        data: asset.data
+      }))
+    }
+  ).catch(error => {
+    throw readTableLayoutError(error) ?? error;
   });
   if (
     options.source.getCurrentVersion &&

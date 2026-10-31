@@ -196,3 +196,68 @@ test("does not apply a later cell edit after an earlier change invalidates the t
   assert.equal(contextValues.get(TABLE_EDITING_CONTEXT_KEY), false);
   host.dispose();
 });
+
+test("keeps an incremental table cache across a same-version empty document event", async () => {
+  const source = [
+    "aaa",
+    "",
+    "| A | B |",
+    "| --- | --- |",
+    "| one | two |",
+    ""
+  ].join("\n");
+  const editor = resetListMock(source);
+  const cursor = new Position(4, 9);
+  editor.selection = new Selection(cursor, cursor);
+  const readText = editor.document.getText.bind(editor.document);
+  let sourceReads = 0;
+  editor.document.getText = () => {
+    sourceReads += 1;
+    return readText();
+  };
+  const host = new TableEditingHost(undefined, async () => ({
+    status: "unchanged"
+  }));
+
+  await host.refresh();
+  const readsAfterInitialContext = sourceReads;
+  assert.equal(readsAfterInitialContext, 1);
+  const offsetAt = editor.document.offsetAt.bind(editor.document);
+  let contextRefreshPositionReads = 0;
+  editor.document.offsetAt = position => {
+    contextRefreshPositionReads += 1;
+    return offsetAt(position);
+  };
+
+  const changed = source.replace("two", "twx");
+  editor.document.replaceText(changed);
+  workspaceEvents.document.fire({
+    document: editor.document,
+    contentChanges: [{
+      range: new Range(4, 8, 4, 11),
+      rangeOffset: changed.indexOf("twx"),
+      rangeLength: 3,
+      text: "twx"
+    }]
+  });
+  assert.equal(sourceReads, readsAfterInitialContext + 1);
+
+  workspaceEvents.document.fire({
+    document: editor.document,
+    contentChanges: []
+  });
+  await new Promise(resolve => setTimeout(resolve, 70));
+
+  assert.equal(
+    sourceReads,
+    readsAfterInitialContext + 1,
+    "empty metadata events must preserve the last valid incremental cache"
+  );
+  assert.equal(
+    contextRefreshPositionReads,
+    2,
+    "the 50 ms refresh must run and reuse the preserved cache"
+  );
+  assert.equal(contextValues.get(TABLE_EDITING_CONTEXT_KEY), true);
+  host.dispose();
+});
