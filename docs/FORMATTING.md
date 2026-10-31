@@ -1,6 +1,6 @@
 # Whole-document Markdown formatting core
 
-Updated: 2026-10-31 (Asia/Shanghai)
+Updated: 2026-11-01 (Asia/Shanghai)
 
 ## Scope
 
@@ -121,7 +121,8 @@ notification when formatting rejects.
 
 ## Current VS Code integration
 
-The fixed 0.0.1 package, introduced in 0.0.0, registers:
+The fixed 0.0.4 package, introduced in 0.0.0 and retained through 0.0.4,
+registers:
 
 - `one-markdown: Format Document` (`mde.formatDocument`).
 - A Markdown document formatting edit provider through
@@ -138,7 +139,7 @@ The manifest does not change `editor.defaultFormatter` or
 the Prettier extension; format-on-save operates only when the user has already
 enabled it and selected this provider.
 
-No Markdown range formatting provider is registered in 0.0.0. A range provider
+No Markdown range formatting provider is registered in 0.0.4. A range provider
 remains future work and must reuse this core without changing text outside the
 requested range.
 
@@ -164,7 +165,7 @@ node --test .acceptance/formatting/out/markdown-formatter.test.cjs
 Current isolated core result: 10/10 tests pass and TypeScript 7 type-checking
 passes.
 
-The dedicated VS Code 1.144 formatting host was rerun against the fixed
+The dedicated VS Code 1.144 formatting host was historically rerun against the
 `one-markdown-0.0.1.vsix` with SHA-256
 `4D779E53638638A51A6B0518EF14902FEAD64AC0269F3D98B867078FABDF76CD`.
 Evidence: `.acceptance/formatting-host/result.json`.
@@ -179,6 +180,82 @@ Evidence: `.acceptance/formatting-host/result.json`.
   only when formatting was requested.
 
 ## Formatter coexistence and user choice
+
+The final fixed `one-markdown-0.0.4.vsix` was exercised in isolated
+`prettier` and `all-four` folder hosts. Both workspaces remained untrusted and
+the harness did not answer or bypass the trust prompt. Test settings were
+written only into each copy:
+
+- `editor.formatOnSave = true`
+- `editor.defaultFormatter` selected one-markdown or Prettier explicitly
+- one-markdown used print width 24 with `proseWrap: "never"`
+- Prettier used print width 24 with `proseWrap: "always"`
+
+Both selections completed one real `TextDocument.save()` in each profile,
+produced the expected text, and made zero edits after save. The two output
+texts differed. The formatter picker UI itself was not clicked.
+
+An initial cold-start `prettier` profile left the inserted trailing space after
+saving; a clean rerun passed. The prepared-provider runs above probe the
+selected provider before the real save, so they do not establish cold-first-save
+correctness.
+
+A separate public-API investigation now distinguishes formatter-cold and
+activation-cold runs. The activation-cold group does not activate one-markdown
+manually; opening a Markdown file triggers its natural onLanguage activation.
+All groups perform the first real `TextDocument.save()` before any format
+provider command or probe. Folder workspaces remained untrusted; no trust
+prompt was answered or bypassed.
+
+Corrected results:
+
+- explicit activation with prewritten MDE settings: 0/9 first saves formatted;
+- natural Markdown activation with prewritten MDE settings: 0/9;
+- explicit activation with settings updated immediately before save: 1/5;
+- explicit activation with Prettier as the selected default: 0/6.
+
+A 500 ms settings settle improved only to 3/9 and is not treated as a fix.
+
+Across red and green samples, `editor.edit()` returned true, the pre-save text
+contained the inserted trailing space, the document was dirty at version 2,
+`TextDocument.save()` returned true, one save event occurred, and no timeout,
+post-save content edit, or subsequent-edit failure appeared. Successful saves
+contained one formatter content change and advanced to version 3. Failed saves
+contained no formatter content change and remained at version 2 with the
+trailing space. A provider probe performed after the failed save returned the
+corrective edit.
+
+The natural-activation group confirmed the product was inactive before opening
+Markdown and active after the language-open wait. The prewritten group had zero
+configuration writes before save and correct `formatOnSave` and
+`defaultFormatter` readbacks. The Prettier-default control shows the first-save
+skip is not specific to this formatter. Public evidence shows no formatter edit
+applied after `onWillSave`; it does not distinguish provider invocation,
+cancellation or edit application, or establish an internal VS Code defect or a
+physical keyboard result.
+
+Even the prepared path is not completely deterministic: a later two-profile
+rerun passed `prettier`, while one-markdown selected inside `all-four` skipped
+the formatter edit after the readiness probe. The probe remains in the suite
+and the real-save assertions remain required. Evidence:
+`.acceptance/compat/runs/2026-10-31T17-21-00-763Z/summary.json`.
+
+Evidence:
+
+- `.acceptance/compat/runs/2026-10-31T17-18-03-974Z/cold-first-save-summary.json`
+- `.acceptance/compat/runs/2026-10-31T17-15-34-962Z/cold-first-save-summary.json`
+- `.acceptance/compat/runs/2026-10-31T17-19-12-204Z/cold-first-save-summary.json`
+- `.acceptance/compat/runs/2026-10-31T17-16-43-588Z/cold-first-save-summary.json`
+
+The cold probe is not picker interaction and cannot substitute for the real
+save, save count, post-save-content-change, or distinct-output checks. Empty
+metadata-only change events are recorded separately and do not count as content
+edits.
+
+Evidence:
+`.acceptance/compat/runs/2026-10-31T16-33-53-168Z/summary.json`.
+
+### Historical 0.0.1 coexistence evidence
 
 The fixed 0.0.1 package was exercised in isolated `prettier` and `all-four`
 workspace hosts. The test selected each formatter through isolated workspace

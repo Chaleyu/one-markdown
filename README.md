@@ -271,6 +271,15 @@ sequences that the bundled offline fonts cannot render reliably fail with
 `table-glyph-unsupported` instead of producing `.notdef` glyphs or NUL text.
 Long ordinary tables retain repeating headers across pages.
 
+Long formulas are measured by their actual MathJax base font size before PDF
+export. With the default 10.5 pt body text, the minimum readable base is
+8.4 pt; formulas that would shrink below that threshold fail with
+`math-layout-overflow` and the originating Markdown line. Readable constrained
+inline formulas are promoted to an independent PDF block without changing the
+original LaTeX or MathJax `display: false` input, so surrounding Chinese text
+is not stretched across the line. Use standard LaTeX `aligned` rows inside
+`$$...$$` or choose a larger paper when a formula cannot fit readably.
+
 ### Compatibility matrix
 
 | Feature | Native Preview | Native Markdown Editor |
@@ -329,10 +338,10 @@ neutral waveform lines, preserved bus colors, and unexplained black glyph area,
 then writes PNGs under `out/visual/`.
 
 The packaged extension is written to
-`dist/one-markdown-0.0.3.vsix`. Install it with:
+`dist/one-markdown-0.0.4.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.0.3.vsix
+code --install-extension dist/one-markdown-0.0.4.vsix
 ```
 
 ## Scope

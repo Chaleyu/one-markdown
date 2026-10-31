@@ -42,17 +42,35 @@ const startupLogPattern =
 
 function parseArguments(argv) {
   const options = {
+    devMode: undefined,
     only: undefined,
     candidate: undefined,
     manifest: undefined,
     modes: ["folder", "empty"],
+    coldActivation: "explicit",
+    coldDefaultFormatter: "product",
+    coldSettings: "before-save",
+    coldSettleMilliseconds: 0,
     postExitGraceMilliseconds: 15_000,
     reuseAddons: undefined,
     reuseExtensions: undefined,
-    timeoutMilliseconds: 90_000
+    timeoutMilliseconds: 90_000,
+    repetitions: 3
   };
   for (const argument of argv) {
-    if (argument.startsWith("--only=")) {
+    if (argument.startsWith("--devmode=")) {
+      options.devMode = argument.slice("--devmode=".length);
+    } else if (argument.startsWith("--cold-activation=")) {
+      options.coldActivation = argument.slice("--cold-activation=".length);
+    } else if (argument.startsWith("--cold-default-formatter=")) {
+      options.coldDefaultFormatter = argument.slice(
+        "--cold-default-formatter=".length
+      );
+    } else if (argument.startsWith("--cold-settings=")) {
+      options.coldSettings = argument.slice("--cold-settings=".length);
+    } else if (argument.startsWith("--repetitions=")) {
+      options.repetitions = Number(argument.slice("--repetitions=".length));
+    } else if (argument.startsWith("--only=")) {
       options.only = argument.slice("--only=".length).split(",").filter(Boolean);
     } else if (argument.startsWith("--candidate=")) {
       options.candidate = argument.slice("--candidate=".length);
@@ -65,6 +83,10 @@ function parseArguments(argv) {
         .filter(Boolean);
     } else if (argument.startsWith("--timeout-ms=")) {
       options.timeoutMilliseconds = Number(argument.slice("--timeout-ms=".length));
+    } else if (argument.startsWith("--cold-settle-ms=")) {
+      options.coldSettleMilliseconds = Number(
+        argument.slice("--cold-settle-ms=".length)
+      );
     } else if (argument.startsWith("--post-exit-grace-ms=")) {
       options.postExitGraceMilliseconds = Number(
         argument.slice("--post-exit-grace-ms=".length)
@@ -75,7 +97,7 @@ function parseArguments(argv) {
       options.reuseAddons = argument.slice("--reuse-addons=".length);
     } else if (argument === "--help") {
       process.stdout.write(
-        "Usage: node scripts/compat.mjs [--only=name[,name]] [--manifest=path] [--candidate=path] [--modes=folder,empty] [--reuse-extensions=path] [--reuse-addons=path] [--timeout-ms=90000] [--post-exit-grace-ms=15000]\n"
+        "Usage: node scripts/compat.mjs [--devmode=cold-format-save] [--cold-activation=explicit|natural-on-language] [--cold-default-formatter=product|prettier] [--cold-settings=before-save|prewritten] [--repetitions=3] [--cold-settle-ms=0] [--only=name[,name]] [--manifest=path] [--candidate=path] [--modes=folder,empty] [--reuse-extensions=path] [--reuse-addons=path] [--timeout-ms=90000] [--post-exit-grace-ms=15000]\n"
       );
       process.exit(0);
     } else {
@@ -93,6 +115,37 @@ function parseArguments(argv) {
     options.postExitGraceMilliseconds < 0
   ) {
     throw new Error("--post-exit-grace-ms must be a non-negative integer.");
+  }
+  if (
+    !Number.isSafeInteger(options.coldSettleMilliseconds) ||
+    options.coldSettleMilliseconds < 0 ||
+    options.coldSettleMilliseconds > 5_000
+  ) {
+    throw new Error("--cold-settle-ms must be an integer from 0 through 5000.");
+  }
+  if (
+    !Number.isSafeInteger(options.repetitions) ||
+    options.repetitions < 1 ||
+    options.repetitions > 5
+  ) {
+    throw new Error("--repetitions must be an integer from 1 through 5.");
+  }
+  if (
+    options.devMode !== undefined &&
+    options.devMode !== "cold-format-save"
+  ) {
+    throw new Error(`Unsupported --devmode value: ${options.devMode}`);
+  }
+  if (!["explicit", "natural-on-language"].includes(options.coldActivation)) {
+    throw new Error(
+      "--cold-activation must be explicit or natural-on-language."
+    );
+  }
+  if (!["product", "prettier"].includes(options.coldDefaultFormatter)) {
+    throw new Error("--cold-default-formatter must be product or prettier.");
+  }
+  if (!["before-save", "prewritten"].includes(options.coldSettings)) {
+    throw new Error("--cold-settings must be before-save or prewritten.");
   }
   if (
     options.modes.length === 0 ||
@@ -219,6 +272,26 @@ async function copyCaseInputs(workspacePath) {
     };
   }
   return originals;
+}
+
+async function writeColdWorkspaceSettings(workspacePath, identity, options) {
+  const vscodeDirectory = path.join(workspacePath, ".vscode");
+  await mkdir(vscodeDirectory, { recursive: true });
+  await writeFile(
+    path.join(vscodeDirectory, "settings.json"),
+    `${JSON.stringify({
+      "editor.formatOnSave": true,
+      "editor.defaultFormatter":
+        options.coldDefaultFormatter === "prettier"
+          ? RELATED_EXTENSIONS.prettier.id
+          : identity.extensionId,
+      "oneMarkdown.formatting.printWidth": 24,
+      "oneMarkdown.formatting.proseWrap": "never",
+      "prettier.printWidth": 24,
+      "prettier.proseWrap": "never"
+    }, null, 2)}\n`,
+    "utf8"
+  );
 }
 
 async function verifyCopies(workspacePath, originalHashes) {
@@ -482,7 +555,8 @@ async function runExtensionHost(
   userDataPath,
   resultPath,
   logPath,
-  timeoutMilliseconds
+  timeoutMilliseconds,
+  environmentAdditions = {}
 ) {
   const readyPath = path.join(path.dirname(resultPath), "harness-ready.json");
   const startedPath = path.join(path.dirname(resultPath), "suite-started.json");
@@ -515,7 +589,8 @@ async function runExtensionHost(
     ONE_MARKDOWN_COMPAT_READY_PATH: readyPath,
     ONE_MARKDOWN_COMPAT_STARTED_PATH: startedPath,
     ONE_MARKDOWN_COMPAT_EXTENSION_ID: identity.extensionId,
-    ONE_MARKDOWN_COMPAT_LINT_SOURCE: identity.lintSource
+    ONE_MARKDOWN_COMPAT_LINT_SOURCE: identity.lintSource,
+    ...environmentAdditions
   });
   return new Promise((resolve, reject) => {
     const child = spawn(codeExecutable, args, {
@@ -665,6 +740,12 @@ async function runScenario(
   await mkdir(extensionsPath, { recursive: true });
   await mkdir(installUserDataPath, { recursive: true });
   const copiedHashes = await copyCaseInputs(workspacePath);
+  if (
+    options.devMode === "cold-format-save" &&
+    options.coldSettings === "prewritten"
+  ) {
+    await writeColdWorkspaceSettings(workspacePath, identity, options);
+  }
 
   let installation;
   const modeResults = [];
@@ -734,7 +815,20 @@ async function runScenario(
         userDataPath,
         resultPath,
         hostLogPath,
-        options.timeoutMilliseconds
+        options.timeoutMilliseconds,
+        options.devMode === "cold-format-save"
+          ? {
+              ONE_MARKDOWN_COMPAT_COLD_SAVE: "1",
+              ONE_MARKDOWN_COMPAT_COLD_ACTIVATION:
+                options.coldActivation,
+              ONE_MARKDOWN_COMPAT_COLD_FORMATTER:
+                options.coldDefaultFormatter,
+              ONE_MARKDOWN_COMPAT_COLD_SETTINGS:
+                options.coldSettings,
+              ONE_MARKDOWN_COMPAT_COLD_SETTLE_MS:
+                String(options.coldSettleMilliseconds)
+            }
+          : {}
       );
       const postExitWait = host.timedOut
         ? { written: false, path: null, skippedAfterTimeout: true }
@@ -889,15 +983,125 @@ async function runScenario(
   return result;
 }
 
+async function runColdFormatSaveMatrix({
+  codeCommand,
+  codeExecutable,
+  runRoot,
+  selected,
+  candidate,
+  candidateVsix,
+  options,
+  codeVersion,
+  candidateHash,
+  launcherEnvironment
+}) {
+  const runs = [];
+  for (let repetition = 1; repetition <= options.repetitions; repetition++) {
+    const repetitionRoot = path.join(runRoot, `repeat-${repetition}`);
+    await mkdir(repetitionRoot, { recursive: true });
+    for (const scenario of selected) {
+      process.stdout.write(
+        `[cold-format-save] repeat ${repetition}/${options.repetitions} ${scenario.name}\n`
+      );
+      const result = await runScenario(
+        codeCommand,
+        codeExecutable,
+        repetitionRoot,
+        scenario,
+        candidate,
+        candidateVsix,
+        options,
+        codeVersion
+      );
+      const mode = result.modes.folder;
+      runs.push({
+        repetition,
+        scenario: scenario.name,
+        success: result.success,
+        status: result.status,
+        trust: mode?.workspaceTrusted,
+        hostClassification: mode?.hostClassification,
+        resultPath: path.join(
+          repetitionRoot,
+          scenario.name,
+          "modes",
+          "folder",
+          "result.json"
+        ),
+        coldFirstSave: mode?.coldFirstSave ?? null,
+        checks: mode?.checks ?? []
+      });
+      process.stdout.write(
+        `[cold-format-save] repeat ${repetition} ${scenario.name}: ` +
+        `${result.success ? "PASS" : "FAIL"}\n`
+      );
+    }
+  }
+  const passedRuns = runs.filter(run => run.success).length;
+  return {
+    schemaVersion: 1,
+    kind: "cold-format-first-save",
+    generatedAt: new Date().toISOString(),
+    runRoot,
+    codeExecutable,
+    codeVersion,
+    repetitions: options.repetitions,
+    coldActivation: options.coldActivation,
+    coldDefaultFormatter: options.coldDefaultFormatter,
+    coldSettings: options.coldSettings,
+    coldSettleMilliseconds: options.coldSettleMilliseconds,
+    scenarios: selected.map(scenario => scenario.name),
+    candidateVsix,
+    candidate,
+    candidateSha256: candidateHash,
+    manifestPath: options.manifest
+      ? path.resolve(root, options.manifest)
+      : manifestPath,
+    noRootBuild: true,
+    workspaceTrustDisabled: false,
+    globalConfigurationChanged: false,
+    removedInheritedEnvironmentKeys: launcherEnvironment.removedKeys,
+    totalRuns: runs.length,
+    passedRuns,
+    success: passedRuns === runs.length,
+    runs
+  };
+}
+
 async function main() {
   const options = parseArguments(process.argv.slice(2));
-  const selected = options.only
-    ? options.only
+  const coldSaveScenarioNames = [
+    "one-markdown-only",
+    "prettier",
+    "all-four"
+  ];
+  const selectedNames = options.devMode === "cold-format-save" &&
+      !options.only
+    ? coldSaveScenarioNames
+    : options.only;
+  const selected = selectedNames
+    ? selectedNames
         .map(name => scenarioByName(name))
         .filter(Boolean)
     : [...SCENARIOS];
   if (selected.length === 0) {
     throw new Error("--only selected no compatibility scenarios.");
+  }
+  if (options.devMode === "cold-format-save") {
+    const unexpected = selected
+      .map(scenario => scenario.name)
+      .filter(name => !coldSaveScenarioNames.includes(name));
+    if (unexpected.length > 0) {
+      throw new Error(
+        `cold-format-save does not support: ${unexpected.join(", ")}`
+      );
+    }
+    if (!options.reuseAddons) {
+      throw new Error(
+        "cold-format-save requires --reuse-addons to avoid Marketplace downloads."
+      );
+    }
+    options.modes = ["folder"];
   }
   if (options.reuseExtensions && options.reuseAddons) {
     throw new Error("Use only one of --reuse-extensions or --reuse-addons.");
@@ -993,6 +1197,33 @@ async function main() {
       `Candidate ${candidate.fileName} SHA-256 ${candidateHash}\n` +
       `Scenarios: ${selected.map(item => item.name).join(", ")}\n`
   );
+
+  if (options.devMode === "cold-format-save") {
+    const coldReport = await runColdFormatSaveMatrix({
+      codeCommand,
+      codeExecutable,
+      runRoot,
+      selected,
+      candidate,
+      candidateVsix,
+      options,
+      codeVersion,
+      candidateHash,
+      launcherEnvironment
+    });
+    const reportPath = path.join(runRoot, "cold-first-save-summary.json");
+    await writeFile(reportPath, `${JSON.stringify(coldReport, null, 2)}\n`);
+    await writeFile(
+      path.join(acceptRoot, "cold-first-save-latest.json"),
+      `${JSON.stringify(coldReport, null, 2)}\n`
+    );
+    process.stdout.write(
+      `[cold-format-save] ${coldReport.passedRuns}/${coldReport.totalRuns} runs passed\n` +
+      `Evidence: ${reportPath}\n`
+    );
+    process.exitCode = coldReport.success ? 0 : 1;
+    return;
+  }
 
   const results = [];
   for (const scenario of selected) {

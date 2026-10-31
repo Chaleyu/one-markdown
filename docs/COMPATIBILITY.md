@@ -1,6 +1,6 @@
 # VS Code 1.144 compatibility acceptance
 
-Last executed: 2026-10-31 (Asia/Shanghai)
+Last executed: 2026-11-01 (Asia/Shanghai)
 
 ## Brand transition
 
@@ -20,14 +20,211 @@ unchanged.
 ## Current integration status
 
 - Version 0.0.0 registered `mde.insertImage` with the file-media icon; it
-  remains present in the fixed 0.0.1 package and routes through `ImageService`.
+  remains present and callable in the fixed 0.0.4 package.
 - Version 0.0.0 registered `mde.formatDocument` and a Markdown document
   formatting edit provider. It intentionally does not register a Markdown range
-  formatting provider; both registrations remain present in 0.0.1.
-- The fixed one-markdown 0.0.1 candidate has now passed the complete six-profile
-  matrix. Candidate and evidence are recorded below.
+  formatting provider; both registrations remain present in 0.0.4.
+- The fixed one-markdown 0.0.4 candidate has now passed the complete six-profile
+  matrix and the two-profile prepared-provider formatter save check. Candidate
+  and evidence are recorded below. The separate cold-first-save path remains a
+  known failure.
 
-## Final one-markdown 0.0.1 fixed-candidate matrix
+## Final one-markdown 0.0.4 fixed-candidate matrix
+
+The final candidate was built and frozen by the package owner:
+
+- File: `dist/one-markdown-0.0.4.vsix`
+- Size: 21,711,842 bytes
+- SHA-256:
+  `2F83D54815B8D20014BC165549CC98AC8CCCE447829B7D5AA0DA5C4F205AA04D`
+- Manifest snapshot:
+  `.acceptance/compat/manifests/one-markdown-0.0.4-parent-package.json`
+- Snapshot SHA-256:
+  `377BCE27244FF02B7ADFAECB99E50BE920A80C3AE1159170DC674E16AA4103EF`
+- Extension ID: `local-development.one-markdown`
+- VS Code: `1.144.0`
+
+The complete matrix reused the existing All in One 3.6.3, markdownlint 0.62.1,
+Prettier 12.4.0, and MPE 0.8.40 extension directories from the prior all-four
+profile. It copied only required addons, staged their isolated metadata, and
+installed the local 0.0.4 VSIX. Marketplace packages were not downloaded
+again.
+
+Six trusted empty-window profiles passed:
+
+- `one-markdown-only`, `all-in-one`, `markdownlint`, `prettier`, `mpe`, and
+  `all-four`.
+- Every profile had ready, suite-start, suite-result, and natural-exit
+  evidence, with no timeout.
+- Every profile retained two non-blocking mutex log signals.
+- Automatic diagnostics used only the product lint source without official
+  markdownlint, and only official `markdownlint` when it was loaded. Explicit
+  lint exposed both five-diagnostic sets.
+- All in One activated and its source list provider changed the copied
+  fixture. Its Enter command inserted exactly one line.
+- MPE opened `mainThreadWebview-markdown-preview-enhanced` and its sync command
+  completed.
+- Native `markdown.preview` created its webview tab; pixel rendering was not
+  inspected.
+- The image command `mde.insertImage` and formatter command `mde.formatDocument`
+  were present in the loaded 0.0.4 host.
+
+Evidence:
+`.acceptance/compat/runs/2026-10-31T16-34-17-308Z/summary.json`.
+
+The formatter provider-choice save acceptance ran separately in folder-mode
+`prettier` and `all-four` profiles. Both workspaces remained untrusted; the
+harness did not answer or bypass the trust prompt. The one-markdown provider
+and Prettier each produced four edits in their probes. Through real
+`TextDocument.save()` calls:
+
+- one-markdown formatted once with `proseWrap: "never"`, leaving no inserted
+  trailing space and making no second edit after save.
+- Prettier formatted once with `proseWrap: "always"`, making no second edit
+  after save.
+- The outputs differed, proving both selections were effective in each
+  profile.
+
+An initial cold-start attempt in `prettier` left the inserted trailing space
+after saving; a clean rerun passed. The passing runs explicitly probe provider
+readiness before the real save, so they establish prepared-provider behavior,
+not cold-first-save correctness. The probe is not counted as picker interaction
+and does not replace the real save, zero post-save-content-change or
+distinct-output checks. No product source changed.
+
+Evidence:
+`.acceptance/compat/runs/2026-10-31T16-33-53-168Z/summary.json`.
+
+A later rerun of the same prepared two-profile suite passed `prettier` but
+failed the one-markdown selection inside `all-four`: the save-count and
+post-save-content checks passed, but the formatter edit was skipped. This is
+not hidden by skipping the readiness probe. Evidence:
+`.acceptance/compat/runs/2026-10-31T17-21-00-763Z/summary.json`.
+
+### Cold-first-save investigation
+
+The bounded `--devmode=cold-format-save` runner uses the existing installed
+extensions, creates a fresh isolated workspace/profile, writes a real Markdown
+file, performs one `editor.edit()` that inserts a trailing space, and then
+calls `TextDocument.save()` before any format-provider command, formatting
+command, provider probe, or command-list inspection.
+
+It distinguishes two starting states:
+
+- `formatter-cold`: required extensions are explicitly activated, but no
+  formatter provider has been loaded.
+- `activation-cold`: the product is not activated manually; opening the
+  Markdown document triggers its natural `onLanguage:markdown` activation.
+
+It also distinguishes settings delivery:
+
+- `before-save`: isolated workspace settings are updated from the test just
+  before the edit/save.
+- `prewritten`: isolated `.vscode/settings.json` is written before Code starts;
+  the probe records zero settings writes before the first save.
+
+The folder workspaces remained untrusted. The harness did not disable trust
+checks, answer a trust prompt, or change global settings.
+
+Corrected fresh-profile results:
+
+| Scenario | Fresh runs | First saves formatted |
+| --- | ---: | ---: |
+| explicit activation, prewritten MDE default | 9 | 0 |
+| natural language activation, prewritten MDE default | 9 | 0 |
+| explicit activation, before-save MDE default | 5 | 1 |
+| explicit activation, prewritten Prettier default | 6 | 0 |
+
+A separate 500 ms settle experiment still passed only 3/9, so a fixed delay is
+not a fix.
+
+In the successful cold sample:
+
+- `editor.edit()` returned true and inserted the expected trailing space.
+- The document was dirty at version 2 immediately before save.
+- `TextDocument.save()` returned true and emitted one save event.
+- `onWillSaveTextDocument` fired once.
+- One formatting content change removed the inserted space, advancing the
+  document to version 3.
+- Editor and disk text matched the expected text.
+- No timeout, cancellation signal, or post-save content change occurred.
+
+In a failed sample with the same correct default formatter readback:
+
+- `editor.edit()` returned true, the document was dirty at version 2, and the
+  pre-save text contained the inserted space.
+- `TextDocument.save()` returned true and emitted one save event.
+- `onWillSaveTextDocument` fired once.
+- No provider/content edit occurred; editor and disk text remained at version 2
+  with the trailing space.
+- There was no timeout or post-save content change; a later edit still produced
+  normal change events.
+- A provider probe performed only after the save returned one corrective edit.
+
+For natural activation, the product was inactive before opening Markdown and
+was confirmed active after the language-open activation wait (447–581 ms in the
+prewritten 3×3 run). The prewritten group also recorded zero configuration
+writes before save and correct `editor.formatOnSave` and
+`editor.defaultFormatter` readbacks. This rules out failure to activate the
+extension, failure to persist the settings, and the few-millisecond timing gap
+from updating settings immediately before save.
+
+The same failure occurs when the installed Prettier extension is the selected
+default formatter, so it is not specific to one-markdown's formatting core.
+The public evidence shows a successful save after `onWillSave` without a
+formatter edit being applied. Provider invocation, cancellation and edit
+application were not individually instrumented in the frozen package, so the
+exact failing stage remains unknown. The extension is active and a provider
+probe returns the correction immediately after the save.
+
+Evidence:
+
+- `.acceptance/compat/runs/2026-10-31T17-18-03-974Z/cold-first-save-summary.json`
+- `.acceptance/compat/runs/2026-10-31T17-15-34-962Z/cold-first-save-summary.json`
+- `.acceptance/compat/runs/2026-10-31T17-19-12-204Z/cold-first-save-summary.json`
+- `.acceptance/compat/runs/2026-10-31T17-16-43-588Z/cold-first-save-summary.json`
+- `.acceptance/compat/runs/2026-10-31T17-10-48-605Z/cold-first-save-summary.json`
+
+Some early exploratory runs are retained but excluded from the table because
+the probe referenced a misspelled result field or a misnamed settings timeline
+variable. They remain under `.acceptance/compat/runs/` and were not deleted.
+This is an extension-host-native experimental harness, not a physical VS Code
+keyboard or picker UI acceptance.
+
+Representative cold checks:
+
+```powershell
+node scripts/compat.mjs --devmode=cold-format-save `
+  --cold-activation=natural-on-language --cold-settings=prewritten `
+  --cold-default-formatter=product --repetitions=3 `
+  --manifest=.acceptance/compat/manifests/one-markdown-0.0.4-parent-package.json `
+  --candidate=dist/one-markdown-0.0.4.vsix `
+  --reuse-addons=.acceptance/compat/runs/2026-10-31T13-49-06-087Z/all-four/extensions
+
+node scripts/compat.mjs --devmode=cold-format-save `
+  --cold-activation=explicit --cold-settings=prewritten `
+  --cold-default-formatter=prettier --only=prettier,all-four --repetitions=3 `
+  --manifest=.acceptance/compat/manifests/one-markdown-0.0.4-parent-package.json `
+  --candidate=dist/one-markdown-0.0.4.vsix `
+  --reuse-addons=.acceptance/compat/runs/2026-10-31T13-49-06-087Z/all-four/extensions
+```
+
+The renderer-related static assets in 0.0.4 are byte-identical to the fixed
+0.0.2 package used by the browser harness. Seven files matched in size and
+SHA-256:
+
+- `out/block-editor.js`
+- `out/preview.js`
+- `media/block-editor/mermaid.html`
+- `media/block-editor/wavedrom.html`
+- `media/block-editor/block-editor.css`
+- `media/wavedrom-theme.css`
+- `media/preview.css`
+
+Evidence: `.acceptance/compat/asset-parity-055.json`. This is a source-package
+parity check, not a new browser-rendering pass for 0.0.4.
+
+## Historical one-markdown 0.0.1 fixed-candidate matrix
 
 The final candidate was built and frozen by the package owner:
 
@@ -432,10 +629,10 @@ the root manifest advances. The snapshot and candidate version must match.
   machine.
 - macOS, Linux, later stable releases, and prerelease VS Code builds.
 
-These remain unverified rather than passing. The successful empty-window proof
-for fixed 0.0.1 includes the complete addon matrix, All in One source-provider
-commands, MPE webview creation, document formatting provider, explicit format
-command, and isolated format-on-save. It does not establish native visual IME,
-physical All in One key handling, MPE pixel rendering, or cross-platform
-behavior. Further bounded checks can reuse installed addon directories with
-`--reuse-addons`.
+These remain unverified rather than passing. The successful empty-window proofs
+for fixed 0.0.1 and 0.0.4 include the complete addon matrix, All in One
+source-provider commands, MPE webview creation, document formatting provider,
+explicit format command, and isolated format-on-save. They do not establish
+native visual IME, physical All in One key handling, MPE pixel rendering, or
+cross-platform behavior. Further bounded checks can reuse installed addon
+directories with `--reuse-addons`.

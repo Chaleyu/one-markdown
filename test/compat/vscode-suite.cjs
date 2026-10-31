@@ -192,6 +192,10 @@ async function run() {
   const workspaceRoot = process.env.ONE_MARKDOWN_COMPAT_WORKSPACE;
   const resultPath = process.env.ONE_MARKDOWN_COMPAT_RESULT;
   const startedPath = process.env.ONE_MARKDOWN_COMPAT_STARTED_PATH;
+  const coldFirstSaveRequested =
+    process.env.ONE_MARKDOWN_COMPAT_COLD_SAVE === "1";
+  const coldActivationMode =
+    process.env.ONE_MARKDOWN_COMPAT_COLD_ACTIVATION ?? "explicit";
   if (!workspaceRoot || !resultPath || !productExtensionId) {
     throw new Error(
       "ONE_MARKDOWN_COMPAT_WORKSPACE, ONE_MARKDOWN_COMPAT_RESULT, and ONE_MARKDOWN_COMPAT_EXTENSION_ID are required."
@@ -218,7 +222,10 @@ async function run() {
     workspace: workspaceRoot,
     workspaceTrusted: vscode.workspace.isTrusted,
     workspaceTrustRequested: vscode.workspace.workspaceTrustRequested ?? null,
+    coldFirstSaveRequested,
+    coldActivationMode,
     extensions: {},
+    activationTimeline: [],
     extensionActivationErrors: {},
     blocked: [],
     checks: [],
@@ -233,37 +240,100 @@ async function run() {
   try {
     for (const [name, id] of Object.entries(EXTENSIONS)) {
       const extension = vscode.extensions.getExtension(id);
+      const activationStart = performance.now();
+      const timeline = {
+        role: name,
+        id,
+        present: Boolean(extension),
+        alreadyActive: extension?.isActive ?? false,
+        status: extension ? "activating" : "not-found",
+        elapsedMs: null
+      };
       result.extensions[name] = extensionRecord(extension);
-      if (extension) {
+      if (
+        extension &&
+        !(coldFirstSaveRequested &&
+          coldActivationMode === "natural-on-language")
+      ) {
         try {
           await extension.activate();
           result.extensions[name] = extensionRecord(extension);
+          timeline.status = "activated";
         } catch (error) {
           result.extensionActivationErrors[name] =
             error instanceof Error ? error.stack ?? error.message : String(error);
+          timeline.status = "error";
+          timeline.error =
+            error instanceof Error ? error.message : String(error);
+        }
+      } else if (extension) {
+        timeline.status = "deferred-to-language-open";
+      }
+      timeline.elapsedMs =
+        Math.round((performance.now() - activationStart) * 10) / 10;
+      result.activationTimeline.push(timeline);
+    }
+    if (
+      !(
+        coldFirstSaveRequested &&
+        coldActivationMode === "natural-on-language"
+      )
+    ) {
+      const expectedRoles = (process.env.ONE_MARKDOWN_COMPAT_EXPECTED_ROLES ?? "")
+        .split(",")
+        .filter(Boolean);
+      for (const role of expectedRoles) {
+        if (!result.extensions[role]) {
+          if (!result.workspaceTrusted) {
+            result.blocked.push({
+              role,
+              reason:
+                "Installed extension is not loaded because this extension has no untrusted-workspace declaration and the isolated folder remains untrusted."
+            });
+          } else {
+            addCheck(
+              result,
+              `${role} extension is loaded in a trusted host`,
+              false,
+              { role, id: EXTENSIONS[role] }
+            );
+          }
         }
       }
     }
-    const expectedRoles = (process.env.ONE_MARKDOWN_COMPAT_EXPECTED_ROLES ?? "")
-      .split(",")
-      .filter(Boolean);
-    for (const role of expectedRoles) {
-      if (!result.extensions[role]) {
-        if (!result.workspaceTrusted) {
-          result.blocked.push({
-            role,
-            reason:
-              "Installed extension is not loaded because this extension has no untrusted-workspace declaration and the isolated folder remains untrusted."
-          });
-        } else {
-          addCheck(
-            result,
-            `${role} extension is loaded in a trusted host`,
-            false,
-            { role, id: EXTENSIONS[role] }
-          );
-        }
-      }
+
+    if (coldFirstSaveRequested) {
+      result.coldFirstSave = await runColdFirstSaveAcceptance(
+        workspaceRoot,
+        result.activationTimeline,
+        coldActivationMode
+      );
+      addCheck(
+        result,
+        `cold ${result.coldFirstSave.formatterRole} format-on-save formats first real save`,
+        result.coldFirstSave.activationReadyAtSave &&
+          result.coldFirstSave.editorEditAccepted &&
+          result.coldFirstSave.saveResolved &&
+          result.coldFirstSave.saveReturned === true &&
+          result.coldFirstSave.formatOnSaveReadback === true &&
+          result.coldFirstSave.defaultFormatterReadback ===
+            result.coldFirstSave.formatterId &&
+          (
+            result.coldFirstSave.settingsMode !== "prewritten" ||
+            result.coldFirstSave.settingsWritesBeforeSave === 0
+          ) &&
+          result.coldFirstSave.dirtyBeforeSave === true &&
+          result.coldFirstSave.textBeforeSave ===
+            `${result.coldFirstSave.expectedText} ` &&
+          result.coldFirstSave.saveCount === 1 &&
+          result.coldFirstSave.postSaveContentChanges.length === 0 &&
+          result.coldFirstSave.timedOut === false &&
+          result.coldFirstSave.text === result.coldFirstSave.expectedText &&
+          result.coldFirstSave.diskText === result.coldFirstSave.expectedText &&
+          result.coldFirstSave.versionAfter > result.coldFirstSave.versionBefore,
+        result.coldFirstSave
+      );
+      return;
     }
 
     const allCommands = (await vscode.commands.getCommands(true)).toSorted();
@@ -416,10 +486,17 @@ async function run() {
       );
     }
 
-    if (scenario === "one-markdown-only" || scenario === "all-four") {
+    if (result.extensions.product?.isActive) {
       result.formatter.productProviderProbe = await providerRun(
         formatDocument,
         EXTENSIONS.product
+      );
+      addCheck(
+        result,
+        "one-markdown document formatting provider returns edits",
+        result.formatter.productProviderProbe.ok &&
+          (result.formatter.productProviderProbe.editCount ?? 0) > 0,
+        result.formatter.productProviderProbe
       );
       result.formatter.productProbeMatchesPrettier =
         Boolean(result.formatter.prettierProvider) &&
@@ -437,7 +514,7 @@ async function run() {
         result,
         "one-markdown selected formatter formats on save once without looping",
         result.formatter.userChoice.oneMarkdown.savedOnce &&
-          result.formatter.userChoice.oneMarkdown.changesAfterSave === 0 &&
+          result.formatter.userChoice.oneMarkdown.postSaveContentChanges === 0 &&
           result.formatter.userChoice.oneMarkdown.formatted,
         result.formatter.userChoice.oneMarkdown
       );
@@ -445,7 +522,7 @@ async function run() {
         result,
         "Prettier selected formatter formats on save once without looping",
         result.formatter.userChoice.prettier.savedOnce &&
-          result.formatter.userChoice.prettier.changesAfterSave === 0 &&
+          result.formatter.userChoice.prettier.postSaveContentChanges === 0 &&
           result.formatter.userChoice.prettier.formatted,
         result.formatter.userChoice.prettier
       );
@@ -645,6 +722,294 @@ async function run() {
   }
 }
 
+async function runColdFirstSaveAcceptance(
+  workspaceRoot,
+  activationTimeline,
+  activationMode
+) {
+  const expectedText = [
+    "# Cold formatter save",
+    "",
+    "COLD_MARKER alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu.",
+    ""
+  ].join("\n");
+  const formatterRole =
+    process.env.ONE_MARKDOWN_COMPAT_COLD_FORMATTER ?? "product";
+  const formatterId = formatterRole === "prettier"
+    ? EXTENSIONS.prettier
+    : EXTENSIONS.product;
+  const settingsMode =
+    process.env.ONE_MARKDOWN_COMPAT_COLD_SETTINGS ?? "before-save";
+  const filePath = path.join(workspaceRoot, "cold-first-save.md");
+  await fs.promises.writeFile(filePath, expectedText, "utf8");
+  const start = performance.now();
+  const productBeforeOpen = extensionRecord(
+    vscode.extensions.getExtension(EXTENSIONS.product)
+  );
+  const openStarted = performance.now();
+  const document = await vscode.workspace.openTextDocument(
+    vscode.Uri.file(filePath)
+  );
+  const openElapsedMs = performance.now() - openStarted;
+  const showStarted = performance.now();
+  const editor = await vscode.window.showTextDocument(document, {
+    preview: false
+  });
+  const showElapsedMs = performance.now() - showStarted;
+  const productAfterOpen = extensionRecord(
+    vscode.extensions.getExtension(EXTENSIONS.product)
+  );
+  const activationAfterOpen = activationMode === "natural-on-language"
+    ? await waitUntil(
+        () => vscode.extensions.getExtension(EXTENSIONS.product)?.isActive === true
+          ? extensionRecord(vscode.extensions.getExtension(EXTENSIONS.product))
+          : undefined,
+        5_000
+      )
+    : productAfterOpen;
+  const productTimeline = activationTimeline.find(
+    entry => entry.role === "product"
+  );
+  if (productTimeline && activationAfterOpen) {
+    productTimeline.activeAfterLanguageOpen = true;
+    productTimeline.status = activationMode === "natural-on-language"
+      ? "activated-by-language-open"
+      : productTimeline.status;
+    productTimeline.elapsedToLanguageActivationMs =
+      performance.now() - start;
+  }
+  const savedEvents = [];
+  const willSaveEvents = [];
+  const changes = [];
+  const settingTimeline = [];
+  const configurationEvents = [];
+  const restores = [];
+  let saveCount = 0;
+  const configurationListener = vscode.workspace.onDidChangeConfiguration(event => {
+    if (event.affectsConfiguration("editor", document.uri) ||
+        event.affectsConfiguration("oneMarkdown", document.uri)) {
+      configurationEvents.push({
+        atMs: performance.now() - start,
+        affectsEditor: event.affectsConfiguration("editor", document.uri),
+        affectsOneMarkdown: event.affectsConfiguration(
+          "oneMarkdown",
+          document.uri
+        )
+      });
+    }
+  });
+  const saveListener = vscode.workspace.onDidSaveTextDocument(savedDocument => {
+    if (savedDocument.uri.toString() === document.uri.toString()) {
+      saveCount++;
+      savedEvents.push({
+        count: saveCount,
+        atMs: performance.now() - start
+      });
+    }
+  });
+  const willSaveListener = vscode.workspace.onWillSaveTextDocument(event => {
+    if (event.document.uri.toString() === document.uri.toString()) {
+      willSaveEvents.push({
+        atMs: performance.now() - start,
+        reason: event.reason
+      });
+    }
+  });
+  const changeListener = vscode.workspace.onDidChangeTextDocument(event => {
+    if (event.document.uri.toString() === document.uri.toString()) {
+      changes.push({
+        atMs: performance.now() - start,
+        afterSaveEvent: saveCount > 0,
+        version: event.document.version,
+        contentChanges: event.contentChanges.map(change => ({
+          start: change.rangeOffset,
+          length: change.rangeLength,
+          textLength: change.text.length
+        }))
+      });
+    }
+  });
+
+  try {
+    const applySetting = async (section, key, value) => {
+      const settingStart = performance.now();
+      const restore = await setWorkspaceSetting(
+        section,
+        key,
+        value,
+        document.uri
+      );
+      settingTimeline.push({
+        section,
+        key,
+        value,
+        elapsedMs: performance.now() - settingStart,
+        appliedAtMs: performance.now() - start
+      });
+      restores.push(restore);
+    };
+    if (settingsMode === "before-save") {
+      await applySetting("editor", "formatOnSave", true);
+      await applySetting("editor", "defaultFormatter", formatterId);
+      await applySetting(
+        formatterRole === "prettier" ? "prettier" : "oneMarkdown",
+        formatterRole === "prettier" ? "printWidth" : "formatting.printWidth",
+        24
+      );
+      await applySetting(
+        formatterRole === "prettier" ? "prettier" : "oneMarkdown",
+        formatterRole === "prettier" ? "proseWrap" : "formatting.proseWrap",
+        "never"
+      );
+    }
+    const settingsAppliedAtMs = performance.now() - start;
+    const defaultFormatterReadback = vscode.workspace
+      .getConfiguration("editor", document.uri)
+      .get("defaultFormatter", null);
+    const formatOnSaveReadback = vscode.workspace
+      .getConfiguration("editor", document.uri)
+      .get("formatOnSave", null);
+    const requestedColdSettleMs = Number(
+      process.env.ONE_MARKDOWN_COMPAT_COLD_SETTLE_MS ?? 0
+    );
+    const coldSettleStarted = performance.now();
+    await delay(requestedColdSettleMs);
+    const coldSettleElapsedMs = performance.now() - coldSettleStarted;
+
+    const end = document.positionAt(document.getText().length);
+    editor.selection = new vscode.Selection(end, end);
+    const editStarted = performance.now();
+    const editAccepted = await editor.edit(builder => builder.insert(end, " "));
+    const editorEditElapsedMs = performance.now() - editStarted;
+    const textBeforeSave = document.getText();
+    const versionBefore = document.version;
+    const dirtyBeforeSave = document.isDirty;
+    const saveStarted = performance.now();
+    const saveOutcome = await Promise.race([
+      document.save().then(value => ({
+        resolved: true,
+        value
+      })),
+      delay(10_000).then(() => ({
+        resolved: false,
+        timedOut: true
+      }))
+    ]);
+    const saveElapsedMs = performance.now() - saveStarted;
+    await waitUntil(() => saveCount > 0, 5_000);
+    await delay(1_500);
+    const textAfterSave = document.getText();
+    const versionAfter = document.version;
+    const editorDirtyAfterSave = document.isDirty;
+    const diskText = new TextDecoder().decode(
+      await vscode.workspace.fs.readFile(document.uri)
+    );
+    const changesBeforeSaveEvent = changes.filter(change => !change.afterSaveEvent);
+    const postSaveChanges = changes.filter(change => change.afterSaveEvent);
+    const postSaveContentChanges = postSaveChanges.filter(
+      change => change.contentChanges.length > 0
+    );
+    const postSaveMetadataOnlyEvents = postSaveChanges.filter(
+      change => change.contentChanges.length === 0
+    );
+    const postSaveProbeStarted = performance.now();
+    const postSaveProviderProbe = await providerRun(
+      document,
+      formatterId
+    );
+    const postSaveProviderProbeElapsedMs =
+      performance.now() - postSaveProbeStarted;
+    const changesBeforeFollowUp = changes.length;
+    const followUpEditStarted = performance.now();
+    const followUpEditAccepted = await editor.edit(builder =>
+      builder.insert(
+        document.positionAt(document.getText().length),
+        "FOLLOW_UP"
+      )
+    );
+    const followUpEditElapsedMs = performance.now() - followUpEditStarted;
+    await waitUntil(() => changes.length > changesBeforeFollowUp, 3_000);
+
+    return {
+      expectedText,
+      textBeforeSave,
+      versionBefore,
+      dirtyBeforeSave,
+      editorEditAccepted: editAccepted,
+      editorEditElapsedMs,
+      formatterRole,
+      formatterId,
+      settingsMode,
+      settingsWritesBeforeSave: settingTimeline.length,
+      formatOnSaveEnabled: formatOnSaveReadback,
+      defaultFormatter: formatterId,
+      defaultFormatterReadback,
+      formatOnSaveReadback,
+      coldKind: activationMode === "natural-on-language"
+        ? "activation-cold"
+        : "formatter-cold",
+      activationMode,
+      productBeforeShow: productBeforeOpen,
+      productAfterShowImmediate: productAfterOpen,
+      productAfterActivationWait: activationAfterOpen,
+      activationReadyAtSave: activationAfterOpen?.isActive === true,
+      providerProbeExecutedBeforeSave: false,
+      formatCommandExecutedBeforeSave: false,
+      commandsListedBeforeSave: false,
+      elapsedBeforeSaveMs: saveStarted - start,
+      openElapsedMs,
+      showElapsedMs,
+      settingsAppliedAtMs,
+      requestedColdSettleMs,
+      coldSettleElapsedMs,
+      settingsTimeline: settingTimeline,
+      configurationEventsBeforeSave: configurationEvents.filter(
+        event => event.atMs <= saveStarted - start
+      ),
+      settingsToSaveDelayMs: saveStarted - start - settingsAppliedAtMs,
+      activationTimeline,
+      saveStartedAtMs: saveStarted - start,
+      saveElapsedMs,
+      saveResolved: saveOutcome.resolved === true,
+      saveReturned: saveOutcome.value ?? null,
+      timedOut: saveOutcome.timedOut === true,
+      timeoutMs: 10_000,
+      cancellationObserved: false,
+      cancellationNote:
+        "TextDocument.save exposes no cancellation token or cancellation event.",
+      saveCount,
+      savedEvents,
+      willSaveEvents,
+      text: textAfterSave,
+      textAfterSave,
+      versionAfter,
+      diskText,
+      editorDirtyAfterSave,
+      changesBeforeSaveEvent,
+      postSaveChanges,
+      postSaveContentChanges,
+      postSaveMetadataOnlyEvents,
+      postSaveProviderProbe,
+      postSaveProviderProbeElapsedMs,
+      subsequentEdit: {
+        accepted: Boolean(followUpEditAccepted),
+        elapsedMs: followUpEditElapsedMs,
+        changeEvents: changes.slice(changesBeforeFollowUp),
+        version: document.version,
+        text: document.getText()
+      }
+    };
+  } finally {
+    configurationListener.dispose();
+    willSaveListener.dispose();
+    saveListener.dispose();
+    changeListener.dispose();
+    for (const restore of restores.reverse()) {
+      await restore();
+    }
+  }
+}
+
 async function runFormatterUserChoiceAcceptance(workspaceRoot) {
   const source = [
     "# Formatter choice",
@@ -701,6 +1066,8 @@ async function formatOnSaveWithChoice({
   let saved = false;
   let saveCount = 0;
   let changesAfterSave = 0;
+  let postSaveContentChanges = 0;
+  let postSaveMetadataOnlyEvents = 0;
   const saveListener = vscode.workspace.onDidSaveTextDocument(savedDocument => {
     if (savedDocument.uri.toString() === document.uri.toString()) {
       saved = true;
@@ -713,6 +1080,11 @@ async function formatOnSaveWithChoice({
       event.document.uri.toString() === document.uri.toString()
     ) {
       changesAfterSave++;
+      if (event.contentChanges.length > 0) {
+        postSaveContentChanges++;
+      } else {
+        postSaveMetadataOnlyEvents++;
+      }
     }
   });
 
@@ -758,6 +1130,8 @@ async function formatOnSaveWithChoice({
       saveCount,
       savedOnce: saveCount === 1,
       changesAfterSave,
+      postSaveContentChanges,
+      postSaveMetadataOnlyEvents,
       formatted:
         text.includes("CHOICE_MARKER") &&
         text === diskText &&

@@ -156,3 +156,9 @@ PDF 页图由 Poppler 以 144 DPI 渲染。独立重渲染的 `docs/acceptance/p
 无法可读容纳的公式带源行拒绝，并提示作者使用标准 LaTeX `aligned` 分行或
 更大纸张。旧测量表中的超宽结果是历史尺寸记录，不代表新策略下仍应成功导出。
 父代理独立重建 **238/238** 根测试并检查新 PDF 页面通过；最终新包另行验收。
+
+随后固定 0.0.4 包后复验通过：正常样本保持 13 资产、两页、96,443 字节；
+实际 worker 返回不可读公式 `math-layout-overflow / line=4`、真实容器不足
+`math-layout-overflow / line=5` 与缺参数 `invalid-math / line=2`。
+包 SHA-256 为 `2f83d54815b8d20014bc165549cc98ac8ccce447829b7d5aa0da5c4f205aa04d`，
+本地实际 PDF 位于 `.acceptance/parent-package-055/normal-math.pdf`。

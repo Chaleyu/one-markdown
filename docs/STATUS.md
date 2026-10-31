@@ -1,64 +1,110 @@
 # one-markdown Development Status
 
-Updated: 2026-10-31 (Asia/Shanghai)
+Updated: 2026-11-01 (Asia/Shanghai)
 
 ## Current baseline
 
-PDF layout acceptance is not complete. The 0.0.1 package's confirmed wide-table
-overlap is corrected in 0.0.3 by measured cell wrapping and explicit refusal
-when readable content cannot fit. The coordinator rebuilt all 231 tests and
-checked all 15 runtime/asset files against the candidate. Very long formulas
-still become too small after width scaling. See
-[the content review](acceptance/pdf-content-review.md). Passing the tested
-tables, Chinese paragraphs and ordinary math does not establish arbitrary-width
-layout correctness.
+The fixed 0.0.4 Windows candidate is the current release candidate. It is not
+published. Version 0.0.4 targets VS Code 1.144 and contains offline PDF worker
+lifecycle handling, table editing/cache fixes, source writing tools, source-only
+Typst formula conversion, and the long-formula readability guard.
 
-- Version: `0.0.3`; target VS Code: `1.144`.
-- Parent verification: `pnpm check`, rebuilt **231/231** tests, 18-column
-  cell reconstruction and no-overlap geometry, 180-row pagination with repeated
-  headers, typed overflow/glyph errors, and all 15 packaged runtime/asset byte
-  comparisons passed. The fixed package exported the unchanged two-page math
-  sample (13 assets, 96,443 bytes) through its actual worker. Table footnote
-  export also passed an independent before/after package probe.
-- Current 0.0.3 candidate: 21,711,165 bytes, SHA-256
-  `277b5202abb17141ddc6cc7251160784928d6f4af48e51ac1a27a6e3ce7d0fa9`.
-  Evidence: `.acceptance/parent-pdf-layout-root-tests.log`,
-  `.acceptance/table-layout-fix/`, `.acceptance/parent-package-054/`.
-  Physical UI and the new host-event measurement fix remain separate checks.
-- Existing code covers native Preview and Markdown Editor diagram blocks,
-  diagram controls and SVG export, table formatting, footnotes, TOC, safe
-  markdownlint fixes, and offline PDF export.
-- The previous `dist/mde-markdown-0.4.1.vsix` remains in place for rollback.
-- The prior `dist/onemarkdown-0.4.2.vsix` remains in place but is superseded.
-- The parent independently installed and exercised
-  `dist/one-markdown-0.0.0.vsix` in an isolated VS Code 1.144 host; all 10
-  source-writing checks passed.
-- The parent independently accepted and committed the guarded table-editing
-  batch as `41256db`. The 0.0.1 package passed build/check, 203 root tests,
-  packaged asset byte comparison, and installed writing-host align/undo/insert
-  checks. The right-click menu's visual layout remains the only table UI check
-  that was not independently captured.
-- Version 0.0.2 adds source-only footnote navigation/rename integration.
-  The parent rebuilt `pnpm check` and **219/219** root tests, then independently
-  installed the rebuilt package. Its separate public-API host passed **13/13**
-  checks, including definition/reference lookup and rename-provider edits with
-  one undo restoring the exact source and literal code. The permanent writing
-  host also passed, including table align/undo/insert and footnote providers.
-  Actual Command Palette interactions remain unverified.
-- Parent-rebuilt 0.0.2 VSIX: 21,708,313 bytes, SHA-256
-  `943e5f68da6acf0f4b3b8e06421330104772b38f7ca3a1168b7b701427ef6b7d`.
-  Evidence: `.acceptance/parent-footnote-root-tests.log`,
-  `.acceptance/parent-footnote-writing-host.log`, and
-  `.acceptance/parent-real-host-1793455539003/result.json`.
-- `dist/one-markdown-0.0.42.vsix` remains as the preceding writing candidate.
-- The previous `dist/oen.md-0.4.2.vsix` remains available for rollback and
-  predates the worker lifecycle fixes.
-- The approved Typst formula-input-to-LaTeX feature was introduced in 0.4.2
-  and remains in 0.4.4.
-  Typst fences remain ordinary code blocks, and converted formulas use
-  standard LaTeX `$`/`$$` delimiters.
+- Package: `dist/one-markdown-0.0.4.vsix`, 21,711,842 bytes, SHA-256
+  `2f83d54815b8d20014bc165549cc98ac8ccce447829b7d5aa0da5c4f205aa04d`.
+- `pnpm check` and the rebuilt root suite pass **238/238**.
+- The installed public writing host passes command registration, quick editing,
+  source lists, footnotes, table align/undo/insert, and incremental table cache
+  updates.
+- The packaged worker preserves offline assets, exports normal math, and returns
+  typed `math-layout-overflow` or `invalid-math` errors with source lines.
+- The fixed 0.0.4 package passes the six-profile compatibility matrix and the
+  prepared-provider one-markdown/Prettier save comparison.
+- Packaged source/build files, manifest identity, commands, settings, renderer
+  assets and capabilities have been compared with a fresh build. VSCE renames
+  the packaged license entry to `LICENSE.txt`; that mapping is expected.
 
-## Work completed in this continuation
+## Current confirmed gaps
+
+1. The fixed 0.0.4 package can clip unconstrained 6- or 7-root inline formulas
+   inside deeply nested quote/list containers even when the formula is narrower
+   than the page body. A local-container guard or explicit
+   `math-layout-overflow` rejection is required. A separate review and fix
+   evidence are being prepared; this defect is not accepted as fixed.
+2. Formatter provider-ready and real-save comparisons pass. Fresh-profile
+   first-save probes also reproduce a trailing space surviving save without
+   prewarming the formatter. The activation/save participant cause is not
+   isolated, so cold-first-save behavior remains open.
+3. The 100-page mixed-document harness is still under review. A run has produced
+   uncommitted evidence, but it is not accepted until its review and evidence are
+   committed. Do not mark the large-document target complete yet.
+4. Native UI input was verified only for the exact recorded Enter, Tab,
+   Shift+Tab, Ctrl+B and undo/save sequence. The next input attempt failed to
+   activate the captured window. Other physical keys remain unverified and need
+   a fresh externally recoverable UI session.
+5. macOS, Linux and VS Code versions other than 1.144 have not been tested.
+
+## Current public API boundaries
+
+- VS Code 1.144 exposes no public native-visual math replacement hook, cursor,
+  selection, IME-composition state or formula-completion event. Typst automatic
+  conversion and explicit conversion commands are therefore source-editor only.
+- `DataTransferFile` instances are editor-created. There is no public command
+  that injects a file-backed paste/drop `DataTransfer`, so system clipboard,
+  real file drag/drop, relative paths and undo must be exercised in the UI.
+- Built-in Markdown validation reports valid footnote references as missing
+  ordinary references. Extensions cannot filter another extension's
+  diagnostics, and `ignoredLinks` does not apply to that reference branch.
+- Public link APIs resolve tested heading anchors, completion, references and
+  rename, but did not expose ordinary relative-file definitions or resolved
+  document-link targets in the empty-window probe.
+- Code-block editor APIs are experimental and validated against VS Code 1.144;
+  later stable releases and other platforms are separate compatibility checks.
+
+## Current remaining acceptance
+
+- Fix and verify the deep-container inline-math clipping without regressing page
+  overflow, readable inline promotion or normal M01-M10 formulas.
+- Isolate the cold-first-save formatter participant interaction.
+- Commit and independently review the 100-page mixed-document evidence.
+- Repeat true UI checks for system clipboard/drop, physical quick-edit and list
+  keys, All in One coexistence, table context menu, footnote keys/Palette,
+  formatter picker, PDF cancel/timeout feedback and icon hover/narrow layout.
+- Verify native visual/IME behavior only to the extent the public API permits,
+  and keep source-only fallbacks explicit.
+- Verify Preview/visual pixel refresh, scroll/link navigation and external-file
+  updates after human/AI handoff.
+- Run macOS, Linux, later VS Code stable releases and a genuinely offline fresh
+  install.
+
+## Current acceptance evidence
+
+- [Source-file human/AI handoff](acceptance/source-sync-review.md)
+- [Native links and anchors](acceptance/link-workflow-review.md)
+- [Native source keyboard subset](acceptance/native-source-ui-review.md)
+- [Mixed-diagram browser protocol and resource baseline](acceptance/mixed-diagrams-review.md)
+- [PDF math content](acceptance/pdf-math.md)
+- [PDF content review](acceptance/pdf-content-review.md)
+- [Long-formula readability](acceptance/long-math-review.md)
+- [Source-writing commands](acceptance/writing-review.md)
+- [Command icons](acceptance/ui-icons-review.md)
+- [Compatibility matrix](COMPATIBILITY.md)
+- [Performance evidence](PERFORMANCE.md)
+
+## Historical evidence
+
+The sections below are retained for implementation and package provenance. They
+describe earlier candidates and completed checks; they are not current release
+status. Version 0.0.4 supersedes 0.0.3 and earlier writing candidates.
+
+| Historical candidate | Retained evidence |
+| --- | --- |
+| 0.0.3 | 18-column wide table fixed with 144 reconstructed cells, no overlap and readable cell sizing; 180-row pagination; package worker and math probes. Superseded by 0.0.4. |
+| 0.0.2 | Source footnote definition/reference/rename providers, atomic rename undo, and the six-profile compatibility baseline. Superseded by 0.0.4. |
+| 0.0.1 | Table editing and formatter integration; six-profile addon matrix and formatter save comparison. Superseded by 0.0.4. |
+| 0.0.0 | Source list preservation, formatter provider, image command, and ten public source-writing checks. Superseded by 0.0.4. |
+| 0.0.42 | Source list/TOC/front-matter writing foundation. Superseded by 0.0.4. |
+
+### Historical implementation chronology
 
 - Read the development plan, README, manifest, extension entry point, document
   tab resolver, edit adapter, build/package scripts, tests, and VS Code 1.144
@@ -73,8 +119,7 @@ layout correctness.
   a newly inserted closing marker and a candidate formula introduced in the
   same edit session, but IME composition cannot be reported reliably through
   the public API, especially inside the native visual Markdown Editor.
-- This agent actually installed the conversion dependencies from the project
-  root with exact pins:
+- The converter dependencies are pinned from the project root:
   `tex2typst@0.6.2` (Apache-2.0) and `katex@0.19.1` (MIT). The root install
   completed successfully under pnpm 11.25.0.
 - The converter core worker supplied its integration contract:
@@ -93,7 +138,7 @@ layout correctness.
 - Added seven focused tests in `test/typst-input-session.test.ts` and wired the
   suite into the normal build/test scripts. The targeted suite passed 7/7, and
   `pnpm check` passed with the new module.
-- Integrated the team's `convertTypstMath` core into the extension.
+- Integrated the `convertTypstMath` core into the extension.
 - Added source-Editor automatic conversion behind explicit
   `oenMd.typstInput.mode = "sourceEditor"` (default `"off"`). The trigger requires
   one insertion event, an active `TabInputText`, one collapsed cursor exactly
@@ -110,8 +155,8 @@ layout correctness.
 - Added focused planner tests for multiple selections, collapsed paste
   insertion, failure atomicity, converter/source mismatch, malformed Markdown,
   overlap, and changed source.
-- Root `pnpm test` passed after rebuilding: **88/88**. This includes the team's
-  current 14 focused converter tests, the integration planner tests, input
+- Root `pnpm test` passed after rebuilding: **88/88**. This included the
+  14 focused converter tests, the integration planner tests, input
   tracker tests, dynamic manifest checks, and the existing PDF/diagram suite.
 - During the 0.4.2 interim, the formal brand was `oen.md`; historical facts
   below remain as recorded. VSCE's local validation rule is
@@ -147,11 +192,10 @@ layout correctness.
 - The final `oenMd.typstInput.mode` setting was re-tested after the brand
   namespace change and automatically converted a newly typed inline formula.
 - The native visual Markdown Editor opened a VS Code workspace-trust warning.
-  Per computer-use safety rules, the automation did not choose "Open Anyway".
+  The test harness did not choose "Open Anyway".
   Native visual editor behavior and IME composition therefore remain
   unverified and are not claimed as passing.
-
-### 2026-10-31 performance sidecar
+### Historical performance work
 
 - Confirmed the old synchronous PDF path blocked the extension-host JS thread.
   A 47,586-byte, 38-page fixture showed a 1.923 s timer gap during first
@@ -177,7 +221,7 @@ layout correctness.
 - Packaged small-document measurements were 720.904 ms first export and
   25.607 ms hot export; event gaps were all below 50 ms. Exact paths, hashes,
   environment and limitations are in `docs/PERFORMANCE.md`.
-- Fixed the parent-discovered PDF nested-list missing glyph. Export now sets
+- Fixed the externally reviewed PDF nested-list missing glyph. Export now sets
   `#set list(marker: [•])`. Real PDF extraction has no `NUL`/`U+FFFD`,
   contains three verified `•` markers including the nested item, and the
   packaged rendered page was visually checked.
@@ -191,7 +235,7 @@ layout correctness.
   `activeTextEditor`.
 - Typst input session now parses markdown-it tokens only when a candidate
   closes. Indented code, HTML literal, closed multiline inline code, and
-  blockquote fences return no candidate. The parent reproduction reports
+  blockquote fences return no candidate. The independent reproduction reports
   `false` for all four; closure parse on the 47,586-byte fixture had p50
   6.947 ms, p95 18.765 ms and max 38.201 ms.
 - Bound every worker message, error, exit and asynchronous resource callback
@@ -206,7 +250,7 @@ layout correctness.
   reload, and dispose during export. The real-worker and real-PDF isolated run
   passed 5/5 and 1/1 respectively.
 - `pnpm check` passed. The branded root rebuild and `pnpm test` passed
-  **113/113**, including the team's isolated math rendering suite and the legacy
+  **113/113**, including the isolated math rendering suite and the legacy
   setting fallback.
   `pnpm package` produced `dist/one-markdown-0.4.3.vsix` at 21,476,546 bytes,
   below the 30 MiB budget. Its extracted package runtime
@@ -252,7 +296,7 @@ layout correctness.
   number, renumbering is scoped to the active ordered-list sibling block, and
   HTML, front matter and multiline inline-code literals are excluded. Non-empty
   Enter selections fall back to VS Code's normal replacement behavior.
-- Integrated the team's source-only GFM table editing core and service. The nine
+- Integrated the source-only GFM table editing core and service. The nine
   `mde.table.*` commands cover insert/delete body row, insert/delete column and
   left/center/right alignment. They are exposed in the editor context submenu
   and Command Palette only while a source table cell has one selection. The
@@ -261,7 +305,7 @@ layout correctness.
 - Table editing uses Markdown token/source maps, preserves CRLF, escapes,
   inline formatting, CJK, quote/list nesting and content outside the target
   table, and applies one explicit-undo edit only after document/selection guards.
-  The root suite includes the team's 10 core cases, 6 service cases and a host
+  The root suite included 10 core cases, 6 service cases and a host
   command/context-key regression.
 - Table menu-context parsing is cached as a bounded two-document LRU. Cache keys
   distinguish document URI and version, selection changes within one version do
@@ -273,7 +317,7 @@ layout correctness.
   read. The uncached comparison had p50 46.127 ms and p95 93.203 ms. This is
   core/host-adapter evidence, not a general claim that every editing path is
   below 1 ms.
-- Integrated Ampere's source-only footnote navigation host and two explicit
+- Integrated the source-only footnote navigation host and two explicit
   commands, `mde.footnote.check` and `mde.footnote.rename`. Markdown source
   Definition, Reference and Rename providers handle F12, Shift+F12 and F2.
   Missing and duplicate definitions are surfaced only on explicit check;
@@ -285,7 +329,7 @@ layout correctness.
   VS Code 1.144's built-in footnote validation false positive is documented;
   ordinary reference validation remains enabled.
 
-### Files changed by this integration thread
+### Historical implementation paths
 
 - `package.json` and `pnpm-lock.yaml`: pinned conversion/validation dependencies
   and added the input-session test to the normal test command.
@@ -293,7 +337,7 @@ layout correctness.
 - `scripts/package.mjs`: reads manifest name/version, emits
   `dist/<name>-<version>.vsix`, and enforces the 30 MiB budget.
 - `src/integration/typst-formula-edit.ts`: multi-selection/collapsed-insertion
-  edit planning against the team's core result type.
+  edit planning against the converter result type.
 - `src/integration/typst-input-host.ts`: source-Editor automatic-conversion
   event host, selection-settle barrier, version guard, and loop suppression.
 - `src/extension/typst-formula-service.ts`: explicit selection/paste commands.
@@ -307,7 +351,7 @@ layout correctness.
   command/limitation documentation.
 - `docs/STATUS.md`: implementation evidence and continuation state.
 
-### Files changed by the writing sidecar
+### Historical writing work
 
 - `src/document/list-editing.ts`, `src/extension/list-editing-host.ts`,
   `test/list-editing.test.ts`, `test/list-editing-host.test.ts` and
@@ -317,24 +361,24 @@ layout correctness.
   `src/extension/toc-code-lens.ts` and `test/navigation.test.ts`: shared
   front-matter boundary, heading exclusion and explicit stale-TOC CodeLens.
 - `src/document/markdown-formatter.ts`, `test/markdown-formatter.test.ts` and
-  `docs/FORMATTING.md` from the team; `prettier@3.9.10`, root build/test entries
-  and MIT notice wired by this integration.
+  `docs/FORMATTING.md`; `prettier@3.9.10`, root build/test entries and MIT
+  notice were added.
 - `package.json`, `scripts/build.mjs`, `README.md`, `docs/FEATURE_MATRIX.md`:
   version 0.0.1, source list settings, root test wiring and actual capability
   ledger.
 - `src/document/table-editing.ts` and
-  `src/extension/table-editing-service.ts` from the team; root manifest
+  `src/extension/table-editing-service.ts`; root manifest
   contributions, `src/extension/table-editing-host.ts`,
   `test/table-editing-host.test.ts`, build/test entries and documentation
   integrated by this thread.
 - `src/document/footnote-navigation.ts`,
   `src/extension/footnote-navigation-service.ts`,
   `test/footnote-navigation.test.ts`,
-  `test/footnote-navigation-service.test.ts` and `docs/FOOTNOTES.md` from
-  Ampere; root activation, two source-only commands, build/test entries and
-  capability documentation integrated by this thread.
+  `test/footnote-navigation-service.test.ts` and `docs/FOOTNOTES.md`; root
+  activation, two source-only commands, build/test entries and capability
+  documentation were integrated.
 
-### Files changed by the performance sidecar
+### Historical performance paths
 
 - `src/integration/export-host.ts`: lazy PDF worker client, resource RPC,
   worker-identity guards, cancellation, timeout, idle release,
@@ -362,67 +406,18 @@ layout correctness.
 - `docs/PERFORMANCE.md`: measurements, evidence paths, limitations and next
   actions.
 
-## Not yet complete
+## Historical candidate handoff
 
-- Native visual Editor UI acceptance and real IME composition testing. Source
-  Editor automatic conversion, explicit selection, undo, and redo were
-  exercised in isolated VS Code 1.144.
-- End-to-end UI testing of the paste command was not repeated after its
-  collapsed-insertion behavior passed the integration planner test.
-- The packaged 0.4.3 PDF command was not manually re-run in a real host window;
-  its offline compiler/export path passed the rebuilt automated PDF suite and
-  extracted-package runtime test.
-- A reliable native visual Editor IME/completion path; none is exposed in the
-  VS Code 1.144 public API. The automated host attempt stopped at VS Code's
-  untrusted-workspace security prompt.
-- Compatibility combinations with All in One, markdownlint, Prettier, and MPE.
-- Real VS Code 1.144 activation/edit/PDF UI acceptance using the new worker
-  package. Isolated activation, ordinary-edit, PDF first/hot/release and
-  packaged-runtime measurements are recorded in `docs/PERFORMANCE.md`.
-- Diagram hot-update, mixed-diagram worker resource behavior, and idle-memory
-  measurements under a real `code` extension host.
-- Narrow-width and hover screenshots for the new command icons. Dark and light
-  default-width real-host screenshots are recorded in `docs/UI_ACCEPTANCE.md`.
-- Source keyboard acceptance inside fenced code and coexistence with an
-  installed Markdown All in One instance. Both are mock-tested but not yet
-  accepted in a trusted real source host.
-- Real keyboard acceptance of the implemented quick-edit shortcuts and their
-  All-in-One coexistence policy remains pending. The parent's 0.0.0 real host
-  exercised the commands, undo/redo and multi-selection behavior.
-- End-to-end image clipboard/drop relative-path behavior. VS Code 1.144
-  registers source paste/drop providers and defaults to workspace media files,
-  but real clipboard/drop path and conflict behavior remain untested.
-- Competition with the real Prettier extension in the formatter picker. The
-  one-markdown provider is implemented and verified alone; coexistence should be
-  tested without changing workspace/user default settings.
-- macOS, Linux, other VS Code stable versions, and cross-platform results.
-
-## Next actions
-
-1. Run native visual Editor and IME acceptance only if the user or a trusted
-   host provides an approved way past the workspace-trust prompt. Do not infer
-   success from TextDocument tests.
-2. Repeat PDF/input acceptance in an isolated real VS Code 1.144 window using
-   `dist/one-markdown-0.0.2.vsix`, including progress cancellation, timeout feedback
-   and idle-worker reload.
-3. Independently accept the 0.0.1 table context submenu and source commands in
-   a trusted VS Code 1.144 host.
-4. Independently install the 0.0.2 package and verify the final combined
-   footnote commands and providers in an isolated trusted source host.
-5. Validate on macOS, Linux, and later VS Code stable releases when available.
-
-## Resume handoff
-
-- The core is integrated from `src/document/typst-converter.ts`; its focused
-  suite is part of the root run and the current core reports 14/14.
+- The converter core is integrated from `src/document/typst-converter.ts`; its
+  focused suite reported 14/14 at this checkpoint.
 - Root `pnpm check` passed and root `pnpm test` passed after list/TOC/formatter
-  integration: **143/143**. The team's `test/export-math-rendering.test.ts` and
-  the team's `test/markdown-formatter.test.ts` are part of the root build/test.
-- The parent independently confirmed 112/112, VSIX SHA-256 `7AFB...`,
+  integration: **143/143**. The math-rendering and formatter tests were included
+  in the root build/test.
+- Independent acceptance confirmed 112/112, VSIX SHA-256 `7AFB...`,
   extracted-package worker export, two-page visual review, and packaged
   invalid-fraction/unknown-command rejection with preserved `code`/`line`.
-  The team then added the final merror-reason refinement and test. That old-brand
-  package and hash remain historical evidence.
+  A later merror-reason refinement produced a new package hash. That old-brand
+  package remains historical evidence.
 - Prior synchronous package SHA-256:
   `CE2A43F9741627051F8DA195E9C6A505DF75BE9D7489D376DC66F157966C4399`.
 - That prior synchronous VSIX contains 24 entries and no test, acceptance, or
@@ -431,7 +426,7 @@ layout correctness.
 - Warm Node 24 converter benchmark, 2,000 conversions: p50 0.075 ms, p95
   0.207 ms, p99 0.416 ms, max 0.735 ms, RSS 57.5 MiB. This is pure converter
   evidence, not VS Code activation/main-thread overhead.
-- Sidecar measurements, exact roots, hashes and unverified areas:
+- Measurements, exact roots, hashes and unverified areas:
   `docs/PERFORMANCE.md`.
 - Prior isolated worker VSIX (0.4.2 measurement candidate):
   `.acceptance/performance/package-1793445941196/oen.md-0.4.2.vsix`,
@@ -441,18 +436,18 @@ layout correctness.
   `dist/oen.md-0.4.3.vsix`, 21,476,046 bytes,
   SHA-256
   `7AFBB2E2D92F023803898250A24C2F6DAD00053444E9F656921BC7F123A9631A`.
-- Current one-markdown candidate: `dist/one-markdown-0.4.3.vsix`,
+- Historical one-markdown 0.4.3 candidate: `dist/one-markdown-0.4.3.vsix`,
   21,476,546 bytes, SHA-256
   `AC80D90434E528C29C3DE919C42C68CBA664B69309574AAB6EA2F0D17217B7F0`.
-- Current icon candidate: `dist/one-markdown-0.4.4.vsix`, 21,476,737 bytes,
+- Historical icon candidate: `dist/one-markdown-0.4.4.vsix`, 21,476,737 bytes,
   SHA-256
   `10F59E67B038A713E68B7FBA6EBCE6C96AAB3A1DF485539A50DF7ED680E7B018`.
-- Current writing candidate: `dist/one-markdown-0.0.42.vsix`, 21,481,888 bytes,
+- Historical writing candidate: `dist/one-markdown-0.0.42.vsix`, 21,481,888 bytes,
   SHA-256
   `0A35093DC6EC098E40D82FD962B28F0B05ACDC8D1C44B3ADD3D0762D91F59E38`.
-- Current formatter/list preservation candidate: `dist/one-markdown-0.0.0.vsix`
+- Historical formatter/list-preservation candidate: `dist/one-markdown-0.0.0.vsix`
   (hash recorded after final repackage).
-- Latest parent literal-context reproduction:
+- Latest independent literal-context reproduction:
   `.acceptance/review-typst-context.cjs`, all four contexts excluded.
 - Latest input/planner/service isolated output:
   `.acceptance/performance/typst-services-1793446016606`.

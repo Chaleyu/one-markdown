@@ -25,6 +25,7 @@
 - [Native source keyboard checks](acceptance/native-source-ui-review.md)
 - [Mixed-diagram browser protocol](acceptance/mixed-diagrams-review.md)
 - [PDF math sample](acceptance/pdf-math.md)
+- [PDF content review](acceptance/pdf-content-review.md)
 - [Math acceptance](MATH_ACCEPTANCE.md)
 - [Long formula readability](acceptance/long-math-review.md)
 - [Performance](PERFORMANCE.md)
