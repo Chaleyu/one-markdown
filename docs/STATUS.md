@@ -4,14 +4,14 @@ Updated: 2026-11-01 (Asia/Shanghai)
 
 ## Current baseline
 
-The fixed 0.0.5 Windows candidate is the current release candidate. It is not
-published. Version 0.0.5 targets VS Code 1.144 and contains offline PDF worker
+The fixed 0.0.7 Windows candidate is the current release candidate. It is not
+published. Version 0.0.7 targets VS Code 1.144 and contains offline PDF worker
 lifecycle handling, table editing/cache fixes, source writing tools, source-only
 Typst formula conversion, and the long-formula readability guard.
 
-- Package: `dist/one-markdown-0.0.5.vsix`, 21,712,930 bytes, SHA-256
-  `ab95a6974dd14d972af177de327eb63361ea7faac23ed5c8467d6e4eb9e7a9dd`.
-- `pnpm check` and the rebuilt root suite pass **245/245**.
+- Package: `dist/one-markdown-0.0.7.vsix`, 21,852,345 bytes, SHA-256
+  `0bf4e1f044cb73fcf35b590a143dde97fe9bed2ad28ef4720ec96c7c3e8bc853`.
+- `pnpm check` and the rebuilt root suite pass **253/253**.
 - The installed public writing host passes command registration, quick editing,
   source lists, footnotes, table align/undo/insert, and incremental table cache
   updates.
@@ -20,14 +20,25 @@ Typst formula conversion, and the long-formula readability guard.
 - The actual container width now guards inline formulas, including the gap
   between estimated list width and multi-digit ordered-list layout. The parent
   inspected the normal two-page M01–M10 PDF and the corrected deep-list output.
-- The final packaged-host large-document repeat passes 34 checks on 115 pages,
+- The fixed 0.0.5 packaged-host large-document repeat passes 34 checks on 115 pages,
   including full paragraphs, footnotes, table cells, source/hash preservation,
-  cancellation, timeout, idle release and recovery.
-- The fixed 0.0.5 package passes the six-profile empty-window compatibility
+  cancellation, timeout, idle release and recovery. The coordinator confirmed
+  0.0.7's export host, export worker, compiler WASM and diagram browser bundles
+  are byte-identical to that candidate. The actual 0.0.7 worker also exported
+  the normal 13-asset, two-page, 97,158-byte math sample.
+- The fixed 0.0.7 package passes the six-profile empty-window compatibility
   matrix. This standard run does not execute the cold-save experiment. A
   separate 0.0.5 first-save probe reproduces a formatting miss even with correct
   Markdown language overrides. Earlier prepared-provider saves also had
   subsequent misses, so those paths are not deterministic passes.
+- First-use 0.0.7 source-host acceptance passes default-off, explicit Typst
+  conversion/undo and automatic conversion/undo through real metadata events.
+  Ordinary Preview API rendering stays lazy; first diagram rendering and lint
+  diagnostics pass. No physical input or native visual-editor claim is made.
+- Optional diagram/converter/lint chunks reduce the main bundle to 452,018
+  bytes. Three independent no-document 0.0.6 activation windows had maximum
+  timer gaps of 21.5–25.3 ms. First-document initialization remains a separate,
+  broader host measurement.
 - Packaged source/build files, manifest identity, commands, settings, renderer
   assets and capabilities have been compared with a fresh build. VSCE renames
   the packaged license entry to `LICENSE.txt`; that mapping is expected.
@@ -37,16 +48,21 @@ Typst formula conversion, and the long-formula readability guard.
 1. First-save formatter misses remain reproducible. Instrumented experimental
    installed copies show no provider invocation during failing document-save
    and public save-command attempts; a post-save probe invokes it successfully.
-   The deeper dispatch cause and physical UI behavior remain unverified.
-2. Native UI input was verified only for the exact recorded Enter, Tab,
-   Shift+Tab, Ctrl+B and undo/save sequence. The next input attempt failed to
-   activate the captured window. Other physical keys remain unverified and need
-   a fresh externally recoverable UI session.
+   The deeper dispatch cause remains unverified. A fresh 0.0.7 physical Ctrl+S
+   run succeeded with a preconfigured formatter, but does not resolve the
+   historical intermittent failures.
+2. The user unlocked the desktop and 0.0.7 physical source/Preview acceptance
+   resumed. Quick-edit keys, list Enter/Tab/Shift+Tab, footnote navigation/rename
+   and undo, Preview AI-file refresh and normal toolbar PDF export passed.
+   Table alignment exposed a caret jump to another column; its fix is pending.
+   A direct first right-click can omit the selection-gated table submenu because
+   the host snapshots it before the extension receives the selection event.
+   Native visual Editor/IME, clipboard/drop and remaining UI checks are open.
 3. macOS, Linux and VS Code versions other than 1.144 have not been tested.
-4. Cold activation in three independently repeated installed hosts produced
-   107–113 ms event-loop gaps, above the 50 ms target. Lazy-loading work is in
-   progress; no improved candidate is accepted yet. Ordinary-edit completion
-   passed, but plugin-only overhead was not isolated by idle subtraction.
+4. No-document activation improved, but natural first-Markdown initialization
+   can still show >100 ms host gaps without isolated attribution. Three active/
+   disabled editing pairs showed no consistent >10 ms penalty, but do not
+   certify the synchronous p95 or native UI budget.
 
 ## Current public API boundaries
 
@@ -68,12 +84,15 @@ Typst formula conversion, and the long-formula readability guard.
 ## Current remaining acceptance
 
 - Isolate the cold-first-save formatter participant interaction.
-- Reduce and remeasure cold-activation stalls in fresh installed hosts.
+- Keep no-document activation, first-document initialization and ordinary-edit
+  controls separate; native UI performance remains unverified.
 - Preserve separate compatibility and first-save evidence; do not accept
   intermittent save misses as green.
 - Repeat true UI checks for system clipboard/drop, physical quick-edit and list
   keys, All in One coexistence, table context menu, footnote keys/Palette,
   formatter picker, PDF cancel/timeout feedback and icon hover/narrow layout.
+- Retain the completed 0.0.7 physical subset in the native source report; fix
+  table caret targeting and verify consecutive column operations in a new package.
 - Verify native visual/IME behavior only to the extent the public API permits,
   and keep source-only fallbacks explicit.
 - Verify Preview/visual pixel refresh, scroll/link navigation and external-file
@@ -87,6 +106,7 @@ Typst formula conversion, and the long-formula readability guard.
 - [Native links and anchors](acceptance/link-workflow-review.md)
 - [Native source keyboard subset](acceptance/native-source-ui-review.md)
 - [Actual-host activation and ordinary edits](acceptance/activation-review.md)
+- [Typst metadata-event regression](acceptance/typst-metadata-review.md)
 - [Isolated installation and installed PDF worker](acceptance/isolated-install-review.md)
 - [Mixed-diagram browser protocol and resource baseline](acceptance/mixed-diagrams-review.md)
 - [PDF math content](acceptance/pdf-math.md)

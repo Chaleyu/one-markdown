@@ -24,6 +24,7 @@
 - [Native links and anchors](acceptance/link-workflow-review.md)
 - [Native source keyboard checks](acceptance/native-source-ui-review.md)
 - [Actual-host activation](acceptance/activation-review.md)
+- [Typst input metadata-event regression](acceptance/typst-metadata-review.md)
 - [Isolated installation](acceptance/isolated-install-review.md)
 - [Mixed-diagram browser protocol](acceptance/mixed-diagrams-review.md)
 - [PDF math sample](acceptance/pdf-math.md)

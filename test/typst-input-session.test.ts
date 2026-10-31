@@ -55,6 +55,35 @@ test("tracks an explicitly typed inline Typst formula", () => {
   assert.equal(result?.start, 7);
 });
 
+test("keeps pending state across a zero-change metadata event", () => {
+  const session = new TypstInputSession();
+
+  assert.equal(session.observe("$", [{
+    rangeOffset: 0,
+    rangeLength: 0,
+    text: "$"
+  }]), undefined);
+  assert.equal(session.hasPendingFormula, true);
+
+  assert.equal(session.observe("$", []), undefined);
+  assert.equal(session.hasPendingFormula, true);
+
+  assert.equal(session.observe("$frac(1, 2)", [{
+    rangeOffset: 1,
+    rangeLength: 0,
+    text: "frac(1, 2)"
+  }]), undefined);
+  assert.equal(session.hasPendingFormula, true);
+
+  const result = session.observe("$frac(1, 2)$", [{
+    rangeOffset: 11,
+    rangeLength: 0,
+    text: "$"
+  }]);
+  assert.equal(result?.source, "$frac(1, 2)$");
+  assert.equal(session.hasPendingFormula, false);
+});
+
 test("tracks a display formula and preserves both delimiters", () => {
   const session = new TypstInputSession();
   const result = typeFormula(

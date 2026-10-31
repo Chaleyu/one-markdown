@@ -6,6 +6,7 @@ import {
   pasteTypstAsLatex
 } from "../src/extension/typst-formula-service";
 import {
+  TypstInputHost,
   autoConvertEnabled,
   isCandidateAtActiveSourceCursor
 } from "../src/integration/typst-input-host";
@@ -18,6 +19,7 @@ import {
   MockTextDocument,
   getMessages,
   resetVscodeMock,
+  fireChangeFromTest,
   setActiveTab,
   setActiveTextEditor,
   setClipboardReader,
@@ -143,6 +145,98 @@ test("reads the new auto-convert namespace and falls back to the old setting", (
   assert.equal(autoConvertEnabled(uri as never), true);
 });
 
+test("keeps automatic Typst input pending across an empty metadata event", async () => {
+  const { document, editor } = resetVscodeMock("");
+  setConfigurationValue("oneMarkdown.typstInput.mode", "sourceEditor");
+  let converterLoads = 0;
+  const host = new TypstInputHost(() => {
+    converterLoads += 1;
+    return convert;
+  });
+  try {
+    document.replaceFromTest("$");
+    placeCursor(editor, 1);
+    fireChangeFromTest(document, [{
+      rangeOffset: 0,
+      rangeLength: 0,
+      text: "$"
+    }]);
+    await delay(10);
+    assert.equal(converterLoads, 0);
+
+    fireChangeFromTest(document, []);
+    await delay(10);
+    assert.equal(converterLoads, 0);
+
+    document.replaceFromTest("$frac(1, 2)");
+    placeCursor(editor, 11);
+    fireChangeFromTest(document, [{
+      rangeOffset: 1,
+      rangeLength: 0,
+      text: "frac(1, 2)"
+    }]);
+    await delay(10);
+
+    document.replaceFromTest("$frac(1, 2)$");
+    placeCursor(editor, 12);
+    fireChangeFromTest(document, [{
+      rangeOffset: 11,
+      rangeLength: 0,
+      text: "$"
+    }]);
+    await delay(30);
+
+    assert.equal(converterLoads, 1);
+    assert.equal(document.getText(), "$\\frac{1}{2}$");
+  } finally {
+    host.dispose();
+  }
+});
+
+test("still cancels automatic pending input when the document version changes", async () => {
+  const { document, editor } = resetVscodeMock("");
+  setConfigurationValue("oneMarkdown.typstInput.mode", "sourceEditor");
+  let converterLoads = 0;
+  const host = new TypstInputHost(() => {
+    converterLoads += 1;
+    return convert;
+  });
+  try {
+    document.replaceFromTest("$");
+    placeCursor(editor, 1);
+    fireChangeFromTest(document, [{
+      rangeOffset: 0,
+      rangeLength: 0,
+      text: "$"
+    }]);
+    await delay(10);
+
+    document.replaceFromTest("$frac(1, 2)");
+    placeCursor(editor, 11);
+    fireChangeFromTest(document, [{
+      rangeOffset: 1,
+      rangeLength: 0,
+      text: "frac(1, 2)"
+    }]);
+    await delay(10);
+
+    document.replaceFromTest("$frac(1, 2)$");
+    placeCursor(editor, 12);
+    fireChangeFromTest(document, [{
+      rangeOffset: 11,
+      rangeLength: 0,
+      text: "$"
+    }]);
+    document.replaceFromTest("$frac(1, 2)$x");
+    await delay(30);
+
+    assert.equal(converterLoads, 0);
+    assert.equal(document.getText(), "$frac(1, 2)$x");
+  } finally {
+    host.dispose();
+  }
+});
+
 test("rejects paste when the document changes while clipboard text is pending", async () => {
   const { document } = resetVscodeMock("REPLACE!", 0, 8);
   setClipboardReader(async () => {
@@ -174,3 +268,18 @@ test("rejects paste when the selection changes while clipboard text is pending",
     item.message.includes("document version or source Editor selection changed")
   ));
 });
+
+function placeCursor(
+  editor: {
+    selections: Selection[];
+  },
+  offset: number
+): void {
+  editor.selections = [
+    new Selection(new Position(offset), new Position(offset))
+  ];
+}
+
+function delay(milliseconds: number): Promise<void> {
+  return new Promise(resolve => setTimeout(resolve, milliseconds));
+}

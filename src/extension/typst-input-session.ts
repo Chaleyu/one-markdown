@@ -50,6 +50,11 @@ export class TypstInputSession {
     documentText: string,
     changes: readonly TypstInputChange[]
   ): CompletedTypstInput | undefined {
+    // Zero edits carry no user intent; an empty metadata event must not cancel
+    // a formula that is still being typed.
+    if (changes.length === 0) {
+      return undefined;
+    }
     if (changes.length !== 1) {
       this.#pending = undefined;
       return undefined;

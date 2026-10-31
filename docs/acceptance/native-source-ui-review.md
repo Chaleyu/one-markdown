@@ -36,3 +36,77 @@ Local fixture and startup evidence are under
 Window IDs and screenshots are ephemeral and must be refreshed before further
 inputs. This report does not treat source keyboard success as visual-editor or
 newer-package acceptance.
+
+## Later read-only desktop check
+
+On 2026-11-01 the coordinator freshly selected the same uniquely named test
+window and requested a read-only screenshot. Accessibility still described the
+background editor, but the displayed screenshot showed the Windows lock screen.
+This later observation confirms a locked desktop at that point; it does not
+retroactively establish the cause of the earlier activation errors.
+No activation, key, mouse or authentication input followed. The user was asked
+to unlock the desktop before further physical UI acceptance. Prior coordinates
+and screenshot IDs remain invalid for resumed work.
+
+## Resumed fixed 0.0.7 source and Preview acceptance
+
+The user confirmed unlocking the desktop. The coordinator freshly observed an
+unlocked editor, then opened a separate isolated profile with the immutable
+0.0.7 package, SHA-256
+`0bf4e1f044cb73fcf35b590a143dde97fe9bed2ad28ef4720ec96c7c3e8bc853`.
+The old 0.0.3 fixture was left untouched. Restricted Mode remained enabled;
+no trust, authentication or security prompt was acted on.
+
+Actual keyboard/mouse observations in the 0.0.7 source editor:
+
+- Ctrl+B, Ctrl+I and Alt+S wrapped the selected word in bold, italic and
+  strikethrough syntax. One undo restored the original word after each.
+- Ctrl+Shift+] and Ctrl+Shift+[ raised and lowered the paragraph heading level.
+- Alt+C changed a list item to an unchecked task. Enter continued a plain list;
+  Tab indented the new item by two spaces and Shift+Tab removed that indentation.
+- F12 on a footnote reference selected its definition. Shift+F12 from the
+  definition navigated to the sole reference. F2 renamed both reference and
+  definition; one undo restored both original labels.
+- The first physical Ctrl+S formatted the initially unaligned table and saved
+  the document, without a preceding format command or provider probe. A later
+  save also completed. This profile explicitly selected one-markdown as default
+  formatter and enabled format-on-save before launch. It is one successful
+  physical run, not a resolution of the historical intermittent save misses.
+- The table context submenu exposed all nine actions. Center alignment changed
+  the second column and one undo restored the saved table. Two defects/boundaries
+  were observed: a direct first right-click from outside the table lacked the
+  submenu until a second right-click, and alignment moved the caret from the
+  second column to the first. The caret defect requires a source fix and a new
+  package; this report does not claim 0.0.7 has that fix.
+
+The first-right-click limitation follows the host's menu snapshot timing:
+the extension receives the selection event after the menu is collected. A
+selection-derived asynchronous context key cannot guarantee the first menu
+while retaining table-only visibility. The existing precise menu scope is
+preserved; click into the table before opening its menu as a workaround.
+
+Actual native Markdown Preview observations:
+
+- Mermaid, a WaveDrom register, inline LaTeX and a display integral rendered.
+  On the dark background, register labels and lines were light and readable,
+  with no separate light rectangular canvas.
+- The WaveDrom zoom button enlarged the register and displayed 140%; reset
+  returned it to 100%. Footnote links scrolled to the definition and the
+  return link scrolled back to the reference.
+- After the human saved, a normal file edit changed only Mermaid's `AI` node
+  label to `AI Updated`. The already open Preview visibly refreshed that node;
+  the other diagram, table and formulas remained visible. This proves the
+  clean-document Preview handoff for this fixture, not dirty-conflict UI or
+  native visual-editor behavior.
+- Clicking the PDF toolbar icon displayed conversion progress and produced
+  `ONE_NATIVE_ACCEPTANCE_058.pdf` (26,040 bytes, one A4 page). The coordinator
+  rendered the resulting PDF with Poppler and inspected the inline fractions,
+  superscript, integral bounds/result, both diagrams, table, lists and footnote.
+  They were legible and complete. Task syntax appeared as literal `[ ]`, not
+  a checkbox control. Export finished before a subsequent Cancel click, so
+  physical cancellation is not counted as passing.
+
+Local source, baseline, isolated profile, AI-edit hashes and PDF/render evidence
+are under `.acceptance/native-ui-058-parent/`. This run does not cover the
+formatter picker, system clipboard/file drag-drop, native Markdown Editor/IME,
+light-theme transitions, narrow layout, timeout UI or cross-platform behavior.

@@ -2,6 +2,19 @@
 
 Last executed: 2026-11-01 (Asia/Shanghai)
 
+## Fixed 0.0.7 refresh
+
+All six empty-window profiles passed their required checks on fixed 0.0.7,
+21,852,345 bytes, SHA-256
+`0BF4E1F044CB73FCF35B590A143DDE97FE9BED2AD28EF4720EC96C7C3E8BC853`.
+The actual packaged manifest was used; the package hash was unchanged before
+and after the run. Source-only, All in One, markdownlint, Prettier, MPE and
+all-four profiles exited naturally with the product active. There was no root
+build, trust bypass or global settings change. The coordinator checked the
+summary; this standard matrix did not request the cold-first-save experiment.
+It does not override the existing first-save failures or prove physical UI.
+Evidence: `.acceptance/compat/runs/2026-10-31T18-57-26-313Z/summary.json`.
+
 ## Current fixed 0.0.5 evidence
 
 The six empty-window profiles passed their required checks on the unchanged

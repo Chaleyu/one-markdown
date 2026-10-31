@@ -232,6 +232,9 @@ value. The input tracker only follows the delimiter pair typed in that edit
 flow, does not scan other formulas or code, checks the document version before
 writing, and uses one edit for undo. The same `WorkspaceEdit` behavior keeps an
 automatic conversion to one undo step that restores the original Typst source.
+Empty metadata-only document events do not discard a pending formula. Actual
+multi-change events, source drift, or selection drift still cancel
+conversion atomically.
 
 VS Code 1.144 does not expose the native visual Markdown Editor's cursor,
 selection, IME composition state, or formula-completion event to extensions.
@@ -345,10 +348,10 @@ neutral waveform lines, preserved bus colors, and unexplained black glyph area,
 then writes PNGs under `out/visual/`.
 
 The packaged extension is written to
-`dist/one-markdown-0.0.6.vsix`. Install it with:
+`dist/one-markdown-0.0.7.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.0.6.vsix
+code --install-extension dist/one-markdown-0.0.7.vsix
 ```
 
 ## Scope

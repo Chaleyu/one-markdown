@@ -11,6 +11,12 @@ export interface MockReplace {
   readonly text: string;
 }
 
+export interface MockContentChange {
+  readonly rangeOffset: number;
+  readonly rangeLength: number;
+  readonly text: string;
+}
+
 export class Position {
   constructor(readonly offset: number) {}
 }
@@ -177,7 +183,14 @@ const state = {
   messages: [] as MockMessage[],
   clipboard: async (): Promise<string> => "",
   applyEditError: undefined as Error | undefined,
-  configurationValues: new Map<string, string>()
+  configurationValues: new Map<string, string>(),
+  changeDocumentListeners: new Set<(
+    event: {
+      readonly document: MockTextDocument;
+      readonly contentChanges: readonly MockContentChange[];
+    }
+  ) => void>(),
+  closeDocumentListeners: new Set<(document: MockTextDocument) => void>()
 };
 
 export const window = {
@@ -239,6 +252,25 @@ export const workspace = {
     state.document.replaceFromTest(text);
     return true;
   },
+  onDidChangeTextDocument(
+    listener: (event: {
+      readonly document: MockTextDocument;
+      readonly contentChanges: readonly MockContentChange[];
+    }) => void
+  ): Disposable {
+    state.changeDocumentListeners.add(listener);
+    return new Disposable(() => {
+      state.changeDocumentListeners.delete(listener);
+    });
+  },
+  onDidCloseTextDocument(
+    listener: (document: MockTextDocument) => void
+  ): Disposable {
+    state.closeDocumentListeners.add(listener);
+    return new Disposable(() => {
+      state.closeDocumentListeners.delete(listener);
+    });
+  },
   getConfiguration() {
     return {
       inspect<T>(key: string): {
@@ -288,6 +320,8 @@ export function resetVscodeMock(
   state.clipboard = async () => "";
   state.applyEditError = undefined;
   state.configurationValues.clear();
+  state.changeDocumentListeners.clear();
+  state.closeDocumentListeners.clear();
   window.tabGroups.activeTabGroup.activeTab.input = state.activeTabInput;
   return { document, editor, uri };
 }
@@ -330,6 +364,15 @@ export function setConfigurationValue(
   value: string
 ): void {
   state.configurationValues.set(key, value);
+}
+
+export function fireChangeFromTest(
+  document: MockTextDocument,
+  contentChanges: readonly MockContentChange[]
+): void {
+  for (const listener of [...state.changeDocumentListeners]) {
+    listener({ document, contentChanges });
+  }
 }
 
 function normalizePath(value: string): string {

@@ -1,7 +1,7 @@
 # one-markdown 开发计划
 
 基线：2026-11-01；VS Code 1.144。当前 Windows 候选为
-`one-markdown 0.0.5`，核心写作、图表、Typst 源码输入转换和离线 PDF 已实现；
+`one-markdown 0.0.7`，核心写作、图表、Typst 源码输入转换和离线 PDF 已实现；
 实际容器数学和 115 页包后检查已通过，真实 UI、首次保存与跨平台按 `docs/STATUS.md` 继续。预览与
 PDF 不要求严格一致。
 
@@ -159,7 +159,7 @@ cold-first-save 可复现差异，验收真正 picker、物理按键/菜单和�
 新增主命令为表格格式化、安全修复、PDF 导出和图表 SVG 导出；打开 Editor／Preview 和切换源码复用原生入口。默认即可使用，纸张与字号等为可选设置，无账号和 API Key。
 
 当前使用 `pnpm check`、`pnpm test`、`pnpm verify:editor-browser`、
-`pnpm verify:visual` 与 `pnpm package`。0.0.5 的根套件为 245/245，并已在
+`pnpm verify:visual` 与 `pnpm package`。0.0.7 的根套件为 253/253，并已在
 真实 VS Code 1.144 source host 与固定安装包上验证。浏览器脚本覆盖 Editor
 跨 origin 资源与 WaveDrom 主题像素；它不等同原生 visual Editor 或 Preview
 像素验收。

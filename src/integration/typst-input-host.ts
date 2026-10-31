@@ -64,6 +64,10 @@ export class TypstInputHost implements vscode.Disposable {
   async #handleChange(
     event: vscode.TextDocumentChangeEvent
   ): Promise<void> {
+    // VS Code can emit a metadata-only event immediately after a real edit.
+    if (event.contentChanges.length === 0) {
+      return;
+    }
     if (this.#disposed || event.document.languageId !== MARKDOWN_LANGUAGE_ID) {
       return;
     }
