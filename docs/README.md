@@ -20,9 +20,12 @@
 ## Verification
 
 - [Acceptance checklist](acceptance/CHECKLIST.md)
+- [Human/AI source-file handoff](acceptance/source-sync-review.md)
+- [Native links and anchors](acceptance/link-workflow-review.md)
 - [PDF math sample](acceptance/pdf-math.md)
 - [Math acceptance](MATH_ACCEPTANCE.md)
 - [Performance](PERFORMANCE.md)
+- [Table context performance](TABLE_PERFORMANCE.md)
 - [Extension compatibility](COMPATIBILITY.md)
 - [Command icons](UI_ACCEPTANCE.md)
 

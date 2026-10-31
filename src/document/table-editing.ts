@@ -18,6 +18,13 @@ export interface TableEditSelection {
   readonly end: number;
 }
 
+export interface TableEditTextChange {
+  readonly startLine: number;
+  readonly endLine: number;
+  readonly rangeLength: number;
+  readonly text: string;
+}
+
 export interface TableEditingContext {
   readonly startLine: number;
   readonly endLine: number;
@@ -62,19 +69,234 @@ interface ParsedTable {
 interface ParsedDocument {
   readonly tokens: readonly Token[];
   readonly tables: readonly ParsedTable[];
+  readonly lineStarts: readonly number[];
+  readonly length: number;
 }
 
 // Bound source parsing, table formatting and expansion during menu commands.
 const MAX_SOURCE_LENGTH = 2 * 1024 * 1024;
 const MAX_TABLE_LINES = 1000;
 const MAX_COLUMNS = 64;
+const DEFAULT_CONTEXT_CACHE_ENTRIES = 2;
+interface TableParserCandidates {
+  readonly tableEditCandidates: Map<
+    number,
+    Array<{ prefixLength: number; logical: string }>
+  >;
+}
+const tableParser = new MarkdownIt({ html: true });
+tableParser.block.ruler.before(
+  "table",
+  "table-edit-source-map",
+  (state, start, end, silent) => {
+    if (silent || start + 1 >= end) {
+      return false;
+    }
+    const candidates = (state.env as Partial<TableParserCandidates>)
+      .tableEditCandidates;
+    if (!candidates) {
+      return false;
+    }
+    const header = state.src.slice(
+      state.bMarks[start]! + state.tShift[start]!,
+      state.eMarks[start]
+    );
+    if (
+      !header.includes("|") ||
+      state.sCount[start]! - state.blkIndent >= 4 ||
+      state.sCount[start + 1]! - state.blkIndent >= 4
+    ) {
+      return false;
+    }
+    const delimiter = state.src.slice(
+      state.bMarks[start + 1]! + state.tShift[start + 1]!,
+      state.eMarks[start + 1]
+    );
+    if (!/^[\s|:-]*-[\s|:-]*$/.test(delimiter)) {
+      return false;
+    }
+    const mapped: Array<{ prefixLength: number; logical: string }> = [];
+    for (
+      let row = start;
+      row < Math.min(end, start + MAX_TABLE_LINES);
+      row += 1
+    ) {
+      const offset = state.bMarks[row]! + state.tShift[row]!;
+      const lineStart = state.src.lastIndexOf("\n", offset - 1) + 1;
+      const logical = state.src.slice(offset, state.eMarks[row]);
+      if (!logical.trim()) {
+        break;
+      }
+      mapped.push({ prefixLength: offset - lineStart, logical });
+    }
+    candidates.set(start, mapped);
+    return false;
+  }
+);
 
 /** Returns a context only when both selection endpoints map to the same cell. */
 export function getTableEditingContext(
   text: string,
   selection: TableEditSelection
 ): TableEditingContext | undefined {
-  return locate(text, selection)?.context;
+  const parsed = parseTables(text);
+  return parsed
+    ? locateParsedSelection(parsed, selection)?.context
+    : undefined;
+}
+
+interface CachedTableDocument {
+  readonly version: number;
+  readonly parsed: ParsedDocument | undefined;
+}
+
+/**
+ * Bounded menu-context cache keyed by caller-supplied document identity.
+ * Source is only read and parsed when a document version misses the cache.
+ */
+export class TableEditingContextCache {
+  readonly #entries = new Map<string, CachedTableDocument>();
+  readonly #maximumEntries: number;
+  #parseCount = 0;
+  #incrementalCount = 0;
+
+  constructor(maximumEntries = DEFAULT_CONTEXT_CACHE_ENTRIES) {
+    if (!Number.isSafeInteger(maximumEntries) || maximumEntries < 1) {
+      throw new RangeError("Table context cache size must be a positive integer.");
+    }
+    this.#maximumEntries = maximumEntries;
+  }
+
+  get size(): number {
+    return this.#entries.size;
+  }
+
+  get parseCount(): number {
+    return this.#parseCount;
+  }
+
+  get incrementalCount(): number {
+    return this.#incrementalCount;
+  }
+
+  getContext(
+    documentKey: string,
+    version: number,
+    selection: TableEditSelection,
+    readSource: () => string
+  ): TableEditingContext | undefined {
+    let entry = this.#entries.get(documentKey);
+    if (!entry || entry.version !== version) {
+      entry = {
+        version,
+        parsed: this.#parse(readSource())
+      };
+      this.#entries.delete(documentKey);
+      this.#entries.set(documentKey, entry);
+      this.#evict();
+    } else {
+      this.#entries.delete(documentKey);
+      this.#entries.set(documentKey, entry);
+    }
+    return entry.parsed
+      ? locateParsedSelection(entry.parsed, selection)?.context
+      : undefined;
+  }
+
+  /**
+   * Refreshes a cached table after one non-line-breaking source edit. The
+   * containing table is parsed in isolation; unrelated document content is
+   * never reparsed. Returns false when the host must fall back to a full index.
+   */
+  applyChange(
+    documentKey: string,
+    version: number,
+    change: TableEditTextChange,
+    readSource: () => string
+  ): boolean {
+    const entry = this.#entries.get(documentKey);
+    if (
+      !entry?.parsed ||
+      entry.version + 1 !== version ||
+      !Number.isInteger(change.startLine) ||
+      !Number.isInteger(change.endLine) ||
+      change.startLine !== change.endLine ||
+      !Number.isSafeInteger(change.rangeLength) ||
+      change.rangeLength < 0 ||
+      /[\r\n]/.test(change.text)
+    ) {
+      return false;
+    }
+    const tableIndex = entry.parsed.tables.findIndex(table =>
+      change.startLine >= table.startLine &&
+      change.startLine < table.endLine
+    );
+    if (tableIndex < 0) {
+      return false;
+    }
+    const table = entry.parsed.tables[tableIndex]!;
+    const tableStart = entry.parsed.lineStarts[table.startLine]!;
+    const oldTableEnd = entry.parsed.lineStarts[table.endLine] ??
+      entry.parsed.length;
+    const delta = change.text.length - change.rangeLength;
+    const source = readSource();
+    if (source.length !== entry.parsed.length + delta) {
+      return false;
+    }
+    const tableEnd = oldTableEnd + delta;
+    const local = parseTables(source.slice(tableStart, tableEnd));
+    const localTable = local?.tables[0];
+    if (
+      !local ||
+      local.tables.length !== 1 ||
+      !localTable ||
+      localTable.startLine !== 0 ||
+      localTable.endLine !== table.rows.length
+    ) {
+      return false;
+    }
+    const tables = [...entry.parsed.tables];
+    tables[tableIndex] = {
+      ...table,
+      rows: localTable.rows,
+      alignments: localTable.alignments
+    };
+    const parsed: ParsedDocument = {
+      tokens: entry.parsed.tokens,
+      tables,
+      lineStarts: entry.parsed.lineStarts.map((start, line) =>
+        line > change.endLine ? start + delta : start
+      ),
+      length: source.length
+    };
+    this.#entries.delete(documentKey);
+    this.#entries.set(documentKey, { version, parsed });
+    this.#incrementalCount += 1;
+    return true;
+  }
+
+  delete(documentKey: string): void {
+    this.#entries.delete(documentKey);
+  }
+
+  clear(): void {
+    this.#entries.clear();
+  }
+
+  #parse(text: string): ParsedDocument | undefined {
+    this.#parseCount += 1;
+    return parseTables(text);
+  }
+
+  #evict(): void {
+    while (this.#entries.size > this.#maximumEntries) {
+      const oldest = this.#entries.keys().next().value;
+      if (oldest === undefined) {
+        return;
+      }
+      this.#entries.delete(oldest);
+    }
+  }
 }
 
 /** Plans one source-range replacement; it never writes the document. */
@@ -83,11 +305,15 @@ export function planTableEdit(
   selection: TableEditSelection,
   operation: TableEditOperation
 ): TableEditResult {
-  const located = locate(text, selection);
+  const parsed = parseTables(text);
+  if (!parsed) {
+    return reject("Place one source Editor selection inside a reliably mapped GFM table cell.");
+  }
+  const located = locateParsedSelection(parsed, selection);
   if (!located) {
     return reject("Place one source Editor selection inside a reliably mapped GFM table cell.");
   }
-  const { parsed, table, context } = located;
+  const { table, context } = located;
   const rows = table.rows.map(row => ({ prefix: row.prefix, cells: row.cells.map(cell => cell.text) }));
   const { row, column, columnCount } = context;
   let cursorRow = row;
@@ -178,24 +404,21 @@ function reject(message: string): TableEditResult {
   return { ok: false, message };
 }
 
-function locate(text: string, selection: TableEditSelection): {
-  parsed: ParsedDocument;
+function locateParsedSelection(parsed: ParsedDocument, selection: TableEditSelection): {
   table: ParsedTable;
   context: TableEditingContext;
 } | undefined {
   if (!Number.isInteger(selection.start) || !Number.isInteger(selection.end) ||
-      selection.start < 0 || selection.end < selection.start || selection.end > text.length) return undefined;
-  const parsed = parseTables(text);
-  if (!parsed) return undefined;
-  const lines = splitTextLines(text);
+      selection.start < 0 || selection.end < selection.start ||
+      selection.end > parsed.length) return undefined;
   for (const table of parsed.tables) {
     for (let row = 0; row < table.rows.length; row++) {
       const sourceRow = table.rows[row]!;
-      const offset = lines[table.startLine + row]!.start + sourceRow.prefix.length;
+      const offset = parsed.lineStarts[table.startLine + row]! + sourceRow.prefix.length;
       for (let column = 0; column < sourceRow.cells.length; column++) {
         const cell = sourceRow.cells[column]!;
         if (selection.start >= offset + cell.start && selection.end <= offset + cell.end) {
-          return { parsed, table, context: makeContext(table, row, column) };
+          return { table, context: makeContext(table, row, column) };
         }
       }
     }
@@ -221,29 +444,13 @@ function parseTables(text: string): ParsedDocument | undefined {
   if (text.length > MAX_SOURCE_LENGTH || text.includes("\0") || /\r(?!\n)/.test(text)) return undefined;
   const lines = splitTextLines(text);
   const candidates = new Map<number, Array<{ prefixLength: number; logical: string }>>();
-  const parser = new MarkdownIt({ html: true });
   // Observe the mature table rule at its source-map boundary, while list and
   // quote rules still expose their adjusted bMarks/tShift. Never infer a table
   // from this observation: only actual table_open/tr_open tokens authorize it.
-  parser.block.ruler.before("table", "table-edit-source-map", (state, start, end, silent) => {
-    if (silent || start + 1 >= end) return false;
-    const header = state.src.slice(state.bMarks[start]! + state.tShift[start]!, state.eMarks[start]);
-    if (!header.includes("|") || state.sCount[start]! - state.blkIndent >= 4 ||
-        state.sCount[start + 1]! - state.blkIndent >= 4) return false;
-    const delimiter = state.src.slice(state.bMarks[start + 1]! + state.tShift[start + 1]!, state.eMarks[start + 1]);
-    if (!/^[\s|:-]*-[\s|:-]*$/.test(delimiter)) return false;
-    const mapped: Array<{ prefixLength: number; logical: string }> = [];
-    for (let row = start; row < Math.min(end, start + MAX_TABLE_LINES); row++) {
-      const offset = state.bMarks[row]! + state.tShift[row]!;
-      const lineStart = state.src.lastIndexOf("\n", offset - 1) + 1;
-      const logical = state.src.slice(offset, state.eMarks[row]);
-      if (!logical.trim()) break;
-      mapped.push({ prefixLength: offset - lineStart, logical });
-    }
-    candidates.set(start, mapped);
-    return false;
-  });
-  const tokens = parser.parse(blankFrontMatterLines(text), {});
+  const tokens = tableParser.parse(
+    blankFrontMatterLines(text),
+    { tableEditCandidates: candidates }
+  );
   const tables: ParsedTable[] = [];
   for (let index = 0; index < tokens.length; index++) {
     const token = tokens[index]!;
@@ -272,7 +479,12 @@ function parseTables(text: string): ParsedDocument | undefined {
     if (!matchesTokens(tokens.slice(index, tokenEnd + 1), table)) continue;
     tables.push(table);
   }
-  return { tokens, tables };
+  return {
+    tokens,
+    tables,
+    lineStarts: lines.map(line => line.start),
+    length: text.length
+  };
 }
 
 // GFM splits unescaped pipes even inside code spans. In particular, a pipe

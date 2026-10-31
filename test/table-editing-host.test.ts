@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type {
-  TableEditingContext,
-  TableEditOperation
+import {
+  getTableEditingContext,
+  type TableEditingContext,
+  type TableEditOperation
 } from "../src/document/table-editing";
 import {
   TABLE_EDITING_COMMANDS,
@@ -16,8 +17,12 @@ import {
   commandApi,
   contextValues,
   Position,
+  Range,
   resetListMock,
-  Selection
+  Selection,
+  window,
+  windowEvents,
+  workspaceEvents
 } from "./support/vscode-list-mock";
 
 test("registers table commands and publishes source table context", async () => {
@@ -81,5 +86,113 @@ test("registers table commands and publishes source table context", async () => 
   assert.equal(contextValues.get(TABLE_EDITING_CONTEXT_KEY), false);
   assert.equal(contextValues.get(TABLE_CAN_DELETE_ROW_KEY), false);
   assert.equal(contextValues.get(TABLE_CAN_DELETE_COLUMN_KEY), false);
+  host.dispose();
+});
+
+test("clears cached table context when the document closes", async () => {
+  const editor = resetListMock("| A | B |\n| --- | --- |\n| one | two |");
+  const cursor = new Position(2, 8);
+  editor.selection = new Selection(cursor, cursor);
+  const host = new TableEditingHost(undefined, async () => ({
+    status: "unchanged"
+  }));
+
+  await host.refresh();
+  assert.equal(contextValues.get(TABLE_EDITING_CONTEXT_KEY), true);
+  window.activeTextEditor = undefined;
+  workspaceEvents.closeDocument.fire(editor.document);
+  await host.refresh();
+  assert.equal(contextValues.get(TABLE_EDITING_CONTEXT_KEY), false);
+  host.dispose();
+});
+
+test("coalesces selection-driven table context refreshes", async () => {
+  const editor = resetListMock("| A | B |\n| --- | --- |\n| one | two |");
+  const cursor = new Position(2, 8);
+  editor.selection = new Selection(cursor, cursor);
+  let context: TableEditingContext | undefined = {
+    startLine: 0,
+    endLine: 3,
+    row: 2,
+    rowKind: "body",
+    column: 1,
+    columnCount: 2,
+    bodyRowCount: 1,
+    canDeleteRow: true,
+    canDeleteColumn: false
+  };
+  let calls = 0;
+  const host = new TableEditingHost(
+    () => {
+      calls += 1;
+      return context;
+    },
+    async () => ({ status: "unchanged" })
+  );
+
+  await host.refresh();
+  const callsBeforeSelectionEvents = calls;
+  context = undefined;
+  windowEvents.selection.fire({ textEditor: editor });
+  windowEvents.selection.fire({ textEditor: editor });
+  assert.equal(calls, callsBeforeSelectionEvents);
+  await new Promise(resolve => setTimeout(resolve, 70));
+  assert.equal(calls, callsBeforeSelectionEvents + 1);
+  assert.equal(contextValues.get(TABLE_EDITING_CONTEXT_KEY), false);
+  host.dispose();
+});
+
+test("does not apply a later cell edit after an earlier change invalidates the table", async () => {
+  const source = [
+    "aaa",
+    "",
+    "| A | B |",
+    "| --- | --- |",
+    "| x | y |",
+    ""
+  ].join("\n");
+  const editor = resetListMock(source);
+  const yOffset = source.indexOf("y");
+  const yPosition = editor.document.positionAt(yOffset);
+  editor.selection = new Selection(yPosition, yPosition);
+  const host = new TableEditingHost(undefined, async () => ({
+    status: "unchanged"
+  }));
+  await host.refresh();
+  assert.equal(contextValues.get(TABLE_EDITING_CONTEXT_KEY), true);
+
+  const fenced = source.replace("aaa", "```");
+  editor.document.replaceText(fenced);
+  workspaceEvents.document.fire({
+    document: editor.document,
+    contentChanges: [{
+      range: new Range(0, 0, 0, 3),
+      rangeOffset: 0,
+      rangeLength: 3,
+      text: "```"
+    }]
+  });
+
+  const changed = fenced.replace("| x | y |", "| x | z |");
+  editor.document.replaceText(changed);
+  workspaceEvents.document.fire({
+    document: editor.document,
+    contentChanges: [{
+      range: new Range(4, 6, 4, 7),
+      rangeOffset: changed.indexOf("z"),
+      rangeLength: 1,
+      text: "z"
+    }]
+  });
+  await new Promise(resolve => setTimeout(resolve, 70));
+
+  assert.equal(
+    getTableEditingContext(changed, {
+      start: changed.indexOf("z"),
+      end: changed.indexOf("z")
+    }),
+    undefined
+  );
+  assert.equal(contextValues.get(TABLE_EDITING_CONTEXT_KEY), false);
   host.dispose();
 });

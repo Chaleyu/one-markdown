@@ -150,7 +150,9 @@ version-guarded, single-undo source edit and never rewrites content outside the
 current table. The nine commands are also in the Command Palette while the
 table context is active. This is a source-editor feature; the public VS Code API
 does not expose a corresponding cell/cursor model for one-markdown to patch in
-the native visual Markdown Editor.
+the native visual Markdown Editor. Menu-context parsing is cached for at most
+two documents by source version and refreshed after short typing bursts;
+closing a document or disposing the extension releases its entry.
 
 ## markdownlint
 

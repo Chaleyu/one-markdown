@@ -36,6 +36,7 @@ async function run() {
   const resultPath = process.env.ONE_MARKDOWN_WRITING_RESULT;
   const workspacePath = process.env.ONE_MARKDOWN_WRITING_WORKSPACE;
   const listRuntimePath = process.env.ONE_MARKDOWN_LIST_RUNTIME;
+  const tableRuntimePath = process.env.ONE_MARKDOWN_TABLE_RUNTIME;
   if (!resultPath || !workspacePath) {
     throw new Error("Writing acceptance paths are missing.");
   }
@@ -48,6 +49,7 @@ async function run() {
     listEditing: {},
     footnoteNavigation: {},
     tableEditing: {},
+    tableContextCache: {},
     linkValidation: {},
     failures: []
   };
@@ -57,6 +59,7 @@ async function run() {
   const listConfiguration =
     vscode.workspace.getConfiguration("oneMarkdown");
   const { ListEditingContextResolver } = require(listRuntimePath);
+  const { TableEditingContextCache } = require(tableRuntimePath);
 
   try {
     const extension = vscode.extensions.getExtension(
@@ -266,6 +269,10 @@ async function run() {
         !result.tableEditing.insertRowAfter) {
       throw new Error(`Table source commands failed: ${JSON.stringify(result.tableEditing)}`);
     }
+    result.tableContextCache = await measureTableContextCache(
+      workspacePath,
+      TableEditingContextCache
+    );
     result.largeDocument = await measureLargeDocumentEditing(
       workspacePath,
       listConfiguration,
@@ -447,6 +454,163 @@ function diagnosticCode(diagnostic) {
 
 function diagnosticMessage(diagnostic) {
   return String(diagnostic.message ?? "");
+}
+
+async function measureTableContextCache(
+  workspacePath,
+  TableEditingContextCache
+) {
+  const targetBytes = 162_026;
+  const paragraphs = [];
+  for (let index = 0; index < 6_000; index += 1) {
+    paragraphs.push(`# H${index}\n\nP${index}\n`);
+  }
+  let prefix = paragraphs.join("\n");
+  if (prefix.length < targetBytes - 160) {
+    prefix += `\n${"x".repeat(targetBytes - 160 - prefix.length)}\n`;
+  }
+  const table = [
+    "| A | B | C |",
+    "| --- | :---: | ---: |",
+    "| one | two | three |",
+    ""
+  ].join("\n");
+  let source = `${prefix}\n${table}`;
+  if (Buffer.byteLength(source) < targetBytes) {
+    const padding = "x".repeat(targetBytes - Buffer.byteLength(source));
+    source = `${source.slice(0, prefix.length)}${padding}${source.slice(prefix.length)}`;
+  }
+  const editor = await openText(
+    workspacePath,
+    "table-context-cache.md",
+    source
+  );
+  source = editor.document.getText();
+  const initialSourceBytes = Buffer.byteLength(source);
+  const offset = source.indexOf("two");
+  const cache = new TableEditingContextCache(2);
+  let sourceReads = 0;
+  const firstStarted = performance.now();
+  const first = cache.getContext(
+    editor.document.uri.toString(),
+    editor.document.version,
+    { start: offset, end: offset + 1 },
+    () => {
+      sourceReads += 1;
+      return source;
+    }
+  );
+  const firstParseMs = performance.now() - firstStarted;
+  const samples = [];
+  for (let index = 0; index < 15; index += 1) {
+    const at = offset + (index % 3);
+    const started = performance.now();
+    const context = cache.getContext(
+      editor.document.uri.toString(),
+      editor.document.version,
+      { start: at, end: at },
+      () => {
+        sourceReads += 1;
+        return source;
+      }
+    );
+    samples.push(performance.now() - started);
+    if (!context) {
+      throw new Error("The cached table host context disappeared.");
+    }
+  }
+  if (!first || sourceReads !== 1) {
+    throw new Error(
+      `Expected one table source read, received ${sourceReads}.`
+    );
+  }
+  const cached = summarizeSamples(samples);
+  const incrementalSamples = [];
+  let latestChange;
+  const listener = vscode.workspace.onDidChangeTextDocument(event => {
+    if (event.document === editor.document) {
+      latestChange = event;
+    }
+  });
+  try {
+    for (let index = 0; index < 15; index += 1) {
+      const text = editor.document.getText();
+      const at = text.indexOf("two") + 3;
+      const position = editor.document.positionAt(at);
+      latestChange = undefined;
+      await editor.edit(builder => builder.insert(position, "x"));
+      const event = latestChange;
+      if (!event || event.contentChanges.length !== 1) {
+        throw new Error("The incremental table edit event was not observed.");
+      }
+      const change = event.contentChanges[0];
+      source = editor.document.getText();
+      const started = performance.now();
+      const applied = cache.applyChange(
+        editor.document.uri.toString(),
+        editor.document.version,
+        {
+          startLine: change.range.start.line,
+          endLine: change.range.end.line,
+          rangeLength: change.rangeLength,
+          text: change.text
+        },
+        () => {
+          sourceReads += 1;
+          return source;
+        }
+      );
+      incrementalSamples.push(performance.now() - started);
+      if (!applied) {
+        throw new Error("The incremental table context update was rejected.");
+      }
+      const context = cache.getContext(
+        editor.document.uri.toString(),
+        editor.document.version,
+        { start: at + 1, end: at + 1 },
+        () => {
+          throw new Error("Incremental host context must not reread source.");
+        }
+      );
+      if (!context) {
+        throw new Error("The incremental table host context disappeared.");
+      }
+    }
+  } finally {
+    listener.dispose();
+  }
+  if (sourceReads !== 16 || cache.incrementalCount !== 15) {
+    throw new Error(
+      `Unexpected incremental reads/counts: ${sourceReads}/${cache.incrementalCount}.`
+    );
+  }
+  const incremental = summarizeSamples(incrementalSamples);
+  if (cached.p95Ms >= 10 || incremental.p95Ms >= 10) {
+    throw new Error(
+      `Table host performance exceeded 10 ms: ${JSON.stringify({ cached, incremental })}`
+    );
+  }
+  return {
+    sourceBytes: initialSourceBytes,
+    firstParseMs,
+    sourceReads,
+    cacheEntries: cache.size,
+    parseCount: cache.parseCount,
+    incrementalCount: cache.incrementalCount,
+    cached,
+    incremental,
+    under10ms: cached.p95Ms < 10 && incremental.p95Ms < 10
+  };
+}
+
+function summarizeSamples(samples) {
+  const sorted = [...samples].sort((left, right) => left - right);
+  return {
+    samplesMs: samples,
+    p50Ms: percentile(sorted, 0.5),
+    p95Ms: percentile(sorted, 0.95),
+    maxMs: sorted.at(-1) ?? 0
+  };
 }
 
 async function measureLargeDocumentEditing(

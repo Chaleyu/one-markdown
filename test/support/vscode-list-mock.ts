@@ -104,10 +104,16 @@ class EventEmitter {
     this.#listeners.add(listener);
     return new Disposable(() => this.#listeners.delete(listener));
   };
+
+  fire(value: unknown): void {
+    for (const listener of this.#listeners) {
+      listener(value);
+    }
+  }
 }
 
 export class MockTextDocument {
-  readonly version = 1;
+  version = 1;
   readonly languageId = "markdown";
   readonly eol = 1;
   readonly uri = Uri.file("C:/workspace/one-markdown/.acceptance/list.md");
@@ -156,6 +162,7 @@ export class MockTextDocument {
 
   replaceText(value: string): void {
     this.#text = value;
+    this.version += 1;
   }
 }
 
@@ -223,7 +230,8 @@ const commandHandlers = new Map<string, (...args: unknown[]) => unknown>();
 export const contextValues = new Map<string, unknown>();
 export const workspaceEvents = {
   document: new EventEmitter(),
-  configuration: new EventEmitter()
+  configuration: new EventEmitter(),
+  closeDocument: new EventEmitter()
 };
 export const windowEvents = {
   active: new EventEmitter(),
@@ -248,6 +256,7 @@ export const window = {
 export const workspace = {
   onDidChangeTextDocument: workspaceEvents.document.event,
   onDidChangeConfiguration: workspaceEvents.configuration.event,
+  onDidCloseTextDocument: workspaceEvents.closeDocument.event,
   getConfiguration() {
     return {
       get<T>(key: string, fallback: T): T {

@@ -24,6 +24,7 @@ const resultPath = path.join(runDirectory, "result.json");
 const readyPath = path.join(runDirectory, "ready.json");
 const logPath = path.join(runDirectory, "host.log");
 const listRuntimePath = path.join(runDirectory, "list-editing-host.cjs");
+const tableRuntimePath = path.join(runDirectory, "table-editing-core.cjs");
 const vsixPath = path.join(
   projectDirectory,
   "dist",
@@ -74,6 +75,24 @@ const listBuild = spawnSync(process.execPath, [
 });
 if (listBuild.status !== 0) {
   throw new Error(`Could not build list host measurement:\n${listBuild.stderr}`);
+}
+const tableBuild = spawnSync(process.execPath, [
+  esbuild,
+  path.join(projectDirectory, "src", "document", "table-editing.ts"),
+  "--bundle",
+  "--platform=node",
+  "--format=cjs",
+  "--target=node22",
+  `--outfile=${tableRuntimePath}`
+], {
+  cwd: projectDirectory,
+  encoding: "utf8",
+  windowsHide: true
+});
+if (tableBuild.status !== 0) {
+  throw new Error(
+    `Could not build table context measurement:\n${tableBuild.stderr}`
+  );
 }
 await writeFile(
   path.join(workspacePath, ".vscode", "settings.json"),
@@ -142,7 +161,8 @@ const child = await runProcess(
     ONE_MARKDOWN_WRITING_RESULT: resultPath,
     ONE_MARKDOWN_WRITING_READY_PATH: readyPath,
     ONE_MARKDOWN_WRITING_WORKSPACE: workspacePath,
-    ONE_MARKDOWN_LIST_RUNTIME: listRuntimePath
+    ONE_MARKDOWN_LIST_RUNTIME: listRuntimePath,
+    ONE_MARKDOWN_TABLE_RUNTIME: tableRuntimePath
   },
   120_000
 );

@@ -4,7 +4,12 @@ import MarkdownIt from "markdown-it";
 
 import { blankFrontMatterLines } from "../src/document/frontmatter";
 import { applyReplacementEdits } from "../src/document/table-formatter";
-import { getTableEditingContext, planTableEdit, type TableEditOperation } from "../src/document/table-editing";
+import {
+  getTableEditingContext,
+  planTableEdit,
+  TableEditingContextCache,
+  type TableEditOperation
+} from "../src/document/table-editing";
 
 const parser = new MarkdownIt({ html: true });
 const fixture = "| A | B | C |\n| --- | :---: | ---: |\n| one | two | three |\n| four | five | six |";
@@ -180,4 +185,127 @@ test("keeps following headings, quotes, other tables and non-table source byte-f
   assert.ok(result.edits[0]!.start >= before.length);
   assert.ok(result.edits[0]!.end <= before.length + fixture.length);
   assert.match(parser.render(output), /<h1>Heading \| keep<\/h1>/);
+});
+
+test("reuses one bounded context index per document version and invalidates safely", () => {
+  const cache = new TableEditingContextCache(2);
+  const offset = fixture.indexOf("two");
+  const selection = { start: offset, end: offset };
+  let sourceReads = 0;
+
+  const first = cache.getContext(
+    "file:///cache.md",
+    1,
+    selection,
+    () => {
+      sourceReads += 1;
+      return fixture;
+    }
+  );
+  const second = cache.getContext(
+    "file:///cache.md",
+    1,
+    { start: offset + 1, end: offset + 1 },
+    () => {
+      sourceReads += 1;
+      return fixture;
+    }
+  );
+
+  assert.equal(first?.column, 1);
+  assert.equal(second?.column, 1);
+  assert.equal(sourceReads, 1);
+  assert.equal(cache.parseCount, 1);
+  assert.equal(cache.size, 1);
+
+  const changed = fixture.replace("two", "changed");
+  const changedContext = cache.getContext(
+    "file:///cache.md",
+    2,
+    { start: changed.indexOf("changed"), end: changed.indexOf("changed") + 1 },
+    () => {
+      sourceReads += 1;
+      return changed;
+    }
+  );
+  assert.equal(changedContext?.row, 2);
+  assert.equal(sourceReads, 2);
+  assert.equal(cache.parseCount, 2);
+
+  cache.getContext("file:///other.md", 1, selection, () => fixture);
+  cache.getContext("file:///third.md", 1, selection, () => fixture);
+  assert.equal(cache.size, 2);
+  assert.equal(cache.parseCount, 4);
+  cache.delete("file:///third.md");
+  assert.equal(cache.size, 1);
+  cache.clear();
+  assert.equal(cache.size, 0);
+});
+
+test("updates a cached table from one bounded local edit without a full reparse", () => {
+  const cache = new TableEditingContextCache(2);
+  const offset = fixture.indexOf("two");
+  cache.getContext(
+    "file:///incremental.md",
+    1,
+    { start: offset, end: offset },
+    () => fixture
+  );
+  const changed = `${fixture.slice(0, offset + 1)}x${fixture.slice(offset + 1)}`;
+  const line = fixture.slice(0, offset).split("\n").length - 1;
+  let sourceReads = 0;
+
+  assert.equal(cache.applyChange(
+    "file:///incremental.md",
+    2,
+    {
+      startLine: line,
+      endLine: line,
+      rangeLength: 0,
+      text: "x"
+    },
+    () => {
+      sourceReads += 1;
+      return changed;
+    }
+  ), true);
+  const context = cache.getContext(
+    "file:///incremental.md",
+    2,
+    { start: offset + 2, end: offset + 2 },
+    () => {
+      throw new Error("incremental context must not reread source");
+    }
+  );
+
+  assert.equal(context?.column, 1);
+  assert.equal(sourceReads, 1);
+  assert.equal(cache.parseCount, 1);
+  assert.equal(cache.incrementalCount, 1);
+  assert.equal(cache.applyChange(
+    "file:///incremental.md",
+    3,
+    {
+      startLine: line,
+      endLine: line,
+      rangeLength: 0,
+      text: "\n"
+    },
+    () => {
+      throw new Error("line-breaking edits must request a full reparse");
+    }
+  ), false);
+  assert.equal(cache.applyChange(
+    "file:///incremental.md",
+    4,
+    {
+      startLine: line,
+      endLine: line,
+      rangeLength: 0,
+      text: "x"
+    },
+    () => {
+      throw new Error("non-contiguous versions must request a full reparse");
+    }
+  ), false);
 });

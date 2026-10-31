@@ -1,13 +1,13 @@
 import * as vscode from "vscode";
 
 import {
-  getActiveSourceTableContext,
   editSourceTable,
   type SourceTableEditResult
 } from "./table-editing-service";
-import type {
-  TableEditingContext,
-  TableEditOperation
+import {
+  TableEditingContextCache,
+  type TableEditingContext,
+  type TableEditOperation
 } from "../document/table-editing";
 
 export const TABLE_EDITING_CONTEXT_KEY =
@@ -72,15 +72,17 @@ export class TableEditingHost implements vscode.Disposable {
   readonly #contextProvider: ContextProvider;
   readonly #runOperation: OperationRunner;
   readonly #contextValues = new Map<string, boolean>();
+  readonly #contextCache = new TableEditingContextCache(2);
   #refreshGeneration = 0;
   #refreshTimer: ReturnType<typeof setTimeout> | undefined;
   #disposed = false;
 
   constructor(
-    contextProvider: ContextProvider = getActiveSourceTableContext,
+    contextProvider?: ContextProvider,
     runOperation: OperationRunner = editSourceTable
   ) {
-    this.#contextProvider = contextProvider;
+    this.#contextProvider =
+      contextProvider ?? (() => this.#getCachedTableContext());
     this.#runOperation = runOperation;
     this.#disposables = [
       ...TABLE_EDITING_COMMANDS.map(command =>
@@ -94,11 +96,36 @@ export class TableEditingHost implements vscode.Disposable {
         void this.refresh();
       }),
       vscode.window.onDidChangeTextEditorSelection(() => {
-        void this.refresh();
+        this.#scheduleRefresh();
       }),
       vscode.workspace.onDidChangeTextDocument(event => {
+        const key = event.document.uri.toString();
+        const change = event.contentChanges[0];
+        const applied =
+          event.contentChanges.length === 1 &&
+          change !== undefined &&
+          this.#contextCache.applyChange(
+            key,
+            event.document.version,
+            {
+              startLine: change.range.start.line,
+              endLine: change.range.end.line,
+              rangeLength: change.rangeLength,
+              text: change.text
+            },
+            () => event.document.getText()
+          );
+        if (!applied) {
+          this.#contextCache.delete(key);
+        }
         if (event.document === vscode.window.activeTextEditor?.document) {
           this.#scheduleRefresh();
+        }
+      }),
+      vscode.workspace.onDidCloseTextDocument(document => {
+        this.#contextCache.delete(document.uri.toString());
+        if (document === vscode.window.activeTextEditor?.document) {
+          void this.refresh();
         }
       })
     ];
@@ -133,6 +160,7 @@ export class TableEditingHost implements vscode.Disposable {
     }
     this.#disposed = true;
     this.#refreshGeneration++;
+    this.#contextCache.clear();
     if (this.#refreshTimer !== undefined) {
       clearTimeout(this.#refreshTimer);
       this.#refreshTimer = undefined;
@@ -160,15 +188,47 @@ export class TableEditingHost implements vscode.Disposable {
       }
     }, 50);
   }
+
+  #getCachedTableContext(): TableEditingContext | undefined {
+    const editor = activeSourceEditor();
+    if (!editor || editor.selections.length !== 1) {
+      return undefined;
+    }
+    const document = editor.document;
+    return this.#contextCache.getContext(
+      document.uri.toString(),
+      document.version,
+      {
+        start: document.offsetAt(editor.selection.start),
+        end: document.offsetAt(editor.selection.end)
+      },
+      () => document.getText()
+    );
+  }
 }
 
 function activeSourceLineMayContainTable(): boolean {
-  const editor = vscode.window.activeTextEditor;
-  if (!editor || editor.document.languageId !== "markdown") {
+  const editor = activeSourceEditor();
+  if (!editor) {
     return false;
+  }
+  return editor.document.lineAt(
+    editor.selection.active.line
+  ).text.includes("|");
+}
+
+function activeSourceEditor(): vscode.TextEditor | undefined {
+  const editor = vscode.window.activeTextEditor;
+  if (
+    !editor ||
+    editor.document.isClosed ||
+    editor.document.languageId !== "markdown"
+  ) {
+    return undefined;
   }
   const input = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
   return input instanceof vscode.TabInputText &&
-    input.uri.toString() === editor.document.uri.toString() &&
-    editor.document.lineAt(editor.selection.active.line).text.includes("|");
+    input.uri.toString() === editor.document.uri.toString()
+    ? editor
+    : undefined;
 }

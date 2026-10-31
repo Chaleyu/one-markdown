@@ -4,6 +4,14 @@ Updated: 2026-10-31 (Asia/Shanghai)
 
 ## Current baseline
 
+PDF layout acceptance is not complete: the fixed 0.0.1 package's 18-column
+sample contains overlapping glyphs despite complete extractable text. Very long
+formulas also become too small after width scaling. The coordinator confirmed
+the wide-table page visually; a table layout correction is assigned. See
+[the content review](acceptance/pdf-content-review.md). Ordinary math samples,
+180-row table pagination and the tested Chinese paragraphs passed their
+respective checks; these do not establish arbitrary-width layout correctness.
+
 - Version: `0.0.2`; target VS Code: `1.144`.
 - Existing code covers native Preview and Markdown Editor diagram blocks,
   diagram controls and SVG export, table formatting, footnotes, TOC, safe
@@ -243,6 +251,16 @@ Updated: 2026-10-31 (Asia/Shanghai)
   table, and applies one explicit-undo edit only after document/selection guards.
   The root suite includes the team's 10 core cases, 6 service cases and a host
   command/context-key regression.
+- Table menu-context parsing is cached as a bounded two-document LRU. Cache keys
+  distinguish document URI and version, selection changes within one version do
+  not reread source, document/selection events coalesce for 50 ms, closing a
+  document deletes its entry, and host disposal clears the cache. Edit commands
+  still re-read and validate the complete current source before applying.
+- A 162,026-byte table-context fixture parsed once at 77.858 ms; 15 subsequent
+  same-version queries had p50 0.010 ms and p95 0.112 ms with exactly one source
+  read. The uncached comparison had p50 46.127 ms and p95 93.203 ms. This is
+  core/host-adapter evidence, not a general claim that every editing path is
+  below 1 ms.
 - Integrated Ampere's source-only footnote navigation host and two explicit
   commands, `mde.footnote.check` and `mde.footnote.rename`. Markdown source
   Definition, Reference and Rename providers handle F12, Shift+F12 and F2.

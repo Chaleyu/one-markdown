@@ -144,7 +144,7 @@ PDF 页图由 Poppler 以 144 DPI 渲染。独立重渲染的 `docs/acceptance/p
 
 - PDF 为 96,443 字节、两页，包含 13 个数学资产；此次导出约 1,000 ms，非性能统计。
 - 使用 Poppler 重渲染并逐页查看，M01–M10 的分式、根式、求和、积分、矩阵、分段、多行对齐及中文公式均可见；正文和最终标记未被公式遮挡。
-- 缺少第二个参数的 `\\frac{1}` 被拒绝，返回 `invalid-math`、零起始行号 2 及 `Missing argument for \\frac`，未把错误公式伪装成成功 PDF。
+- 缺少第二个参数的 `\frac{1}` 被拒绝，返回 `invalid-math`、零起始行号 2 及 `Missing argument for \frac`，未把错误公式伪装成成功 PDF。
 - 运行时外部加载仅见 Node 内置模块 `node:worker_threads` 与 `stream`，不依赖项目源码或 `node_modules`。
 
 固定候选 SHA-256：`4d779e53638638a51a6b0518ef14902fead64ac0269f3d98b867078fabdf76cd`。

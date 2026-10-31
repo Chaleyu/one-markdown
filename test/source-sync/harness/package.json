@@ -1,0 +1,14 @@
+{
+  "name": "one-markdown-source-sync-harness",
+  "displayName": "one-markdown source sync harness",
+  "publisher": "local-acceptance",
+  "version": "0.0.0",
+  "private": true,
+  "engines": {
+    "vscode": "^1.144.0"
+  },
+  "main": "./extension.cjs",
+  "activationEvents": [
+    "*"
+  ]
+}
