@@ -16,7 +16,7 @@
 | 链接与锚点工作流 | VS Code 1.144 内置 package 声明 source completion、find references、rename、workspace 图片命令及链接校验；one-markdown 通过 `configurationDefaults` 默认开启 `markdown.validate.enabled`，不写用户设置，用户显式 `false` 优先 | 正在/仍需做实机断链诊断与显式 `false` 回归；文件 move 更新保持默认 `never`，仅评估提示而非静默改写；不另写重复 link parser |
 | 目录维护 | 手动创建／更新；标题变化后的过期 CodeLens 已实现；front matter 不再误收 | 真实 CodeLens 截图和 Click 更新验收；标题编号作为后续增强，不默认保存改写 |
 | 表格编辑 | 已接入 source-only core：插入／删除正文行、插入／删除列、左中右对齐；基于 Markdown token/源码映射、单次 undo、version/selection guard，排除 literal/frontmatter 假表；9 个 `mde.table.*` 命令进入编辑器和命令面板 | 当前实测为 core/service/host API，真实 trusted source UI 与右键子菜单仍待父代理独立验收；native visual 宿主表格控件不被替换 |
-| 脚注维护与导航 | 插入与 Preview 渲染已实现 | 核对引用／定义跳转、重复标签与缺失定义提示、重命名及多次引用回链 |
+| 脚注维护与导航 | 已集成 source-only definition/reference/rename providers 和显式 check 命令；支持引用到定义、定义反查全部引用、唯一定义跨引用原子重命名、missing/duplicate 显式提示，CRLF/多段 body/literal/frontmatter 保真；不创建后台诊断集合 | F12/Shift+F12/F2 的 provider 服务与真实 host 已由脚注实现方验收；最终 0.0.2 包内组合仍需父代理独立验收。VS Code 1.144 内置 Validation 对有效脚注误报的问题继续记录，普通 reference 校验保持开启 |
 | Front matter 兼容 | 目录和 TOC 过期判断排除首个闭合 YAML front matter 块；PDF 解析前复用共享边界清空元数据，6 项根回归与真实 PDF 文本/像素对照已通过；本机 Preview 默认以 metadata 表显示，不进入 PDF 正文 | 任意 YAML 语义、Preview 与 PDF 完全等形及宏配置一致性未实现；宏兼容只完成可行性调查 |
 | 预览联动 | 主要复用原生 Preview | 核对同步滚动、点击定位、图片／图表热更新、主题切换和长文档交互；未测不算通过 |
 | Typst 输入转 LaTeX | 源码模式、粘贴和选区已实现 | 原生可视 Editor 选择与 IME 状态没有可靠公共接口；不得把源码成功算作两入口完成 |
@@ -32,7 +32,7 @@
 4. 在 trusted source/visual host 完成列表键位、TOC CodeLens、图片与格式化组合回归。
 3. 两种编辑入口的体验整合、AI 外部编辑回归与完整验收。
 
-补充核对：链接／锚点、目录维护、脚注导航、front matter 和预览联动均纳入缺口台账。HTML 导出、复制富文本、更多主题模板可作为后续增强，不把它们混同为最初已承诺功能，也不以新增可选项拖延核心写作交付。
+补充核对：链接／锚点、目录维护、front matter 和预览联动均纳入缺口台账。HTML 导出、复制富文本、更多主题模板可作为后续增强，不把它们混同为最初已承诺功能，也不以新增可选项拖延核心写作交付。
 
 原 front matter 复现已修复：`---\ntitle: Demo\n---\n\n# Real heading\n` 现在只收集 `Real heading`，不会把 `title: Demo` 当二级标题。共享边界接口是 `findFrontMatterRange()`：只识别首个闭合的 `---` 块并返回行/偏移范围，不解析 YAML 值。
 

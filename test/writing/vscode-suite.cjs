@@ -17,6 +17,8 @@ const commandIds = [
   "mde.list.onEnter",
   "mde.list.onTab",
   "mde.list.onShiftTab",
+  "mde.footnote.check",
+  "mde.footnote.rename",
   "mde.table.insertRowBefore",
   "mde.table.insertRowAfter",
   "mde.table.deleteRow",
@@ -44,6 +46,7 @@ async function run() {
     commandIds: [],
     quickEditing: {},
     listEditing: {},
+    footnoteNavigation: {},
     tableEditing: {},
     linkValidation: {},
     failures: []
@@ -183,6 +186,49 @@ async function run() {
       "mde.list.onShiftTab",
       text => text === "- item"
     );
+    const footnoteSource = [
+      "First[^note] and second[^note].",
+      "",
+      "[^note]: Definition.",
+      ""
+    ].join("\r\n");
+    const footnoteEditor = await openText(
+      workspacePath,
+      "footnote-navigation.md",
+      footnoteSource
+    );
+    const footnotePosition = footnoteEditor.document.positionAt(
+      footnoteSource.indexOf("[^note]") + 3
+    );
+    const footnoteDefinitions = await vscode.commands.executeCommand(
+      "vscode.executeDefinitionProvider",
+      footnoteEditor.document.uri,
+      footnotePosition
+    );
+    const footnoteReferences = await vscode.commands.executeCommand(
+      "vscode.executeReferenceProvider",
+      footnoteEditor.document.uri,
+      footnotePosition,
+      true
+    );
+    result.footnoteNavigation.definitionFound =
+      Array.isArray(footnoteDefinitions) &&
+      footnoteDefinitions.length === 1;
+    result.footnoteNavigation.referenceCount =
+      Array.isArray(footnoteReferences)
+        ? footnoteReferences.length
+        : 0;
+    result.footnoteNavigation.referencesAndDeclaration =
+      Array.isArray(footnoteReferences) &&
+      footnoteReferences.length >= 3;
+    if (
+      !result.footnoteNavigation.definitionFound ||
+      !result.footnoteNavigation.referencesAndDeclaration
+    ) {
+      throw new Error(
+        `Footnote providers failed: ${JSON.stringify(result.footnoteNavigation)}`
+      );
+    }
     const tableEditor = await openText(
       workspacePath,
       "table-editing.md",

@@ -4,7 +4,7 @@ Updated: 2026-10-31 (Asia/Shanghai)
 
 ## Current baseline
 
-- Version: `0.0.1`; target VS Code: `1.144`.
+- Version: `0.0.2`; target VS Code: `1.144`.
 - Existing code covers native Preview and Markdown Editor diagram blocks,
   diagram controls and SVG export, table formatting, footnotes, TOC, safe
   markdownlint fixes, and offline PDF export.
@@ -12,8 +12,24 @@ Updated: 2026-10-31 (Asia/Shanghai)
 - The prior `dist/onemarkdown-0.4.2.vsix` remains in place but is superseded.
 - The parent independently installed and exercised
   `dist/one-markdown-0.0.0.vsix` in an isolated VS Code 1.144 host; all 10
-  source-writing checks passed. The 0.0.1 candidate adds table editing and is
-  pending the corresponding independent table UI acceptance.
+  source-writing checks passed.
+- The parent independently accepted and committed the guarded table-editing
+  batch as `41256db`. The 0.0.1 package passed build/check, 203 root tests,
+  packaged asset byte comparison, and installed writing-host align/undo/insert
+  checks. The right-click menu's visual layout remains the only table UI check
+  that was not independently captured.
+- Version 0.0.2 adds source-only footnote navigation/rename integration.
+  The parent rebuilt `pnpm check` and **219/219** root tests, then independently
+  installed the rebuilt package. Its separate public-API host passed **13/13**
+  checks, including definition/reference lookup and rename-provider edits with
+  one undo restoring the exact source and literal code. The permanent writing
+  host also passed, including table align/undo/insert and footnote providers.
+  Actual Command Palette interactions remain unverified.
+- Parent-rebuilt 0.0.2 VSIX: 21,708,313 bytes, SHA-256
+  `943e5f68da6acf0f4b3b8e06421330104772b38f7ca3a1168b7b701427ef6b7d`.
+  Evidence: `.acceptance/parent-footnote-root-tests.log`,
+  `.acceptance/parent-footnote-writing-host.log`, and
+  `.acceptance/parent-real-host-1793455539003/result.json`.
 - `dist/one-markdown-0.0.42.vsix` remains as the preceding writing candidate.
 - The previous `dist/oen.md-0.4.2.vsix` remains available for rollback and
   predates the worker lifecycle fixes.
@@ -227,6 +243,17 @@ Updated: 2026-10-31 (Asia/Shanghai)
   table, and applies one explicit-undo edit only after document/selection guards.
   The root suite includes the team's 10 core cases, 6 service cases and a host
   command/context-key regression.
+- Integrated Ampere's source-only footnote navigation host and two explicit
+  commands, `mde.footnote.check` and `mde.footnote.rename`. Markdown source
+  Definition, Reference and Rename providers handle F12, Shift+F12 and F2.
+  Missing and duplicate definitions are surfaced only on explicit check;
+  background diagnostics are not registered.
+- Footnote rename requires one unambiguous definition and a valid unused new
+  label, guards document version and the complete selection array while the
+  input box is open, changes only label ranges in one explicit-undo editor edit,
+  and preserves CRLF, definition bodies, literals, HTML and front matter.
+  VS Code 1.144's built-in footnote validation false positive is documented;
+  ordinary reference validation remains enabled.
 
 ### Files changed by this integration thread
 
@@ -270,6 +297,12 @@ Updated: 2026-10-31 (Asia/Shanghai)
   contributions, `src/extension/table-editing-host.ts`,
   `test/table-editing-host.test.ts`, build/test entries and documentation
   integrated by this thread.
+- `src/document/footnote-navigation.ts`,
+  `src/extension/footnote-navigation-service.ts`,
+  `test/footnote-navigation.test.ts`,
+  `test/footnote-navigation-service.test.ts` and `docs/FOOTNOTES.md` from
+  Ampere; root activation, two source-only commands, build/test entries and
+  capability documentation integrated by this thread.
 
 ### Files changed by the performance sidecar
 
@@ -340,12 +373,12 @@ Updated: 2026-10-31 (Asia/Shanghai)
    host provides an approved way past the workspace-trust prompt. Do not infer
    success from TextDocument tests.
 2. Repeat PDF/input acceptance in an isolated real VS Code 1.144 window using
-   `dist/one-markdown-0.0.0.vsix`, including progress cancellation, timeout feedback
+   `dist/one-markdown-0.0.2.vsix`, including progress cancellation, timeout feedback
    and idle-worker reload.
 3. Independently accept the 0.0.1 table context submenu and source commands in
    a trusted VS Code 1.144 host.
-4. Integrate the final footnote navigation/rename API after its worker handoff,
-   then validate the combined footnote UI boundaries.
+4. Independently install the 0.0.2 package and verify the final combined
+   footnote commands and providers in an isolated trusted source host.
 5. Validate on macOS, Linux, and later VS Code stable releases when available.
 
 ## Resume handoff

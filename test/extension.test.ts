@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-test("contributes version 0.0.1 commands and Markdown Editor menus", async () => {
+test("contributes version 0.0.2 commands and Markdown Editor menus", async () => {
   const manifest = JSON.parse(await readFile("package.json", "utf8")) as {
     name: string;
     displayName: string;
@@ -22,7 +22,7 @@ test("contributes version 0.0.1 commands and Markdown Editor menus", async () =>
 
   assert.equal(manifest.name, "one-markdown");
   assert.equal(manifest.displayName, "one-markdown");
-  assert.equal(manifest.version, "0.0.1");
+  assert.equal(manifest.version, "0.0.2");
   assert.deepEqual(
     manifest.contributes.commands.map(item => item.command),
     [
@@ -51,6 +51,8 @@ test("contributes version 0.0.1 commands and Markdown Editor menus", async () =>
       "mde.exportDiagramSvg",
       "mde.exportPdf",
       "mde.footnote.insert",
+      "mde.footnote.check",
+      "mde.footnote.rename",
       "mde.fixMarkdownlintSafe",
       "mde.lintMarkdown",
       "mde.typst.convertSelection",
@@ -176,6 +178,33 @@ test("registers the formatter without changing default or save settings", async 
   assert.match(extension, /mde\.formatDocument/);
   assert.doesNotMatch(manifestText, /editor\.defaultFormatter/);
   assert.doesNotMatch(manifestText, /editor\.formatOnSave/);
+});
+
+test("keeps footnote commands enabled from the Command Palette", async () => {
+  const manifest = JSON.parse(await readFile("package.json", "utf8")) as {
+    contributes: {
+      commands: Array<{
+        command: string;
+        enablement?: string;
+      }>;
+    };
+  };
+  const commands = new Map(
+    manifest.contributes.commands.map(command => [
+      command.command,
+      command.enablement ?? ""
+    ])
+  );
+  const check = commands.get("mde.footnote.check") ?? "";
+  const rename = commands.get("mde.footnote.rename") ?? "";
+
+  assert.match(check, /editorLangId == markdown/);
+  assert.match(check, /activeEditor == workbench\.editors\.files\.textFileEditor/);
+  assert.doesNotMatch(check, /editorTextFocus|editorReadonly/);
+  assert.match(rename, /editorLangId == markdown/);
+  assert.match(rename, /activeEditor == workbench\.editors\.files\.textFileEditor/);
+  assert.match(rename, /!editorReadonly/);
+  assert.doesNotMatch(rename, /editorTextFocus/);
 });
 
 test("wires explicit image insertion without adding paste or drop providers", async () => {

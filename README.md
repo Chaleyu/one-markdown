@@ -3,7 +3,8 @@
 Native VS Code Markdown enhancements for VS Code 1.144:
 
 - Offline Pele Mermaid and WaveDrom rendering in Preview and the native Markdown Editor.
-- Native Preview footnotes and source-editor footnote insertion.
+- Native Preview footnotes, source-editor insertion, source navigation,
+  explicit definition checks and atomic label rename.
 - Source-preserving table of contents creation and refresh.
 - Source-only GFM table row/column editing and formatting with escaped-pipe,
   code-span, and East Asian width support.
@@ -32,6 +33,8 @@ active:
   insert/delete column, and left/center/right column alignment
 - `one-markdown: Create or Update Table of Contents` (`mde.toc.createOrUpdate`)
 - `one-markdown: Insert Footnote` (`mde.footnote.insert`)
+- `one-markdown: Check Footnote Definitions` (`mde.footnote.check`)
+- `one-markdown: Rename Footnote` (`mde.footnote.rename`)
 - `one-markdown: Export Diagram as SVG` (`mde.exportDiagramSvg`)
 - `one-markdown: Export Markdown as PDF` (`mde.exportPdf`)
 - `one-markdown: Apply Safe Markdownlint Fixes` (`mde.fixMarkdownlintSafe`)
@@ -102,6 +105,20 @@ syntax through `markdown-it-footnote` in Markdown Preview. The insertion
 command generates a unique label and adds the definition at the document end.
 It requires a source Editor cursor; native visual Editor rendering of footnote
 definitions is governed by VS Code and is not claimed by this extension.
+
+In a source TextEditor, Go to Definition from a footnote reference resolves its
+single definition, Find All References works from either a reference or a
+definition, and Rename Symbol changes the label across references and the
+definition in one undoable edit. The explicit **Check Footnote Definitions**
+command reports only missing and duplicate definitions; unused definitions are
+not treated as errors. These providers do not run background diagnostics or
+change the built-in Markdown Validation settings.
+
+VS Code 1.144's built-in Markdown language service does not resolve footnote
+definition/reference links correctly and can report a valid `[^label]` as a
+missing ordinary reference. one-markdown keeps ordinary reference validation
+enabled and documents this host limitation instead of disabling validation
+globally.
 
 ## Diagram controls
 
@@ -302,10 +319,10 @@ neutral waveform lines, preserved bus colors, and unexplained black glyph area,
 then writes PNGs under `out/visual/`.
 
 The packaged extension is written to
-`dist/one-markdown-0.0.1.vsix`. Install it with:
+`dist/one-markdown-0.0.2.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.0.1.vsix
+code --install-extension dist/one-markdown-0.0.2.vsix
 ```
 
 ## Scope

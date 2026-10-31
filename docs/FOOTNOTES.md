@@ -114,6 +114,14 @@ Root activation integration:
 context.subscriptions.push(new FootnoteNavigationHost());
 ```
 
+This integration is present in the current 0.0.2 source:
+
+- `src/extension.ts` constructs `FootnoteNavigationHost`;
+- `package.json` declares the two explicit commands and their activation
+  events;
+- `scripts/build.mjs` includes the core and service test entries;
+- `test/extension.test.ts` checks the source-only enablement.
+
 The host does not require `ExtensionContext` and does not read workspace
 configuration. All providers and commands require the active source Markdown
 TextEditor. A native visual Editor cannot invoke a private source write through
@@ -121,8 +129,7 @@ this service.
 
 ## Commands and keybindings
 
-The integration team owns `package.json`, `src/extension.ts`, and build/test registration.
-The required manifest commands are:
+The integrated manifest commands are:
 
 ```json
 [
@@ -130,18 +137,24 @@ The required manifest commands are:
     "command": "mde.footnote.check",
     "title": "Check Footnote Definitions",
     "category": "one-markdown",
-    "enablement": "editorTextFocus && !editorReadonly && editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
+    "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
   },
   {
     "command": "mde.footnote.rename",
     "title": "Rename Footnote",
     "category": "one-markdown",
-    "enablement": "editorTextFocus && !editorReadonly && editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
+    "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
   }
 ]
 ```
 
-Add matching `onCommand` activation events and Command Palette entries.
+The matching `onCommand` activation events and Command Palette entries are
+also registered. The check command intentionally does not require
+`editorTextFocus`: its manifest permits use from the Command Palette while the
+active source Markdown document is stable, including read-only documents.
+Rename requires a writable source editor. Actual Palette UI interaction remains
+a separate acceptance item.
+
 No new keybindings are required:
 
 - F12 uses the registered definition provider;

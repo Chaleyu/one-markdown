@@ -253,6 +253,40 @@ await Promise.all([
   }),
   build({
     ...sharedOptions,
+    entryPoints: ["test/footnote-navigation.test.ts"],
+    format: "cjs",
+    outfile: path.join(
+      outputDirectory,
+      "test",
+      "footnote-navigation.test.cjs"
+    ),
+    platform: "node"
+  }),
+  build({
+    ...sharedOptions,
+    entryPoints: ["test/footnote-navigation-service.test.ts"],
+    format: "cjs",
+    outfile: path.join(
+      outputDirectory,
+      "test",
+      "footnote-navigation-service.test.cjs"
+    ),
+    platform: "node",
+    plugins: [{
+      name: "vscode-footnote-navigation-mock",
+      setup(context) {
+        context.onResolve({ filter: /^vscode$/ }, () => ({
+          path: path.join(
+            projectDirectory,
+            "test",
+            "footnote-navigation-vscode-mock.test.ts"
+          )
+        }));
+      }
+    }]
+  }),
+  build({
+    ...sharedOptions,
     entryPoints: ["test/markdownlint.test.ts"],
     format: "cjs",
     outfile: path.join(outputDirectory, "test", "markdownlint.test.cjs"),
