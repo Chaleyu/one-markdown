@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | 标准 `.md` 与人／AI 轮流编辑 | 复用 TextDocument，无私有正文格式 | 未保存冲突、外部更新与两种编辑入口的完整实机回归 |
 | Mermaid／WaveDrom | Editor/Preview 适配已实现，寄存器深浅主题已修复 | 长文档混合图、热更新与后续宿主版本回归 |
-| 表格格式化 | 已实现，语义保真和幂等已测试 | 与整篇格式化入口整合 |
+| 表格格式化 | 已实现，语义保真和幂等已测试；整篇 formatter 与专用表格 formatter 分开保留，避免隐式选择 Prettier | 与真实 Prettier 扩展的组合选择验收 |
 | lint 与安全修复 | 已实现，配置读取与重复诊断处理有回归 | 更多真实项目配置及交互验收 |
 | TOC／脚注 | TOC 已排除前置 YAML front matter；已有 TOC 过期时提供 CodeLens 提示，点击才更新；真实窗口中已确认 front matter 保留、`Two` 被加入且保存不自动改写；脚注生成与 Preview 已实现 | 可视 Editor 的脚注呈现受宿主限制；All in One 共存下的 TOC UI 仍待组合验收 |
 | 源码列表补全 | 已实现 Enter 续项、空项结束、task 新项重置、Tab／Shift+Tab、有序续号与重编号；代码上下文、visual tab、All in One 共存走 service 回归 | 真实 VS Code 中 bullet/task/ordered/Tab/Shift+Tab 已通过；代码 fence 的完整键盘序列与 All in One 共存仍待父代理 trusted host 验收 |
@@ -15,7 +15,7 @@
 | 整篇格式化 | Prettier 3.9.10 core、lazy document provider、显式 Format Document、取消/version guard 已实现；用户选择 one-markdown 后 format-on-save 已在真实 host 通过 | 未注册 range formatter；与真实 Prettier 扩展的选择竞争仍应组合验收。58,407 字节文档 host 格式化为 569 ms |
 | 链接与锚点工作流 | VS Code 1.144 内置 package 声明 source completion、find references、rename、workspace 图片命令及链接校验；one-markdown 通过 `configurationDefaults` 默认开启 `markdown.validate.enabled`，不写用户设置，用户显式 `false` 优先 | 正在/仍需做实机断链诊断与显式 `false` 回归；文件 move 更新保持默认 `never`，仅评估提示而非静默改写；不另写重复 link parser |
 | 目录维护 | 手动创建／更新；标题变化后的过期 CodeLens 已实现；front matter 不再误收 | 真实 CodeLens 截图和 Click 更新验收；标题编号作为后续增强，不默认保存改写 |
-| 表格编辑 | 已有格式化，未提供完整源码行列操作 | 核对并补插入／删除行列、切换对齐等常用编辑能力；可视入口先核对宿主 |
+| 表格编辑 | 已接入 source-only core：插入／删除正文行、插入／删除列、左中右对齐；基于 Markdown token/源码映射、单次 undo、version/selection guard，排除 literal/frontmatter 假表；9 个 `mde.table.*` 命令进入编辑器和命令面板 | 当前实测为 core/service/host API，真实 trusted source UI 与右键子菜单仍待父代理独立验收；native visual 宿主表格控件不被替换 |
 | 脚注维护与导航 | 插入与 Preview 渲染已实现 | 核对引用／定义跳转、重复标签与缺失定义提示、重命名及多次引用回链 |
 | Front matter 兼容 | 目录和 TOC 过期判断排除首个闭合 YAML front matter 块；PDF 解析前复用共享边界清空元数据，6 项根回归与真实 PDF 文本/像素对照已通过；本机 Preview 默认以 metadata 表显示，不进入 PDF 正文 | 任意 YAML 语义、Preview 与 PDF 完全等形及宏配置一致性未实现；宏兼容只完成可行性调查 |
 | 预览联动 | 主要复用原生 Preview | 核对同步滚动、点击定位、图片／图表热更新、主题切换和长文档交互；未测不算通过 |
@@ -32,7 +32,7 @@
 4. 在 trusted source/visual host 完成列表键位、TOC CodeLens、图片与格式化组合回归。
 3. 两种编辑入口的体验整合、AI 外部编辑回归与完整验收。
 
-补充核对：链接／锚点、目录维护、表格编辑、脚注导航、front matter 和预览联动均纳入缺口台账。HTML 导出、复制富文本、更多主题模板可作为后续增强，不把它们混同为最初已承诺功能，也不以新增可选项拖延核心写作交付。
+补充核对：链接／锚点、目录维护、脚注导航、front matter 和预览联动均纳入缺口台账。HTML 导出、复制富文本、更多主题模板可作为后续增强，不把它们混同为最初已承诺功能，也不以新增可选项拖延核心写作交付。
 
 原 front matter 复现已修复：`---\ntitle: Demo\n---\n\n# Real heading\n` 现在只收集 `Real heading`，不会把 `title: Demo` 当二级标题。共享边界接口是 `findFrontMatterRange()`：只识别首个闭合的 `---` 块并返回行/偏移范围，不解析 YAML 值。
 

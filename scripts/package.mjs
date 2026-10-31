@@ -26,6 +26,7 @@ const result = spawnSync(
     vsceCli,
     "package",
     "--no-dependencies",
+    "--no-rewrite-relative-links",
     "--allow-missing-repository",
     "--out",
     outputFile

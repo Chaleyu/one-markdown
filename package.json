@@ -2,7 +2,7 @@
   "name": "one-markdown",
   "displayName": "one-markdown",
   "description": "Offline Markdown editing, diagrams, linting, and PDF export for VS Code.",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "publisher": "local-development",
   "license": "MIT",
   "packageManager": "pnpm@11.25.0",
@@ -42,6 +42,15 @@
     "onCommand:mde.list.onEnter",
     "onCommand:mde.list.onShiftTab",
     "onCommand:mde.list.onTab",
+    "onCommand:mde.table.alignCenter",
+    "onCommand:mde.table.alignLeft",
+    "onCommand:mde.table.alignRight",
+    "onCommand:mde.table.deleteColumn",
+    "onCommand:mde.table.deleteRow",
+    "onCommand:mde.table.insertColumnAfter",
+    "onCommand:mde.table.insertColumnBefore",
+    "onCommand:mde.table.insertRowAfter",
+    "onCommand:mde.table.insertRowBefore",
     "onCommand:mde.toc.createOrUpdate",
     "onCommand:mde.typst.convertSelection",
     "onCommand:mde.typst.pasteAsLatex"
@@ -77,6 +86,51 @@
         "title": "Insert Image from File",
         "category": "one-markdown",
         "icon": "$(file-media)"
+      },
+      {
+        "command": "mde.table.insertRowBefore",
+        "title": "Insert Table Row Before",
+        "category": "one-markdown"
+      },
+      {
+        "command": "mde.table.insertRowAfter",
+        "title": "Insert Table Row After",
+        "category": "one-markdown"
+      },
+      {
+        "command": "mde.table.deleteRow",
+        "title": "Delete Table Row",
+        "category": "one-markdown"
+      },
+      {
+        "command": "mde.table.insertColumnBefore",
+        "title": "Insert Table Column Before",
+        "category": "one-markdown"
+      },
+      {
+        "command": "mde.table.insertColumnAfter",
+        "title": "Insert Table Column After",
+        "category": "one-markdown"
+      },
+      {
+        "command": "mde.table.deleteColumn",
+        "title": "Delete Table Column",
+        "category": "one-markdown"
+      },
+      {
+        "command": "mde.table.alignLeft",
+        "title": "Align Table Column Left",
+        "category": "one-markdown"
+      },
+      {
+        "command": "mde.table.alignCenter",
+        "title": "Align Table Column Center",
+        "category": "one-markdown"
+      },
+      {
+        "command": "mde.table.alignRight",
+        "title": "Align Table Column Right",
+        "category": "one-markdown"
       },
       {
         "command": "mde.editing.toggleBold",
@@ -181,6 +235,12 @@
         "icon": "$(copy)"
       }
     ],
+    "submenus": [
+      {
+        "id": "mde.table.edit",
+        "label": "one-markdown: Edit Table"
+      }
+    ],
     "menus": {
       "commandPalette": [
         {
@@ -194,6 +254,42 @@
         {
           "command": "mde.insertImage",
           "when": "resourceLangId == markdown || editorLangId == markdown || resourceExtname == .md || resourceExtname == .markdown"
+        },
+        {
+          "command": "mde.table.insertRowBefore",
+          "when": "oneMarkdown.tableEditingContext"
+        },
+        {
+          "command": "mde.table.insertRowAfter",
+          "when": "oneMarkdown.tableEditingContext"
+        },
+        {
+          "command": "mde.table.deleteRow",
+          "when": "oneMarkdown.tableCanDeleteRow"
+        },
+        {
+          "command": "mde.table.insertColumnBefore",
+          "when": "oneMarkdown.tableEditingContext"
+        },
+        {
+          "command": "mde.table.insertColumnAfter",
+          "when": "oneMarkdown.tableEditingContext"
+        },
+        {
+          "command": "mde.table.deleteColumn",
+          "when": "oneMarkdown.tableCanDeleteColumn"
+        },
+        {
+          "command": "mde.table.alignLeft",
+          "when": "oneMarkdown.tableEditingContext"
+        },
+        {
+          "command": "mde.table.alignCenter",
+          "when": "oneMarkdown.tableEditingContext"
+        },
+        {
+          "command": "mde.table.alignRight",
+          "when": "oneMarkdown.tableEditingContext"
         },
         {
           "command": "mde.editing.toggleBold",
@@ -266,6 +362,11 @@
       ],
       "editor/context": [
         {
+          "submenu": "mde.table.edit",
+          "when": "oneMarkdown.tableEditingContext",
+          "group": "1_modification@40"
+        },
+        {
           "command": "mde.typst.convertSelection",
           "when": "resourceLangId == markdown || editorLangId == markdown || resourceExtname == .md || resourceExtname == .markdown",
           "group": "1_modification@30"
@@ -274,6 +375,44 @@
           "command": "mde.typst.pasteAsLatex",
           "when": "resourceLangId == markdown || editorLangId == markdown || resourceExtname == .md || resourceExtname == .markdown",
           "group": "9_cutcopypaste@30"
+        }
+      ],
+      "mde.table.edit": [
+        {
+          "command": "mde.table.insertRowBefore",
+          "when": "oneMarkdown.tableEditingContext"
+        },
+        {
+          "command": "mde.table.insertRowAfter",
+          "when": "oneMarkdown.tableEditingContext"
+        },
+        {
+          "command": "mde.table.deleteRow",
+          "when": "oneMarkdown.tableCanDeleteRow"
+        },
+        {
+          "command": "mde.table.insertColumnBefore",
+          "when": "oneMarkdown.tableEditingContext"
+        },
+        {
+          "command": "mde.table.insertColumnAfter",
+          "when": "oneMarkdown.tableEditingContext"
+        },
+        {
+          "command": "mde.table.deleteColumn",
+          "when": "oneMarkdown.tableCanDeleteColumn"
+        },
+        {
+          "command": "mde.table.alignLeft",
+          "when": "oneMarkdown.tableEditingContext"
+        },
+        {
+          "command": "mde.table.alignCenter",
+          "when": "oneMarkdown.tableEditingContext"
+        },
+        {
+          "command": "mde.table.alignRight",
+          "when": "oneMarkdown.tableEditingContext"
         }
       ],
       "editor/title": [
@@ -495,7 +634,7 @@
     "clean": "node scripts/build.mjs --clean",
     "check": "tsc --noEmit",
     "build": "node scripts/build.mjs",
-    "test": "node scripts/build.mjs && node --test out/test/renderers.test.cjs out/test/table-formatter.test.cjs out/test/list-editing.test.cjs out/test/list-editing-host.test.cjs out/test/markdown-editing.test.cjs out/test/markdown-editing-service.test.cjs out/test/markdown-formatter.test.cjs out/test/formatting-service.test.cjs out/test/image-insertion.test.cjs out/test/markdownlint.test.cjs out/test/navigation.test.cjs out/test/extension.test.cjs out/test/typst-converter.test.cjs out/test/typst-formula-edit.test.cjs out/test/typst-formula-service.test.cjs out/test/typst-input-session.test.cjs out/test/export-host.test.cjs out/test/typst-runtime.test.cjs out/test/export-markdown.test.cjs out/test/export-math-engine.test.cjs out/test/export-math-rendering.test.cjs out/test/export-frontmatter.test.cjs out/test/export-svg-assets.test.cjs out/test/export-pdf.test.cjs",
+    "test": "node scripts/build.mjs && node --test out/test/renderers.test.cjs out/test/table-formatter.test.cjs out/test/table-editing.test.cjs out/test/table-editing-service.test.cjs out/test/table-editing-host.test.cjs out/test/list-editing.test.cjs out/test/list-editing-host.test.cjs out/test/markdown-editing.test.cjs out/test/markdown-editing-service.test.cjs out/test/markdown-formatter.test.cjs out/test/formatting-service.test.cjs out/test/image-insertion.test.cjs out/test/markdownlint.test.cjs out/test/navigation.test.cjs out/test/extension.test.cjs out/test/typst-converter.test.cjs out/test/typst-formula-edit.test.cjs out/test/typst-formula-service.test.cjs out/test/typst-input-session.test.cjs out/test/export-host.test.cjs out/test/typst-runtime.test.cjs out/test/export-markdown.test.cjs out/test/export-math-engine.test.cjs out/test/export-math-rendering.test.cjs out/test/export-frontmatter.test.cjs out/test/export-svg-assets.test.cjs out/test/export-pdf.test.cjs",
     "verify:editor-browser": "node scripts/build.mjs && node scripts/verify-block-editor-browser.mjs",
     "verify:writing-host": "pnpm package && node scripts/verify-writing-host.mjs",
     "verify:visual": "node scripts/build.mjs && node scripts/verify-wavedrom-pixels.mjs",

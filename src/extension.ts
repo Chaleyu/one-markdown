@@ -22,6 +22,7 @@ import { MarkdownlintService } from "./extension/markdownlint-service";
 import { ListEditingHost } from "./extension/list-editing-host";
 import { MarkdownEditingHost } from "./extension/markdown-editing-service";
 import { ImageService } from "./extension/image-service";
+import { TableEditingHost } from "./extension/table-editing-host";
 import { TocCodeLensProvider } from "./extension/toc-code-lens";
 import {
   convertSelectedTypstFormula,
@@ -53,6 +54,7 @@ export function activate(context: vscode.ExtensionContext): MdeExtensionApi {
     markdownlintService,
     new ListEditingHost(),
     new MarkdownEditingHost(),
+    new TableEditingHost(),
     new TocCodeLensProvider(),
     new TypstInputHost(),
     new vscode.Disposable(() => {

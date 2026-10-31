@@ -10,6 +10,7 @@
 
 - [Source editing commands](EDITING.md)
 - [Document formatting](FORMATTING.md)
+- [Source table editing](TABLE_EDITING.md)
 - [Images](IMAGES.md)
 - [Typst input conversion](TYPST_CONVERSION.md)
 - [Offline PDF implementation](EXPORT_IMPLEMENTATION.md)

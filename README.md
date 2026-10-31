@@ -5,7 +5,8 @@ Native VS Code Markdown enhancements for VS Code 1.144:
 - Offline Pele Mermaid and WaveDrom rendering in Preview and the native Markdown Editor.
 - Native Preview footnotes and source-editor footnote insertion.
 - Source-preserving table of contents creation and refresh.
-- GFM table formatting with escaped-pipe, code-span, and East Asian width support.
+- Source-only GFM table row/column editing and formatting with escaped-pipe,
+  code-span, and East Asian width support.
 - markdownlint diagnostics with a conservative safe-fix command.
 - Accessible diagram zoom, reset, and refresh controls in both render surfaces.
 - Offline, content-complete PDF export with bundled PDF tooling and CJK fonts.
@@ -27,6 +28,8 @@ active:
 - `one-markdown: Format Markdown Tables` (`mde.formatTable`)
 - `one-markdown: Format Document` (`mde.formatDocument`)
 - `one-markdown: Insert Image from File` (`mde.insertImage`)
+- `one-markdown: Edit Table` source context submenu with insert/delete row,
+  insert/delete column, and left/center/right column alignment
 - `one-markdown: Create or Update Table of Contents` (`mde.toc.createOrUpdate`)
 - `one-markdown: Insert Footnote` (`mde.footnote.insert`)
 - `one-markdown: Export Diagram as SVG` (`mde.exportDiagramSvg`)
@@ -106,7 +109,7 @@ Each rendered diagram provides keyboard-accessible zoom out, reset, zoom in,
 and refresh controls. In Preview, `Alt` plus the mouse wheel also zooms the
 diagram under the pointer. Refresh restores the latest Markdown source.
 
-## Table formatting
+## Table formatting and editing
 
 Tables use ordinary GFM syntax:
 
@@ -121,6 +124,16 @@ backtick code spans, surrounding prose, existing line endings, and column
 alignment. Display widths account for CJK and emoji graphemes. Running the
 command again is idempotent. Malformed tables are left unchanged and reported
 in the result message.
+
+When one selection is inside a source Markdown table cell, the editor context
+menu exposes **one-markdown: Edit Table**. It can insert a row before or after,
+delete a body row, insert a column before or after, delete a column, or set the
+active column to left, center, or right alignment. Each operation is one
+version-guarded, single-undo source edit and never rewrites content outside the
+current table. The nine commands are also in the Command Palette while the
+table context is active. This is a source-editor feature; the public VS Code API
+does not expose a corresponding cell/cursor model for one-markdown to patch in
+the native visual Markdown Editor.
 
 ## markdownlint
 
@@ -289,15 +302,15 @@ neutral waveform lines, preserved bus colors, and unexplained black glyph area,
 then writes PNGs under `out/visual/`.
 
 The packaged extension is written to
-`dist/one-markdown-0.0.0.vsix`. Install it with:
+`dist/one-markdown-0.0.1.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.0.0.vsix
+code --install-extension dist/one-markdown-0.0.1.vsix
 ```
 
 ## Scope
 
-This build covers diagrams, table formatting, safe linting, TOC, footnotes,
+This build covers diagrams, table formatting/editing, safe linting, TOC, footnotes,
 Typst formula input conversion, diagram controls, diagram SVG export, and
 content-complete offline PDF export.
 Native Editor rendering of footnote definitions and LaTeX formulas remains

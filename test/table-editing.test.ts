@@ -68,7 +68,11 @@ test("sets left, center and right alignment with unchanged rendered cell content
     const { output } = edit(fixture, "two", { kind: "align-column", alignment });
     assert.deepEqual(cells(output), cells(fixture));
     const html = parser.render(output);
-    assert.equal((html.match(new RegExp(`<(?:th|td) style="text-align:${alignment}">`, "g")) ?? []).length >= 3, true);
+    assert.ok(html.includes(`style="text-align:${alignment}"`));
+    const expected = [null, `text-align:${alignment}`, "text-align:right"];
+    const tokens = parser.parse(output, {});
+    assert.deepEqual(tokens.filter(token => token.type === "th_open").map(token => token.attrGet("style")), expected);
+    assert.deepEqual(tokens.filter(token => token.type === "td_open").map(token => token.attrGet("style")), [...expected, ...expected]);
     const second = edit(output, "two", { kind: "align-column", alignment });
     assert.equal(second.result.edits.length, 0);
   }
@@ -78,7 +82,7 @@ test("preserves escaped pipes, backticks, CJK, links, emphasis and CRLF", () => 
   const table = [
     "| 中文 | Code | Last |",
     "| --- | --- | --- |",
-    String.raw`| a \| b | \`x\|y\` | **bold** [link](https://example.com) |`.replace(/\\`/g, "`"),
+    "| a \\| b | `x\\|y` | **bold** [link](https://example.com) |",
     "| emoji😀 | `` `tick` `` | tail |"
   ].join("\r\n");
   const source = "BEFORE\r\n\r\n" + table + "\r\n\r\nAFTER\r\n";
@@ -141,6 +145,7 @@ test("rejects ambiguous shapes, cross-cell selections and excessive input withou
     "| A | B |\n| --- | --- |\n| a | b | ignored |",
     "| A | B |\n| --- | --- |\n| only |",
     "| A | B | C |\n| --- | --- | --- |\n| `a|b` | c |",
+    "| A | B |\r\n| --- | --- |\n| x | y |",
     "| Single |\n| --- |\n| x |"
   ]) {
     const at = table.indexOf("A") >= 0 ? table.indexOf("A") : 2;
@@ -151,6 +156,17 @@ test("rejects ambiguous shapes, cross-cell selections and excessive input withou
   assert.equal(getTableEditingContext(fixture, { start: -1, end: 2 }), undefined);
   assert.equal(getTableEditingContext(fixture, { start: 0.5, end: 1 }), undefined);
   assert.equal(getTableEditingContext(" ".repeat(2 * 1024 * 1024 + 1), { start: 0, end: 0 }), undefined);
+});
+
+test("refuses expansion beyond the table bounds before constructing larger output", () => {
+  const wide = "| " + Array.from({ length: 64 }, (_, index) => `H${index}`).join(" | ") + " |\n" +
+    "| " + Array.from({ length: 64 }, () => "---").join(" | ") + " |";
+  const selection = { start: 2, end: 2 };
+  assert.ok(getTableEditingContext(wide, selection));
+  assert.equal(planTableEdit(wide, selection, { kind: "insert-column", side: "after" }).ok, false);
+  const tall = ["| A | B |", "| --- | --- |", ...Array.from({ length: 998 }, () => "| x | y |")].join("\n");
+  assert.ok(getTableEditingContext(tall, selection));
+  assert.equal(planTableEdit(tall, selection, { kind: "insert-row", side: "after" }).ok, false);
 });
 
 test("keeps following headings, quotes, other tables and non-table source byte-for-byte", () => {

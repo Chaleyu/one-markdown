@@ -4,16 +4,16 @@ Updated: 2026-10-31 (Asia/Shanghai)
 
 ## Current baseline
 
-- Version: `0.0.0`; target VS Code: `1.144`.
+- Version: `0.0.1`; target VS Code: `1.144`.
 - Existing code covers native Preview and Markdown Editor diagram blocks,
   diagram controls and SVG export, table formatting, footnotes, TOC, safe
   markdownlint fixes, and offline PDF export.
 - The previous `dist/mde-markdown-0.4.1.vsix` remains in place for rollback.
 - The prior `dist/onemarkdown-0.4.2.vsix` remains in place but is superseded.
-- A development `dist/one-markdown-0.0.0.vsix` was rebuilt after the first root
-  integration pass, but it is not a release candidate: the image core still has
-  parent-confirmed cancellation/broken-link and excessive-stat defects. Keep it
-  for internal inspection only until the team's fix is integrated and re-tested.
+- The parent independently installed and exercised
+  `dist/one-markdown-0.0.0.vsix` in an isolated VS Code 1.144 host; all 10
+  source-writing checks passed. The 0.0.1 candidate adds table editing and is
+  pending the corresponding independent table UI acceptance.
 - `dist/one-markdown-0.0.42.vsix` remains as the preceding writing candidate.
 - The previous `dist/oen.md-0.4.2.vsix` remains available for rollback and
   predates the worker lifecycle fixes.
@@ -216,6 +216,17 @@ Updated: 2026-10-31 (Asia/Shanghai)
   number, renumbering is scoped to the active ordered-list sibling block, and
   HTML, front matter and multiline inline-code literals are excluded. Non-empty
   Enter selections fall back to VS Code's normal replacement behavior.
+- Integrated the team's source-only GFM table editing core and service. The nine
+  `mde.table.*` commands cover insert/delete body row, insert/delete column and
+  left/center/right alignment. They are exposed in the editor context submenu
+  and Command Palette only while a source table cell has one selection. The
+  existing five title-bar actions are unchanged; no table action was added to
+  the title bar.
+- Table editing uses Markdown token/source maps, preserves CRLF, escapes,
+  inline formatting, CJK, quote/list nesting and content outside the target
+  table, and applies one explicit-undo edit only after document/selection guards.
+  The root suite includes the team's 10 core cases, 6 service cases and a host
+  command/context-key regression.
 
 ### Files changed by this integration thread
 
@@ -252,8 +263,13 @@ Updated: 2026-10-31 (Asia/Shanghai)
   `docs/FORMATTING.md` from the team; `prettier@3.9.10`, root build/test entries
   and MIT notice wired by this integration.
 - `package.json`, `scripts/build.mjs`, `README.md`, `docs/FEATURE_MATRIX.md`:
-  version 0.0.0, source list settings, root test wiring and actual capability
+  version 0.0.1, source list settings, root test wiring and actual capability
   ledger.
+- `src/document/table-editing.ts` and
+  `src/extension/table-editing-service.ts` from the team; root manifest
+  contributions, `src/extension/table-editing-host.ts`,
+  `test/table-editing-host.test.ts`, build/test entries and documentation
+  integrated by this thread.
 
 ### Files changed by the performance sidecar
 
@@ -307,9 +323,9 @@ Updated: 2026-10-31 (Asia/Shanghai)
 - Source keyboard acceptance inside fenced code and coexistence with an
   installed Markdown All in One instance. Both are mock-tested but not yet
   accepted in a trusted real source host.
-- Bold/italic/strikethrough/heading/link/inline-code shortcut set. VS Code
-  source Markdown does not provide the All-in-One set; one-markdown has not
-  implemented these commands yet.
+- Real keyboard acceptance of the implemented quick-edit shortcuts and their
+  All-in-One coexistence policy remains pending. The parent's 0.0.0 real host
+  exercised the commands, undo/redo and multi-selection behavior.
 - End-to-end image clipboard/drop relative-path behavior. VS Code 1.144
   registers source paste/drop providers and defaults to workspace media files,
   but real clipboard/drop path and conflict behavior remain untested.
@@ -326,9 +342,11 @@ Updated: 2026-10-31 (Asia/Shanghai)
 2. Repeat PDF/input acceptance in an isolated real VS Code 1.144 window using
    `dist/one-markdown-0.0.0.vsix`, including progress cancellation, timeout feedback
    and idle-worker reload.
-3. Wire the tested formatter core to a document formatting provider, then add
-   common Markdown toggles and validate image paste/drop paths.
-4. Validate on macOS, Linux, and later VS Code stable releases when available.
+3. Independently accept the 0.0.1 table context submenu and source commands in
+   a trusted VS Code 1.144 host.
+4. Integrate the final footnote navigation/rename API after its worker handoff,
+   then validate the combined footnote UI boundaries.
+5. Validate on macOS, Linux, and later VS Code stable releases when available.
 
 ## Resume handoff
 

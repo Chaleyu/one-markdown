@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-test("contributes version 0.0.0 commands and Markdown Editor menus", async () => {
+test("contributes version 0.0.1 commands and Markdown Editor menus", async () => {
   const manifest = JSON.parse(await readFile("package.json", "utf8")) as {
     name: string;
     displayName: string;
@@ -22,13 +22,22 @@ test("contributes version 0.0.0 commands and Markdown Editor menus", async () =>
 
   assert.equal(manifest.name, "one-markdown");
   assert.equal(manifest.displayName, "one-markdown");
-  assert.equal(manifest.version, "0.0.0");
+  assert.equal(manifest.version, "0.0.1");
   assert.deepEqual(
     manifest.contributes.commands.map(item => item.command),
     [
       "mde.formatTable",
       "mde.formatDocument",
       "mde.insertImage",
+      "mde.table.insertRowBefore",
+      "mde.table.insertRowAfter",
+      "mde.table.deleteRow",
+      "mde.table.insertColumnBefore",
+      "mde.table.insertColumnAfter",
+      "mde.table.deleteColumn",
+      "mde.table.alignLeft",
+      "mde.table.alignCenter",
+      "mde.table.alignRight",
       "mde.editing.toggleBold",
       "mde.editing.toggleItalic",
       "mde.editing.toggleStrikethrough",

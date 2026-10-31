@@ -50,7 +50,6 @@ function setup() {
     selections: [select(offset)],
     get selection() { return this.selections[0]!; },
     beforeEdit: undefined as (() => void) | undefined,
-    duringCommit: undefined as (() => void) | undefined,
     pendingComplete: undefined as (() => void) | undefined,
     applied: true,
     throwEdit: false,
@@ -60,7 +59,6 @@ function setup() {
       callback({ replace: (range, text) => edits.push({ range, text }) });
       batches.push({ edits, options });
       if (this.throwEdit) throw new Error("editor disposed");
-      this.duringCommit?.();
       if (!this.applied) return false;
       if (edits.length) {
         undos.push(document.text);
@@ -165,4 +163,15 @@ test("invalid or cross-cell selections never open an edit transaction", async ()
   assert.equal((await host.service.editSourceTable({ kind: "delete-row" })).status, "not-applicable");
   assert.equal(host.batches.length, 0);
   assert.ok(host.warnings.length > 0);
+});
+
+test("an already formatted alignment returns unchanged without creating an undo step", async () => {
+  const host = setup();
+  assert.equal((await host.service.editSourceTable({ kind: "align-column", alignment: "center" })).status, "applied");
+  const offset = host.document.text.indexOf("two");
+  host.editor.selections = [host.select(offset)];
+  const count = host.batches.length;
+  assert.equal((await host.service.editSourceTable({ kind: "align-column", alignment: "center" })).status, "unchanged");
+  assert.equal(host.batches.length, count);
+  assert.equal(host.undos.length, 1);
 });

@@ -94,6 +94,53 @@ await Promise.all([
   }),
   build({
     ...sharedOptions,
+    entryPoints: ["test/table-editing.test.ts"],
+    format: "cjs",
+    outfile: path.join(
+      outputDirectory,
+      "test",
+      "table-editing.test.cjs"
+    ),
+    platform: "node"
+  }),
+  build({
+    ...sharedOptions,
+    entryPoints: ["test/table-editing-service.test.ts"],
+    external: ["esbuild"],
+    format: "cjs",
+    outfile: path.join(
+      outputDirectory,
+      "test",
+      "table-editing-service.test.cjs"
+    ),
+    platform: "node"
+  }),
+  build({
+    ...sharedOptions,
+    entryPoints: ["test/table-editing-host.test.ts"],
+    format: "cjs",
+    outfile: path.join(
+      outputDirectory,
+      "test",
+      "table-editing-host.test.cjs"
+    ),
+    platform: "node",
+    plugins: [{
+      name: "vscode-table-editing-mock",
+      setup(context) {
+        context.onResolve({ filter: /^vscode$/ }, () => ({
+          path: path.join(
+            projectDirectory,
+            "test",
+            "support",
+            "vscode-list-mock.ts"
+          )
+        }));
+      }
+    }]
+  }),
+  build({
+    ...sharedOptions,
     entryPoints: ["test/list-editing.test.ts"],
     format: "cjs",
     outfile: path.join(outputDirectory, "test", "list-editing.test.cjs"),

@@ -64,7 +64,7 @@ interface ParsedDocument {
   readonly tables: readonly ParsedTable[];
 }
 
-// These bounds also limit work when a table-like delimiter occurs repeatedly.
+// Bound source parsing, table formatting and expansion during menu commands.
 const MAX_SOURCE_LENGTH = 2 * 1024 * 1024;
 const MAX_TABLE_LINES = 1000;
 const MAX_COLUMNS = 64;
@@ -95,6 +95,7 @@ export function planTableEdit(
   switch (operation.kind) {
     case "insert-row": {
       if (operation.side !== "before" && operation.side !== "after") return reject("Invalid row insertion side.");
+      if (rows.length >= MAX_TABLE_LINES) return reject(`Tables are limited to ${MAX_TABLE_LINES} editable source lines.`);
       const at = row < 2 ? 2 : row + (operation.side === "after" ? 1 : 0);
       rows.splice(at, 0, {
         // The delimiter has the continuation prefix, never the list item marker.
@@ -226,6 +227,9 @@ function parseTables(text: string): ParsedDocument | undefined {
   // from this observation: only actual table_open/tr_open tokens authorize it.
   parser.block.ruler.before("table", "table-edit-source-map", (state, start, end, silent) => {
     if (silent || start + 1 >= end) return false;
+    const header = state.src.slice(state.bMarks[start]! + state.tShift[start]!, state.eMarks[start]);
+    if (!header.includes("|") || state.sCount[start]! - state.blkIndent >= 4 ||
+        state.sCount[start + 1]! - state.blkIndent >= 4) return false;
     const delimiter = state.src.slice(state.bMarks[start + 1]! + state.tShift[start + 1]!, state.eMarks[start + 1]);
     if (!/^[\s|:-]*-[\s|:-]*$/.test(delimiter)) return false;
     const mapped: Array<{ prefixLength: number; logical: string }> = [];
@@ -245,9 +249,10 @@ function parseTables(text: string): ParsedDocument | undefined {
     const token = tokens[index]!;
     if (token.type !== "table_open" || !token.map) continue;
     const [startLine, endLine] = token.map;
-    const tokenEnd = tokens.findIndex((value, at) => at > index && value.type === "table_close");
+    let tokenEnd = index + 1;
+    while (tokenEnd < tokens.length && tokens[tokenEnd]!.type !== "table_close") tokenEnd++;
     const mapped = candidates.get(startLine);
-    if (tokenEnd < 0 || !mapped || endLine - startLine > mapped.length) continue;
+    if (tokenEnd === tokens.length || !mapped || endLine - startLine > mapped.length) continue;
     const rows: SourceRow[] = [];
     for (let row = startLine; row < endLine; row++) {
       const source = lines[row];
@@ -258,6 +263,7 @@ function parseTables(text: string): ParsedDocument | undefined {
       rows.push({ prefix: source.content.slice(0, map.prefixLength), cells });
     }
     if (rows.length !== endLine - startLine || rows.length < 2) continue;
+    if (lines.slice(startLine, endLine - 1).some(line => line.ending !== lines[startLine]!.ending)) continue;
     const columns = rows[0]!.cells.length;
     if (columns < 2 || columns > MAX_COLUMNS || rows.some(value => value.cells.length !== columns)) continue;
     const alignments = rows[1]!.cells.map(cell => alignment(cell.text));

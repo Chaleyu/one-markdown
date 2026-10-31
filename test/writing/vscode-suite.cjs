@@ -17,6 +17,15 @@ const commandIds = [
   "mde.list.onEnter",
   "mde.list.onTab",
   "mde.list.onShiftTab",
+  "mde.table.insertRowBefore",
+  "mde.table.insertRowAfter",
+  "mde.table.deleteRow",
+  "mde.table.insertColumnBefore",
+  "mde.table.insertColumnAfter",
+  "mde.table.deleteColumn",
+  "mde.table.alignLeft",
+  "mde.table.alignCenter",
+  "mde.table.alignRight",
   "mde.formatDocument",
   "mde.insertImage"
 ];
@@ -35,6 +44,7 @@ async function run() {
     commandIds: [],
     quickEditing: {},
     listEditing: {},
+    tableEditing: {},
     linkValidation: {},
     failures: []
   };
@@ -173,6 +183,43 @@ async function run() {
       "mde.list.onShiftTab",
       text => text === "- item"
     );
+    const tableEditor = await openText(
+      workspacePath,
+      "table-editing.md",
+      [
+        "# Table",
+        "",
+        "| A | B |",
+        "| --- | --- |",
+        "| one | two |",
+        ""
+      ].join("\n")
+    );
+    const tableBefore = tableEditor.document.getText();
+    result.tableEditing.before = tableBefore;
+    const tableCursor = tableEditor.document.positionAt(
+      tableBefore.indexOf("two") + 1
+    );
+    tableEditor.selection = new vscode.Selection(tableCursor, tableCursor);
+    await delay(100);
+    await vscode.commands.executeCommand("mde.table.alignCenter");
+    result.tableEditing.alignCenter = /^\|[-: ]+\| :---: \|$/m.test(
+      tableEditor.document.getText()
+    );
+    await vscode.commands.executeCommand("undo");
+    const tableAfterUndo = tableEditor.document.getText();
+    result.tableEditing.after = tableAfterUndo;
+    result.tableEditing.undoRestored = tableAfterUndo === tableBefore;
+    await vscode.commands.executeCommand("mde.table.insertRowAfter");
+    result.tableEditing.insertRowAfter =
+      tableEditor.document.getText().split(/\r?\n/).filter(line =>
+        line.startsWith("|")
+      ).length === 4;
+    if (!result.tableEditing.alignCenter ||
+        !result.tableEditing.undoRestored ||
+        !result.tableEditing.insertRowAfter) {
+      throw new Error(`Table source commands failed: ${JSON.stringify(result.tableEditing)}`);
+    }
     result.largeDocument = await measureLargeDocumentEditing(
       workspacePath,
       listConfiguration,
