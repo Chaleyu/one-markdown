@@ -3,7 +3,6 @@ import { execFile, spawn } from "node:child_process";
 import {
   mkdir,
   readFile,
-  readdir,
   stat,
   writeFile
 } from "node:fs/promises";
@@ -17,6 +16,7 @@ import {
   DIAGRAMS,
   ERROR_SOURCE,
   ERROR_TARGET_ID,
+  HOT_UPDATE_SOURCES,
   LOCAL_UPDATE_TARGET_ID,
   THEMES,
   localUpdateSource,
@@ -26,6 +26,12 @@ import {
 const FIXED_VERSION = "0.0.2";
 const FIXED_SHA256 =
   "943E5F68DA6ACF0F4B3B8E06421330104772B38F7CA3A1168B7B701427EF6B7D";
+const FIXED_IDENTITY = Object.freeze({
+  name: "one-markdown",
+  displayName: "one-markdown",
+  publisher: "local-development",
+  version: FIXED_VERSION
+});
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
 const projectDirectory = path.resolve(scriptDirectory, "..");
 const chrome = process.env.CHROME_PATH ??
@@ -61,13 +67,23 @@ const report = {
   ],
   startedAt: startedAt.toISOString(),
   runId,
+  outputDirectory,
   candidate: {
     path: candidate,
+    fixedVersion: FIXED_VERSION,
+    fixedSha256: FIXED_SHA256,
     expectedVersion: FIXED_VERSION,
+    expectedIdentity: FIXED_IDENTITY,
     expectedSha256,
+    argumentOverrides: {
+      candidate: Object.hasOwn(argumentsMap, "candidate"),
+      expectedSha256: Object.hasOwn(argumentsMap, "expected-sha256")
+    },
     size: null,
     sha256: null,
-    manifest: null
+    manifest: null,
+    sha256MatchesExpected: null,
+    identityMatchesFixedVersion: null
   },
   fixture: {
     total: DIAGRAMS.length,
@@ -81,11 +97,11 @@ const report = {
   },
   resources: {
     boundary:
-      "Peak resident/private bytes for the spawned Chrome main process plus peak Node.js RSS. " +
-      "Chrome helper processes are not summed.",
+      "Aggregate working-set/private bytes for Chrome processes descending from the " +
+      "spawned browser PID, plus Node.js RSS. Other Chrome processes are excluded.",
     chromePid: null,
-    chromeSamples: [],
-    chromePeak: null,
+    chromeProcessTreeSamples: [],
+    chromeProcessTreePeak: null,
     nodePeakRssBytes: 0,
     nodeStartMemory: process.memoryUsage(),
     packagedAssetBytes: null
@@ -97,7 +113,12 @@ const report = {
     hubRpcPackage: null,
     chromeVersion: null,
     publicProtocol: "WebEditorHost + WindowMessageTransport",
-    childAssetsFromCandidate: true
+    childAssetsFromCandidate: true,
+    shellSafety: {
+      childProcessesUseShell: false,
+      powershellInterpolatesOnlyNumericPid: true,
+      candidateAndOutputPathsPassedAsArgumentValues: true
+    }
   },
   checks: {},
   browserState: null,
@@ -110,7 +131,6 @@ let resourceServer;
 let chromeProcess;
 let socket;
 let request;
-let resourceTimer;
 let reportWritten = false;
 
 try {
@@ -164,7 +184,6 @@ try {
   if (!report.resources.chromePid) {
     throw new Error("Chrome did not expose a process ID.");
   }
-  startResourceSampling(report.resources.chromePid);
 
   const devToolsPort = await waitForDevToolsPort(chromeProfile);
   report.timings.phases.chromeDevToolsMs = elapsed(chromeStart);
@@ -194,6 +213,7 @@ try {
   report.checks = validateBrowserChecks(browserState.checks);
   report.timings.phases.browserHarnessMs = browserState.totalMs;
   report.timings.browserCompletionMs = elapsed(startedAt.getTime());
+  await captureChromeProcessTree("after-browser-harness");
 
   if (!Object.values(report.checks).every(value => value === true)) {
     const failed = Object.entries(report.checks)
@@ -225,6 +245,7 @@ try {
     width: Math.ceil(contentSize.width),
     height: Math.ceil(contentSize.height)
   };
+  await captureChromeProcessTree("after-screenshot");
 
   report.status = "passed";
 } catch (error) {
@@ -235,10 +256,9 @@ try {
   };
   process.exitCode = 1;
 } finally {
-  clearInterval(resourceTimer);
   sampleNodeMemory(report.resources);
-  report.resources.chromePeak = summarizeChromeSamples(
-    report.resources.chromeSamples
+  report.resources.chromeProcessTreePeak = summarizeChromeSamples(
+    report.resources.chromeProcessTreeSamples
   );
   report.finishedAt = new Date().toISOString();
   report.timings.wallMs = elapsed(startedAt.getTime());
@@ -261,13 +281,15 @@ try {
     candidate: {
       version: report.candidate.manifest?.version,
       sha256: report.candidate.sha256,
-      size: report.candidate.size
+      size: report.candidate.size,
+      identityMatchesFixedVersion:
+        report.candidate.identityMatchesFixedVersion
     },
     checks: report.checks,
     report: reportPath,
     screenshot: report.screenshot?.path ?? null,
     wallMs: report.timings.wallMs,
-    chromePeak: report.resources.chromePeak,
+    chromeProcessTreePeak: report.resources.chromeProcessTreePeak,
     nodePeakRssBytes: report.resources.nodePeakRssBytes,
     error: report.error?.message ?? null
   }, null, 2));
@@ -293,6 +315,11 @@ function parseArguments(args) {
 }
 
 async function verifyCandidate() {
+  if (!/^[0-9A-F]{64}$/.test(expectedSha256)) {
+    throw new Error(
+      `Expected SHA-256 must be 64 hexadecimal characters: ${expectedSha256}`
+    );
+  }
   let file;
   try {
     file = await stat(candidate);
@@ -306,7 +333,8 @@ async function verifyCandidate() {
   const actualSha256 = sha256(bytes);
   report.candidate.size = file.size;
   report.candidate.sha256 = actualSha256;
-  if (actualSha256 !== expectedSha256) {
+  report.candidate.sha256MatchesExpected = actualSha256 === expectedSha256;
+  if (!report.candidate.sha256MatchesExpected) {
     throw new Error(
       `Candidate SHA-256 mismatch. Expected ${expectedSha256}, received ${actualSha256}.`
     );
@@ -331,13 +359,17 @@ async function extractCandidate() {
       webEditors: manifest.dependencies?.["@vscode/web-editors"] ?? null
     }
   };
+  report.candidate.identityMatchesFixedVersion =
+    manifest.name === FIXED_IDENTITY.name &&
+    manifest.displayName === FIXED_IDENTITY.displayName &&
+    manifest.publisher === FIXED_IDENTITY.publisher &&
+    manifest.version === FIXED_IDENTITY.version;
   if (
-    manifest.name !== "one-markdown" ||
-    manifest.displayName !== "one-markdown" ||
-    manifest.version !== FIXED_VERSION
+    !report.candidate.identityMatchesFixedVersion
   ) {
     throw new Error(
-      `Unexpected candidate identity: ${manifest.publisher}.${manifest.name}@${manifest.version}.`
+      `Candidate identity does not match fixed ${FIXED_VERSION}: ` +
+      `${manifest.publisher}.${manifest.name}@${manifest.version}.`
     );
   }
 }
@@ -532,6 +564,7 @@ function renderHostPage() {
   </script>
   <script id="fixtures" type="application/json">${safeJsonForHtml({
     diagrams: DIAGRAMS,
+    hotUpdates: HOT_UPDATE_SOURCES,
     themes: THEMES,
     localUpdateTarget: LOCAL_UPDATE_TARGET_ID,
     localUpdateSource: localUpdateSource(
@@ -642,20 +675,56 @@ async function run() {
   assertChecks("initial-load");
   endPhase("initial-load");
 
+  beginPhase("hot-update-matrix");
+  const hotSamples = [];
+  for (const update of fixture.hotUpdates) {
+    const frame = frames.get(update.id);
+    hotSamples.push(await measureDiagramUpdate(frame, update.source, update.marker));
+  }
+  const afterHot = await snapshotAll();
+  const hotLatencies = hotSamples
+    .map(sample => sample.correctSvgMs)
+    .sort((left, right) => left - right);
+  const hotP50Ms = percentile(hotLatencies, 0.5);
+  const hotP95Ms = percentile(hotLatencies, 0.95);
+  state.checks.hotUpdateTwentyCorrect = hotSamples.length === 20 &&
+    hotSamples.every((sample, index) =>
+      sample.correct &&
+      sample.sourceUpdated &&
+      afterHot[index].svg.includes(fixture.hotUpdates[index].marker)
+    );
+  state.checks.hotUpdateIframesPersisted = hotSamples.every(
+    sample => sample.sameWindowProxy &&
+      sample.sameDocument &&
+      sample.sameTimeOrigin
+  );
+  state.checks.hotUpdateP95Within200Ms = hotP95Ms <= 200;
+  state.counts.hotUpdate = {
+    count: hotSamples.length,
+    budgetMs: 200,
+    percentileMethod: "nearest-rank",
+    p50Ms: hotP50Ms,
+    p95Ms: hotP95Ms,
+    minMs: hotLatencies[0],
+    maxMs: hotLatencies.at(-1),
+    samples: hotSamples
+  };
+  assertChecks("hot-update-matrix");
+  endPhase("hot-update-matrix");
+
   beginPhase("local-update");
   const updateIndex = fixture.diagrams.findIndex(
     diagram => diagram.id === fixture.localUpdateTarget
   );
   const updateDiagram = fixture.diagrams[updateIndex];
   const updateFrame = frames.get(updateDiagram.id);
-  const beforeUpdate = baseline;
+  const beforeUpdate = afterHot;
   const nextSource = fixture.localUpdateSource;
-  updateFrame.host.setText(nextSource);
-  await waitFor(async () => {
-    const current = await snapshotOne(updateFrame);
-    return current.source === nextSource && current.svgHash !== beforeUpdate[updateIndex].svgHash;
-  }, 10_000, "Local diagram update did not replace only the target SVG");
-  await sleep(250);
+  state.counts.localUpdateEventTimeline = await measureDiagramUpdate(
+    updateFrame,
+    nextSource,
+    "M07_NEW"
+  );
   const afterUpdate = await snapshotAll();
   const changedDuringUpdate = changedIds(beforeUpdate, afterUpdate);
   state.checks.localUpdateChangedTarget = changedDuringUpdate.length === 1 &&
@@ -700,7 +769,8 @@ async function run() {
     duringError.filter((_, index) => index !== errorIndex)
       .every(snapshot => snapshot.svg && !snapshot.diagramHidden && !snapshot.statusClass.includes("status--error"));
 
-  errorFrame.host.setText(errorDiagram.source);
+  const restoredSource = beforeError[errorIndex].source;
+  errorFrame.host.setText(restoredSource);
   await waitFor(async () => {
     const current = await snapshotOne(errorFrame);
     return current.svg && !current.diagramHidden &&
@@ -863,6 +933,92 @@ async function hashText(value) {
     .join("");
 }
 
+function measureDiagramUpdate(frame, expectedSource, expectedMarker) {
+  return new Promise((resolve, reject) => {
+    const contentWindow = frame.iframe.contentWindow;
+    const document = frame.iframe.contentDocument;
+    if (!contentWindow || !document?.body) {
+      reject(new Error("Synthetic iframe is unavailable for " + frame.diagram.id));
+      return;
+    }
+    const initialTimeOrigin = contentWindow.performance.timeOrigin;
+    let callStart;
+    let firstDomMutationMs = null;
+    let sourceUpdatedMs = null;
+    let mutationRecords = 0;
+    let hostCallMs = null;
+    let settled = false;
+    const finish = (sample, error) => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      observer.disconnect();
+      clearTimeout(timeout);
+      if (error) {
+        reject(error);
+      } else {
+        resolve(sample);
+      }
+    };
+    const observer = new MutationObserver(records => {
+      const now = performance.now();
+      mutationRecords += records.length;
+      firstDomMutationMs ??= roundMilliseconds(now - callStart);
+      const snapshot = readSnapshot(frame);
+      if (snapshot.source === expectedSource) {
+        sourceUpdatedMs ??= roundMilliseconds(now - callStart);
+      }
+      if (
+        snapshot.source === expectedSource &&
+        snapshot.svg &&
+        snapshot.svg.includes(expectedMarker)
+      ) {
+        const currentWindow = frame.iframe.contentWindow;
+        const currentDocument = frame.iframe.contentDocument;
+        finish({
+          id: frame.diagram.id,
+          correct: true,
+          sourceUpdated: true,
+          marker: expectedMarker,
+          hostCallMs,
+          firstDomMutationMs,
+          sourceUpdatedMs,
+          correctSvgMs: roundMilliseconds(now - callStart),
+          mutationRecords,
+          sameWindowProxy: currentWindow === contentWindow,
+          sameDocument: currentDocument === document,
+          sameTimeOrigin:
+            currentWindow?.performance.timeOrigin === initialTimeOrigin
+        });
+      }
+    });
+    const timeout = setTimeout(
+      () => finish(
+        null,
+        new Error(
+          "Timed out waiting for " + frame.diagram.id +
+          " to render " + expectedMarker + "."
+        )
+      ),
+      10_000
+    );
+    observer.observe(document.body, {
+      attributes: true,
+      characterData: true,
+      childList: true,
+      subtree: true
+    });
+    try {
+      callStart = performance.now();
+      frame.host.setText(expectedSource);
+      hostCallMs = roundMilliseconds(performance.now() - callStart);
+    } catch (error) {
+      finish(null, error);
+    }
+  });
+}
+
 function changedIds(before, after) {
   return before
     .filter((snapshot, index) =>
@@ -933,6 +1089,8 @@ function assertChecks(phase) {
   const entries = Object.entries(state.checks);
   const relevantPrefix = phase === "initial-load"
     ? ["loaded", "all", "unique", "markers"]
+    : phase === "hot-update-matrix"
+      ? ["hotUpdateTwentyCorrect", "hotUpdateIframesPersisted"]
     : phase === "local-update"
       ? ["localUpdate"]
       : phase === "error-isolation"
@@ -953,6 +1111,7 @@ function beginPhase(name) {
   const descriptions = {
     "create-frames": "Creating 20 packaged webviews...",
     "initial-load": "Waiting for 20 SVG renders...",
+    "hot-update-matrix": "Measuring 20 event-driven hot updates...",
     "local-update": "Updating one diagram through the public host protocol...",
     "error-isolation": "Checking one local render error and recovery...",
     "theme-switch": "Applying host/light synthetic theme variables in a batch..."
@@ -994,6 +1153,14 @@ function sleep(milliseconds) {
 
 function roundMilliseconds(value) {
   return Math.round(value * 10) / 10;
+}
+
+function percentile(sortedValues, fraction) {
+  if (sortedValues.length === 0) {
+    return null;
+  }
+  const index = Math.max(0, Math.ceil(sortedValues.length * fraction) - 1);
+  return roundMilliseconds(sortedValues[index]);
 }
 `;
 }
@@ -1044,6 +1211,9 @@ function validateBrowserChecks(values) {
     "uniqueSources",
     "uniqueSvgs",
     "markersStayWithOwnFrame",
+    "hotUpdateTwentyCorrect",
+    "hotUpdateIframesPersisted",
+    "hotUpdateP95Within200Ms",
     "localUpdateChangedTarget",
     "localUpdateKeptNineteenSiblings",
     "localUpdateSourceReachedOnlyTarget",
@@ -1063,68 +1233,152 @@ function validateBrowserChecks(values) {
   return checks;
 }
 
-function startResourceSampling(pid) {
-  resourceTimer = setInterval(async () => {
-    sampleNodeMemory(report.resources);
-    try {
-      const memory = await sampleProcess(pid);
-      if (memory) {
-        report.resources.chromeSamples.push({
-          atMs: elapsed(startedAt.getTime()),
-          ...memory
-        });
-      }
-    } catch {
-      // The browser can exit between sampling and measurement.
-    }
-  }, 750);
+async function captureChromeProcessTree(stage) {
+  sampleNodeMemory(report.resources);
+  try {
+    const memory = await sampleProcessTree(report.resources.chromePid);
+    report.resources.chromeProcessTreeSamples.push({
+      stage,
+      atMs: elapsed(startedAt.getTime()),
+      ...memory
+    });
+  } catch (error) {
+    report.resources.chromeProcessTreeSamples.push({
+      stage,
+      atMs: elapsed(startedAt.getTime()),
+      error: error instanceof Error ? error.message : String(error)
+    });
+  }
 }
 
-async function sampleProcess(pid) {
+async function sampleProcessTree(pid) {
+  if (!Number.isSafeInteger(pid) || pid <= 0) {
+    throw new Error(`Chrome PID is not a positive safe integer: ${pid}`);
+  }
   if (process.platform === "win32") {
+    const script = `
+$rootPid = ${pid}
+$all = @(Get-CimInstance Win32_Process -Property ProcessId,ParentProcessId)
+$ids = [System.Collections.Generic.HashSet[int]]::new()
+[void]$ids.Add($rootPid)
+do {
+  $added = $false
+  foreach ($process in $all) {
+    $parent = [int]$process.ParentProcessId
+    $child = [int]$process.ProcessId
+    if ($ids.Contains($parent) -and $ids.Add($child)) {
+      $added = $true
+    }
+  }
+} while ($added)
+$rows = @()
+foreach ($processId in $ids) {
+  $item = Get-Process -Id $processId -ErrorAction SilentlyContinue
+  if ($null -ne $item) {
+    $rows += [pscustomobject]@{
+      id = $item.Id
+      workingSetBytes = [int64]$item.WorkingSet64
+      privateBytes = [int64]$item.PrivateMemorySize64
+      cpuSeconds = [double]$item.CPU
+    }
+  }
+}
+$working = ($rows | Measure-Object -Property workingSetBytes -Sum).Sum
+$private = ($rows | Measure-Object -Property privateBytes -Sum).Sum
+$cpu = ($rows | Measure-Object -Property cpuSeconds -Sum).Sum
+if ($null -eq $working) { $working = 0 }
+if ($null -eq $private) { $private = 0 }
+if ($null -eq $cpu) { $cpu = 0 }
+[pscustomobject]@{
+  processCount = @($rows).Count
+  workingSetBytes = [int64]$working
+  privateBytes = [int64]$private
+  cpuSeconds = [double]$cpu
+  processes = @($rows)
+} | ConvertTo-Json -Depth 4 -Compress
+`;
     const { stdout } = await execFileAsync(
       "powershell.exe",
       [
         "-NoProfile",
         "-NonInteractive",
         "-Command",
-        `(Get-Process -Id ${pid} -ErrorAction Stop) | ` +
-          "Select-Object WorkingSet64,PrivateMemorySize64,CPU | ConvertTo-Json -Compress"
+        script
       ],
       { windowsHide: true }
     );
-    const value = JSON.parse(stdout.trim());
-    return {
-      workingSetBytes: Number(value.WorkingSet64),
-      privateBytes: Number(value.PrivateMemorySize64),
-      cpuSeconds: Number(value.CPU)
-    };
+    return normalizeProcessAggregate(JSON.parse(stdout.trim()));
   }
   const { stdout } = await execFileAsync(
     "ps",
-    ["-o", "rss=,vsz=,time=", "-p", String(pid)]
+    ["-eo", "pid=,ppid=,rss=,vsz=,time="]
   );
-  const [rss, virtual, cpu] = stdout.trim().split(/\s+/);
+  const processes = stdout.trim().split(/\r?\n/).map(line => {
+    const [processId, parentId, rssKb, virtualKb, cpuTime] =
+      line.trim().split(/\s+/);
+    return {
+      id: Number(processId),
+      parentId: Number(parentId),
+      workingSetBytes: Number(rssKb) * 1024,
+      privateBytes: Number(virtualKb) * 1024,
+      cpuTime
+    };
+  });
+  const ids = new Set([pid]);
+  let added = true;
+  while (added) {
+    added = false;
+    for (const process of processes) {
+      if (ids.has(process.parentId) && !ids.has(process.id)) {
+        ids.add(process.id);
+        added = true;
+      }
+    }
+  }
+  const selected = processes.filter(process => ids.has(process.id));
   return {
-    workingSetBytes: Number(rss) * 1024,
-    privateBytes: Number(virtual) * 1024,
-    cpuTime: cpu
+    processCount: selected.length,
+    workingSetBytes: selected.reduce(
+      (sum, process) => sum + process.workingSetBytes,
+      0
+    ),
+    privateBytes: selected.reduce(
+      (sum, process) => sum + process.privateBytes,
+      0
+    ),
+    processes: selected.map(({ parentId: _parentId, ...process }) => process)
+  };
+}
+
+function normalizeProcessAggregate(value) {
+  return {
+    processCount: Number(value.processCount),
+    workingSetBytes: Number(value.workingSetBytes),
+    privateBytes: Number(value.privateBytes),
+    cpuSeconds: Number(value.cpuSeconds),
+    processes: Array.isArray(value.processes)
+      ? value.processes
+      : [value.processes].filter(Boolean)
   };
 }
 
 function summarizeChromeSamples(samples) {
-  if (samples.length === 0) {
+  const successful = samples.filter(sample => !sample.error);
+  if (successful.length === 0) {
     return null;
   }
   return {
-    samples: samples.length,
+    samples: successful.length,
+    maxProcessCount: Math.max(
+      ...successful.map(sample => sample.processCount || 0)
+    ),
     peakWorkingSetBytes: Math.max(
-      ...samples.map(sample => sample.workingSetBytes || 0)
+      ...successful.map(sample => sample.workingSetBytes || 0)
     ),
     peakPrivateBytes: Math.max(
-      ...samples.map(sample => sample.privateBytes || 0)
+      ...successful.map(sample => sample.privateBytes || 0)
     ),
-    lastCpuSeconds: samples.at(-1)?.cpuSeconds ?? null
+    lastCpuSeconds: successful.at(-1)?.cpuSeconds ?? null
   };
 }
 

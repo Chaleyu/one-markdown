@@ -106,6 +106,21 @@ const registerSources = [
 ], config: { bits: 16, lanes: 2 } }`
 ].map(source => ({ language: "wavedrom", source }));
 
+const mermaidHotLabels = [
+  "Load Markdown",
+  "Human and AI source",
+  "One diagram error",
+  "Theme variables",
+  "Offline package",
+  "Open editor",
+  "Original target",
+  "Document",
+  "Edit M09 source",
+  "Write M10 block",
+  "Select M11 diagram",
+  "M12 text"
+];
+
 export const DIAGRAMS = Object.freeze([
   ...mermaidSources,
   ...signalSources,
@@ -141,6 +156,35 @@ export function localUpdateSource(diagram) {
     .replaceAll("M07_OLD", "M07_NEW")
     .replaceAll("Original target", "Updated target");
 }
+
+export function hotUpdateSource(diagram) {
+  const index = DIAGRAMS.findIndex(candidate => candidate.id === diagram.id);
+  if (index < 0) {
+    throw new Error(`Unknown diagram: ${diagram.id}`);
+  }
+  const marker = `HOT_${String(index + 1).padStart(2, "0")}`;
+  let source;
+  if (diagram.language === "mermaid") {
+    const label = mermaidHotLabels[index];
+    if (!label || !diagram.source.includes(label)) {
+      throw new Error(`No hot-update label for ${diagram.id}.`);
+    }
+    source = diagram.source.replace(label, marker);
+  } else {
+    source = diagram.source.replace(diagram.marker, marker);
+  }
+  if (source === diagram.source || !source.includes(marker)) {
+    throw new Error(`Hot-update source was not changed for ${diagram.id}.`);
+  }
+  return Object.freeze({ source, marker });
+}
+
+export const HOT_UPDATE_SOURCES = Object.freeze(
+  DIAGRAMS.map(diagram => Object.freeze({
+    id: diagram.id,
+    ...hotUpdateSource(diagram)
+  }))
+);
 
 export function validateFixture(diagrams = DIAGRAMS) {
   if (diagrams.length !== 20) {
