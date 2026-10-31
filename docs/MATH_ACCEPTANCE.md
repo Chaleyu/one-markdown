@@ -150,3 +150,9 @@ PDF 页图由 Poppler 以 144 DPI 渲染。独立重渲染的 `docs/acceptance/p
 固定候选 SHA-256：`4d779e53638638a51a6b0518ef14902fead64ac0269f3d98b867078fabdf76cd`。
 本地证据保存在 `.acceptance/parent-package-052/` 的 `math-verified.pdf`、`math-page-1.png` 和 `math-page-2.png`。
 此结果不代表任意 LaTeX 宏、任意宽度公式或后续版本均已通过。
+
+2026-11-01 的后续源码增加了[长公式可读性策略](acceptance/long-math-review.md)：
+默认基准字号不得缩至 8.4pt 以下。可读但超宽的行内公式在 PDF 中独立成块；
+无法可读容纳的公式带源行拒绝，并提示作者使用标准 LaTeX `aligned` 分行或
+更大纸张。旧测量表中的超宽结果是历史尺寸记录，不代表新策略下仍应成功导出。
+父代理独立重建 **238/238** 根测试并检查新 PDF 页面通过；最终新包另行验收。

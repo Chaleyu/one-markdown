@@ -1,4 +1,5 @@
 import { markdownToTypst } from "./markdown-to-typst";
+import { readMathLayoutError } from "./markdown-math";
 import { readTableLayoutError } from "./table-layout";
 import {
   ExportDocumentChangedError,
@@ -19,7 +20,9 @@ export async function markdownToPdf(
       }))
     }
   ).catch(error => {
-    throw readTableLayoutError(error) ?? error;
+    throw readTableLayoutError(error) ??
+      readMathLayoutError(error) ??
+      error;
   });
   if (
     options.source.getCurrentVersion &&

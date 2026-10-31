@@ -32,6 +32,12 @@ const FIXED_IDENTITY = Object.freeze({
   publisher: "local-development",
   version: FIXED_VERSION
 });
+const RESOURCE_BASELINE_SCENARIOS = Object.freeze([
+  "blank",
+  "runtime-empty",
+  "diagrams"
+]);
+const RESOURCE_BASELINE_SETTLE_MS = 2_000;
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
 const projectDirectory = path.resolve(scriptDirectory, "..");
 const chrome = process.env.CHROME_PATH ??
@@ -45,6 +51,17 @@ const outputDirectory = path.resolve(
     path.join(projectDirectory, ".acceptance", "mixed-diagrams", runId)
 );
 const argumentsMap = parseArguments(process.argv.slice(2));
+const devMode = argumentsMap.devmode ?? null;
+const resourceScenario = argumentsMap.scenario ?? null;
+if (devMode !== null && devMode !== "resource-baseline") {
+  throw new Error(`Unsupported devmode: ${devMode}`);
+}
+if (
+  resourceScenario !== null &&
+  !RESOURCE_BASELINE_SCENARIOS.includes(resourceScenario)
+) {
+  throw new Error(`Unsupported resource-baseline scenario: ${resourceScenario}`);
+}
 const candidate = path.resolve(
   projectDirectory,
   argumentsMap.candidate ?? path.join("dist", `one-markdown-${FIXED_VERSION}.vsix`)
@@ -56,6 +73,27 @@ const extractionDirectory = path.join(outputDirectory, "vsix");
 const extensionDirectory = path.join(extractionDirectory, "extension");
 const reportPath = path.join(outputDirectory, "report.json");
 const screenshotPath = path.join(outputDirectory, "mixed-diagrams.png");
+const baselineSummaryPath = path.join(outputDirectory, "resource-baseline.json");
+const chromeProfile = path.join(outputDirectory, "chrome-profile");
+const chromeArguments = [
+  "--headless=new",
+  "--no-first-run",
+  "--no-default-browser-check",
+  "--no-sandbox",
+  "--disable-gpu",
+  "--disable-crash-reporter",
+  "--disable-background-networking",
+  "--disable-component-update",
+  "--disable-sync",
+  "--disable-extensions",
+  "--remote-debugging-port=0",
+  `--user-data-dir=${chromeProfile}`
+];
+
+if (devMode === "resource-baseline" && resourceScenario === null) {
+  const result = await runResourceBaselineParent();
+  process.exit(result.status === "passed" ? 0 : 1);
+}
 
 const report = {
   kind: "headless-browser-synthetic-webview",
@@ -68,6 +106,13 @@ const report = {
   startedAt: startedAt.toISOString(),
   runId,
   outputDirectory,
+  resourceBaseline: resourceScenario === null
+    ? null
+    : {
+        scenario: resourceScenario,
+        settleMs: RESOURCE_BASELINE_SETTLE_MS,
+        freshChromeProcess: true
+      },
   candidate: {
     path: candidate,
     fixedVersion: FIXED_VERSION,
@@ -112,6 +157,11 @@ const report = {
     webEditorPackage: null,
     hubRpcPackage: null,
     chromeVersion: null,
+    chromeArguments: chromeArguments.map(argument =>
+      argument.startsWith("--user-data-dir=")
+        ? "--user-data-dir=<fresh-profile>"
+        : argument
+    ),
     publicProtocol: "WebEditorHost + WindowMessageTransport",
     childAssetsFromCandidate: true,
     shellSafety: {
@@ -159,25 +209,11 @@ try {
   });
   await listen(resourceServer);
   const url = `${origin(resourceServer)}/`;
-  const chromeProfile = path.join(outputDirectory, "chrome-profile");
   await mkdir(chromeProfile, { recursive: true });
   const chromeStart = performance.now();
   chromeProcess = spawn(
     chrome,
-    [
-      "--headless=new",
-      "--no-first-run",
-      "--no-default-browser-check",
-      "--no-sandbox",
-      "--disable-gpu",
-      "--disable-crash-reporter",
-      "--disable-background-networking",
-      "--disable-component-update",
-      "--disable-sync",
-      "--disable-extensions",
-      "--remote-debugging-port=0",
-      `--user-data-dir=${chromeProfile}`
-    ],
+    chromeArguments,
     { stdio: "ignore" }
   );
   report.resources.chromePid = chromeProcess.pid ?? null;
@@ -210,7 +246,7 @@ try {
 
   const browserState = await waitForBrowserCompletion(120_000);
   report.browserState = browserState;
-  report.checks = validateBrowserChecks(browserState.checks);
+  report.checks = validateBrowserChecks(browserState.checks, resourceScenario);
   report.timings.phases.browserHarnessMs = browserState.totalMs;
   report.timings.browserCompletionMs = elapsed(startedAt.getTime());
   await captureChromeProcessTree("after-browser-harness");
@@ -297,6 +333,192 @@ try {
 
 if (!reportWritten) {
   throw new Error("Mixed-diagram verification did not write its evidence report.");
+}
+
+async function runResourceBaselineParent() {
+  const started = Date.now();
+  await mkdir(outputDirectory, { recursive: true });
+  const scenarios = [];
+  const errors = [];
+  for (const scenario of RESOURCE_BASELINE_SCENARIOS) {
+    const childOutputDirectory = path.join(outputDirectory, scenario);
+    const childResult = await runResourceBaselineChild(
+      scenario,
+      childOutputDirectory
+    );
+    await writeFile(
+      path.join(outputDirectory, `${scenario}.log`),
+      childResult.output
+    );
+    if (childResult.exitCode !== 0) {
+      errors.push(
+        `${scenario}: child exited ${childResult.exitCode}: ${childResult.error}`
+      );
+      scenarios.push({
+        scenario,
+        status: "failed",
+        outputDirectory: childOutputDirectory,
+        error: childResult.error
+      });
+      continue;
+    }
+    try {
+      const childReport = JSON.parse(
+        await readFile(path.join(childOutputDirectory, "report.json"), "utf8")
+      );
+      const sample = childReport.resources.chromeProcessTreeSamples.find(
+        entry => entry.stage === "after-browser-harness" && !entry.error
+      );
+      if (!sample) {
+        throw new Error("missing after-browser-harness process-tree sample");
+      }
+      scenarios.push({
+        scenario,
+        status: childReport.status,
+        outputDirectory: childOutputDirectory,
+        reportPath: path.join(childOutputDirectory, "report.json"),
+        screenshotPath: path.join(childOutputDirectory, "mixed-diagrams.png"),
+        chromePid: childReport.resources.chromePid,
+        chromeArguments: childReport.harness.chromeArguments,
+        processCount: sample.processCount,
+        workingSetBytes: sample.workingSetBytes,
+        privateBytes: sample.privateBytes,
+        workingSetPerFrame: Math.round(sample.workingSetBytes / 20),
+        privateBytesPerFrame: Math.round(sample.privateBytes / 20),
+        browserHarnessMs: childReport.timings.phases.browserHarnessMs
+      });
+    } catch (error) {
+      errors.push(
+        `${scenario}: ${error instanceof Error ? error.message : String(error)}`
+      );
+    }
+  }
+
+  const byScenario = new Map(
+    scenarios.map(scenario => [scenario.scenario, scenario])
+  );
+  const blank = byScenario.get("blank");
+  const runtimeEmpty = byScenario.get("runtime-empty");
+  const diagrams = byScenario.get("diagrams");
+  const launchSignatures = scenarios
+    .map(scenario => JSON.stringify(scenario.chromeArguments ?? null));
+  const freshChromeRoots =
+    scenarios.length === RESOURCE_BASELINE_SCENARIOS.length &&
+    new Set(scenarios.map(scenario => scenario.chromePid)).size === scenarios.length;
+  const sameChromeLaunchArguments =
+    launchSignatures.length === RESOURCE_BASELINE_SCENARIOS.length &&
+    new Set(launchSignatures).size === 1;
+  const status = errors.length === 0 &&
+    scenarios.every(scenario => scenario.status === "passed") &&
+    freshChromeRoots &&
+    sameChromeLaunchArguments
+    ? "passed"
+    : "failed";
+  const summary = {
+    kind: "headless-browser-synthetic-resource-baseline",
+    nativeVSCodeThrough: false,
+    startedAt: new Date(started).toISOString(),
+    finishedAt: new Date().toISOString(),
+    wallMs: Date.now() - started,
+    settleMs: RESOURCE_BASELINE_SETTLE_MS,
+    sampleStage: "after-browser-harness",
+    freshChromeRoots,
+    sameChromeLaunchArguments,
+    scenarios,
+    comparisons: {
+      runtimeLoadedOverBlank: compareResourceScenario(runtimeEmpty, blank),
+      diagramsOverBlank: compareResourceScenario(diagrams, blank),
+      diagramsOverRuntimeLoaded:
+        compareResourceScenario(diagrams, runtimeEmpty)
+    },
+    limitations: [
+      "All values are synthetic browser totals, not VS Code extension idle memory.",
+      "Per-process working sets are summed and may count shared pages repeatedly.",
+      "VS Code can pool iframes by visible Markdown editor view, changing native ownership.",
+      "No garbage collection was forced."
+    ],
+    reportPath: baselineSummaryPath,
+    status,
+    errors
+  };
+  await writeFile(
+    baselineSummaryPath,
+    `${JSON.stringify(summary, null, 2)}\n`
+  );
+  console.log(JSON.stringify({
+    status: summary.status,
+    settleMs: summary.settleMs,
+    freshChromeRoots: summary.freshChromeRoots,
+    sameChromeLaunchArguments: summary.sameChromeLaunchArguments,
+    scenarios,
+    comparisons: summary.comparisons,
+    report: baselineSummaryPath,
+    errors
+  }, null, 2));
+  return summary;
+}
+
+function compareResourceScenario(candidate, baseline) {
+  if (!candidate || !baseline) {
+    return null;
+  }
+  return {
+    workingSetDeltaBytes:
+      candidate.workingSetBytes - baseline.workingSetBytes,
+    privateBytesDelta:
+      candidate.privateBytes - baseline.privateBytes,
+    workingSetPerFrameDeltaBytes:
+      candidate.workingSetPerFrame - baseline.workingSetPerFrame,
+    privateBytesPerFrameDelta:
+      candidate.privateBytesPerFrame - baseline.privateBytesPerFrame
+  };
+}
+
+function runResourceBaselineChild(scenario, childOutputDirectory) {
+  return new Promise(resolve => {
+    const child = spawn(
+      process.execPath,
+      [
+        fileURLToPath(import.meta.url),
+        "--devmode=resource-baseline",
+        `--scenario=${scenario}`,
+        `--candidate=${candidate}`,
+        `--expected-sha256=${expectedSha256}`
+      ],
+      {
+        cwd: projectDirectory,
+        env: {
+          ...process.env,
+          MIXED_DIAGRAMS_OUTPUT_DIR: childOutputDirectory
+        },
+        shell: false,
+        stdio: ["ignore", "pipe", "pipe"],
+        windowsHide: true
+      }
+    );
+    let output = "";
+    let stderr = "";
+    child.stdout.on("data", chunk => {
+      output += String(chunk);
+    });
+    child.stderr.on("data", chunk => {
+      stderr += String(chunk);
+    });
+    child.on("error", error => {
+      resolve({
+        exitCode: 1,
+        output: `${output}\n${stderr}\n${error.stack ?? error.message}\n`,
+        error: error.message
+      });
+    });
+    child.on("exit", (code, signal) => {
+      resolve({
+        exitCode: code ?? 1,
+        output: `${output}\n${stderr}`,
+        error: signal ? `terminated by ${signal}` : stderr.trim()
+      });
+    });
+  });
 }
 
 function parseArguments(args) {
@@ -455,6 +677,14 @@ async function serve(incoming, response, context) {
       context.harnessScript
     );
   }
+  if (pathname === "/blank.html") {
+    return send(
+      response,
+      200,
+      "text/html; charset=utf-8",
+      "<!doctype html><html><head><meta charset=\"utf-8\"><title>blank</title></head><body></body></html>"
+    );
+  }
   if (pathname === "/vendor/web-editors/index.js") {
     return sendFile(response, context.vendorFiles.webEditor);
   }
@@ -571,7 +801,9 @@ function renderHostPage() {
       DIAGRAMS.find(diagram => diagram.id === LOCAL_UPDATE_TARGET_ID)
     ),
     errorTarget: ERROR_TARGET_ID,
-    errorSource: ERROR_SOURCE
+    errorSource: ERROR_SOURCE,
+    resourceScenario,
+    resourceSettleMs: RESOURCE_BASELINE_SETTLE_MS
   })}</script>
 </head>
 <body>
@@ -638,6 +870,41 @@ async function run() {
     createFrame(diagram);
   }
   endPhase("create-frames");
+
+  if (fixture.resourceScenario) {
+    beginPhase("resource-baseline-ready");
+    await waitFor(
+      () => fixture.diagrams.every(diagram => {
+        const frame = frames.get(diagram.id);
+        if (fixture.resourceScenario === "blank") {
+          const document = frame.iframe.contentDocument;
+          return document?.readyState === "complete" && document.body;
+        }
+        const snapshot = readSnapshot(frame);
+        if (fixture.resourceScenario === "runtime-empty") {
+          return snapshot.connected &&
+            snapshot.source === "" &&
+            snapshot.statusText === "The diagram source is empty.";
+        }
+        return snapshot.connected && snapshot.svg && !snapshot.diagramHidden;
+      }),
+      25_000,
+      "20 " + fixture.resourceScenario + " frames did not become ready"
+    );
+    await sleep(fixture.resourceSettleMs);
+    const scenarioSnapshots = await snapshotAll();
+    state.checks.resourceBaselineReady = scenarioSnapshots.length === 20;
+    state.counts.resourceBaseline = {
+      scenario: fixture.resourceScenario,
+      settleMs: fixture.resourceSettleMs,
+      frameCount: scenarioSnapshots.length,
+      connectedCount: scenarioSnapshots.filter(snapshot => snapshot.connected).length,
+      svgCount: scenarioSnapshots.filter(snapshot => snapshot.svg.length > 0).length
+    };
+    assertChecks("resource-baseline");
+    endPhase("resource-baseline-ready");
+    return;
+  }
 
   beginPhase("initial-load");
   await waitFor(
@@ -836,6 +1103,12 @@ function createFrame(diagram) {
   shell.append(label, iframe);
   grid.append(shell);
 
+  if (fixture.resourceScenario === "blank") {
+    frames.set(diagram.id, { diagram, iframe, host: null });
+    iframe.src = "/blank.html";
+    return;
+  }
+
   const contentWindow = iframe.contentWindow;
   if (!contentWindow) {
     throw new Error("No contentWindow for " + diagram.id);
@@ -851,7 +1124,9 @@ function createFrame(diagram) {
   const host = new WebEditorHost({
     connection,
     contentType: "text",
-    initialText: diagram.source,
+    initialText: fixture.resourceScenario === "runtime-empty"
+      ? ""
+      : diagram.source,
     onError(message, detail) {
       console.error("WebEditorHost error for " + diagram.id + ": " + message, detail);
     }
@@ -1089,6 +1364,8 @@ function assertChecks(phase) {
   const entries = Object.entries(state.checks);
   const relevantPrefix = phase === "initial-load"
     ? ["loaded", "all", "unique", "markers"]
+    : phase === "resource-baseline"
+      ? ["resourceBaselineReady"]
     : phase === "hot-update-matrix"
       ? ["hotUpdateTwentyCorrect", "hotUpdateIframesPersisted"]
     : phase === "local-update"
@@ -1110,6 +1387,7 @@ function beginPhase(name) {
   phaseStart.set(name, performance.now());
   const descriptions = {
     "create-frames": "Creating 20 packaged webviews...",
+    "resource-baseline-ready": "Waiting for the resource baseline to settle...",
     "initial-load": "Waiting for 20 SVG renders...",
     "hot-update-matrix": "Measuring 20 event-driven hot updates...",
     "local-update": "Updating one diagram through the public host protocol...",
@@ -1203,7 +1481,12 @@ async function waitForBrowserCompletion(timeoutMs) {
   );
 }
 
-function validateBrowserChecks(values) {
+function validateBrowserChecks(values, scenario = null) {
+  if (scenario !== null) {
+    return {
+      resourceBaselineReady: values?.resourceBaselineReady === true
+    };
+  }
   const required = [
     "loadedTwenty",
     "allConnected",

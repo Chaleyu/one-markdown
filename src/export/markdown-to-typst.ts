@@ -147,7 +147,7 @@ async function renderBlocks(
       if (inline?.type !== "inline") {
         throw new UnsupportedMarkdownStructureError("empty paragraph", line);
       }
-      blocks.push(await renderInline(inline.children ?? [], line, context));
+      blocks.push(await renderInline(inline.children ?? [], line, context, true));
       index += 3;
       continue;
     }
@@ -473,7 +473,8 @@ function renderCodeBlock(
 async function renderInline(
   tokens: readonly Token[],
   line: number | undefined,
-  context: BuilderContext
+  context: BuilderContext,
+  allowMathBlock = false
 ): Promise<string> {
   const output: string[] = [];
   for (const token of tokens) {
@@ -540,10 +541,12 @@ async function renderInline(
           "image/svg+xml",
           "LaTeX math formula"
         );
-        const sizing = size.constrained
-          ? `width: ${formatPoints(size.widthPt)}pt`
-          : `height: ${formatPoints(size.naturalHeightPt)}pt`;
-        output.push(`#box(image(${quoteTypst(path)}, ${sizing}))`);
+        if (size.constrained) {
+          if (!allowMathBlock) throw new MarkdownExportError("math-layout-overflow", mathLayoutAdvice(), line);
+          output.push(renderSizedMathBlock(path, size.widthPt, line));
+        } else {
+          output.push(`#box(image(${quoteTypst(path)}, height: ${formatPoints(size.naturalHeightPt)}pt))`);
+        }
         break;
       }
       case "math_display": {
@@ -560,9 +563,9 @@ async function renderInline(
           "image/svg+xml",
           "LaTeX math formula"
         );
-        output.push(
-          `#box(image(${quoteTypst(path)}, width: ${formatPoints(size.widthPt)}pt))`
-        );
+        if (size.constrained && !allowMathBlock) throw new MarkdownExportError("math-layout-overflow", mathLayoutAdvice(), line);
+        output.push(size.constrained ? renderSizedMathBlock(path, size.widthPt, line) :
+          `#box(image(${quoteTypst(path)}, width: ${formatPoints(size.widthPt)}pt))`);
         break;
       }
       case "footnote_ref": {
@@ -614,7 +617,19 @@ async function renderMathBlock(
     "LaTeX math formula"
   );
   context.mathCounter.value++;
-  return `#align(center)[#image(${quoteTypst(path)}, width: ${formatPoints(size.widthPt)}pt)]`;
+  return renderSizedMathBlock(path, size.widthPt, token.map?.[0]);
+}
+
+function mathLayoutAdvice(): string {
+  return "The formula cannot fit readably in this PDF layout. Split it using standard LaTeX aligned inside $$...$$, or choose a larger paper size.";
+}
+
+function renderSizedMathBlock(path: string, widthPt: number, line: number | undefined): string {
+  const failure = `MDE_MATH_LAYOUT_OVERFLOW(line=${line ?? "none"}): ${mathLayoutAdvice()}`;
+  return `#block(width: 100%, breakable: false)[#layout(mde-math-size => {\n` +
+    `if mde-math-size.width + 0.01pt < ${formatPoints(widthPt)}pt { panic(${quoteTypst(failure)}) }\n` +
+    `[#align(center)[#image(${quoteTypst(path)}, width: ${formatPoints(widthPt)}pt)]]\n` +
+    `})]`;
 }
 
 async function renderMathSvg(
@@ -628,9 +643,17 @@ async function renderMathSvg(
 }> {
   try {
     const svg = await context.mathRenderer(source, { display });
+    const size = measureMarkdownMathSvg(svg, context.paper);
+    if (size.effectiveBaseFontPt + 1e-6 < size.minimumBaseFontPt) {
+      throw new MarkdownExportError(
+        "math-layout-overflow",
+        `The formula would shrink to ${size.effectiveBaseFontPt.toFixed(2)}pt, below the ${size.minimumBaseFontPt.toFixed(2)}pt readable base size. ${mathLayoutAdvice()}`,
+        line
+      );
+    }
     return {
       svg,
-      size: measureMarkdownMathSvg(svg, context.paper)
+      size
     };
   } catch (error) {
     if (error instanceof MarkdownExportError) {

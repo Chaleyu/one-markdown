@@ -44,7 +44,7 @@ const FORMULAS: readonly FormulaFixture[] = [
 ];
 
 const LONG_FORMULA = Array.from(
-  { length: 10 },
+  { length: 8 },
   (_, index) =>
     String.raw`\frac{k^2+${index + 1}k+${index + 1}}{k^2+${index + 2}k+${index + 2}}`
 ).join(" + ");

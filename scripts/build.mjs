@@ -401,6 +401,17 @@ await Promise.all([
   }),
   build({
     ...sharedOptions,
+    entryPoints: ["test/export-math-readability.test.ts"],
+    format: "cjs",
+    outfile: path.join(
+      outputDirectory,
+      "test",
+      "export-math-readability.test.cjs"
+    ),
+    platform: "node"
+  }),
+  build({
+    ...sharedOptions,
     entryPoints: ["test/export-math-rendering.test.ts"],
     format: "cjs",
     outfile: path.join(

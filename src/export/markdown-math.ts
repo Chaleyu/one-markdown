@@ -31,6 +31,10 @@ export interface MarkdownMathSize {
   readonly widthPt: number;
   readonly maxWidthPt: number;
   readonly constrained: boolean;
+  /** MathJax's base glyph em is 1000 SVG design units; scripts remain smaller. */
+  readonly effectiveBaseFontPt: number;
+  readonly minimumBaseFontPt: number;
+  readonly heightPt: number;
 }
 
 /**
@@ -129,13 +133,24 @@ export function measureMarkdownMathSvg(
 
   const maxWidthPt = pageContentWidthPoints(paper);
   const widthPt = Math.min(naturalWidth, maxWidthPt);
+  const scale = widthPt / naturalWidth;
   return {
     naturalWidthPt: naturalWidth,
     naturalHeightPt: naturalHeight,
     widthPt,
     maxWidthPt,
-    constrained: naturalWidth > maxWidthPt
+    constrained: naturalWidth > maxWidthPt,
+    effectiveBaseFontPt: viewBox ? widthPt * 1000 / viewBox.width : paper.fontSizePt * scale,
+    minimumBaseFontPt: Math.min(paper.fontSizePt, Math.max(8, paper.fontSizePt * 0.8)),
+    heightPt: viewBox ? widthPt * viewBox.height / viewBox.width : naturalHeight * scale
   };
+}
+
+export function readMathLayoutError(error: unknown): MarkdownExportError | undefined {
+  const message = error instanceof Error ? error.message : String(error);
+  const match = /MDE_MATH_LAYOUT_OVERFLOW\(line=(\d+|none)\): ([^"\r\n]+)/.exec(message);
+  if (!match) return undefined;
+  return new MarkdownExportError("math-layout-overflow", match[2]!.replace(/\\+$/, ""), match[1] === "none" ? undefined : Number(match[1]));
 }
 
 function renderMathPlaceholder(
