@@ -85,6 +85,23 @@ test("accepts quoted and nested-list fences without changing rendered semantics"
   assert.match(formatted, /graph TD/);
 });
 
+test("allows proseWrap always without treating soft wraps as code changes", async () => {
+  const source = [
+    "# Prose",
+    "",
+    "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu.",
+    ""
+  ].join("\n");
+
+  const formatted = await format(source, {
+    printWidth: 24,
+    proseWrap: "always"
+  });
+
+  assert.ok(formatted.split(/\r?\n/).length > source.split(/\r?\n/).length);
+  assert.match(formatted, /alpha beta gamma/);
+});
+
 test("handles GFM tables, references, footnotes and Chinese", async () => {
   const source = [
     "| Name | Value |",

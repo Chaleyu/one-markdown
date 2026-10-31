@@ -19,17 +19,99 @@ unchanged.
 
 ## Current integration status
 
-- Version 0.0.0 registers `mde.insertImage` with the file-media icon and routes
-  it through `ImageService`.
-- Version 0.0.0 registers `mde.formatDocument` and a Markdown document
+- Version 0.0.0 registered `mde.insertImage` with the file-media icon; it
+  remains present in the fixed 0.0.1 package and routes through `ImageService`.
+- Version 0.0.0 registered `mde.formatDocument` and a Markdown document
   formatting edit provider. It intentionally does not register a Markdown range
-  formatting provider.
-- The compatibility matrix below was last exercised end-to-end against
-  one-markdown 0.4.4. Those All in One, MPE and all-four results remain valid
-  for that candidate.
-- A refresh attempt after the manifest advanced to 0.0.1 stopped before host
-  install or execution because `dist` did not contain a 0.0.1 VSIX. This is
-  neither a pass nor a compatibility failure.
+  formatting provider; both registrations remain present in 0.0.1.
+- The fixed one-markdown 0.0.1 candidate has now passed the complete six-profile
+  matrix. Candidate and evidence are recorded below.
+
+## Final one-markdown 0.0.1 fixed-candidate matrix
+
+The final candidate was built and frozen by the package owner:
+
+- File: `dist/one-markdown-0.0.1.vsix`
+- Size: 21,703,757 bytes
+- SHA-256:
+  `4D779E53638638A51A6B0518EF14902FEAD64AC0269F3D98B867078FABDF76CD`
+- Extension ID: `local-development.one-markdown`
+- VS Code: `1.144.0`
+
+All six profiles ran in independent trusted empty-window hosts with separate
+user-data and extension directories. Marketplace addons were copied from the
+previous installed all-four profile; only the local 0.0.1 VSIX was installed.
+
+Evidence:
+`.acceptance/compat/runs/2026-10-31T13-49-06-087Z/summary.json`.
+
+All six scenarios passed every required check:
+
+- `one-markdown-only`, `all-in-one`, `markdownlint`, `prettier`, `mpe`, and
+  `all-four`.
+- Each has `finalAcceptanceEligible: true`.
+- Harness-ready, suite-start, suite-result, trusted workspace, and natural host
+  exit were present for every profile.
+- Each profile recorded two non-blocking mutex log signals.
+
+An intermediate same-version build with hash
+`0FFBFB6013948C4C614F46D34FE797B4F21479D28CE3B3B242BABD413C53A6A0`
+was superseded and is not counted as final 0.0.1 evidence. The first harness run
+against that build also exposed a test-only sampling race: an unrelated
+source-less VS Code diagnostic arrived before markdownlint, and the suite
+stopped waiting too early. The suite now waits specifically for the expected
+markdownlint source. The fixed-candidate run above includes that correction.
+
+Diagnostics behavior:
+
+- Without the official extension, automatic diagnostics included the expected
+  five `one-markdown markdownlint` findings. VS Code also emitted one unrelated
+  source-less diagnostic.
+- With official markdownlint installed, automatic diagnostics contained only
+  the five `markdownlint` findings.
+- Explicit `mde.lintMarkdown` exposed both five-diagnostic sets, with five
+  overlapping rule/line pairs.
+
+All in One and MPE behavior:
+
+- All in One 3.6.3 activated in its standalone and all-four profiles.
+- The source list-toggle command changed the copied fixture.
+- The internal `markdown.extension.onEnterKey` command was not exposed through
+  the command API in these profiles, so physical Enter/Tab/Backspace behavior
+  remains unverified.
+- MPE 0.8.40 activated in standalone and all-four profiles.
+- `markdown-preview-enhanced.openPreview` created a
+  `mainThreadWebview-markdown-preview-enhanced` tab and
+  `markdown-preview-enhanced.syncPreview` completed.
+
+The dedicated formatting host also ran against this fixed package and passed:
+
+- Document formatting provider returned edits and produced the expected text.
+- Explicit `mde.formatDocument` passed.
+- Format-on-save passed in the isolated profile after enabling the setting.
+- Formatting service remained unloaded after ordinary Markdown open and loaded
+  only when formatting was requested.
+- Evidence: `.acceptance/formatting-host/result.json`.
+
+The formatter coexistence acceptance ran separately in isolated trusted
+folder workspaces for `prettier` and `all-four`. It selected each provider
+through `editor.defaultFormatter` in workspace settings, then triggered a real
+`TextDocument.save()` with format-on-save enabled:
+
+- one-markdown used `proseWrap: "never"` and kept the long paragraph on one
+  line.
+- Prettier used `proseWrap: "always"` and wrapped the same paragraph.
+- In both profiles, each selected provider completed exactly one save with
+  zero text changes after the save event.
+- The two outputs differed, proving the selected provider and its isolated
+  options were active.
+- The formatter-selection picker UI itself was not clicked and remains pending.
+
+Evidence:
+`.acceptance/compat/runs/2026-10-31T13-56-50-330Z/summary.json`.
+
+The 0.4.3 and 0.4.4 sections below are retained as historical candidate
+evidence.
 
 This document records actual isolated runs of the `oen.md` 0.4.2 VSIX with
 public Marketplace extensions. It distinguishes installed extensions,
@@ -110,7 +192,7 @@ markdownlint extension: `MD001`, `MD019`, `MD022`, `MD032`, and `MD042`.
 No diagnostic loop was observed during these finite host runs. This does not
 cover a long interactive save/type session.
 
-## Formatter and provider behavior
+## Formatter and provider behavior (legacy 0.4.2)
 
 - Prettier activated through the actual VS Code API and
   `vscode.executeFormatDocumentProvider` returned four edits for the copied
@@ -301,6 +383,9 @@ node scripts/compat.mjs --only=one-markdown-only --modes=empty `
   --reuse-extensions=.acceptance/compat/runs/<prior-run>/one-markdown-only/extensions
 node scripts/compat.mjs --only=all-in-one,mpe,all-four --modes=empty `
   --reuse-addons=.acceptance/compat/runs/<prior-run>/all-four/extensions
+node scripts/compat.mjs --manifest=.acceptance/compat/manifests/<snapshot>.json `
+  --candidate=dist/<fixed-branded-candidate>.vsix --modes=folder `
+  --reuse-addons=.acceptance/compat/runs/<prior-run>/all-four/extensions
 ```
 
 Each invocation creates a new run directory and writes `summary.json`,
@@ -329,6 +414,10 @@ selected profile from an existing installed profile. It rewrites their staged
 local product VSIX. Marketplace addons are not downloaded again. The source
 profile remains unchanged.
 
+`--manifest` loads an explicit manifest snapshot under `.acceptance/compat`.
+Together with `--candidate`, it allows a frozen candidate to be retested after
+the root manifest advances. The snapshot and candidate version must match.
+
 ## Still not tested
 
 - Physical keyboard Enter/Tab/Backspace behavior through All in One; only its
@@ -344,7 +433,9 @@ profile remains unchanged.
 - macOS, Linux, later stable releases, and prerelease VS Code builds.
 
 These remain unverified rather than passing. The successful empty-window proof
-for 0.4.4 includes All in One source-provider commands and MPE webview
-creation. It does not establish the same matrix for 0.0.0 or 0.0.1. Further
-trusted-host checks can reuse installed addon directories with
+for fixed 0.0.1 includes the complete addon matrix, All in One source-provider
+commands, MPE webview creation, document formatting provider, explicit format
+command, and isolated format-on-save. It does not establish native visual IME,
+physical All in One key handling, MPE pixel rendering, or cross-platform
+behavior. Further bounded checks can reuse installed addon directories with
 `--reuse-addons`.

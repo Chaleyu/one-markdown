@@ -199,6 +199,20 @@ export function isInside(baseDirectory, candidatePath) {
   return relative !== "" && !relative.startsWith("..") && !path.isAbsolute(relative);
 }
 
+export function resolveManifestSnapshotPath({
+  projectRoot,
+  snapshotRoot,
+  optionPath
+}) {
+  const resolved = path.resolve(projectRoot, optionPath);
+  if (!isInside(snapshotRoot, resolved)) {
+    throw new Error(
+      `--manifest must stay under ${snapshotRoot}: ${resolved}`
+    );
+  }
+  return resolved;
+}
+
 const isolatedEnvironmentNames = new Set([
   "CLIRUNASNODE",
   "ELECTRON_RUN_AS_NODE",

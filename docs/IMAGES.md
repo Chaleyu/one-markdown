@@ -60,10 +60,10 @@ const result = await service.insertFromPicker(
 );
 ```
 
-Version 0.0.0 registers the command as **one-markdown: Insert Image from
-File** (`mde.insertImage`, icon `$(file-media)`). The extension entry point
-routes that command to `ImageService.insertFromPicker`. It does not register a
-paste or drop provider.
+Version 0.0.0 introduced the command **one-markdown: Insert Image from File**
+(`mde.insertImage`, icon `$(file-media)`), and it remains registered in the
+fixed 0.0.1 package. The extension entry point routes that command to
+`ImageService.insertFromPicker`. It does not register a paste or drop provider.
 
 The current command uses the service's default `assets` directory. The service
 API accepts a nested relative `assetsDirectory`; exposing that value as a

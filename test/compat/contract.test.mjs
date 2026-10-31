@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import path from "node:path";
 import test from "node:test";
 
 import {
@@ -7,6 +8,7 @@ import {
   createIsolatedVSCodeEnvironment,
   extensionIdsFor,
   isInside,
+  resolveManifestSnapshotPath,
   resolveManifestIdentity,
   scenarioByName,
   SCENARIOS,
@@ -215,5 +217,52 @@ test("legacy brand remains evidence-only and final brand rejects legacy VSIX", (
         explicitPath: "dist/oen.md-1.2.3.vsix"
       }),
     /cannot use legacy or mismatched candidate/
+  );
+});
+
+test("manifest snapshot option rejects paths outside isolated compatibility output", () => {
+  const projectRoot = path.resolve("/repo");
+  const snapshotRoot = path.join(
+    projectRoot,
+    ".acceptance",
+    "compat"
+  );
+  assert.equal(
+    resolveManifestSnapshotPath({
+      projectRoot,
+      snapshotRoot,
+      optionPath: ".acceptance/compat/manifests/0.0.1.json"
+    }),
+    path.join(
+      snapshotRoot,
+      "manifests",
+      "0.0.1.json"
+    )
+  );
+  assert.throws(
+    () =>
+      resolveManifestSnapshotPath({
+        projectRoot,
+        snapshotRoot,
+        optionPath: "../outside-package.json"
+      }),
+    /--manifest must stay under/
+  );
+});
+
+test("explicit candidate with a mismatched manifest version is rejected", () => {
+  assert.throws(
+    () =>
+      selectVsixForManifest({
+        manifest: {
+          name: "one-markdown",
+          displayName: "one-markdown",
+          publisher: "local-development",
+          version: "0.0.1"
+        },
+        fileNames: ["one-markdown-0.0.2.vsix"],
+        explicitPath: "dist/one-markdown-0.0.2.vsix"
+      }),
+    /does not match manifest version 0\.0\.1/
   );
 });

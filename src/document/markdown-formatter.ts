@@ -169,21 +169,17 @@ export function validateLiteralCodePreservation(
   if (JSON.stringify(before) !== JSON.stringify(after)) {
     throw new MarkdownFormatError(
       "LITERAL_CODE_CHANGED",
-      "Formatting would change parsed Markdown semantics or fenced, inline, and <pre> code content. The source was not modified."
+      "Formatting would change fenced, indented, inline, or <pre> code content. The source was not modified."
     );
   }
 }
 
 function literalCodeSignature(source: string): {
   readonly records: readonly LiteralCodeRecord[];
-  readonly renderedHtml: string;
 } {
   const records: LiteralCodeRecord[] = [];
   walkLiteralTokens(markdownLiteralParser.parse(source, {}), records);
-  return {
-    records,
-    renderedHtml: normalizeLineEndings(markdownLiteralParser.render(source))
-  };
+  return { records };
 }
 
 function walkLiteralTokens(

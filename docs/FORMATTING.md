@@ -88,10 +88,11 @@ The regression suite covers:
 The guard parses both source and formatted output with the project's mature
 `markdown-it` parser. It compares the resulting `fence`, `code_block`,
 `code_inline`, and HTML `<pre>` token content. This covers fences nested in
-blockquotes and lists without relying on line-oriented regexes. It also
-compares rendered HTML for the full document.
+blockquotes and lists without relying on line-oriented regexes. It does not
+compare raw rendered-HTML strings, so ordinary prose wrapping is not treated as
+a code change.
 
-If Prettier would change parsed literal content or rendered semantics,
+If Prettier would change fenced, indented, inline or `<pre>` code content,
 `format()` rejects with `MarkdownFormatError` and code
 `LITERAL_CODE_CHANGED`; the caller must not apply an edit.
 
@@ -120,7 +121,7 @@ notification when formatting rejects.
 
 ## Current VS Code integration
 
-Version 0.0.0 registers:
+The fixed 0.0.1 package, introduced in 0.0.0, registers:
 
 - `one-markdown: Format Document` (`mde.formatDocument`).
 - A Markdown document formatting edit provider through
@@ -160,13 +161,52 @@ node_modules/.pnpm/@esbuild+win32-x64@0.28.2/node_modules/@esbuild/win32-x64/esb
 node --test .acceptance/formatting/out/markdown-formatter.test.cjs
 ```
 
-Current isolated result: 9/9 tests pass and TypeScript 7 type-checking passes.
+Current isolated core result: 10/10 tests pass and TypeScript 7 type-checking
+passes.
+
+The dedicated VS Code 1.144 formatting host was rerun against the fixed
+`one-markdown-0.0.1.vsix` with SHA-256
+`4D779E53638638A51A6B0518EF14902FEAD64AC0269F3D98B867078FABDF76CD`.
+Evidence: `.acceptance/formatting-host/result.json`.
+
+- Document formatting provider returned three edits and produced the expected
+  text.
+- Large fixture formatting returned edits.
+- Explicit `mde.formatDocument` produced the expected text.
+- Isolated format-on-save produced the expected text after the test enabled
+  `editor.formatOnSave`.
+- The formatter module was not loaded after ordinary Markdown open and loaded
+  only when formatting was requested.
+
+## Formatter coexistence and user choice
+
+The fixed 0.0.1 package was exercised in isolated `prettier` and `all-four`
+workspace hosts. The test selected each formatter through isolated workspace
+settings and used a real `TextDocument.save()` call; it did not invoke the
+document-formatting provider command and present that as a picker interaction.
+
+Evidence:
+`.acceptance/compat/runs/2026-10-31T13-56-50-330Z/summary.json`.
+
+- One-markdown was selected with
+  `oneMarkdown.formatting.proseWrap: "never"` and print width 24. It preserved
+  the long paragraph, saved once, and made no post-save edits.
+- Prettier was selected with `prettier.proseWrap: "always"` and print width 24.
+  It wrapped the paragraph, saved once, and made no post-save edits.
+- The two output texts were different in both isolated profiles, proving that
+  the selected provider and its settings controlled the save operation.
+- The all-four profile behaved the same with All in One, markdownlint,
+  Prettier, and MPE installed.
+
+The VS Code formatter picker UI itself was not clicked. This verification uses
+workspace configuration to represent the user's explicit provider choice;
+real picker interaction remains a UI acceptance item.
 
 ## Not measured or not implemented
 
 - VS Code range formatting provider.
-- Real format-on-save and provider-choice UI behavior when this provider and
-  the Prettier extension are both installed.
+- UI behavior for choosing this provider when the Prettier extension is also
+  installed; programmatic workspace selection plus real save is verified.
 - Exact visual formatting compatibility with the installed Prettier extension.
 - Large-document latency, cancellation, worker isolation, and memory.
 - Preserving arbitrary site-specific Markdown extensions outside Prettier's

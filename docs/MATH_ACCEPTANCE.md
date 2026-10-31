@@ -131,11 +131,22 @@ node --test .acceptance/math/out/export-math-rendering.test.cjs .acceptance/math
 
 PDF 页图由 Poppler 以 144 DPI 渲染。独立重渲染的 `docs/acceptance/pdf-math.md` 显示行内公式与正文垂直对齐、中文正文与公式无遮挡、矩阵/分段/对齐公式完整，长式在内容宽度内缩放。最终 baseline、字号和长式视觉取舍仍由父代理确认。
 
-## 构建入口交接
+## 构建入口与独立包后复验
 
-根 `package.json` 和 `scripts/build.mjs` 由集成方维护，本次没有改动。合入时需加入：
+根 `package.json` 和 `scripts/build.mjs` 已接入以下测试入口：
 
 - `scripts/build.mjs`：把 `test/export-math-rendering.test.ts` 编译为 `out/test/export-math-rendering.test.cjs`；
 - `package.json` 的 `scripts.test`：追加 `out/test/export-math-rendering.test.cjs`。
 
-在上述入口加入前，可使用本文的 `.acceptance/math/out` 独立命令重跑，不触碰根 `out`。
+也可使用本文的 `.acceptance/math/out` 独立命令重跑，不触碰根 `out`。
+
+2026-10-31，父代理从固定 `one-markdown-0.0.1.vsix` 解压后，在独立目录调用随包导出运行时，重新导出未经修改的 `docs/acceptance/pdf-math.md`：
+
+- PDF 为 96,443 字节、两页，包含 13 个数学资产；此次导出约 1,000 ms，非性能统计。
+- 使用 Poppler 重渲染并逐页查看，M01–M10 的分式、根式、求和、积分、矩阵、分段、多行对齐及中文公式均可见；正文和最终标记未被公式遮挡。
+- 缺少第二个参数的 `\\frac{1}` 被拒绝，返回 `invalid-math`、零起始行号 2 及 `Missing argument for \\frac`，未把错误公式伪装成成功 PDF。
+- 运行时外部加载仅见 Node 内置模块 `node:worker_threads` 与 `stream`，不依赖项目源码或 `node_modules`。
+
+固定候选 SHA-256：`4d779e53638638a51a6b0518ef14902fead64ac0269f3d98b867078fabdf76cd`。
+本地证据保存在 `.acceptance/parent-package-052/` 的 `math-verified.pdf`、`math-page-1.png` 和 `math-page-2.png`。
+此结果不代表任意 LaTeX 宏、任意宽度公式或后续版本均已通过。

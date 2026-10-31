@@ -306,8 +306,14 @@ async function run() {
       Boolean(result.extensions.markdownlint?.isActive);
     await waitUntil(() => {
       const diagnostics = diagnosticsFor(lintDocument);
-      return diagnostics.length > 0 ? diagnostics : undefined;
-    });
+      return diagnostics.some(item =>
+        officialMarkdownlint
+          ? item.source === "markdownlint"
+          : item.source === productLintSource
+      )
+        ? diagnostics
+        : undefined;
+    }, 8_000);
     const automatic = diagnosticsFor(lintDocument);
     const automaticBySource = countsBySource(automatic);
     result.diagnostics.automatic = {
@@ -415,18 +421,43 @@ async function run() {
         formatDocument,
         EXTENSIONS.product
       );
-      addCheck(
-        result,
-        "one-markdown does not claim the default document formatter",
-        !result.formatter.productProviderProbe.ok ||
-          (result.formatter.productProviderProbe.editCount ?? 0) === 0,
-        result.formatter.productProviderProbe,
-        false
-      );
       result.formatter.productProbeMatchesPrettier =
         Boolean(result.formatter.prettierProvider) &&
         JSON.stringify(result.formatter.productProviderProbe.edits ?? []) ===
           JSON.stringify(result.formatter.prettierProvider.edits ?? []);
+    }
+
+    if (
+      result.extensions.prettier?.isActive &&
+      vscode.workspace.workspaceFolders?.length
+    ) {
+      result.formatter.userChoice =
+        await runFormatterUserChoiceAcceptance(workspaceRoot);
+      addCheck(
+        result,
+        "one-markdown selected formatter formats on save once without looping",
+        result.formatter.userChoice.oneMarkdown.savedOnce &&
+          result.formatter.userChoice.oneMarkdown.changesAfterSave === 0 &&
+          result.formatter.userChoice.oneMarkdown.formatted,
+        result.formatter.userChoice.oneMarkdown
+      );
+      addCheck(
+        result,
+        "Prettier selected formatter formats on save once without looping",
+        result.formatter.userChoice.prettier.savedOnce &&
+          result.formatter.userChoice.prettier.changesAfterSave === 0 &&
+          result.formatter.userChoice.prettier.formatted,
+        result.formatter.userChoice.prettier
+      );
+      addCheck(
+        result,
+        "isolated provider choices produce distinct configured output",
+        result.formatter.userChoice.distinctOutput,
+        {
+          oneMarkdown: result.formatter.userChoice.oneMarkdown.text,
+          prettier: result.formatter.userChoice.prettier.text
+        }
+      );
     }
 
     if (result.extensions.allInOne?.isActive) {
@@ -612,6 +643,149 @@ async function run() {
   if (!result.success) {
     throw new Error(result.failures.join("\n"));
   }
+}
+
+async function runFormatterUserChoiceAcceptance(workspaceRoot) {
+  const source = [
+    "# Formatter choice",
+    "",
+    "CHOICE_MARKER alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu.",
+    ""
+  ].join("\n");
+
+  const oneMarkdown = await formatOnSaveWithChoice({
+    name: "one-markdown",
+    filePath: path.join(workspaceRoot, "formatter-choice-one-markdown.md"),
+    formatterId: EXTENSIONS.product,
+    source,
+    providerSettings: [
+      ["oneMarkdown", "formatting.printWidth", 24],
+      ["oneMarkdown", "formatting.proseWrap", "never"]
+    ]
+  });
+  const prettier = await formatOnSaveWithChoice({
+    name: "prettier",
+    filePath: path.join(workspaceRoot, "formatter-choice-prettier.md"),
+    formatterId: EXTENSIONS.prettier,
+    source,
+    providerSettings: [
+      ["prettier", "printWidth", 24],
+      ["prettier", "proseWrap", "always"]
+    ]
+  });
+
+  return {
+    selectionMethod: "isolated-workspace-settings-and-real-save",
+    selectionPickerUiTested: false,
+    oneMarkdown,
+    prettier,
+    distinctOutput: oneMarkdown.text !== prettier.text
+  };
+}
+
+async function formatOnSaveWithChoice({
+  name,
+  filePath,
+  formatterId,
+  source,
+  providerSettings
+}) {
+  await fs.promises.writeFile(filePath, source, "utf8");
+  const document = await vscode.workspace.openTextDocument(
+    vscode.Uri.file(filePath)
+  );
+  const editor = await vscode.window.showTextDocument(document, {
+    preview: false
+  });
+  const restores = [];
+  let saved = false;
+  let saveCount = 0;
+  let changesAfterSave = 0;
+  const saveListener = vscode.workspace.onDidSaveTextDocument(savedDocument => {
+    if (savedDocument.uri.toString() === document.uri.toString()) {
+      saved = true;
+      saveCount++;
+    }
+  });
+  const changeListener = vscode.workspace.onDidChangeTextDocument(event => {
+    if (
+      saved &&
+      event.document.uri.toString() === document.uri.toString()
+    ) {
+      changesAfterSave++;
+    }
+  });
+
+  try {
+    restores.push(await setWorkspaceSetting(
+      "editor",
+      "formatOnSave",
+      true,
+      document.uri
+    ));
+    restores.push(await setWorkspaceSetting(
+      "editor",
+      "defaultFormatter",
+      formatterId,
+      document.uri
+    ));
+    for (const [section, key, value] of providerSettings) {
+      restores.push(await setWorkspaceSetting(
+        section,
+        key,
+        value,
+        document.uri
+      ));
+    }
+
+    const end = document.positionAt(document.getText().length);
+    editor.selection = new vscode.Selection(end, end);
+    await editor.edit(builder => builder.insert(end, " "));
+    await document.save();
+    await waitUntil(() => saveCount > 0, 5_000);
+    await delay(1_000);
+
+    const text = document.getText();
+    const diskText = new TextDecoder().decode(
+      await vscode.workspace.fs.readFile(document.uri)
+    );
+    return {
+      name,
+      formatterId,
+      providerSettings,
+      text,
+      diskText,
+      saveCount,
+      savedOnce: saveCount === 1,
+      changesAfterSave,
+      formatted:
+        text.includes("CHOICE_MARKER") &&
+        text === diskText &&
+        text.endsWith("\n")
+    };
+  } finally {
+    saveListener.dispose();
+    changeListener.dispose();
+    for (const restore of restores.reverse()) {
+      await restore();
+    }
+  }
+}
+
+async function setWorkspaceSetting(section, key, value, resource) {
+  const configuration = vscode.workspace.getConfiguration(section, resource);
+  const before = configuration.inspect(key)?.workspaceValue;
+  await configuration.update(
+    key,
+    value,
+    vscode.ConfigurationTarget.Workspace
+  );
+  return () =>
+    configuration.update(
+      key,
+      before,
+      vscode.ConfigurationTarget.Workspace
+    );
 }
 
 module.exports = { run };

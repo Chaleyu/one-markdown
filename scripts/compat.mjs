@@ -21,6 +21,7 @@ import {
   FIXTURES,
   isInside,
   RELATED_EXTENSIONS,
+  resolveManifestSnapshotPath,
   SCENARIOS,
   scenarioByName,
   selectVsixForManifest,
@@ -43,6 +44,7 @@ function parseArguments(argv) {
   const options = {
     only: undefined,
     candidate: undefined,
+    manifest: undefined,
     modes: ["folder", "empty"],
     postExitGraceMilliseconds: 15_000,
     reuseAddons: undefined,
@@ -54,6 +56,8 @@ function parseArguments(argv) {
       options.only = argument.slice("--only=".length).split(",").filter(Boolean);
     } else if (argument.startsWith("--candidate=")) {
       options.candidate = argument.slice("--candidate=".length);
+    } else if (argument.startsWith("--manifest=")) {
+      options.manifest = argument.slice("--manifest=".length);
     } else if (argument.startsWith("--modes=")) {
       options.modes = argument
         .slice("--modes=".length)
@@ -71,7 +75,7 @@ function parseArguments(argv) {
       options.reuseAddons = argument.slice("--reuse-addons=".length);
     } else if (argument === "--help") {
       process.stdout.write(
-        "Usage: node scripts/compat.mjs [--only=name[,name]] [--candidate=path] [--modes=folder,empty] [--reuse-extensions=path] [--reuse-addons=path] [--timeout-ms=90000] [--post-exit-grace-ms=15000]\n"
+        "Usage: node scripts/compat.mjs [--only=name[,name]] [--manifest=path] [--candidate=path] [--modes=folder,empty] [--reuse-extensions=path] [--reuse-addons=path] [--timeout-ms=90000] [--post-exit-grace-ms=15000]\n"
       );
       process.exit(0);
     } else {
@@ -920,7 +924,20 @@ async function main() {
   if (!isInside(root, acceptRoot)) {
     throw new Error(`Compatibility output escapes the workspace: ${acceptRoot}`);
   }
-  const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+  let selectedManifestPath = manifestPath;
+  if (options.manifest) {
+    selectedManifestPath = resolveManifestSnapshotPath({
+      projectRoot: root,
+      snapshotRoot: acceptRoot,
+      optionPath: options.manifest
+    });
+    if (!(await fileExists(selectedManifestPath))) {
+      throw new Error(`Manifest snapshot not found: ${selectedManifestPath}`);
+    }
+  }
+  const manifest = JSON.parse(
+    await readFile(selectedManifestPath, "utf8")
+  );
   const distPath = path.join(root, "dist");
   const explicitCandidate = options.candidate
     ? path.resolve(root, options.candidate)
@@ -1004,6 +1021,7 @@ async function main() {
     runRoot,
     codeExecutable,
     codeVersion,
+    manifestPath: selectedManifestPath,
     candidateVsix,
     candidate,
     packageManifest: {
