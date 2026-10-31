@@ -200,6 +200,23 @@ test("definition lookup is case-sensitive and reference labels remain exact", ()
   assert.deepEqual(referenceLines(index), [0, 0]);
 });
 
+test("recognizes footnote definitions used inside blockquotes and list items", () => {
+  const source = [
+    "Quote[^quoted] and list[^listed].",
+    "",
+    "> [^quoted]: Quoted definition.",
+    "",
+    "- [^listed]: List definition."
+  ].join("\n");
+  const index = inspectFootnotes(source);
+
+  assert.deepEqual(
+    index.definitions.map(definition => definition.label),
+    ["quoted", "listed"]
+  );
+  assert.equal(inspectFootnoteProblems(index).length, 0);
+});
+
 function referenceLines(index: FootnoteIndex): number[] {
   return index.references.map(reference => reference.line);
 }

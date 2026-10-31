@@ -265,30 +265,64 @@ function collectDefinitions(
 ): FootnoteOccurrence[] {
   const definitions: FootnoteOccurrence[] = [];
   for (const line of lines) {
-    const match = /^( {0,3})\[\^([^\]\s]+)\]:/u.exec(line.content);
-    if (
-      !match ||
-      match[1] === undefined ||
-      match[2] === undefined
-    ) {
+    const definition = footnoteDefinitionAtLineStart(line.content);
+    if (!definition) {
       continue;
     }
-    const start = line.start + match[1].length;
-    const end = start + match[0].length - match[1].length;
+    const start = line.start + definition.start;
+    const end = start + definition.length;
     if (intersectsMaskedRange(start, end, masked)) {
       continue;
     }
     definitions.push({
       kind: "definition",
-      label: match[2],
+      label: definition.label,
       start,
       end,
       labelStart: start + 2,
-      labelEnd: start + 2 + match[2].length,
+      labelEnd: start + 2 + definition.label.length,
       line: line.number
     });
   }
   return definitions;
+}
+
+function footnoteDefinitionAtLineStart(
+  line: string
+): {
+  readonly start: number;
+  readonly length: number;
+  readonly label: string;
+} | undefined {
+  let index = 0;
+  while (index < line.length) {
+    const whitespace = /^[ \t]*/.exec(line.slice(index))?.[0].length ?? 0;
+    index += whitespace;
+    if (line[index] === ">") {
+      index += 1;
+      if (line[index] === " " || line[index] === "\t") {
+        index += 1;
+      }
+      continue;
+    }
+    const listMarker = /^(?:[-+*]|\d+[.)])[ \t]+/.exec(
+      line.slice(index)
+    )?.[0];
+    if (listMarker) {
+      index += listMarker.length;
+      continue;
+    }
+    break;
+  }
+  const match = /^\[\^([^\]\s]+)\]:/u.exec(line.slice(index));
+  if (!match?.[1]) {
+    return undefined;
+  }
+  return {
+    start: index,
+    length: match[0].length,
+    label: match[1]
+  };
 }
 
 function collectMaskedRanges(
