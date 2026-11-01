@@ -111,6 +111,17 @@ const buildResults = await Promise.all([
   }),
   build({
     ...sharedOptions,
+    entryPoints: ["test/task-list-rendering.test.ts"],
+    format: "cjs",
+    outfile: path.join(
+      outputDirectory,
+      "test",
+      "task-list-rendering.test.cjs"
+    ),
+    platform: "node"
+  }),
+  build({
+    ...sharedOptions,
     entryPoints: ["test/table-formatter.test.ts"],
     format: "cjs",
     outfile: path.join(outputDirectory, "test", "table-formatter.test.cjs"),

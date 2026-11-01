@@ -1,7 +1,7 @@
 # one-markdown 开发计划
 
-基线：2026-11-01；VS Code 1.144。当前 Windows 候选为
-`one-markdown 0.0.8`，核心写作、图表、Typst 源码输入转换和离线 PDF 已实现；
+基线：2026-11-02；VS Code 1.144。当前 Windows 候选为
+`one-markdown 0.0.9`，核心写作、图表、Typst 源码输入转换和离线 PDF 已实现；
 实际容器数学和 115 页包后检查已通过，真实 UI、首次保存与跨平台按 `docs/STATUS.md` 继续。预览与
 PDF 不要求严格一致。
 
@@ -12,6 +12,8 @@ PDF 不要求严格一致。
 复用 VS Code 内置 Editor 和 Preview。人类在原生可视 Editor 中写作，AI 读写同一份 Markdown，双方轮流工作。保留列表补全、表格格式化、规范检查、一键安全修复、图片插入、Pele Mermaid、WaveDrom，并提供内容完整的离线 PDF 导出。
 
 不自研正文编辑器、分页编辑器、公式装饰器或页面坐标映射，不建设协同服务、AI 聊天窗或完整 LaTeX IDE。PDF 的字体、换行和分页允许与预览不同；标准 GFM 不支持的合并单元格不进入首版。
+
+2026-11-02 范围决定：原生可视 Markdown Editor 正文中的脚注渲染忽略不做，不作为完成门禁，也不为此自研正文编辑器。源码脚注维护、Preview 和 PDF 脚注保留。用户要求继续推进 formatter picker、All in One Enter／Tab 共存、系统剪贴板／拖放、剩余菜单、hover／窄窗口、PDF 取消／超时界面、跨平台和全新离线机器安装验收；未具备实际环境的项目继续如实列为未验。
 
 ## 架构
 
@@ -159,7 +161,7 @@ cold-first-save 可复现差异，验收真正 picker、物理按键/菜单和�
 新增主命令为表格格式化、安全修复、PDF 导出和图表 SVG 导出；打开 Editor／Preview 和切换源码复用原生入口。默认即可使用，纸张与字号等为可选设置，无账号和 API Key。
 
 当前使用 `pnpm check`、`pnpm test`、`pnpm verify:editor-browser`、
-`pnpm verify:visual` 与 `pnpm package`。0.0.8 的根套件为 255/255，并已在
+`pnpm verify:visual` 与 `pnpm package`。0.0.9 的根套件为 261/261，并已在
 真实 VS Code 1.144 source host 与固定安装包上验证。浏览器脚本覆盖 Editor
 跨 origin 资源与 WaveDrom 主题像素；它不等同原生 visual Editor 或 Preview
 像素验收。

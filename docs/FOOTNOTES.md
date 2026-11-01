@@ -1,6 +1,6 @@
 # Footnote source navigation and maintenance
 
-Updated: 2026-10-31 (Asia/Shanghai)
+Updated: 2026-11-02 (Asia/Shanghai)
 
 ## Scope
 
@@ -22,6 +22,47 @@ The implementation is source-only:
 - [footnote-navigation-service.ts](../src/extension/footnote-navigation-service.ts)
 
 It does not access private DOM in the native visual Markdown Editor.
+
+## Native Markdown Editor limitation (VS Code 1.144)
+
+The user reported literal footnote syntax in the editable Markdown Editor.
+That view does not use the extension's MarkdownIt renderer. Its bundled parser
+and AST/view support math, tables, task items and strikethrough, but not
+footnote reference/definition nodes. The native editor therefore keeps the
+footnote source as ordinary text rather than rendering a numbered reference
+and definition section.
+
+`extendMarkdownIt`, Preview styles and Preview scripts apply to Markdown
+Preview. The code-block editor provider only replaces fenced blocks. None of
+these public hooks adds native inline footnote syntax. one-markdown does not
+patch the installed editor, private DOM or bundled parser to bypass this limit.
+
+Use source editing with Markdown Preview to the side for rendered footnotes.
+The source F12/reference/rename commands do not imply those operations work
+from the native visual cursor. Preview footnote links and PDF footnotes were
+physically checked in 0.0.7; the 0.0.9 packaged PDF task/math fixture also retains
+the footnote. On 2026-11-02 the user explicitly excluded native visual-editor
+body footnote rendering from scope. It is not pending implementation or a
+completion gate. No custom body editor will be built for this feature. Source
+maintenance, Preview rendering and PDF footnotes remain in scope.
+
+Official integration reference:
+[Markdown Preview extensions](https://code.visualstudio.com/api/extension-guides/markdown-extension).
+The installed 1.144 source at
+`extensions/markdown-language-features/markdown-editor-src/editor.ts` constructs
+the native `EditorView` independently of the Preview renderer. Replacing that
+view with a custom editor would be a separate architectural change, rather
+than a small footnote-renderer fix.
+
+The official `@vscode/markdown-editor@0.0.2-0` source map provides corroborating
+parser/AST/view source: `_micromarkAdapter.ts` enables math, tables, tasks and
+strikethrough; `ast.ts` and `blockView.ts` have no footnote nodes or views.
+See the [official package source](https://github.com/microsoft/vscode-packages/tree/main/vscode-team-tools/packages/markdown-editor).
+The installed 1.144 bundle separately has no `gfmFootnote`,
+`footnoteReference` or `footnoteDefinition` identifiers. This source audit and
+the user's native-editor report are separate from a parent native screenshot
+reproduction: the window was minimized and the attempted recovery reported
+user input, so the coordinator stopped UI actions.
 
 ## VS Code 1.144 capability audit
 

@@ -1,18 +1,18 @@
 # one-markdown Development Status
 
-Updated: 2026-11-01 (Asia/Shanghai)
+Updated: 2026-11-02 (Asia/Shanghai)
 
 ## Current baseline
 
-The fixed 0.0.8 Windows candidate is the current release candidate. It is not
-published. Version 0.0.8 targets VS Code 1.144 and contains offline PDF worker
+The fixed 0.0.9 Windows candidate is the current release candidate. It is not
+published. Version 0.0.9 targets VS Code 1.144 and contains offline PDF worker
 lifecycle handling, table editing/cache fixes, source writing tools, source-only
 Typst formula conversion, and the long-formula readability guard.
 
-- Package: `dist/one-markdown-0.0.8.vsix`, 21,852,556 bytes, SHA-256
-  `0f9de3f3611ef142e7cb3cc2f8f5ffedf75cad0c115b81eb3e41c90bee813604`.
-- `pnpm check` and the rebuilt root suite pass **255/255**.
-- The installed public writing host passes command registration, quick editing,
+- Package: `dist/one-markdown-0.0.9.vsix`, 21,854,138 bytes, SHA-256
+  `a03a2d8542ee6cce3ac2a20225d20751e3c6bd8a39b936de83ede37956300224`.
+- `pnpm check` and the rebuilt root suite pass **261/261**.
+- The installed 0.0.8 public writing host passes command registration, quick editing,
   source lists, footnotes, table align/undo/insert, and incremental table cache
   updates.
 - The packaged worker preserves offline assets, exports normal math, and returns
@@ -26,7 +26,7 @@ Typst formula conversion, and the long-formula readability guard.
   0.0.7's export host, export worker, compiler WASM and diagram browser bundles
   are byte-identical to that candidate. The actual 0.0.7 worker also exported
   the normal 13-asset, two-page, 97,158-byte math sample.
-- The fixed 0.0.7 package passes the six-profile empty-window compatibility
+- The fixed 0.0.9 package passes the six-profile empty-window compatibility
   matrix. This standard run does not execute the cold-save experiment. A
   separate 0.0.5 first-save probe reproduces a formatting miss even with correct
   Markdown language overrides. Earlier prepared-provider saves also had
@@ -43,6 +43,17 @@ Typst formula conversion, and the long-formula readability guard.
   assets and capabilities have been compared with a fresh build. VSCE renames
   the packaged license entry to `LICENSE.txt`; that mapping is expected.
 
+- Version 0.0.9 adds static GFM task checkboxes to Preview and PDF. The parent
+  verified the installed public rendering API and actual packaged-worker PDF,
+  including checks inside their boxes, formulas and footnotes. Physical native
+  Preview also shows static checkboxes under Dark 2026 and Light 2026, with
+  readable register diagrams and formulas.
+- A separate fixed 0.0.9 packaged-worker repeat exports 96 task items across
+  three task pages in a five-page PDF. Independent Windows verification counts
+  each label once, preserves ten complete prose paragraphs, and visually checks
+  task-page boundaries, formulas, footnote and literal controls. See the
+  [task-list report](acceptance/task-list-review.md).
+
 ## Current confirmed gaps
 
 1. First-save formatter misses remain reproducible. Instrumented experimental
@@ -55,8 +66,9 @@ Typst formula conversion, and the long-formula readability guard.
    resumed. Quick-edit keys, list Enter/Tab/Shift+Tab, footnote navigation/rename
    and undo, Preview AI-file refresh and normal toolbar PDF export passed.
    Table alignment exposed a caret jump to another column. Version 0.0.8 fixes
-   it; consecutive second-column alignment passes the actual packaged host,
-   while physical menu confirmation of the fix remains pending.
+   it; the 0.0.9 physical menu sequence also passes consecutive second-column
+   center/right alignment and two undos. Actual file-picker insertion, resource
+   reuse, same-name incrementing, image Preview and reference undo pass.
    A direct first right-click can omit the selection-gated table submenu because
    the host snapshots it before the extension receives the selection event.
    Native visual Editor/IME, clipboard/drop and remaining UI checks are open.
@@ -82,6 +94,12 @@ Typst formula conversion, and the long-formula readability guard.
   document-link targets in the empty-window probe.
 - Code-block editor APIs are experimental and validated against VS Code 1.144;
   later stable releases and other platforms are separate compatibility checks.
+- The native Markdown Editor does not render labeled footnotes. Its parser/view
+  has no footnote nodes, and Preview MarkdownIt hooks do not extend that editor.
+  Source editing plus side Preview is the current rendered-footnote workflow.
+  On 2026-11-02 the user excluded native visual-editor body footnote rendering
+  from scope. It is not a remaining delivery requirement; no custom body editor
+  will be built for it. Source, Preview and PDF footnotes remain in scope.
 
 ## Current remaining acceptance
 
@@ -90,12 +108,13 @@ Typst formula conversion, and the long-formula readability guard.
   controls separate; native UI performance remains unverified.
 - Preserve separate compatibility and first-save evidence; do not accept
   intermittent save misses as green.
-- Repeat true UI checks for system clipboard/drop, physical quick-edit and list
-  keys, All in One coexistence, table context menu, footnote keys/Palette,
+- Repeat true UI checks for system clipboard/drop, remaining quick-edit and list
+  keys, All in One coexistence, remaining table operations, footnote Palette,
   formatter picker, PDF cancel/timeout feedback and icon hover/narrow layout.
-- Retain the completed 0.0.7 physical subset in the native source report; fix
-  table caret targeting is fixed and verified in the 0.0.8 packaged host; repeat
-  the physical menu sequence in that package.
+- Retain the completed 0.0.7 physical subset in the native source report;
+  table caret targeting is fixed and verified in the 0.0.8 packaged host and
+  the 0.0.9 physical menu sequence. Preserve explicit picker evidence separately
+  from untested clipboard/drop paths.
 - Verify native visual/IME behavior only to the extent the public API permits,
   and keep source-only fallbacks explicit.
 - Verify Preview/visual pixel refresh, scroll/link navigation and external-file

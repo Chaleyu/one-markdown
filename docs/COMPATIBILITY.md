@@ -2,6 +2,52 @@
 
 Last executed: 2026-11-01 (Asia/Shanghai)
 
+## Fixed 0.0.9 refresh
+
+All six empty-window profiles passed their required checks on the fixed
+0.0.9 candidate:
+
+- File: `dist/one-markdown-0.0.9.vsix`
+- Size: 21,854,138 bytes
+- SHA-256:
+  `A03A2D8542EE6CCE3AC2A20225D20751E3C6BD8A39B936DE83EDE37956300224`
+- Packaged manifest snapshot:
+  `.acceptance/compat/manifests/one-markdown-0.0.9-parent-package.json`
+- Snapshot SHA-256:
+  `895236B7C22813011C5689A7B5986E49F8BE494F64017DE704722E60BD79997C`
+- VS Code: 1.144.0
+
+The run used `--modes=empty --repetitions=1`, installed the local VSIX, and
+reused the existing addon cache: All in One 3.6.3, markdownlint 0.62.1,
+Prettier 12.4.0 and MPE 0.8.40. It did not download Marketplace packages
+again. One-markdown-only, All in One, markdownlint, Prettier, MPE and all-four
+all completed their required checks and exited naturally with code 0. Each
+profile recorded ready, suite-start, suite-result and two retained
+non-blocking mutex log signals. The candidate hash was unchanged after the
+run. No root build, package rebuild, global setting or trust override was used.
+Required checks covered product activation and commands, table edits,
+one-markdown document formatting edits, and non-duplicated automatic
+diagnostics. All in One's provider toggled a source line in the all-in-one and
+all-four profiles. Its optional direct `markdown.extension.onEnterKey`
+availability probe remained false in the all-in-one profile; the required
+provider mutation still passed. The all-four profile exposed the Enter API and
+inserted exactly one line.
+Prettier produced formatting edits in the Prettier and all-four profiles. MPE
+opened its webview and completed `syncPreview` in the MPE and all-four profiles.
+
+The matrix opened the native Markdown Preview webview in every profile, but it
+did not inspect preview content or pixels and contains no task-checkbox
+assertion. It therefore does not prove Preview task checkbox pixels. The
+standard matrix also did not request cold-first-save:
+`coldFirstSaveRequested` remained false in all six hosts. Physical table,
+Preview-task pixel and image-picker results are separate acceptance evidence,
+not claims from this matrix.
+
+Evidence:
+`.acceptance/compat/runs/2026-11-01T02-37-16-089Z/summary.json`
+(SHA-256
+`4C176899CEE93884F46A6B7B3C923F0526A0E9B7F6305FA43C2AE57BDE4E0D2A`).
+
 ## Fixed 0.0.7 refresh
 
 All six empty-window profiles passed their required checks on fixed 0.0.7,
@@ -273,6 +319,17 @@ settings. Command runs were 0/3: each command resolved, one save event occurred,
 and the provider was invoked only by the post-save probe. The command has no
 boolean return value, so its evidence compares command resolution and the same
 event/trace sequence instead of inventing `saveReturned=true`.
+
+A subsequent read-only audit of the same installed 1.144 workbench narrows the
+remaining evidence gap. The formatting path snapshots providers before selecting
+one; an empty list or an absent formatter selector returns without provider
+invocation. Both the selector contribution and the save-participant contribution
+are registered at lifecycle phase 3. Existing failing-run logs do not record
+participant entry, the live provider list or selector presence. Lifecycle timing
+therefore remains an unconfirmed hypothesis, rather than a diagnosed cause.
+No fixed delay, save hook or product change was introduced. The extracted
+snippets, offsets and installed bundle hash are retained in
+`.acceptance/first-save-dispatch-audit-061/report.json`.
 
 Evidence:
 

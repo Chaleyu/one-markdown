@@ -9,6 +9,11 @@ import {
   type DiagramRenderResult
 } from "../renderers/diagram-renderer";
 import {
+  installTaskListPlugin,
+  isTaskCheckboxChecked,
+  TASK_CHECKBOX_TOKEN
+} from "../renderers/task-lists";
+import {
   fitMarkdownMathSizeToWidth,
   installMarkdownMathPlugin,
   markdownMathPageContentWidthPt,
@@ -103,6 +108,7 @@ export async function markdownToTypst(
     typographer: false
   })
     .use(footnote)
+    .use(installTaskListPlugin)
     .use(installMarkdownMathPlugin);
   // Keep source line numbers for diagnostics while excluding leading metadata.
   const tokens = markdown.parse(blankFrontMatterLines(source.markdown), {});
@@ -740,6 +746,13 @@ async function renderInline(
       }
       case "footnote_anchor":
         break;
+      case TASK_CHECKBOX_TOKEN:
+        output.push(
+          `#mde-task-checkbox(checked: ${
+            isTaskCheckboxChecked(token)
+          }) `
+        );
+        break;
       case "html_inline":
         throw new UnsupportedMarkdownStructureError("inline HTML", line);
       default:
@@ -1003,9 +1016,32 @@ function buildDocument(body: string, paper: ExportPaperTheme): string {
     `#set list(marker: [•])`,
     `#set table(inset: 5pt, stroke: 0.5pt + ${color(paper.border)})`,
     `#set figure.caption(separator: [. ])`,
+    ...(body.includes("#mde-task-checkbox(checked:")
+      ? taskListDefinitions(paper)
+      : []),
     body,
     ""
   ].join("\n");
+}
+
+function taskListDefinitions(paper: ExportPaperTheme): string[] {
+  const foreground = `rgb(${quoteTypst(paper.foreground)})`;
+  return [
+    "#let mde-task-checkbox(checked: false) = box(",
+    `  width: 0.9em, height: 0.9em, stroke: 0.65pt + ${foreground}, radius: 0.08em, baseline: 0.1em,`,
+    ")[",
+    "  #if checked [",
+    "    #place(top + left)[",
+    "      #curve(",
+    `        stroke: 0.8pt + ${foreground},`,
+    "        curve.move((0.16em, 0.46em)),",
+    "        curve.line((0.37em, 0.67em)),",
+    "        curve.line((0.74em, 0.23em)),",
+    "      )",
+    "    ]",
+    "  ]",
+    "]"
+  ];
 }
 
 function collectFootnotes(

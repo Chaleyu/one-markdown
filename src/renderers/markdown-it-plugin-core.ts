@@ -7,6 +7,7 @@ import type {
   DiagramRenderOptions,
   DiagramRenderResult
 } from "./diagram-renderer";
+import { installTaskListPlugin } from "./task-lists";
 
 interface PreviewEnvironment {
   mdeDiagramCounter?: number;
@@ -25,6 +26,7 @@ export function installDiagramPreviewPluginCore(
   getRenderer: () => DiagramRenderer
 ): MarkdownIt {
   markdown.use(footnote);
+  markdown.use(installTaskListPlugin);
   const defaultFence = markdown.renderer.rules.fence;
 
   markdown.renderer.rules.fence = (

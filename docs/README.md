@@ -23,6 +23,7 @@
 - [Human/AI source-file handoff](acceptance/source-sync-review.md)
 - [Native links and anchors](acceptance/link-workflow-review.md)
 - [Native source keyboard checks](acceptance/native-source-ui-review.md)
+- [Task-list rendering](acceptance/task-list-review.md)
 - [Actual-host activation](acceptance/activation-review.md)
 - [Typst input metadata-event regression](acceptance/typst-metadata-review.md)
 - [Isolated installation](acceptance/isolated-install-review.md)

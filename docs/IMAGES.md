@@ -48,6 +48,21 @@ covers a separate user workflow: choosing one or more local image files.
 
 ## Explicit insertion API
 
+### Fixed 0.0.9 physical file-picker check
+
+An isolated Windows source-editor run used the actual Command Palette and
+native file dialog. The selected PNG was copied to `assets/sample.png` and
+referenced relatively; copied bytes matched. One undo removed the reference
+and preserved the resource. Repeating identical content reused the asset.
+A different PNG with the same basename became `assets/sample-1.png`, preserved
+the original file, appeared in Preview, and supported one undo. Both copied
+files matched their corresponding inputs. A failed focus attempt was restored
+and excluded before the successful retry. See the
+[native UI report](acceptance/native-source-ui-review.md) for scope and recovery.
+This verifies the explicit picker, not clipboard image paste or file drag/drop.
+
+### Source service
+
 The VS Code-facing service is
 `src/extension/image-service.ts`:
 

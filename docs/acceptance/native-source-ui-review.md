@@ -133,3 +133,57 @@ Opening the native Markdown Editor in the 0.0.7 window subsequently displayed
 the host's untrusted-file warning. No warning button was acted on; the user
 was asked to handle this security decision. Other source/Preview evidence
 remains valid; native visual-editor acceptance remains pending that decision.
+
+## Fixed 0.0.9 physical UI continuation
+
+The coordinator installed the fixed 0.0.9 package into a new isolated profile
+and opened `ONE_NATIVE_ACCEPTANCE_061.md`. This run used actual Computer Use
+keyboard, mouse and file-dialog input. Restricted Mode was left intact; the
+older 0.0.7 window and the user's global profile were not changed.
+
+Table selection and menu regression:
+
+1. Click the second-column body cell, then open its context submenu.
+2. Choose center alignment. The caret remains in that column (Ln 7, Col 8).
+3. Without repositioning the source caret, use Shift+F10 and choose right
+   alignment. Only the second column changes; the first column stays unchanged.
+4. Two individual Ctrl+Z actions restore the original table and clean tab.
+
+Preview pixel checks:
+
+- Native Markdown Preview visibly renders unchecked, lowercase checked,
+  uppercase checked and nested task items. The controls are static/disabled.
+- The same fixture renders under the isolated profile's Dark 2026 and Light
+  2026 themes. WaveDrom register lines/text follow the contrasting foreground,
+  and inline/display formulas and the footnote definition remain visible.
+- This checks both theme outputs after reopening Preview, not live theme-event
+  delivery to an already open webview or every diagram type.
+
+Actual image picker checks:
+
+- The Command Palette opens **one-markdown: Insert Image from File** and its
+  native file chooser. Selecting the test PNG inserts
+  `![sample](<assets/sample.png>)`; copied bytes match the selected source.
+- One undo removes the reference and restores the clean source tab while the
+  resource remains on disk. Repeating the same image reuses that resource.
+- A different PNG with the same basename inserts
+  `![sample](<assets/sample-1.png>)`. Both copied files match their respective
+  inputs and the first file is unchanged. The new image is visible in Preview.
+- One undo also removes the incremented reference and restores the clean tab;
+  both resource files remain. No system clipboard or real file drag/drop was
+  used, so these do not prove native paste/drop behavior.
+
+One collision-test attempt lost dialog focus and inserted the test path into
+the private fixture. The chooser was cancelled and one undo restored the clean
+document. That attempt is excluded; a single retry with explicit file-field
+focus produced the verified incremented result above. A transient capture also
+showed another Code surface: input stopped, fresh target selection and one
+activation restored the unique test window. No input was sent to that surface.
+An attempted edge drag did not establish a narrower window, so narrow-layout
+acceptance remains open.
+
+Local fixture, profile and preserved image inputs/resources are under
+`.acceptance/native-ui-061-parent/`, `.acceptance/native-image-input-061/` and
+`.acceptance/native-image-input-061-alt/`. Formatter picker, physical clipboard/
+drop, hover, native visual/IME, PDF cancellation/timeout UI, other platforms and
+All in One physical-key combinations remain separate outstanding checks.
