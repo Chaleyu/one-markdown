@@ -2,7 +2,7 @@
 
 Updated: 2026-11-01 (Asia/Shanghai)
 
-当前候选为 Windows x64、VS Code 1.144 上的 `one-markdown 0.0.7`。下表区分
+当前候选为 Windows x64、VS Code 1.144 上的 `one-markdown 0.0.8`。下表区分
 已提交的实现、自动化/扩展宿主验收、真实 UI 交互和公共 API 边界；未执行项不
 因命令存在或单元测试通过而记为完成。
 
@@ -12,7 +12,7 @@ Updated: 2026-11-01 (Asia/Shanghai)
 | Mermaid／WaveDrom | Editor/Preview 适配、20 图 synthetic 热更新、资源基线和主题像素测试通过；0.0.4 的相关静态资源与已测试包逐字节一致 | 原生 VS Code visual iframe 池、可见视图内存、原生 Preview 局部刷新和真实 UI 延迟未验 |
 | 表格格式化 | 语义保真、幂等、CRLF、转义管道及代码上下文回归通过 | 专用命令的真实 UI 点击和各主题视觉没有完整回归 |
 | 源码列表编辑 | Enter、空项结束、task 重置、Tab/Shift+Tab、有序续号通过；真实 source UI 已验证 bullet/task/ordered/Tab/Shift+Tab | fenced-code 完整物理键盘序列、All in One 共存下的物理按键仍待测 |
-| 表格编辑 | 9 个 source-only 命令、token/source map、单次 undo、版本/选区守卫、缓存和 metadata 空事件保留通过；0.0.7 实际右键子菜单、第二列居中及单次 undo 通过 | 对齐后光标跳到第一列待修；首次从表外直接右键受宿主菜单快照时序限制，可先单击表格；native visual 控件不被替换 |
+| 表格编辑 | 9 个 source-only 命令及守卫/缓存通过；0.0.7 实际右键居中/undo；0.0.8 修复光标跳列，真实包后宿主连续第二列居中→右对齐及双次 undo 通过 | 0.0.8 物理菜单复验待做；首次从表外直接右键受宿主菜单快照时序限制，可先单击表格；native visual 控件不被替换 |
 | 脚注维护与导航 | source-only definition/reference/rename、单次 undo、literal 保真和 host providers 通过；0.0.7 物理 F12、Shift+F12 单引用导航、F2 双处重命名与单次 undo 通过 | 多引用面板与 Command Palette 真实交互未验；内置 validation 对 footnote reference 的误报无法由插件精确过滤 |
 | 常用 Markdown 编辑 | bold/italic/strikethrough/code/heading/link/task、多选原子编辑和 literal 保护通过；0.0.7 物理 bold/italic/删除线及 undo、heading 升降级与 task 快捷键通过 | code/link 物理入口及与 All in One 的键盘组合未验；部分操作只有 Command Palette |
 | 整篇格式化 | 离线 Prettier core、document provider、显式命令、取消/version guard 通过；0.0.7 预配置 profile 首次物理 Ctrl+S 成功 | 真正 formatter picker 点击未验；0.0.5 首保存即使 Markdown 语言配置正确仍可漏格式化，预热样本也有后续失败；不作为稳定通过 |
@@ -29,7 +29,7 @@ Updated: 2026-11-01 (Asia/Shanghai)
 
 ## 当前优先级
 
-1. 桌面已解锁，0.0.7 真实 source/Preview 验收已恢复；优先修复实际发现的表格光标跳列。
+1. 桌面已解锁，0.0.7 source/Preview 子集已验；0.0.8 修复表格光标跳列并通过真实宿主，待物理菜单复验。原生 visual 等待用户处理宿主信任提示。
 2. 隔离 formatter cold-first-save 的 activation/save-participant 竞态。
 3. 115 页 packaged-host 验收已完成；继续区分真实 UI 的资源与交互测量。
 4. 使用新的可恢复真实 UI 会话补物理按键、菜单、Palette、formatter picker、

@@ -6,6 +6,7 @@ import {
   type TableEditingContext,
   type TableEditOperation
 } from "../document/table-editing";
+import { applyReplacementEdits } from "../document/table-formatter";
 
 export type SourceTableEditResult =
   | { readonly status: "applied" | "unchanged" }
@@ -42,6 +43,7 @@ export async function editSourceTable(
     end: document.offsetAt(selection.end)
   }, operation);
   if (!result.ok) return notify("not-applicable", result.message);
+  const expectedText = applyReplacementEdits(text, result.edits);
 
   const current = (): boolean => activeSourceEditor() === editor && document.version === version &&
     document.getText() === text && editor.selections.length === 1 &&
@@ -49,6 +51,12 @@ export async function editSourceTable(
   if (!current()) return notify("stale", "The table was not changed because the source document or selection changed.");
   if (!result.edits.length) return { status: "unchanged" };
   let stale = false;
+  let selectionMovedByUser = false;
+  const selectionListener = vscode.window.onDidChangeTextEditorSelection(event => {
+    if (event.textEditor === editor && event.kind !== undefined) {
+      selectionMovedByUser = true;
+    }
+  });
   try {
     const applied = await editor.edit(builder => {
       if (!current()) { stale = true; return; }
@@ -58,11 +66,30 @@ export async function editSourceTable(
     }, { undoStopBefore: true, undoStopAfter: true });
     if (stale) return notify("stale", "The table was not changed because the source document or selection changed.");
     if (!applied) return notify("failed", "The source Editor could not apply the table edit. Retry with the current document.");
-    // Let VS Code track the live selection. Do not overwrite a selection that
-    // the user might have moved while the edit promise was pending.
+    if (
+      !selectionMovedByUser &&
+      activeSourceEditor() === editor &&
+      document.version > version &&
+      document.getText() === expectedText &&
+      editor.selections.length === 1
+    ) {
+      const nextContext = getTableEditingContext(expectedText, {
+        start: result.cursorOffset,
+        end: result.cursorOffset
+      });
+      if (
+        nextContext?.row === result.context.row &&
+        nextContext.column === result.context.column
+      ) {
+        const position = document.positionAt(result.cursorOffset);
+        editor.selections = [new vscode.Selection(position, position)];
+      }
+    }
     return { status: "applied" };
   } catch (error) {
     return notify("failed", `The table edit could not be applied: ${error instanceof Error ? error.message : String(error)}`);
+  } finally {
+    selectionListener.dispose();
   }
 }
 

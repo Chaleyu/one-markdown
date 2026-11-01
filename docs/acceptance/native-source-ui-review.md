@@ -110,3 +110,26 @@ Local source, baseline, isolated profile, AI-edit hashes and PDF/render evidence
 are under `.acceptance/native-ui-058-parent/`. This run does not cover the
 formatter picker, system clipboard/file drag-drop, native Markdown Editor/IME,
 light-theme transitions, narrow layout, timeout UI or cross-platform behavior.
+
+## Table caret fix: 0.0.8 packaged-host acceptance
+
+Version 0.0.8 restores the table planner's cursor only after a successful edit,
+when the active source editor and resulting document still match and the target
+offset resolves to the planned row/column. A public selection event with an
+explicit keyboard, mouse or command cause prevents restoration, preserving a
+user move while the edit is pending. Concurrent text changes also prevent it.
+
+The coordinator independently ran `pnpm check`, the rebuilt **255/255** root
+tests and the actual installed 0.0.8 writing host. The host's new regression
+aligns the second column center, then right without resetting its selection;
+the first column stays unchanged and two undos restore the original table.
+The standard writing-host checks also pass. All 26 packaged files plus manifest
+semantics match the current build/source. The 0.0.8 VSIX is 21,852,556 bytes,
+SHA-256 `0f9de3f3611ef142e7cb3cc2f8f5ffedf75cad0c115b81eb3e41c90bee813604`.
+Physical menu confirmation against this new package remains separate from the
+0.0.7 UI observations above.
+
+Opening the native Markdown Editor in the 0.0.7 window subsequently displayed
+the host's untrusted-file warning. No warning button was acted on; the user
+was asked to handle this security decision. Other source/Preview evidence
+remains valid; native visual-editor acceptance remains pending that decision.

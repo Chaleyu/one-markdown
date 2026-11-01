@@ -348,10 +348,10 @@ neutral waveform lines, preserved bus colors, and unexplained black glyph area,
 then writes PNGs under `out/visual/`.
 
 The packaged extension is written to
-`dist/one-markdown-0.0.7.vsix`. Install it with:
+`dist/one-markdown-0.0.8.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.0.7.vsix
+code --install-extension dist/one-markdown-0.0.8.vsix
 ```
 
 ## Scope

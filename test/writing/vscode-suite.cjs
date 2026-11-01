@@ -252,9 +252,13 @@ async function run() {
     tableEditor.selection = new vscode.Selection(tableCursor, tableCursor);
     await delay(100);
     await vscode.commands.executeCommand("mde.table.alignCenter");
-    result.tableEditing.alignCenter = /^\|[-: ]+\| :---: \|$/m.test(
-      tableEditor.document.getText()
-    );
+    const centeredTable = tableEditor.document.getText();
+    result.tableEditing.alignCenter =
+      /^\|[-: ]+\| :---: \|$/m.test(centeredTable);
+    await vscode.commands.executeCommand("mde.table.alignRight");
+    result.tableEditing.continuousSecondColumn =
+      /^\| --- \| ---: \|$/m.test(tableEditor.document.getText());
+    await vscode.commands.executeCommand("undo");
     await vscode.commands.executeCommand("undo");
     const tableAfterUndo = tableEditor.document.getText();
     result.tableEditing.after = tableAfterUndo;
@@ -265,6 +269,7 @@ async function run() {
         line.startsWith("|")
       ).length === 4;
     if (!result.tableEditing.alignCenter ||
+        !result.tableEditing.continuousSecondColumn ||
         !result.tableEditing.undoRestored ||
         !result.tableEditing.insertRowAfter) {
       throw new Error(`Table source commands failed: ${JSON.stringify(result.tableEditing)}`);

@@ -4,6 +4,7 @@ import path from "node:path";
 import test from "node:test";
 import { buildSync } from "esbuild";
 
+import { getTableEditingContext } from "../src/document/table-editing";
 import type * as TableService from "../src/extension/table-editing-service";
 
 // Exercise the real bundled service with only the public VS Code API replaced.
@@ -27,12 +28,24 @@ class TabInputCustom { constructor(readonly uri: Uri) {} }
 class Range {
   constructor(readonly start: number, readonly end: number) {}
 }
+class Selection {
+  readonly start: number;
+  readonly end: number;
+  constructor(readonly anchor: number, readonly active: number) {
+    this.start = Math.min(anchor, active);
+    this.end = Math.max(anchor, active);
+  }
+}
 const table = "BEFORE\r\n\r\n| A | B | C |\r\n| --- | --- | --- |\r\n| one | two | three |\r\n\r\nAFTER";
 
 function setup() {
   const warnings: string[] = [];
   const batches: Array<{ edits: Array<{ range: Range; text: string }>; options: unknown }> = [];
   const undos: string[] = [];
+  const selectionListeners = new Set<(event: {
+    textEditor: unknown;
+    kind: number | undefined;
+  }) => void>();
   const document = {
     text: table,
     version: 7,
@@ -44,7 +57,8 @@ function setup() {
     positionAt(offset: number) { return offset; }
   };
   const offset = table.indexOf("two");
-  const select = (anchor: number, active = anchor) => ({ anchor, active, start: Math.min(anchor, active), end: Math.max(anchor, active) });
+  const select = (anchor: number, active = anchor) =>
+    new Selection(anchor, active);
   const editor = {
     document,
     selections: [select(offset)],
@@ -74,9 +88,36 @@ function setup() {
   const window = {
     activeTextEditor: editor as typeof editor | undefined,
     tabGroups: { activeTabGroup: { activeTab: { input: new TabInputText(document.uri) as unknown } } },
+    onDidChangeTextEditorSelection(
+      listener: (event: { textEditor: unknown; kind: number | undefined }) => void
+    ) {
+      selectionListeners.add(listener);
+      return {
+        dispose() {
+          selectionListeners.delete(listener);
+        }
+      };
+    },
+    fireSelection(kind: number | undefined) {
+      for (const listener of selectionListeners) {
+        listener({ textEditor: editor, kind });
+      }
+    },
     showWarningMessage(message: string) { warnings.push(message); return Promise.resolve(undefined); }
   };
-  const api = { Uri, TabInputText, TabInputCustom, Range, window };
+  const api = {
+    Uri,
+    TabInputText,
+    TabInputCustom,
+    Range,
+    Selection,
+    TextEditorSelectionChangeKind: {
+      Keyboard: 1,
+      Mouse: 2,
+      Command: 3
+    },
+    window
+  };
   const localRequire = createRequire(path.resolve("package.json"));
   const module = { exports: {} };
   new Function("require", "module", "exports", built)(
@@ -152,7 +193,10 @@ test("honors host edit failures and never overwrites a later live selection", as
     assert.equal(host.document.text, table);
   }
   const host = setup();
-  host.editor.pendingComplete = () => { host.editor.selections = [host.select(0)]; };
+  host.editor.pendingComplete = () => {
+    host.editor.selections = [host.select(0)];
+    host.window.fireSelection(2);
+  };
   assert.equal((await host.service.editSourceTable({ kind: "insert-row", side: "after" })).status, "applied");
   assert.equal(host.editor.selection.active, 0);
 });
@@ -174,4 +218,47 @@ test("an already formatted alignment returns unchanged without creating an undo 
   assert.equal((await host.service.editSourceTable({ kind: "align-column", alignment: "center" })).status, "unchanged");
   assert.equal(host.batches.length, count);
   assert.equal(host.undos.length, 1);
+});
+
+test("restores the planned table column after the host remaps the replacement selection", async () => {
+  const host = setup();
+  assert.equal(host.service.getActiveSourceTableContext()?.column, 1);
+  host.editor.pendingComplete = () => {
+    host.editor.selections = [
+      host.select(host.document.text.indexOf("one") + 2)
+    ];
+  };
+
+  assert.equal(
+    (await host.service.editSourceTable({
+      kind: "align-column",
+      alignment: "center"
+    })).status,
+    "applied"
+  );
+  const active = host.document.offsetAt(host.editor.selection.active);
+  const context = getTableEditingContext(host.document.text, {
+    start: active,
+    end: active
+  });
+  assert.equal(context?.row, 2);
+  assert.equal(context?.column, 1);
+});
+
+test("does not restore a table cursor over a concurrent document change", async () => {
+  const host = setup();
+  host.editor.pendingComplete = () => {
+    host.document.text += " changed";
+    host.document.version++;
+    host.editor.selections = [host.select(0)];
+  };
+
+  assert.equal(
+    (await host.service.editSourceTable({
+      kind: "insert-row",
+      side: "after"
+    })).status,
+    "applied"
+  );
+  assert.equal(host.editor.selection.active, 0);
 });

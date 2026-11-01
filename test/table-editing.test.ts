@@ -20,7 +20,13 @@ function edit(text: string, needle: string, operation: TableEditOperation) {
   const result = planTableEdit(text, { start: offset, end: offset }, operation);
   if (!result.ok) assert.fail(result.message);
   const output = applyReplacementEdits(text, result.edits);
-  assert.ok(getTableEditingContext(output, { start: result.cursorOffset, end: result.cursorOffset }));
+  assert.deepEqual(
+    getTableEditingContext(output, {
+      start: result.cursorOffset,
+      end: result.cursorOffset
+    }),
+    result.context
+  );
   return { output, result };
 }
 

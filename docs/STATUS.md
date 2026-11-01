@@ -4,14 +4,14 @@ Updated: 2026-11-01 (Asia/Shanghai)
 
 ## Current baseline
 
-The fixed 0.0.7 Windows candidate is the current release candidate. It is not
-published. Version 0.0.7 targets VS Code 1.144 and contains offline PDF worker
+The fixed 0.0.8 Windows candidate is the current release candidate. It is not
+published. Version 0.0.8 targets VS Code 1.144 and contains offline PDF worker
 lifecycle handling, table editing/cache fixes, source writing tools, source-only
 Typst formula conversion, and the long-formula readability guard.
 
-- Package: `dist/one-markdown-0.0.7.vsix`, 21,852,345 bytes, SHA-256
-  `0bf4e1f044cb73fcf35b590a143dde97fe9bed2ad28ef4720ec96c7c3e8bc853`.
-- `pnpm check` and the rebuilt root suite pass **253/253**.
+- Package: `dist/one-markdown-0.0.8.vsix`, 21,852,556 bytes, SHA-256
+  `0f9de3f3611ef142e7cb3cc2f8f5ffedf75cad0c115b81eb3e41c90bee813604`.
+- `pnpm check` and the rebuilt root suite pass **255/255**.
 - The installed public writing host passes command registration, quick editing,
   source lists, footnotes, table align/undo/insert, and incremental table cache
   updates.
@@ -54,7 +54,9 @@ Typst formula conversion, and the long-formula readability guard.
 2. The user unlocked the desktop and 0.0.7 physical source/Preview acceptance
    resumed. Quick-edit keys, list Enter/Tab/Shift+Tab, footnote navigation/rename
    and undo, Preview AI-file refresh and normal toolbar PDF export passed.
-   Table alignment exposed a caret jump to another column; its fix is pending.
+   Table alignment exposed a caret jump to another column. Version 0.0.8 fixes
+   it; consecutive second-column alignment passes the actual packaged host,
+   while physical menu confirmation of the fix remains pending.
    A direct first right-click can omit the selection-gated table submenu because
    the host snapshots it before the extension receives the selection event.
    Native visual Editor/IME, clipboard/drop and remaining UI checks are open.
@@ -92,7 +94,8 @@ Typst formula conversion, and the long-formula readability guard.
   keys, All in One coexistence, table context menu, footnote keys/Palette,
   formatter picker, PDF cancel/timeout feedback and icon hover/narrow layout.
 - Retain the completed 0.0.7 physical subset in the native source report; fix
-  table caret targeting and verify consecutive column operations in a new package.
+  table caret targeting is fixed and verified in the 0.0.8 packaged host; repeat
+  the physical menu sequence in that package.
 - Verify native visual/IME behavior only to the extent the public API permits,
   and keep source-only fallbacks explicit.
 - Verify Preview/visual pixel refresh, scroll/link navigation and external-file

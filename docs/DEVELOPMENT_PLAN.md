@@ -1,7 +1,7 @@
 # one-markdown 开发计划
 
 基线：2026-11-01；VS Code 1.144。当前 Windows 候选为
-`one-markdown 0.0.7`，核心写作、图表、Typst 源码输入转换和离线 PDF 已实现；
+`one-markdown 0.0.8`，核心写作、图表、Typst 源码输入转换和离线 PDF 已实现；
 实际容器数学和 115 页包后检查已通过，真实 UI、首次保存与跨平台按 `docs/STATUS.md` 继续。预览与
 PDF 不要求严格一致。
 
@@ -124,7 +124,7 @@ PDF 数学按实际 MathJax 基准字号检查可读性。默认 10.5 pt 正文�
 | A：原生增强与工程图 | Editor/Preview 适配、错误隔离、20 图 synthetic 热更新和主题像素已实现 | 原生 visual iframe 池、真实 Preview 刷新、UI 延迟和长时内存 |
 | B：统一写作能力 | 列表、表格、脚注、TOC、格式化、快捷编辑和 Typst 源码转换已实现 | 物理按键/菜单组合、formatter cold-first-save、系统剪贴板/拖放、native visual/IME 边界 |
 | C：PDF | 离线 worker、取消/超时/释放、正常数学、宽表、实际容器守卫和 115 页综合验收通过 | 原生导出 UI 与跨平台 |
-| D：兼容与发布 | 0.0.4 六 profile、source host、包字节和 238 项回归通过 | 可恢复真实 UI 会话、长时资源、macOS/Linux、后续 VS Code stable |
+| D：兼容与发布 | 0.0.7 六 profile；0.0.8 source host、包字节和 255 项回归通过 | 剩余真实 UI、长时资源、macOS/Linux、后续 VS Code stable |
 
 阶段 A 本身就是可用的原生图表增强插件。完整验收包含 PDF，但不包含 Typst 用户语法。原生 Editor 不提供数学渲染前替换钩子，因此 Preview 与 PDF 仅使用标准 LaTeX 分隔符；原生 Editor 的公式显示由 VS Code 决定。
 
@@ -159,7 +159,7 @@ cold-first-save 可复现差异，验收真正 picker、物理按键/菜单和�
 新增主命令为表格格式化、安全修复、PDF 导出和图表 SVG 导出；打开 Editor／Preview 和切换源码复用原生入口。默认即可使用，纸张与字号等为可选设置，无账号和 API Key。
 
 当前使用 `pnpm check`、`pnpm test`、`pnpm verify:editor-browser`、
-`pnpm verify:visual` 与 `pnpm package`。0.0.7 的根套件为 253/253，并已在
+`pnpm verify:visual` 与 `pnpm package`。0.0.8 的根套件为 255/255，并已在
 真实 VS Code 1.144 source host 与固定安装包上验证。浏览器脚本覆盖 Editor
 跨 origin 资源与 WaveDrom 主题像素；它不等同原生 visual Editor 或 Preview
 像素验收。
