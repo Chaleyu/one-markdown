@@ -1,6 +1,6 @@
 # one-markdown Development Status
 
-Updated: 2026-11-02 (Asia/Shanghai)
+Updated: 2026-11-03 (Asia/Shanghai)
 
 ## Current baseline
 
@@ -53,6 +53,14 @@ Typst formula conversion, and the long-formula readability guard.
   each label once, preserves ten complete prose paragraphs, and visually checks
   task-page boundaries, formulas, footnote and literal controls. See the
   [task-list report](acceptance/task-list-review.md).
+
+The 0.0.9 physical formatter picker now passes explicit one-markdown selection,
+table formatting and one undo. Explorer file-clipboard paste also passes native
+source insertion, copied-byte comparison, visible Preview and one undo. The
+coexistence profile exposes only two enabled formatters: All in One is disabled
+by Restricted Mode. Its physical keys remain unverified; trust was not changed.
+Raw bitmap clipboard and actual drop remain separate checks. See the
+[native source UI report](acceptance/native-source-ui-review.md).
 
 ## Current confirmed gaps
 
@@ -110,7 +118,9 @@ Typst formula conversion, and the long-formula readability guard.
   intermittent save misses as green.
 - Repeat true UI checks for system clipboard/drop, remaining quick-edit and list
   keys, All in One coexistence, remaining table operations, footnote Palette,
-  formatter picker, PDF cancel/timeout feedback and icon hover/narrow layout.
+  remaining formatter-provider combinations, PDF cancel/timeout feedback and
+  icon hover/narrow layout. The two-provider picker and Explorer file-paste
+  subset above are complete; raw bitmap/visual paste and real drop are not.
 - Retain the completed 0.0.7 physical subset in the native source report;
   table caret targeting is fixed and verified in the 0.0.8 packaged host and
   the 0.0.9 physical menu sequence. Preserve explicit picker evidence separately

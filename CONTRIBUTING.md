@@ -20,6 +20,14 @@ Browser, desktop and compatibility checks are separate acceptance steps. See
 Run them in isolated VS Code profiles and write evidence under `.acceptance/`.
 Do not modify the user's global editor settings or target unrelated windows.
 
+Process cleanup must use the `ChildProcess` handle returned by the current
+launch. Never stop VS Code by executable name, enumerate and close all Code
+processes, or kill a PID recovered from an old acceptance record. The UI launcher
+records its own PID and isolated paths in `launch.json`. Use
+`node scripts/ui-acceptance-launch.mjs <unique-run-name> --wait` to keep the
+launcher attached; SIGINT/SIGTERM then request termination of that direct child
+only. Without `--wait`, the window is left open and no shutdown is requested.
+
 ## Change delivery
 
 1. Keep each change focused and preserve other contributors' work.

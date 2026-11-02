@@ -1,6 +1,6 @@
 # Image insertion and native paste/drop behavior
 
-Updated: 2026-10-31 (Asia/Shanghai)
+Updated: 2026-11-03 (Asia/Shanghai)
 
 ## Existing VS Code 1.144 behavior
 
@@ -40,7 +40,9 @@ a way to synthesize a real image paste event. The actual host checks therefore
 record:
 
 - The built-in Markdown extension and its image command are present.
-- Clipboard image paste was not executed.
+- Early API-only checks did not execute clipboard image paste; the later
+  physical file-clipboard result below supersedes that limitation for source
+  file paste only.
 - No system clipboard contents were read.
 
 This avoids adding a second paste or drop provider. The explicit command below
@@ -198,10 +200,16 @@ does not depend on the current source selection.
 
 Not yet verified:
 
-- UI file-picker interaction and dialog cancellation by mouse/keyboard.
+- Intentional file-picker dialog cancellation and multiple selection; the
+  single-file picker, content reuse and same-name increment were physically
+  verified in 0.0.9.
 - Native visual editor insertion at the visual cursor backed by a reliable
   public cursor API; the current default path reports `CURSOR_UNAVAILABLE`.
-- Actual system clipboard image paste in source or native visual editors.
+- Raw bitmap/screenshot clipboard paste and native visual-editor paste.
+  Explorer PNG file clipboard paste into source passed in 0.0.9, including
+  copied bytes, relative reference, visible Preview and one undo. See the
+  [native source UI report](acceptance/native-source-ui-review.md). Real
+  drag/drop remains unverified.
 - Multiple selected images through the real system file picker; the core test
   covers multiple paths and destination reservation, while the host test covers
   the injected single-file path.

@@ -1,6 +1,6 @@
 # one-markdown 功能完成度
 
-Updated: 2026-11-02 (Asia/Shanghai)
+Updated: 2026-11-03 (Asia/Shanghai)
 
 当前候选为 Windows x64、VS Code 1.144 上的 `one-markdown 0.0.9`。下表区分
 已提交的实现、自动化/扩展宿主验收、真实 UI 交互和公共 API 边界；未执行项不
@@ -16,10 +16,10 @@ Updated: 2026-11-02 (Asia/Shanghai)
 | 表格编辑 | 9 个 source-only 命令及守卫/缓存通过；0.0.8 修复光标跳列；0.0.9 物理菜单连续第二列居中→右对齐及双次 undo 通过 | 其他物理行列操作待补；首次从表外直接右键受宿主快照时序限制，可先单击表格；native visual 控件不被替换 |
 | 脚注维护与导航 | source-only definition/reference/rename、literal 保真和 host providers 通过；0.0.7 源码物理 F12/Shift+F12/F2 与 undo、Preview 跳转及 PDF 脚注通过 | 原生可视 Editor 正文脚注渲染按用户 2026-11-02 决定不做，不作为交付门禁，也不为此自研正文编辑器；多引用面板未验，内置 validation 误报不能精确过滤 |
 | 常用 Markdown 编辑 | bold/italic/strikethrough/code/heading/link/task、多选原子编辑和 literal 保护通过；0.0.7 物理 bold/italic/删除线及 undo、heading 升降级与 task 快捷键通过 | code/link 物理入口及与 All in One 的键盘组合未验；部分操作只有 Command Palette |
-| 整篇格式化 | 离线 Prettier core、document provider、显式命令、取消/version guard 通过；0.0.7 预配置 profile 首次物理 Ctrl+S 成功 | 真正 formatter picker 点击未验；0.0.5 首保存即使 Markdown 语言配置正确仍可漏格式化，预热样本也有后续失败；不作为稳定通过 |
+| 整篇格式化 | 离线 Prettier core、document provider、显式命令、取消/version guard 通过；0.0.7 预配置 profile 首次物理 Ctrl+S 成功；0.0.9 真实 picker 选择 one-markdown 后表格格式化及单次 undo 通过 | picker 实见 Prettier/one-markdown 两项；All in One 因 Restricted Mode 禁用，共存仍未验；0.0.5 首保存即使 Markdown 语言配置正确仍可漏格式化，预热样本也有后续失败；不作为稳定通过 |
 | 链接与锚点 | 固定包 public host 验证同文件名/跨文件 anchor definition、completion、references 和 heading rename 跨文件更新 | 普通相对文件 definition、resolved document-link target 和断链诊断基线未由公共 API 暴露；真实点击与 completion UI 未验 |
 | TOC 与 front matter | 闭合前置 YAML front matter 从目录和 PDF 正文排除；过期 TOC CodeLens 显式点击更新；正文、CRLF、BOM 和中文回归通过 | All in One 共存和 CodeLens 物理交互组合未验；任意 YAML 语义不是产品目标 |
-| 图片插入 | 相对 assets、中文路径、同名增量、取消安全和资源保留已实现；0.0.9 真实 picker 验证复制、相同内容复用、不同内容同名递增、预览和单次 undo，资源字节核验通过 | 系统剪贴板图片与真实文件拖放仍未验；一次失焦尝试撤销后排除，不算通过 |
+| 图片插入 | 相对 assets、中文路径、同名增量、取消安全和资源保留已实现；0.0.9 真实 picker 验证复制、相同内容复用、不同内容同名递增、预览和单次 undo，资源字节核验通过；Explorer 文件剪贴板→源码相对引用/复制字节/Preview/单次 undo 通过（原生 provider） | 位图剪贴板、visual 粘贴和真实拖放仍未验；失败失焦尝试均撤销排除 |
 | 预览联动 | 原生 Preview 协议/资源及外部文件 `TextDocument` 刷新通过；0.0.7 实际 Preview 看见 AI 更新 Mermaid 节点、深色 WaveDrom 可读、缩放/重置、脚注往返跳转与数学通过 | 源码同步滚动、点击定位、主题切换、visual 外部更新和长文档交互未验 |
 | Typst 输入转 LaTeX | 0.0.7 修复空 metadata 事件打断输入；父真实源码宿主验证默认 off、首次显式转换、自动闭合转换和单次 undo；literal 与版本/选区守卫保留 | 原生 visual Editor 没有可靠的 cursor/selection/IME/completion 公共接口，因此 visual 自动转换与命令入口不宣称支持 |
 | PDF 正文与表格 | 0.0.5 真实 worker 115 页综合文档 34 项检查通过；完整中文段落、图片、列表、96 脚注、180 行长表与重复表头保真；旧宽表回归保留 | 宽富文本或不可渲染 emoji 会明确拒绝；任意 GFM/HTML/LaTeX 不保证支持 |

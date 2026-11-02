@@ -187,3 +187,40 @@ Local fixture, profile and preserved image inputs/resources are under
 `.acceptance/native-image-input-061-alt/`. Formatter picker, physical clipboard/
 drop, hover, native visual/IME, PDF cancellation/timeout UI, other platforms and
 All in One physical-key combinations remain separate outstanding checks.
+
+
+## 0.0.9 resumed picker and system file clipboard (2026-11-03)
+
+The coordinator resumed the prepared isolated coexistence profile after explicit
+user authorization. The actual window was visible after one activation; no
+input was sent to the unrelated surface in the first capture. The fixed 0.0.9
+installation and cached Prettier 12.4.0 / All in One 3.6.3 were reused.
+
+- Command Palette **Format Document With...** showed **Prettier - Code formatter**
+  and **one-markdown**. Clicking one-markdown formatted the intentionally
+  unaligned three-column table. One Ctrl+Z restored the original clean tab.
+  No default formatter was configured; this does not resolve cold-save misses.
+- All in One's extension details explicitly stated that it was disabled because
+  the current workspace was not trusted. Thus this run proves only the two
+  enabled formatter entries, not three-provider or All in One key coexistence.
+  Trust/security settings were not changed.
+- Explorer selected a 283-byte PNG and its toolbar Copy button placed the file
+  on the system clipboard. Ctrl+V at a source blank line inserted
+  `![alt text](clipboard-image.png)` and copied the image beside the Markdown
+  file using VS Code's native Markdown provider. Preview visibly displayed
+  the blue test image. The copied file SHA-256 was
+  `5de43df16f504da8f0d2fddcf0fe77ed3f2960d282926516dca2075485d3ac20`,
+  matching the input. Returning to source and one Ctrl+Z removed the reference
+  and restored the clean document; the copied resource remained.
+- The first Explorer Ctrl+C attempt had not acquired the selected file: source
+  paste inserted pre-existing text. It was undone and excluded. Only the
+  explicit Copy-button retry above counts as file-clipboard evidence. This
+  does not establish raw bitmap/screenshot clipboard paste, native visual-editor
+  paste, multiple images, or actual drag/drop.
+- A 1,072,915-byte local prose fixture was prepared for a physical PDF Cancel
+  check. Before opening it, the helper reported user input, then a minimized
+  window. One recovery still reported user input; UI actions stopped. No export
+  or Cancel action ran, so PDF cancellation/timeout UI remain unverified.
+
+Private fixtures and copied resources are preserved under
+`.acceptance/native-coexist-061/`. The original Markdown fixture stays unchanged.

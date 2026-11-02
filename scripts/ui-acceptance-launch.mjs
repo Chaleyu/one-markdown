@@ -4,13 +4,15 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { createIsolatedVSCodeEnvironment } from "./compat-lib.mjs";
+import { waitForOwnedProcess } from "./owned-process.mjs";
 
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
 const projectDirectory = path.resolve(scriptDirectory, "..");
 const manifest = JSON.parse(
   await readFile(path.join(projectDirectory, "package.json"), "utf8")
 );
-const runName = process.argv[2] ?? "ui-044";
+const waitForExit = process.argv.includes("--wait");
+const runName = process.argv.slice(2).find(value => !value.startsWith("--")) ?? "ui-044";
 const runDirectory = path.join(projectDirectory, ".acceptance", runName);
 const userDataPath = path.join(runDirectory, "user-data");
 const extensionsPath = path.join(runDirectory, "extensions");
@@ -123,12 +125,26 @@ await writeFile(logPath, [
   `removedEnvironment=${JSON.stringify(isolated.removedKeys)}`
 ].join("\n") + "\n", "utf8");
 const child = spawn(codeExecutable, launchArgs, {
-  detached: true,
+  detached: !waitForExit,
   env: isolated.environment,
   stdio: "ignore",
   windowsHide: false
 });
-child.unref();
+const completion = waitForExit ? waitForOwnedProcess(child) : undefined;
+if (!waitForExit) {
+  child.unref();
+}
+
+await writeFile(path.join(runDirectory, "launch.json"), JSON.stringify({
+  pid: child.pid,
+  executable: codeExecutable,
+  userDataPath,
+  extensionsPath,
+  markdownPath,
+  startedAt: new Date().toISOString(),
+  cleanupScope: "direct-launched-child-handle-only",
+  waitForExit
+}, null, 2) + "\n", "utf8");
 
 console.log(JSON.stringify({
   userDataPath,
@@ -139,3 +155,9 @@ console.log(JSON.stringify({
   removedEnvironmentPrefixes: isolated.removedKeys,
   launchLog: logPath
 }, null, 2));
+
+if (completion) {
+  const result = await completion;
+  await writeFile(path.join(runDirectory, "exit.json"),
+    JSON.stringify(result, null, 2) + "\n", "utf8");
+}
