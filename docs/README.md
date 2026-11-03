@@ -19,6 +19,8 @@
 
 ## Verification
 
+- [0.0.10 user-test package and known limits](acceptance/release-0.0.10.md)
+
 - [Acceptance checklist](acceptance/CHECKLIST.md)
 - [Human/AI source-file handoff](acceptance/source-sync-review.md)
 - [Native links and anchors](acceptance/link-workflow-review.md)

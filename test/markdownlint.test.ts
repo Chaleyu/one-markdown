@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  analyzeMarkdown,
   applySafeMarkdownlintFixes,
   createSafeFixEdits
 } from "../src/document/markdownlint";
@@ -117,6 +118,82 @@ test("respects disabled rules from the effective config", async () => {
 
   assert.match(result.output, /Spaces stay   \n/);
   assert.doesNotMatch(result.output, /\n\n\n/);
+});
+
+test("validates labeled footnotes without a missing definition", async () => {
+  const source = [
+    "# Footnotes",
+    "",
+    "A labeled footnote[^note].",
+    "",
+    "[^note]: The definition."
+  ].join("\n");
+  const result = await analyzeMarkdown(source, {});
+
+  assert.equal(
+    result.errors.filter(error => error.ruleNames.includes("MD052")).length,
+    0
+  );
+});
+
+test("reports missing footnote and full, collapsed, and shortcut references", async () => {
+  const source = [
+    "# References",
+    "",
+    "Missing footnote[^missing-footnote].",
+    "",
+    "Missing full [label][missing-full].",
+    "",
+    "Missing collapsed [missing-collapsed][].",
+    "",
+    "Missing shortcut [missing-shortcut]."
+  ].join("\n");
+  const result = await analyzeMarkdown(source, {});
+  const references = result.errors.filter(error =>
+    error.ruleNames.includes("MD052")
+  );
+
+  assert.equal(references.length, 4);
+});
+
+test("ignores reference syntax in code and front matter", async () => {
+  const source = [
+    "---",
+    'description: "[^missing] [label][missing] [shortcut]"',
+    "---",
+    "",
+    "# References",
+    "",
+    "Inline `[^missing] [label][missing] [shortcut]`.",
+    "",
+    "```md",
+    "[^missing] [label][missing] [shortcut]",
+    "```",
+    "",
+    "    [^missing] [label][missing] [shortcut]"
+  ].join("\n");
+  const result = await analyzeMarkdown(source, {});
+
+  assert.equal(
+    result.errors.filter(error => error.ruleNames.includes("MD052")).length,
+    0
+  );
+});
+
+test("honors an explicit MD052 disable", async () => {
+  const source = [
+    "# References",
+    "",
+    "Missing footnote[^missing].",
+    "",
+    "Missing shortcut [missing]."
+  ].join("\n");
+  const result = await analyzeMarkdown(source, { MD052: false });
+
+  assert.equal(
+    result.errors.filter(error => error.ruleNames.includes("MD052")).length,
+    0
+  );
 });
 
 test("creates line-scoped edits rather than replacing the whole document", () => {

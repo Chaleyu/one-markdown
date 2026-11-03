@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-test("contributes version 0.0.9 commands and Markdown Editor menus", async () => {
+test("contributes version 0.0.10 commands and Markdown Editor menus", async () => {
   const manifest = JSON.parse(await readFile("package.json", "utf8")) as {
     name: string;
     displayName: string;
@@ -22,7 +22,7 @@ test("contributes version 0.0.9 commands and Markdown Editor menus", async () =>
 
   assert.equal(manifest.name, "one-markdown");
   assert.equal(manifest.displayName, "one-markdown");
-  assert.equal(manifest.version, "0.0.9");
+  assert.equal(manifest.version, "0.0.10");
   assert.deepEqual(
     manifest.contributes.commands.map(item => item.command),
     [
@@ -77,6 +77,10 @@ test("contributes version 0.0.9 commands and Markdown Editor menus", async () =>
   assert.equal(
     manifest.contributes.configurationDefaults["markdown.validate.enabled"],
     true
+  );
+  assert.equal(
+    manifest.contributes.configurationDefaults["markdown.validate.referenceLinks.enabled"],
+    "ignore"
   );
 });
 

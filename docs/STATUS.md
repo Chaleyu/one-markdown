@@ -1,10 +1,25 @@
 # one-markdown Development Status
 
-Updated: 2026-11-03 (Asia/Shanghai)
+Updated: 2026-11-04 (Asia/Shanghai)
 
 ## Current baseline
 
-The fixed 0.0.9 Windows candidate is the current release candidate. It is not
+The current local candidate for user testing is **0.0.10**, validated on Windows
+and VS Code **1.144.1**. It fixes the native footnote-reference false warning by
+using bundled MD052 reference checks; native file and heading checks remain on.
+Parent checks pass **265/265** plus the two owned-process tests. The installed
+package passes real-host diagnostics and writing commands, and the primary UI
+profile contains only one-markdown. A normal desktop first Ctrl+S formats the
+table and trims whitespace without a formatter prewarm. The early test-host
+save dispatch anomaly is still open; no speculative product save hook was added.
+
+Package: `dist/one-markdown-0.0.10.vsix`, **21,854,315 bytes**, SHA-256
+`8a82212cf45b66b475a2edd23b1b442d37af3c66df3514bc4c8b1df0e7735919`.
+The parent compared all 26 payload files with the current build and verified
+the manifest and absence of third-party extension dependencies. See the
+[0.0.10 delivery review](acceptance/release-0.0.10.md) for evidence and limits.
+
+The previous fixed 0.0.9 Windows baseline is retained as historical evidence. It is not
 published. Version 0.0.9 targets VS Code 1.144 and contains offline PDF worker
 lifecycle handling, table editing/cache fixes, source writing tools, source-only
 Typst formula conversion, and the long-formula readability guard.
@@ -80,7 +95,9 @@ Raw bitmap clipboard and actual drop remain separate checks. See the
    A direct first right-click can omit the selection-gated table submenu because
    the host snapshots it before the extension receives the selection event.
    Native visual Editor/IME, clipboard/drop and remaining UI checks are open.
-3. macOS, Linux and VS Code versions other than 1.144 have not been tested.
+3. macOS, Linux and genuinely offline fresh-machine installation are deferred
+   by the user. Current 0.0.10 host/UI checks use VS Code 1.144.1; older reports
+   retain their original 1.144 baseline.
 4. No-document activation improved, but natural first-Markdown initialization
    can still show >100 ms host gaps without isolated attribution. Three active/
    disabled editing pairs showed no consistent >10 ms penalty, but do not

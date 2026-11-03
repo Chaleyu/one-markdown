@@ -798,3 +798,36 @@ explicit format command, and isolated format-on-save. They do not establish
 native visual IME, physical All in One key handling, MPE pixel rendering, or
 cross-platform behavior. Further bounded checks can reuse installed addon
 directories with `--reuse-addons`.
+
+
+## 0.0.10 delivery: ordinary save versus early test-host controls
+
+On VS Code 1.144.1, a fresh ordinary desktop profile containing only 0.0.10
+passed its first physical Ctrl+S without a formatter-provider prewarm. Both
+table alignment and trailing-whitespace removal occurred, and the saved text
+was independently read back. Opt-in default-formatter/format-on-save/trim settings
+were prewritten only in this isolated profile. This is an ordinary interactive
+first-save pass, not evidence that an immediate startup save race is fixed.
+
+Two additional fresh test-host controls used fixed 0.0.9 and enabled native
+files.trimTrailingWhitespace along with format-on-save. On both first and warm
+saves, neither trimming nor table formatting ran, although the post-save public
+provider control returned 13 edits. This narrows the miss beyond a delayed
+format provider: the complete native save-participant group was not observed
+running. The warm saves are not cold-green evidence.
+
+Read-only inspection of the current installed 1.144.1 workbench finds no
+intentional test-mode skip in the central participant runner or normal save
+bridges. A truthy skipSaveParticipants option skips the group, but neither
+TextDocument.save nor the normal Save command passes that option. The native
+trim/code-action/format/newline group is registered through one AfterRestored
+contribution. Existing public evidence still does not measure its exact runtime
+registration instant; an absent or not-yet-ready group remains the hypothesis.
+No installed files, trust settings or product save hooks were changed.
+
+The current bundle inspected is resources/app/out/vs/workbench/workbench.desktop.main.js
+under build 261c84cb1e, SHA-256
+2b9b74b72a64429d9165babad937fc5c4dcb3f04b7aa77f08328964bf412e93d.
+Earlier 1.144 bundle hashes remain historical evidence. The cross-participant
+controls are under .acceptance/cold-dispatch-062-investigation; the normal
+physical result is under .acceptance/interactive-cold-062-*.

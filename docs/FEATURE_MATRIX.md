@@ -1,8 +1,8 @@
 # one-markdown 功能完成度
 
-Updated: 2026-11-03 (Asia/Shanghai)
+Updated: 2026-11-04 (Asia/Shanghai)
 
-当前候选为 Windows x64、VS Code 1.144 上的 `one-markdown 0.0.9`。下表区分
+当前候选为 Windows x64、VS Code 1.144.1 上的 `one-markdown 0.0.10`。265 项根测试、实际安装诊断和 writing host 通过；单扩展物理列表按键、表格插入/undo 和普通窗口首次保存通过。下表区分
 已提交的实现、自动化/扩展宿主验收、真实 UI 交互和公共 API 边界；未执行项不
 因命令存在或单元测试通过而记为完成。
 
@@ -14,7 +14,7 @@ Updated: 2026-11-03 (Asia/Shanghai)
 | 源码列表编辑 | Enter、空项结束、task 重置、Tab/Shift+Tab、有序续号通过；真实 source UI 已验证 bullet/task/ordered/Tab/Shift+Tab | fenced-code 完整物理键盘序列、All in One 共存下的物理按键仍待测 |
 | 任务列表渲染 | 0.0.9 共享解析、261 根测试、实际包 public API 与 PDF 通过；父独立五页 PDF 验证 96 项跨页完整、公式脚注与 literal 保真；物理 Dark/Light 2026 Preview 显示空/勾选/大写/嵌套项 | checkbox 为静态显示，不替换原生 visual 控件；任意主题和 live theme event 未全验 |
 | 表格编辑 | 9 个 source-only 命令及守卫/缓存通过；0.0.8 修复光标跳列；0.0.9 物理菜单连续第二列居中→右对齐及双次 undo 通过 | 其他物理行列操作待补；首次从表外直接右键受宿主快照时序限制，可先单击表格；native visual 控件不被替换 |
-| 脚注维护与导航 | source-only definition/reference/rename、literal 保真和 host providers 通过；0.0.7 源码物理 F12/Shift+F12/F2 与 undo、Preview 跳转及 PDF 脚注通过 | 原生可视 Editor 正文脚注渲染按用户 2026-11-02 决定不做，不作为交付门禁，也不为此自研正文编辑器；多引用面板未验，内置 validation 误报不能精确过滤 |
+| 脚注维护与导航 | source-only definition/reference/rename、literal 保真和 host providers 通过；0.0.7 源码物理 F12/Shift+F12/F2 与 undo、Preview 跳转及 PDF 脚注通过 | 原生可视 Editor 正文脚注渲染按用户 2026-11-02 决定不做，不作为交付门禁，也不为此自研正文编辑器；0.0.10 已由内置 MD052 替代原生 reference-only 检查，合法脚注无误报、缺失脚注/普通引用及原生文件/锚点检查通过；多引用面板仍未验 |
 | 常用 Markdown 编辑 | bold/italic/strikethrough/code/heading/link/task、多选原子编辑和 literal 保护通过；0.0.7 物理 bold/italic/删除线及 undo、heading 升降级与 task 快捷键通过 | code/link 物理入口及与 All in One 的键盘组合未验；部分操作只有 Command Palette |
 | 整篇格式化 | 离线 Prettier core、document provider、显式命令、取消/version guard 通过；0.0.7 预配置 profile 首次物理 Ctrl+S 成功；0.0.9 真实 picker 选择 one-markdown 后表格格式化及单次 undo 通过 | picker 实见 Prettier/one-markdown 两项；All in One 因 Restricted Mode 禁用，共存仍未验；0.0.5 首保存即使 Markdown 语言配置正确仍可漏格式化，预热样本也有后续失败；不作为稳定通过 |
 | 链接与锚点 | 固定包 public host 验证同文件名/跨文件 anchor definition、completion、references 和 heading rename 跨文件更新 | 普通相对文件 definition、resolved document-link target 和断链诊断基线未由公共 API 暴露；真实点击与 completion UI 未验 |
@@ -37,7 +37,7 @@ Updated: 2026-11-03 (Asia/Shanghai)
    PDF progress、剪贴板/拖放、hover 和窄窗口。
 5. 补 Preview/visual 像素刷新、滚动与链接交互，以及人／AI 文件交接后的双入口
    表现。
-6. 在 macOS、Linux 和后续 VS Code stable 上单列兼容性门禁。
+6. 跨平台和全新离线机器安装按用户决定暂缓；当前交付 Windows 实机测试包。
 
 公共 API 限制不等同于产品已支持：visual math hook、文件 `DataTransfer` 注入、
 其他扩展 diagnostic 过滤和实验性 code-block editor API 均在相应验收报告中

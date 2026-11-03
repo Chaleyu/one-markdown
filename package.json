@@ -2,7 +2,7 @@
   "name": "one-markdown",
   "displayName": "one-markdown",
   "description": "Offline Markdown editing, diagrams, linting, and PDF export for VS Code.",
-  "version": "0.0.9",
+  "version": "0.0.10",
   "publisher": "local-development",
   "license": "MIT",
   "packageManager": "pnpm@11.25.0",
@@ -60,7 +60,8 @@
   "main": "./out/extension.cjs",
   "contributes": {
     "configurationDefaults": {
-      "markdown.validate.enabled": true
+      "markdown.validate.enabled": true,
+      "markdown.validate.referenceLinks.enabled": "ignore"
     },
     "markdown.markdownItPlugins": true,
     "markdown.previewStyles": [

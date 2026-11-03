@@ -1,6 +1,6 @@
 # Footnote source navigation and maintenance
 
-Updated: 2026-11-02 (Asia/Shanghai)
+Updated: 2026-11-04 (Asia/Shanghai)
 
 ## Scope
 
@@ -88,15 +88,22 @@ link.no-such-reference: No link definition found: '^note'
 
 This happens even when a matching `[^note]:` definition exists. VS Code does not
 provide an API for an extension to filter another extension's diagnostics.
-one-markdown therefore does not:
+Version 0.0.10 replaces this inaccurate native reference-only check by default:
 
-- claim the built-in Validation diagnostic is sufficient for footnotes;
-- disable `markdown.validate.referenceLinks.enabled` for all Markdown links;
-- publish a duplicate footnote diagnostic collection by default.
+- `markdown.validate.referenceLinks.enabled` defaults to `ignore`; native file
+  and heading/fragment checks remain enabled.
+- The bundled markdownlint MD052 rule defaults to `shortcut_syntax: true`,
+  accepting defined labeled footnotes and reporting missing footnote, full,
+  collapsed and shortcut references. Code and front matter are excluded.
+- User/workspace settings and explicit markdownlint rule overrides still win.
+  No global or workspace settings file is rewritten. If reference validation is
+  explicitly set to warning/error, the native false positive can still appear.
+- Existing source-only missing/duplicate footnote checks remain available.
+  There is no second background footnote diagnostic collection.
 
-The source-only check command is the authoritative explicit check for this
-feature. The built-in false positive and markdownlint's reference-oriented
-definition rules should be documented or ignored by users who use footnotes.
+The source audit and probe below describe the native 1.144 limitation, not the
+new default reference-checking behavior. Body rendering in the native visual
+editor remains excluded from scope.
 
 Probe evidence:
 

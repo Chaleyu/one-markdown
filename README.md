@@ -111,14 +111,17 @@ single definition, Find All References works from either a reference or a
 definition, and Rename Symbol changes the label across references and the
 definition in one undoable edit. The explicit **Check Footnote Definitions**
 command reports only missing and duplicate definitions; unused definitions are
-not treated as errors. These providers do not run background diagnostics or
-change the built-in Markdown Validation settings.
+not treated as errors. These navigation providers do not publish a separate diagnostic collection.
+Background reference checking is supplied by the bundled markdownlint service.
 
 VS Code 1.144's built-in Markdown language service does not resolve footnote
 definition/reference links correctly and can report a valid `[^label]` as a
-missing ordinary reference. one-markdown keeps ordinary reference validation
-enabled and documents this host limitation instead of disabling validation
-globally.
+missing ordinary reference. Version 0.0.10 replaces this native reference-only
+check by default with bundled markdownlint MD052, including shortcut references.
+Valid labeled footnotes no longer generate that false warning; missing footnote
+and ordinary reference definitions remain checked. Native file and heading-link
+validation remains enabled. Explicit user/workspace settings and markdownlint
+rule overrides still take precedence; no settings files are rewritten.
 
 ## Diagram controls
 
@@ -348,10 +351,10 @@ neutral waveform lines, preserved bus colors, and unexplained black glyph area,
 then writes PNGs under `out/visual/`.
 
 The packaged extension is written to
-`dist/one-markdown-0.0.9.vsix`. Install it with:
+`dist/one-markdown-0.0.10.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.0.9.vsix
+code --install-extension dist/one-markdown-0.0.10.vsix
 ```
 
 ## Scope

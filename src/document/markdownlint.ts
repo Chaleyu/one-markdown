@@ -65,6 +65,9 @@ export async function analyzeMarkdown(
     strings: { document: content },
     config: {
       MD013: false,
+      MD052: {
+        shortcut_syntax: true
+      },
       ...config
     } as Configuration,
     noInlineConfig: false
