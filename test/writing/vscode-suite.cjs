@@ -274,6 +274,7 @@ async function run() {
         !result.tableEditing.insertRowAfter) {
       throw new Error(`Table source commands failed: ${JSON.stringify(result.tableEditing)}`);
     }
+    result.auditRegressions = await require("./audit-regressions.cjs").runAuditRegressions(workspacePath);
     result.tableContextCache = await measureTableContextCache(
       workspacePath,
       TableEditingContextCache

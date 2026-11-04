@@ -510,7 +510,29 @@ const buildResults = await Promise.all([
     format: "cjs",
     outfile: path.join(outputDirectory, "test", "export-pdf.test.cjs"),
     platform: "node"
-  })
+  }),
+  build({
+    ...sharedOptions,
+    entryPoints: ["test/footnote-insertion.test.ts"],
+    format: "cjs",
+    outfile: path.join(outputDirectory, "test", "footnote-insertion.test.cjs"),
+    platform: "node"
+  }),
+  build({
+    ...sharedOptions,
+    entryPoints: ["test/tab-document.test.ts"],
+    format: "cjs",
+    outfile: path.join(outputDirectory, "test", "tab-document.test.cjs"),
+    platform: "node",
+    plugins: [{
+      name: "vscode-tab-mock",
+      setup(context) {
+        context.onResolve({ filter: /^vscode$/ }, () => ({
+          path: path.join(projectDirectory, "test", "support", "vscode-tab-mock.ts")
+        }));
+      }
+    }]
+  }),
 ]);
 
 const extensionOutputs = Object.values(

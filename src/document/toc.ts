@@ -38,39 +38,50 @@ export function createOrUpdateToc(content: string): TocResult {
   const lines = splitTextLines(content);
   const eol = preferredLineEnding(content);
   const headings = collectHeadings(content);
+  const existing = findTocRange(content);
   if (!headings.length) {
-    const existing = inspectToc(content);
+    if (existing?.endLine === undefined) {
+      return {
+        text: content,
+        headings,
+        hasToc: existing !== undefined,
+        outdated: existing !== undefined
+      };
+    }
+    const first = lines[existing.startLine];
+    const last = lines[existing.endLine];
+    if (!first || !last) {
+      return {
+        text: content,
+        headings,
+        hasToc: true,
+        outdated: true
+      };
+    }
+    const edit = {
+      start: first.start,
+      end: last.contentEnd,
+      newText: ""
+    };
     return {
-      text: content,
+      text: applyEdit(content, edit),
+      edit,
       headings,
-      hasToc: existing.hasToc,
-      outdated: existing.outdated
+      hasToc: true,
+      outdated: true
     };
   }
 
-  const minimumLevel = Math.min(...headings.map(heading => heading.level));
-  const block = [
-    TOC_START,
-    ...headings.map(heading => {
-      const indent = "  ".repeat(heading.level - minimumLevel);
-      return `${indent}- [${escapeLinkText(heading.text)}](#${heading.slug})`;
-    }),
-    TOC_END
-  ].join(eol);
+  const block = buildTocBlock(headings, eol);
 
-  const startLine = lines.findIndex(line => line.content.trim() === TOC_START);
-  if (startLine >= 0) {
-    const endLine = lines.findIndex(
-      (line, index) =>
-        index > startLine && line.content.trim() === TOC_END
-    );
-    if (endLine < 0) {
+  if (existing) {
+    if (existing.endLine === undefined) {
       throw new Error(
         "The existing MDE table of contents is missing its closing marker."
       );
     }
-    const first = lines[startLine];
-    const last = lines[endLine];
+    const first = lines[existing.startLine];
+    const last = lines[existing.endLine];
     if (!first || !last) {
       return {
         text: content,
@@ -130,7 +141,7 @@ export function createOrUpdateToc(content: string): TocResult {
 
 export function collectHeadings(content: string): TocHeading[] {
   const tokens = tocParser.parse(blankFrontMatterLines(content), {});
-  const titleCounts = new Map<string, number>();
+  const usedSlugs = new Set<string>();
   const headings: TocHeading[] = [];
 
   for (let index = 0; index < tokens.length; index++) {
@@ -147,13 +158,16 @@ export function collectHeadings(content: string): TocHeading[] {
       ? inlineText(inline.children ?? [])
       : "";
     const baseSlug = slugify(text) || "section";
-    const count = titleCounts.get(baseSlug) ?? 0;
-    titleCounts.set(baseSlug, count + 1);
+    let slug = baseSlug;
+    for (let suffix = 1; usedSlugs.has(slug); suffix += 1) {
+      slug = `${baseSlug}-${suffix}`;
+    }
+    usedSlugs.add(slug);
     headings.push({
       level: Number(heading.tag.slice(1)),
       line: heading.map[0],
       text,
-      slug: count === 0 ? baseSlug : `${baseSlug}-${count}`
+      slug
     });
   }
   return headings;
@@ -162,36 +176,30 @@ export function collectHeadings(content: string): TocHeading[] {
 export function inspectToc(content: string): TocInspection {
   const lines = splitTextLines(content);
   const headings = collectHeadings(content);
-  const startLine = lines.findIndex(
-    line => line.content.trim() === TOC_START
-  );
-  if (startLine < 0) {
+  const existing = findTocRange(content);
+  if (!existing) {
     return {
       hasToc: false,
       outdated: false,
       headings
     };
   }
-  const endLine = lines.findIndex(
-    (line, index) =>
-      index > startLine && line.content.trim() === TOC_END
-  );
-  if (endLine < 0) {
+  if (existing.endLine === undefined) {
     return {
       hasToc: true,
       outdated: true,
-      startLine,
+      startLine: existing.startLine,
       headings
     };
   }
-  const first = lines[startLine];
-  const last = lines[endLine];
+  const first = lines[existing.startLine];
+  const last = lines[existing.endLine];
   if (!first || !last || !headings.length) {
     return {
       hasToc: true,
-      outdated: Boolean(headings.length),
-      startLine,
-      endLine,
+      outdated: true,
+      startLine: existing.startLine,
+      endLine: existing.endLine,
       headings
     };
   }
@@ -203,8 +211,8 @@ export function inspectToc(content: string): TocInspection {
     hasToc: true,
     outdated: normalizeEol(content.slice(first.start, last.contentEnd)) !==
       normalizeEol(expected),
-    startLine,
-    endLine,
+    startLine: existing.startLine,
+    endLine: existing.endLine,
     headings
   };
 }
@@ -232,6 +240,50 @@ function inlineText(tokens: readonly { type: string; content: string }[]): strin
 
 function escapeLinkText(text: string): string {
   return text.replace(/([\\[\]])/g, "\\$1");
+}
+
+interface TocRange {
+  readonly startLine: number;
+  readonly endLine?: number;
+}
+
+function findTocRange(content: string): TocRange | undefined {
+  const lines = splitTextLines(content);
+  const startLines = new Set<number>();
+  const endLines = new Set<number>();
+  const tokens = tocParser.parse(blankFrontMatterLines(content), {});
+
+  for (const token of tokens) {
+    if (
+      token.type !== "html_block" ||
+      token.level !== 0 ||
+      !token.map ||
+      token.map[1] - token.map[0] !== 1
+    ) {
+      continue;
+    }
+    const line = lines[token.map[0]];
+    const marker = line?.content.trim();
+    if (marker !== token.content.trim()) {
+      continue;
+    }
+    if (marker === TOC_START) {
+      startLines.add(token.map[0]);
+    } else if (marker === TOC_END) {
+      endLines.add(token.map[0]);
+    }
+  }
+
+  const startLine = [...startLines].sort((left, right) => left - right)[0];
+  if (startLine === undefined) {
+    return undefined;
+  }
+  const endLine = [...endLines]
+    .filter(line => line > startLine)
+    .sort((left, right) => left - right)[0];
+  return endLine === undefined
+    ? { startLine }
+    : { startLine, endLine };
 }
 
 function buildTocBlock(

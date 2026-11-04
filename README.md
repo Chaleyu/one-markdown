@@ -61,7 +61,10 @@ and the Command Palette. Icon mapping and tested-host evidence are recorded in
 
 Commands resolve the current document from `TabInputText`,
 `TabInputTextDiff`, or `TabInputCustom`. This allows commands to work from the
-native Markdown Editor without relying on `activeTextEditor`.
+native Markdown Editor without relying on `activeTextEditor`. When Preview
+or another webview does not expose its document URI, document-wide commands
+ask you to select an open Markdown document. Cancel leaves documents unchanged;
+the extension never guesses a hidden document from a stale source-editor focus.
 
 Use VS Code's built-in **Markdown: Open Preview to the Side** command or
 Preview control for Preview. Use **Open With...** and select the built-in
@@ -90,6 +93,20 @@ selection. The native visual Markdown Editor does not expose a cursor to the
 public extension API. With no reliable active source cursor, the command does
 not guess a position: it offers VS Code's own workspace image command instead.
 The command does not read the system clipboard.
+
+## Changes in 0.0.11
+
+This candidate fixes six confirmed audit findings: TOC markers inside literal
+examples are protected; generated heading anchors remain unique; removing all
+headings clears the old generated TOC; a footnote inserted at the end of prose
+stays attached to that prose; unavailable or rejected source editing and footnote
+rename commands explain why; and commands from Preview offer explicit document
+selection when the public API cannot identify the target.
+
+These fixes do not expand source-only commands into the native visual editor.
+Preview task checkboxes remain static. Format on Save and automatic Typst input
+conversion remain opt-in. Passing automated tests does not establish that every
+physical interaction or platform has been verified.
 
 ## Table of contents and footnotes
 
@@ -351,10 +368,10 @@ neutral waveform lines, preserved bus colors, and unexplained black glyph area,
 then writes PNGs under `out/visual/`.
 
 The packaged extension is written to
-`dist/one-markdown-0.0.10.vsix`. Install it with:
+`dist/one-markdown-0.0.11.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.0.10.vsix
+code --install-extension dist/one-markdown-0.0.11.vsix
 ```
 
 ## Scope

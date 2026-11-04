@@ -203,6 +203,79 @@ test("registers providers and explicit commands without adding default diagnosti
   assert.equal(document.getText(), source);
 });
 
+test("footnote rename command shows only unavailable and rejected reasons", async () => {
+  const unavailable = resetFootnoteMock("Text[^note].", {
+    customTab: true
+  });
+  const unavailableHost = new FootnoteNavigationHost();
+
+  const unavailableResult = await vscode.commands.executeCommand(
+    "mde.footnote.rename"
+  ) as {
+    readonly status: string;
+    readonly message: string;
+  };
+
+  assert.deepEqual(unavailableResult, {
+    status: "unavailable",
+    message:
+      "Footnote rename requires the active source Markdown TextEditor."
+  });
+  assert.equal(unavailableResult.status, "unavailable");
+  assert.deepEqual(getMessage(), {
+    level: "warning",
+    text: `one-markdown: ${unavailableResult.message}`
+  });
+  assert.equal(unavailable.editor.editCalls, 0);
+  unavailableHost.dispose();
+
+  const rejected = resetFootnoteMock("Text without a footnote.", {
+    cursor: 0
+  });
+  const rejectedHost = new FootnoteNavigationHost();
+  const rejectedResult = await vscode.commands.executeCommand(
+    "mde.footnote.rename"
+  ) as {
+    readonly status: string;
+    readonly message: string;
+  };
+
+  assert.deepEqual(rejectedResult, {
+    status: "rejected",
+    message:
+      "Place the cursor inside a footnote reference or definition label."
+  });
+  assert.equal(rejectedResult.status, "rejected");
+  assert.deepEqual(getMessage(), {
+    level: "warning",
+    text: `one-markdown: ${rejectedResult.message}`
+  });
+  assert.match(rejectedResult.message, /cursor inside a footnote/i);
+  assert.equal(rejected.editor.editCalls, 0);
+  rejectedHost.dispose();
+});
+
+test("footnote rename command returns success without a toast", async () => {
+  const source = "Text[^note].\n\n[^note]: Definition.";
+  const { document, editor } = resetFootnoteMock(source, {
+    cursor: source.indexOf("[^note]") + 3
+  });
+  setInputBox(() => Promise.resolve("renamed"));
+  const host = new FootnoteNavigationHost();
+
+  const result = await vscode.commands.executeCommand("mde.footnote.rename");
+
+  assert.deepEqual(result, {
+    status: "applied",
+    label: "note",
+    newLabel: "renamed"
+  });
+  assert.equal(getMessage(), undefined);
+  assert.equal(editor.editCalls, 1);
+  assert.match(document.getText(), /Text\[\^renamed\]\./);
+  host.dispose();
+});
+
 test("preserves selection direction when a renamed label changes length", async () => {
   const source = "A[^n]Z\n\n[^n]: Definition.";
   const { document, editor } = resetFootnoteMock(source, {

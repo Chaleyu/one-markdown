@@ -57,6 +57,89 @@ test("updates only an existing marked TOC and is idempotent", () => {
   assert.equal(third.outdated, false);
 });
 
+test("ignores TOC markers in front matter, code, and HTML literals", () => {
+  const start = "<!-- mde:toc -->";
+  const end = "<!-- /mde:toc -->";
+  const assertSourcePreserved = (eol: "\n" | "\r\n", bom: string) => {
+    const frontMatterBlock = [
+      "example: |",
+      `  ${start}`,
+      "  - [front matter](#front-matter)",
+      `  ${end}`
+    ].join(eol);
+    const fencedBlock = [
+      "```markdown",
+      start,
+      "- [fenced](#fenced)",
+      end,
+      "```"
+    ].join(eol);
+    const htmlBlock = [
+      "<pre>",
+      start,
+      "- [HTML](#html)",
+      end,
+      "</pre>"
+    ].join(eol);
+    const literalInline = `Inline literal: \`${start}\` and \`${end}\`.`;
+    const source = [
+      `${bom}---`,
+      frontMatterBlock,
+      "---",
+      "",
+      "# Real heading",
+      "",
+      fencedBlock,
+      "",
+      htmlBlock,
+      "",
+      literalInline
+    ].join(eol);
+
+    const result = createOrUpdateToc(source);
+    assert.ok(result.edit);
+    assert.equal(
+      result.text.slice(0, result.edit.start) +
+        result.text.slice(result.edit.start + result.edit.newText.length),
+      source
+    );
+    assert.ok(result.text.includes(frontMatterBlock));
+    assert.ok(result.text.includes(fencedBlock));
+    assert.ok(result.text.includes(htmlBlock));
+    assert.ok(result.text.includes(literalInline));
+    assert.equal((result.text.match(/<!-- mde:toc -->/g) ?? []).length, 5);
+    assert.match(result.text, /\[Real heading\]\(#real-heading\)/);
+  };
+
+  assertSourcePreserved("\n", "");
+  assertSourcePreserved("\r\n", "\uFEFF");
+});
+
+test("allocates a unique slug when a numeric suffix is already a heading", () => {
+  const headings = collectHeadings("# A\n\n# A\n\n# A-1\n");
+
+  assert.deepEqual(
+    headings.map(heading => heading.slug),
+    ["a", "a-1", "a-1-1"]
+  );
+});
+
+test("removes a generated TOC when no headings remain", () => {
+  const initial = createOrUpdateToc("# One\n\nBody.\n");
+  const withoutHeading = initial.text.replace("# One\n", "");
+  const before = inspectToc(withoutHeading);
+
+  assert.equal(before.hasToc, true);
+  assert.equal(before.outdated, true);
+
+  const result = createOrUpdateToc(withoutHeading);
+  assert.equal(result.headings.length, 0);
+  assert.ok(result.edit);
+  assert.doesNotMatch(result.text, /<!-- \/?mde:toc -->/);
+  assert.match(result.text, /Body\./);
+  assert.equal(inspectToc(result.text).hasToc, false);
+});
+
 test("preserves headings outside literal fences", () => {
   const headings = collectHeadings([
     "# One",

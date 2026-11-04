@@ -239,11 +239,27 @@ export const windowEvents = {
 };
 export const extensionEvents = new EventEmitter();
 export let allInOneInstalled = false;
+export const shownMessages: Array<{
+  readonly level: "information" | "warning" | "error";
+  readonly text: string;
+}> = [];
 
 export const window = {
   activeTextEditor: undefined as MockTextEditor | undefined,
   onDidChangeActiveTextEditor: windowEvents.active.event,
   onDidChangeTextEditorSelection: windowEvents.selection.event,
+  showInformationMessage(text: string): Promise<undefined> {
+    shownMessages.push({ level: "information", text });
+    return Promise.resolve(undefined);
+  },
+  showWarningMessage(text: string): Promise<undefined> {
+    shownMessages.push({ level: "warning", text });
+    return Promise.resolve(undefined);
+  },
+  showErrorMessage(text: string): Promise<undefined> {
+    shownMessages.push({ level: "error", text });
+    return Promise.resolve(undefined);
+  },
   tabGroups: {
     activeTabGroup: {
       activeTab: {
@@ -335,6 +351,7 @@ export function resetListMock(
 ): MockTextEditor {
   commandHandlers.clear();
   contextValues.clear();
+  shownMessages.length = 0;
   allInOneInstalled = options.allInOneInstalled ?? false;
   const editor = new MockTextEditor(new MockTextDocument(text));
   const end = editor.document.positionAt(text.length);

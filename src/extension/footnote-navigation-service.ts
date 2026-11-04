@@ -378,9 +378,19 @@ export class FootnoteNavigationHost implements vscode.Disposable {
       ),
       vscode.commands.registerCommand(
         "mde.footnote.rename",
-        () => this.#service.renameActive()
+        () => this.#rename()
       )
     ];
+  }
+
+  async #rename(): Promise<FootnoteRenameResult> {
+    const result = await this.#service.renameActive();
+    if (result.status === "unavailable" || result.status === "rejected") {
+      void vscode.window.showWarningMessage(
+        `one-markdown: ${result.message}`
+      );
+    }
+    return result;
   }
 
   dispose(): void {

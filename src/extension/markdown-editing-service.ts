@@ -215,7 +215,7 @@ export class MarkdownEditingHost implements vscode.Disposable {
       ...MARKDOWN_EDITING_COMMANDS.map(command =>
         vscode.commands.registerCommand(
           command.id,
-          () => this.#service.execute(command.operation)
+          () => this.#execute(command.operation)
         )
       ),
       vscode.window.onDidChangeActiveTextEditor(() => {
@@ -226,6 +226,18 @@ export class MarkdownEditingHost implements vscode.Disposable {
       })
     ];
     void this.updateContext();
+  }
+
+  async #execute(
+    operation: MarkdownEditingOperation
+  ): Promise<MarkdownEditingRunResult> {
+    const result = await this.#service.execute(operation);
+    if (result.status === "unavailable" || result.status === "rejected") {
+      void vscode.window.showWarningMessage(
+        `one-markdown: ${result.message}`
+      );
+    }
+    return result;
   }
 
   async updateContext(): Promise<void> {

@@ -19,6 +19,9 @@
 
 ## Verification
 
+- [0.0.11 physical UI cases and remaining checks](acceptance/ui-0.0.11-follow-up.md)
+
+- [0.0.11 confirmed fixes, package and remaining limits](acceptance/release-0.0.11.md)
 - [0.0.10 user-test package and known limits](acceptance/release-0.0.10.md)
 
 - [Acceptance checklist](acceptance/CHECKLIST.md)

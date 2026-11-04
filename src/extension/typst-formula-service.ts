@@ -7,7 +7,7 @@ import {
   type TypstMathConverter
 } from "../integration/typst-formula-edit";
 import type { ReplacementEdit } from "../document/text-lines";
-import { getActiveDocumentUri } from "./tab-document";
+import { resolveMarkdownCommandUri } from "./tab-document";
 import { applyDocumentEdits } from "./workspace-edit";
 
 type CapturedSelection = TypstFormulaSelection;
@@ -239,13 +239,8 @@ function showSourceEditorRequirement(action: string): void {
 async function resolveMarkdownDocument(
   argument: unknown
 ): Promise<vscode.TextDocument | undefined> {
-  const uri = argument instanceof vscode.Uri
-    ? argument
-    : getActiveDocumentUri();
+  const uri = await resolveMarkdownCommandUri(argument);
   if (!uri) {
-    void vscode.window.showWarningMessage(
-      "one-markdown: could not resolve a Markdown document from the active tab."
-    );
     return undefined;
   }
   try {

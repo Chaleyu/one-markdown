@@ -4,7 +4,28 @@ Updated: 2026-11-04 (Asia/Shanghai)
 
 ## Current baseline
 
-The current local candidate for user testing is **0.0.10**, validated on Windows
+The current local candidate is **0.0.11**, fixing the six confirmed TOC, EOF
+footnote, command-feedback and Preview-target findings. Development dependencies
+were restored from the frozen lockfile after the checkout move. Type checking,
+**290 root tests**, two process-ownership tests, actual installed writing and
+footnote diagnostics on VS Code **1.144.1**, and a network-blocked packaged PDF
+smoke check pass. These checks do not establish completion of every feature.
+
+Package: `dist/one-markdown-0.0.11.vsix`, **21,855,591 bytes**, SHA-256
+`ac94b352a06e2400e94f8bd38d99386f84d7c92ad21e1042c3bd8b99b3962ae5`.
+All 26 payload files and the manifest match the current build. Previous packages
+are preserved. See the [0.0.11 delivery review](acceptance/release-0.0.11.md) for
+individual fixes, evidence and remaining limits. New picker/notification physical
+UI is not verified; source-only and static-Preview capability boundaries remain.
+
+The physical UI follow-up is currently blocked by unavailable Computer Use
+tools. The picker/notification cases and remaining-item reconciliation are
+recorded in the [UI follow-up](acceptance/ui-0.0.11-follow-up.md); none is marked
+passed from preparation or earlier automated evidence.
+
+## Historical 0.0.10 baseline
+
+The previous local candidate for user testing was **0.0.10**, validated on Windows
 and VS Code **1.144.1**. It fixes the native footnote-reference false warning by
 using bundled MD052 reference checks; native file and heading checks remain on.
 Parent checks pass **265/265** plus the two owned-process tests. The installed

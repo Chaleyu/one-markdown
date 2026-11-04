@@ -27,7 +27,7 @@ import {
   convertSelectedTypstFormula,
   pasteTypstAsLatex
 } from "./extension/typst-formula-service";
-import { getActiveDocumentUri } from "./extension/tab-document";
+import { resolveMarkdownCommandUri } from "./extension/tab-document";
 import { applyDocumentEdits } from "./extension/workspace-edit";
 import type { FormattingService } from "./extension/formatting-service";
 import type { ExportHost } from "./integration/export-host";
@@ -613,7 +613,7 @@ async function createOrUpdateTableOfContents(
   }
   try {
     const result = createOrUpdateToc(document.getText());
-    if (!result.headings.length) {
+    if (!result.headings.length && !result.edit) {
       void vscode.window.showInformationMessage(
         "one-markdown: no Markdown headings were found."
       );
@@ -782,13 +782,8 @@ async function lintMarkdown(argument?: unknown): Promise<void> {
 async function resolveMarkdownDocument(
   argument: unknown
 ): Promise<vscode.TextDocument | undefined> {
-  const uri = argument instanceof vscode.Uri
-    ? argument
-    : getActiveDocumentUri();
+  const uri = await resolveMarkdownCommandUri(argument);
   if (!uri) {
-    void vscode.window.showWarningMessage(
-      "one-markdown: could not resolve a Markdown document from the active tab."
-    );
     return undefined;
   }
 

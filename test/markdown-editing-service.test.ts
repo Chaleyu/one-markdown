@@ -15,6 +15,7 @@ import {
   resetListMock,
   Selection,
   setActiveTabInput,
+  shownMessages,
   TabInputCustom
 } from "./support/vscode-list-mock";
 
@@ -160,9 +161,71 @@ test("registers the public command set and exposes the integration context", asy
   );
   assert.equal(contextValues.get(MARKDOWN_EDITING_CONTEXT_KEY), true);
 
-  await commandApi.executeCommand("mde.editing.toggleBold");
+  const result = await commandApi.executeCommand("mde.editing.toggleBold");
+  assert.equal(
+    typeof result === "object" &&
+      result !== null &&
+      "status" in result
+      ? result.status
+      : undefined,
+    "applied"
+  );
+  assert.equal(
+    typeof result === "object" &&
+      result !== null &&
+      "plan" in result,
+    true
+  );
   assert.equal(editor.document.getText(), "**word**");
+  assert.deepEqual(shownMessages, []);
   host.dispose();
+});
+
+test("shows only unavailable and rejected command reasons", async () => {
+  const unavailableEditor = resetListMock("literal");
+  const unavailableHost = new MarkdownEditingHost();
+  setActiveTabInput(new TabInputCustom(unavailableEditor.document.uri));
+
+  const unavailableResult = await commandApi.executeCommand(
+    "mde.editing.toggleBold"
+  ) as {
+    readonly status: string;
+    readonly message: string;
+  };
+
+  assert.deepEqual(unavailableResult, {
+    status: "unavailable",
+    message:
+      "one-markdown editing commands require the active source Markdown TextEditor."
+  });
+  assert.equal(unavailableResult.status, "unavailable");
+  assert.deepEqual(shownMessages, [{
+    level: "warning",
+    text: `one-markdown: ${unavailableResult.message}`
+  }]);
+  unavailableHost.dispose();
+
+  const rejectedEditor = resetListMock("abcdef");
+  rejectedEditor.selections = [
+    new Selection(new Position(0, 0), new Position(0, 4)),
+    new Selection(new Position(0, 3), new Position(0, 5))
+  ];
+  const rejectedHost = new MarkdownEditingHost();
+  const rejectedResult = await commandApi.executeCommand(
+    "mde.editing.toggleItalic"
+  ) as {
+    readonly status: string;
+    readonly message: string;
+  };
+
+  assert.equal(rejectedResult.status, "rejected");
+  assert.deepEqual(shownMessages, [{
+    level: "warning",
+    text: `one-markdown: ${rejectedResult.message}`
+  }]);
+  assert.match(rejectedResult.message, /overlapping/i);
+  assert.equal(rejectedEditor.document.getText(), "abcdef");
+  rejectedHost.dispose();
 });
 
 test("suppresses contributed keys with All in One while keeping explicit commands usable", async () => {
@@ -181,5 +244,6 @@ test("suppresses contributed keys with All in One while keeping explicit command
   });
   assert.equal(result.status, "applied");
   assert.equal(editor.document.getText(), "**word**");
+  assert.deepEqual(shownMessages, []);
   host.dispose();
 });

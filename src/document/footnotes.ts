@@ -44,7 +44,9 @@ export function insertFootnote(
     edits[0] = {
       start: referenceOffset,
       end: referenceOffset,
-      newText: `${separator}${reference}${eol}${definition}${eol}`
+      newText: content.length === 0 || content.endsWith(eol)
+        ? `${separator}${reference}${eol}${definition}${eol}`
+        : `${reference}${separator}${definition}${eol}`
     };
   } else {
     edits.push({
