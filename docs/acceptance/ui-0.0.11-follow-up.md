@@ -13,9 +13,13 @@ settings are prepared under .acceptance/ui-063-followup/. The latest.json pointe
 identifies the run. No VS Code window was launched and no product source was
 changed. Preparation is not a UI pass.
 
+The next candidate for these cases is now **0.0.12**. The subsequent
+[PDF command correction](release-0.0.12.md) is verified at code/package boundaries;
+all physical rows below remain not run. The original 0.0.11 fixtures are preserved.
+
 ## Picker and notification acceptance
 
-Use only the fixed one-markdown 0.0.11 package in the primary profile. Keep the
+Use only the fixed one-markdown 0.0.12 package in the primary profile. Keep the
 settings defaults; do not preconfigure formatting on save or alter trust. Bind a
 fresh visible window through Computer Use before interacting. Only the process
 launched for this session may be closed by cleanup.

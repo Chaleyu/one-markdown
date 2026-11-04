@@ -2,7 +2,8 @@ import type MarkdownIt from "markdown-it";
 import * as vscode from "vscode";
 
 import type {
-  ExportPaperTheme
+  ExportPaperTheme,
+  PdfExportResult
 } from "./export";
 import { formatMarkdownTables } from "./document/table-formatter";
 import { ImageInsertionError } from "./document/image-insertion";
@@ -28,6 +29,10 @@ import {
   pasteTypstAsLatex
 } from "./extension/typst-formula-service";
 import { resolveMarkdownCommandUri } from "./extension/tab-document";
+import {
+  PdfExportService,
+  type PdfExportProgress
+} from "./extension/pdf-export-service";
 import { applyDocumentEdits } from "./extension/workspace-edit";
 import type { FormattingService } from "./extension/formatting-service";
 import type { ExportHost } from "./integration/export-host";
@@ -62,7 +67,21 @@ let diagramRuntimeContext: vscode.ExtensionContext | undefined;
 let typstConverter: TypstMathConverter | undefined;
 let typstConverterContext: vscode.ExtensionContext | undefined;
 const imageService = new ImageService();
-let pdfExportInProgress = false;
+const pdfExportService = new PdfExportService({
+  resolveDocument: resolveMarkdownDocument,
+  chooseDestination: choosePdfDestination,
+  runWithProgress: runPdfExportProgress,
+  exportPdf: exportPdfWithHost,
+  writeFile: async (destination, data) => {
+    await vscode.workspace.fs.writeFile(destination, data);
+  },
+  showInformationMessage: message => {
+    void vscode.window.showInformationMessage(message);
+  },
+  showFailure: async (document, error) => {
+    await showExportFailure(document, "PDF export", error);
+  }
+});
 
 export function activate(context: vscode.ExtensionContext): MdeExtensionApi {
   exportHostContext = context;
@@ -388,17 +407,12 @@ async function insertImageFromPicker(
 }
 
 async function exportPdf(argument?: unknown): Promise<void> {
-  const document = await resolveMarkdownDocument(argument);
-  if (!document) {
-    return;
-  }
-  if (pdfExportInProgress) {
-    void vscode.window.showInformationMessage(
-      "one-markdown: a PDF export is already running."
-    );
-    return;
-  }
+  await pdfExportService.run(argument);
+}
 
+async function choosePdfDestination(
+  document: vscode.TextDocument
+): Promise<vscode.Uri | undefined> {
   const defaultUri = document.uri.scheme === "file"
     ? vscode.Uri.joinPath(
         document.uri,
@@ -406,51 +420,37 @@ async function exportPdf(argument?: unknown): Promise<void> {
         `${baseName(document.uri.path)}.pdf`
       )
     : undefined;
-  const destination = await vscode.window.showSaveDialog({
+  return vscode.window.showSaveDialog({
     title: "Export Markdown as PDF",
     defaultUri,
     filters: { PDF: ["pdf"] },
     saveLabel: "Export PDF"
   });
-  if (!destination) {
-    return;
-  }
+}
 
-  pdfExportInProgress = true;
-  try {
-    const result = await vscode.window.withProgress({
-      location: vscode.ProgressLocation.Notification,
-      title: "one-markdown: exporting Markdown to PDF",
-      cancellable: true
-    }, async (progress, token) => {
-      progress.report({ message: "converting Markdown and diagrams..." });
-      const host = getExportHost(exportHostContext ?? currentContext());
-      const output = await host.exportPdf(
-        document,
-        exportPaperOverrides(),
-        { token }
-      );
-      if (!(output.pdf instanceof Uint8Array) || output.pdf.byteLength === 0) {
-        throw new Error("PDF export produced no content.");
-      }
-      progress.report({ message: "writing PDF..." });
-      await vscode.workspace.fs.writeFile(destination, output.pdf);
-      return output;
-    });
-    void vscode.window.showInformationMessage(
-      `one-markdown: exported ${Math.ceil(result.pdf.byteLength / 1024).toLocaleString()} KiB PDF.`
-    );
-  } catch (error) {
-    if (isPdfCancellation(error)) {
-      void vscode.window.showInformationMessage(
-        "one-markdown: PDF export cancelled."
-      );
-      return;
-    }
-    await showExportFailure(document, "PDF export", error);
-  } finally {
-    pdfExportInProgress = false;
-  }
+async function runPdfExportProgress<T>(
+  task: (
+    progress: PdfExportProgress,
+    token: vscode.CancellationToken
+  ) => Promise<T>
+): Promise<T> {
+  return vscode.window.withProgress({
+    location: vscode.ProgressLocation.Notification,
+    title: "one-markdown: exporting Markdown to PDF",
+    cancellable: true
+  }, task);
+}
+
+function exportPdfWithHost(
+  document: vscode.TextDocument,
+  token: vscode.CancellationToken
+): Promise<PdfExportResult> {
+  const host = getExportHost(exportHostContext ?? currentContext());
+  return host.exportPdf(
+    document,
+    exportPaperOverrides(),
+    { token }
+  );
 }
 
 async function exportDiagramSvg(argument?: unknown): Promise<void> {
@@ -570,11 +570,6 @@ async function showExportFailure(
     new vscode.Range(position, position),
     vscode.TextEditorRevealType.InCenter
   );
-}
-
-function isPdfCancellation(error: unknown): boolean {
-  return isRecordLike(error) &&
-    error.code === "pdf-export-cancelled";
 }
 
 function exportErrorText(error: unknown): string {

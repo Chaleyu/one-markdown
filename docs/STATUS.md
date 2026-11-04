@@ -4,7 +4,20 @@ Updated: 2026-11-04 (Asia/Shanghai)
 
 ## Current baseline
 
-The current local candidate is **0.0.11**, fixing the six confirmed TOC, EOF
+The current local candidate is **0.0.12**, correcting overlapping PDF command
+dialogs and cancellation ignored between rendering and writing. Type checking,
+**299 root tests**, old/new packaged-command probes, installed writing and
+footnote diagnostics on **VS Code 1.145.0**, and the network-blocked packaged
+PDF smoke check pass. Physical UI cases remain unverified.
+
+Package: `dist/one-markdown-0.0.12.vsix`, **21,856,274 bytes**, SHA-256
+`dd8eba31d4151f43116d1d1c1c183fcedadc4791a19aa9abc528f919c63604cc`.
+See the [0.0.12 delivery report](acceptance/release-0.0.12.md) for evidence and
+boundaries. Old packages remain intact; no complete-plan claim is made.
+
+## Historical 0.0.11 baseline
+
+The preceding local candidate was **0.0.11**, fixing the six confirmed TOC, EOF
 footnote, command-feedback and Preview-target findings. Development dependencies
 were restored from the frozen lockfile after the checkout move. Type checking,
 **290 root tests**, two process-ownership tests, actual installed writing and

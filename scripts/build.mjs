@@ -533,6 +533,13 @@ const buildResults = await Promise.all([
       }
     }]
   }),
+  build({
+    ...sharedOptions,
+    entryPoints: ["test/pdf-export-command.test.ts"],
+    format: "cjs",
+    outfile: path.join(outputDirectory, "test", "pdf-export-command.test.cjs"),
+    platform: "node"
+  }),
 ]);
 
 const extensionOutputs = Object.values(

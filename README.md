@@ -94,6 +94,16 @@ public extension API. With no reliable active source cursor, the command does
 not guess a position: it offers VS Code's own workspace image command instead.
 The command does not read the system clipboard.
 
+## Changes in 0.0.12
+
+PDF export now holds its single-operation guard from document selection through
+the destination dialog and file write. Repeated invocation cannot start a second
+export while the first dialog is open. A cancellation received after rendering
+finishes but before writing prevents the output file from being overwritten.
+Once a file write has started, the filesystem operation cannot be cancelled.
+These command-flow regressions do not establish physical Cancel-button or
+notification acceptance; those UI checks remain outstanding.
+
 ## Changes in 0.0.11
 
 This candidate fixes six confirmed audit findings: TOC markers inside literal
@@ -368,10 +378,10 @@ neutral waveform lines, preserved bus colors, and unexplained black glyph area,
 then writes PNGs under `out/visual/`.
 
 The packaged extension is written to
-`dist/one-markdown-0.0.11.vsix`. Install it with:
+`dist/one-markdown-0.0.12.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.0.11.vsix
+code --install-extension dist/one-markdown-0.0.12.vsix
 ```
 
 ## Scope
