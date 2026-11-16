@@ -1,12 +1,18 @@
 # one-markdown 功能完成度
 
-Updated: 2026-11-04 (Asia/Shanghai)
+Updated: 2026-11-16 (Asia/Shanghai)
 
-当前候选为 Windows x64、VS Code 1.145.0 上的 `one-markdown 0.0.12`。
-299 项根测试、实际安装写作命令和脚注诊断、断网测试进程中的
-打包 PDF 引擎检查通过。这些结果不等同于全部功能或真实 UI 完成。
+当前候选为 `one-markdown 0.0.13`。macOS arm64 开发机上 310 项根测试为
+307 通过、3 项因缺少 Poppler 显式跳过；类型检查、重新构建的 29 项 VSIX
+内容和断网打包运行时（普通文档 + 宏文档）检查通过。这些结果不等同于
+全部功能、安装宿主或真实 UI 完成。
 
-0.0.12 另修复 PDF 重叠导出对话框和写入前取消失效，旧/新包命令探针已验证。
+0.0.13 让 PDF 导出读取内置 `markdown.math.macros`，支持参数宏、边界校验和
+循环拒绝；坏设置以 `invalid-math-macros` 在编译前失败。详见
+[数学宏验收](acceptance/math-macros-review.md)。图片插入改为按文档路径风格
+选择 win32/POSIX 规则，属于开发和测试宿主修正，不是跨平台 UI 通过。
+
+0.0.12 修复 PDF 重叠导出对话框和写入前取消失效，旧/新包命令探针已验证。
 这不是物理 Cancel 点击通过；详见 [0.0.12 交付报告](acceptance/release-0.0.12.md)。
 
 0.0.11 的六项确认缺陷已修复：目录误改 literal、锚点碰撞、无标题后残留目录、文末
@@ -31,10 +37,11 @@ Updated: 2026-11-04 (Asia/Shanghai)
 | 预览联动 | 原生 Preview 协议/资源及外部文件 `TextDocument` 刷新通过；0.0.7 实际 Preview 看见 AI 更新 Mermaid 节点、深色 WaveDrom 可读、缩放/重置、脚注往返跳转与数学通过 | 源码同步滚动、点击定位、主题切换、visual 外部更新和长文档交互未验 |
 | Typst 输入转 LaTeX | 0.0.7 修复空 metadata 事件打断输入；父真实源码宿主验证默认 off、首次显式转换、自动闭合转换和单次 undo；literal 与版本/选区守卫保留 | 原生 visual Editor 没有可靠的 cursor/selection/IME/completion 公共接口，因此 visual 自动转换与命令入口不宣称支持 |
 | PDF 正文与表格 | 0.0.5 真实 worker 115 页综合文档 34 项检查通过；完整中文段落、图片、列表、96 脚注、180 行长表与重复表头保真；旧宽表回归保留 | 宽富文本或不可渲染 emoji 会明确拒绝；任意 GFM/HTML/LaTeX 不保证支持 |
-| PDF 数学 | 0.0.5 实际容器守卫与多位列表回归通过；父检查 M01–M10、深层可读公式和不可读拒绝；0.0.7 实际工具栏导出的一页公式/图表 PDF 已视觉检查 | 任意宏不保证，跨平台仍待验收 |
+| PDF 数学 | 0.0.5 实际容器守卫与多位列表回归通过；父检查 M01–M10、深层可读公式和不可读拒绝；0.0.7 实际工具栏导出的一页公式/图表 PDF 已视觉检查 | 任意 LaTeX 家族不保证，跨平台 UI 仍待验收 |
+| `markdown.math.macros` | 0.0.13 无参数/参数宏、真实 MathJax + Typst PDF、host→真实 worker 传递和包后运行时通过；坏名称、非字符串、超长、非法 `#`、重复和循环在编译前拒绝；实际 PDF 页面已在本机渲染查看 `ℝ` | 只覆盖 MathJax 可表达的展开子集；KaTeX 独有语法会明确失败；未与原生 Preview 做像素级等价验收，也未安装到实际 VS Code 验证设置读取 |
 | PDF 生命周期 | 公开 Node Host API 实测 cancel、timeout、fresh-worker retry、30 s idle release；错误保留 code/line；0.0.7 实际工具栏导出和 progress 已见 | 导出先于 Cancel 点击结束，不算取消通过；timeout、idle 后重载的物理 UI 未验 |
 | 图标工具栏 | 九个 Codicon ID 本机有效；真实 VS Code Dark/Light 默认宽度截图通过，五图标顺序正确 | hover tooltip、窄窗口和全部命令图标 UI 未验 |
-| 兼容与资源 | 0.0.9 六 profile empty、26 包文件/manifest、task public host/PDF 与已列物理 UI 通过；VSIX 20.84 MiB；引擎按需加载，无文档激活 gap 21.5–25.3 ms | 矩阵不含 cold-first-save；首次打开文档与无文档激活不能混同；长期资源、其余 UI 和其他平台未验 |
+| 兼容与资源 | 0.0.9 六 profile empty、task public host/PDF 与已列物理 UI 通过；0.0.13 的 29 项 VSIX、21,858,539 字节和包后宏导出通过；VSIX 20.85 MiB；引擎按需加载 | 0.0.13 根测试在 macOS 运行，未做安装宿主和物理 UI；矩阵不含 cold-first-save；长期资源、其余 UI 和其他平台未验 |
 
 ## 当前优先级
 

@@ -111,6 +111,58 @@ test("ignores stale worker error, exit and resource responses after replacement"
   await host.dispose();
 });
 
+test("forwards Markdown math macros to the worker request", async () => {
+  const document = resetExportMock("Inline $\\RR$.\n");
+  const workers: WorkerDouble[] = [];
+  const host = new ExportHost(context(), undefined, {
+    workerFactory: (() => {
+      const worker = new WorkerDouble();
+      workers.push(worker);
+      return worker;
+    }) as unknown as PdfWorkerFactory,
+    idleTimeoutMs: 60_000
+  });
+
+  const pending = host.exportPdf(toVscodeDocument(document), {}, {
+    mathMacros: {
+      "\\RR": "\\mathbb{R}",
+      "\\vect": "\\mathbf{#1}"
+    }
+  });
+  await waitUntil(() => workers.length === 1 &&
+    Boolean(workers[0]?.sent.some(isExportRequest)));
+  const worker = workers[0];
+  assert.ok(worker);
+  const request = worker.sent.find(isExportRequest) as {
+    readonly mathMacros?: unknown;
+  } | undefined;
+  assert.deepEqual(request?.mathMacros, {
+    "\\RR": "\\mathbb{R}",
+    "\\vect": "\\mathbf{#1}"
+  });
+
+  worker.emit("message", exportSuccess(requestId(worker)));
+  await pending;
+  await host.dispose();
+});
+
+test("real worker applies configured math macros", {
+  timeout: 90_000
+}, async () => {
+  const workers: Worker[] = [];
+  const document = resetExportMock("Inline $\\RR$.\n");
+  const host = new ExportHost(context(), undefined, {
+    idleTimeoutMs: 30_000,
+    workerFactory: trackingFactory(workers)
+  });
+  const result = await host.exportPdf(toVscodeDocument(document), {}, {
+    timeoutMs: 60_000,
+    mathMacros: { "\\RR": "\\mathbb{R}" }
+  });
+  assert.equal(pdfMagic(result.pdf), "%PDF-");
+  await host.dispose();
+});
+
 test("preserves structured export code and source line through a real worker", {
   timeout: 90_000
 }, async () => {

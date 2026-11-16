@@ -19,6 +19,7 @@
 
 ## Verification
 
+- [0.0.13 PDF math macros and package evidence](acceptance/math-macros-review.md)
 - [0.0.12 PDF command fixes and package evidence](acceptance/release-0.0.12.md)
 
 - [0.0.11 physical UI cases and remaining checks](acceptance/ui-0.0.11-follow-up.md)

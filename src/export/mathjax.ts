@@ -1,8 +1,10 @@
 import { MarkdownExportError } from "./types";
 import { assertValidMathJaxSvg } from "./math-diagnostics";
+import type { MathJaxMacros } from "./math-macros";
 
 export interface TexSvgOptions {
   readonly display: boolean;
+  readonly macros?: MathJaxMacros;
 }
 
 interface MathJaxDocument {
@@ -83,7 +85,8 @@ async function createMathJaxEngine(): Promise<MathJaxEngine> {
       const tex = new texModule.TeX({
         packages,
         processEscapes: true,
-        processEnvironments: true
+        processEnvironments: true,
+        macros: options.macros ?? {}
       });
       const svg = new svgModule.SVG({ fontCache: "local" });
       const document = mathjaxModule.mathjax.document("", {

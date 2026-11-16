@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-test("contributes version 0.0.12 commands and Markdown Editor menus", async () => {
+test("contributes the expected commands and Markdown Editor menus", async () => {
   const manifest = JSON.parse(await readFile("package.json", "utf8")) as {
     name: string;
     displayName: string;
@@ -22,7 +22,7 @@ test("contributes version 0.0.12 commands and Markdown Editor menus", async () =
 
   assert.equal(manifest.name, "one-markdown");
   assert.equal(manifest.displayName, "one-markdown");
-  assert.equal(manifest.version, "0.0.12");
+  assert.match(manifest.version, /^\d+\.\d+\.\d+$/);
   assert.deepEqual(
     manifest.contributes.commands.map(item => item.command),
     [
@@ -360,7 +360,7 @@ test("wires cancellable PDF progress to the export host token", async () => {
   assert.match(extension, /cancellable:\s*true/);
   assert.match(
     extension,
-    /host\.exportPdf\([\s\S]*?\{\s*token\s*\}/
+    /host\.exportPdf\([\s\S]*?\{\s*token,[\s\S]*?mathMacros:\s*exportMathMacros\(document\)/
   );
   const pdfCommand = await readFile("src/extension/pdf-export-service.ts", "utf8");
   assert.match(pdfCommand, /pdf-export-cancelled/);

@@ -2,6 +2,7 @@ import MarkdownIt from "markdown-it";
 import type Token from "markdown-it/lib/token.mjs";
 
 import { withMarkdownExportLine } from "./math-diagnostics";
+import { normalizeMathMacros, type MathMacroConfig } from "./math-macros";
 import { renderTexToSvg } from "./mathjax";
 import { sanitizeStandaloneSvg } from "./svg-assets";
 import {
@@ -23,6 +24,8 @@ export interface MarkdownMathSvgOptions {
   readonly display: boolean;
   /** Zero-based Markdown source line supplied by the export wrapper. */
   readonly line?: number;
+  /** Optional `markdown.math.macros`-shaped macro definitions. */
+  readonly macros?: MathMacroConfig;
 }
 
 export interface MarkdownMathSize {
@@ -89,7 +92,10 @@ export async function renderMarkdownMathSvg(
 ): Promise<string> {
   try {
     return sanitizeStandaloneSvg(
-      await renderTexToSvg(source, { display: options.display })
+      await renderTexToSvg(source, {
+        display: options.display,
+        macros: normalizeMathMacros(options.macros)
+      })
     );
   } catch (error) {
     throw withMarkdownExportLine(error, options.line);

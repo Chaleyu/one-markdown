@@ -4,6 +4,7 @@ import type {
   DiagramRenderResult
 } from "../renderers/diagram-renderer";
 import type { TypstRuntime } from "../typst/runtime";
+import type { MathMacroConfig } from "./math-macros";
 
 export type ExportPageSize = "a4" | "a5" | "a3" | "us-letter";
 
@@ -66,7 +67,10 @@ export type ExportDiagramRenderer = (
 
 export type ExportMathRenderer = (
   source: string,
-  options: { readonly display: boolean }
+  options: {
+    readonly display: boolean;
+    readonly macros?: MathMacroConfig;
+  }
 ) => Promise<string>;
 
 export interface MarkdownToTypstOptions {
@@ -77,6 +81,8 @@ export interface MarkdownToTypstOptions {
   readonly limits?: ExportLimits;
   readonly diagramRenderer?: ExportDiagramRenderer;
   readonly mathRenderer?: ExportMathRenderer;
+  /** Definitions copied from VS Code's `markdown.math.macros` setting. */
+  readonly mathMacros?: MathMacroConfig;
 }
 
 export interface ExportVirtualAsset {

@@ -20,13 +20,28 @@
 
 检查记录保存在 `.acceptance/frontmatter-export/native-source-evidence.json`，包含版本、配置声明和本地实现摘录。这里确认的是该安装版本的实现与配置默认值，没有把它表述为在用户当前窗口完成了 Preview UI 验收。
 
-## `markdown.math.macros` 的 PDF 兼容可行性（仅调查）
+## `markdown.math.macros` 的 PDF 兼容
 
 本机内置 `markdown-math` 的 `activate().extendMarkdownIt()` 从 `markdown` 配置读取 `math.macros`，交给 KaTeX，并在每次解析前重置宏配置。通过该实际插件 API（配置由测试替身提供）验证 `\RR → \mathbb{R}` 与 `\vect → \mathbf{#1}` 能正常渲染，没有 KaTeX 错误；证据在 `native-macro-api-evidence.json`。
 
-PDF 当前使用独立 MathJax 实例，`TexSvgOptions` 只有 `display`；导出 host/worker 没有传入此配置，因此 **现有 Preview 配置宏不能据此认定在 PDF 中兼容**。未定义命令应继续明确失败。
+2026-11-16 已实现 PDF 侧支持。`src/extension.ts` 从文档 URI 对应的资源作用域读取
+`markdown.math.macros`，经 `PdfExportRunOptions.mathMacros`、worker 请求参数和
+`MarkdownToTypstOptions.mathMacros` 传给每个公式。`src/export/math-macros.ts`
+把 KaTeX 形状的键值转换为 MathJax `configmacros` 的裸命令名与
+`[expansion, argumentCount]` 结构；无参数展开保持字符串，`#1`–`#9` 取最大
+参数序号。转换不原样套用配置对象，也不保证所有 KaTeX 宏与 MathJax 等价。
 
-可行方向是以后显式传递资源对应的配置快照，由 MathJax 已有 `configmacros` 包配置每个独立公式；无需更换渲染器。本地 `mathjax-full/js/input/tex/configmacros/ConfigMacrosConfiguration.js` 支持无参数字符串及带参数数目的数组定义。KaTeX 的带反斜线键名与 `#1` 参数字符串需要转换为 MathJax 的键名和参数结构，不能把配置对象原样套用，也不能保证所有 KaTeX 宏与 MathJax 等价。应另外界定可支持子集、参数校验、错误与隔离策略，再完成配置到 worker 的协议回归。本任务未实现宏系统，也未改变同公式显式 `\newcommand`/`\def` 的既有行为。
+转换前先做边界校验：最多 256 项、名称最多 64 个 ASCII 字母（可带一个前导
+反斜杠）、单条展开最多 2,000 字符、总展开最多 64 KiB，拒绝非字符串、控制
+字符、非法 `#` 引用、重复的规范化名称，以及配置宏之间的直接或间接循环。
+失败统一为 `invalid-math-macros`，在 Markdown 解析和 Typst 编译前抛出，因此
+不会写出错误 PDF。未定义命令、非法 TeX 等仍走 `invalid-math`，并保留源行号。
+
+宏在每个公式独立创建的 MathJax TeX 实例中安装，所以同公式显式
+`\newcommand`/`\def` 的既有隔离行为不变，不同公式和不同导出之间不会隐式
+泄漏。固定包后的实际 worker 已用 `\RR` 与 `\vect{x}` 生成 10,468 字节 PDF，
+两个资产均无 `merror`，网络钩子为 0；测试细节和限制见
+[数学宏验收](acceptance/math-macros-review.md)。
 
 ## 验证与父代理接入
 

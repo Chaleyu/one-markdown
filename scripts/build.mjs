@@ -448,6 +448,13 @@ const buildResults = await Promise.all([
   }),
   build({
     ...sharedOptions,
+    entryPoints: ["test/math-macros.test.ts"],
+    format: "cjs",
+    outfile: path.join(outputDirectory, "test", "math-macros.test.cjs"),
+    platform: "node"
+  }),
+  build({
+    ...sharedOptions,
     entryPoints: ["test/export-math-engine.test.ts"],
     format: "cjs",
     outfile: path.join(outputDirectory, "test", "export-math-engine.test.cjs"),

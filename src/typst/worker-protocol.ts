@@ -3,6 +3,7 @@ import type {
   ExportPaperTheme,
   ExportVirtualAsset
 } from "../export/types";
+import type { MathMacroConfig } from "../export/math-macros";
 import type { TypstInitializationState } from "./types";
 
 export interface WorkerExportSource {
@@ -16,6 +17,7 @@ export interface WorkerExportRequest {
   readonly id: number;
   readonly source: WorkerExportSource;
   readonly paper: ExportPaperTheme;
+  readonly mathMacros?: MathMacroConfig;
 }
 
 export type WorkerResourceRequest =

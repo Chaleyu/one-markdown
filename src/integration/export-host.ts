@@ -7,6 +7,7 @@ import {
   type ExportImageRequest,
   type ExportImageResource,
   type ExportPaperTheme,
+  type MathMacroConfig,
   type PdfExportResult
 } from "../export";
 import type { TypstInitializationState } from "../typst";
@@ -35,6 +36,8 @@ export interface ExportHostRuntimeOptions {
 export interface PdfExportRunOptions {
   readonly token?: vscode.CancellationToken;
   readonly timeoutMs?: number;
+  /** Definitions copied from VS Code's `markdown.math.macros` setting. */
+  readonly mathMacros?: MathMacroConfig;
 }
 
 export class PdfExportCancelledError extends Error {
@@ -116,7 +119,10 @@ export class ExportHost {
       paper: {
         ...DEFAULT_EXPORT_PAPER,
         ...paperOverrides
-      }
+      },
+      ...(options.mathMacros === undefined
+        ? {}
+        : { mathMacros: options.mathMacros })
     };
     const version = document.version;
     const documentUri = document.uri;

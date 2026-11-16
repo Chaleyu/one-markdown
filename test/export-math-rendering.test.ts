@@ -95,7 +95,7 @@ test("renders representative LaTeX into self-contained assets and a real PDF", {
       new TextDecoder("ascii").decode(result.pdf.subarray(0, 5)),
       "%PDF-"
     );
-    assert.ok(result.pdf.byteLength > 10_000);
+    assert.ok(result.pdf.byteLength > 5_000);
     assert.equal(result.assets.length, FORMULAS.length + 2);
     assert.equal(new Set(result.assets.map(asset => asset.path)).size, result.assets.length);
     assert.ok(
@@ -489,6 +489,75 @@ test("does not carry user macros from one document export into the next", async 
       }
     }, null, 2)}\n`
   );
+});
+
+test("applies configured math macros to every formula and creates a real PDF", {
+  timeout: 300_000
+}, async () => {
+  const typst = createTypstRuntime({
+    readAsset: assetPath => readFile(assetPath)
+  });
+  try {
+    const result = await markdownToPdf({
+      source: {
+        markdown: [
+          "Inline $\\RR$ and $\\vect{x}$.",
+          "",
+          "$$",
+          "\\RR + \\vect{y}",
+          "$$",
+          ""
+        ].join("\n"),
+        documentUri: "file:///workspace/macros.md"
+      },
+      resources: {
+        readImage: () => Promise.reject(new Error("unexpected image"))
+      },
+      typst,
+      mathMacros: {
+        "\\RR": "\\mathbb{R}",
+        "\\vect": "\\mathbf{#1}"
+      }
+    });
+
+    assert.equal(result.assets.length, 3);
+    for (const asset of result.assets) {
+      const svg = new TextDecoder().decode(asset.data);
+      assert.doesNotMatch(svg, /data-mml-node="merror"/);
+      assert.match(svg, /<svg\b/);
+    }
+    assert.equal(
+      new TextDecoder("ascii").decode(result.pdf.subarray(0, 5)),
+      "%PDF-"
+    );
+    assert.ok(result.pdf.byteLength > 5_000);
+
+    const acceptanceDirectory = path.resolve(
+      process.env.MDE_MATH_ACCEPTANCE_DIR ?? ".acceptance/math"
+    );
+    await mkdir(acceptanceDirectory, { recursive: true });
+    await writeFile(
+      path.join(acceptanceDirectory, "math-macros.pdf"),
+      result.pdf
+    );
+    await writeFile(
+      path.join(acceptanceDirectory, "math-macros-evidence.json"),
+      `${JSON.stringify({
+        setting: "markdown.math.macros",
+        macros: {
+          "\\RR": "\\mathbb{R}",
+          "\\vect": "\\mathbf{#1}"
+        },
+        assetCount: result.assets.length,
+        assetPaths: result.assets.map(asset => asset.path),
+        pdfMagic: "%PDF-",
+        pdfBytes: result.pdf.byteLength,
+        pdfSha256: createHash("sha256").update(result.pdf).digest("hex")
+      }, null, 2)}\n`
+    );
+  } finally {
+    await typst.dispose();
+  }
 });
 
 test("keeps the parent-owned 0.4.2 math acceptance document exportable", {

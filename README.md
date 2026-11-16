@@ -94,6 +94,23 @@ public extension API. With no reliable active source cursor, the command does
 not guess a position: it offers VS Code's own workspace image command instead.
 The command does not read the system clipboard.
 
+## Changes in 0.0.13
+
+PDF export now honors VS Code's built-in `markdown.math.macros` setting. A
+formula that relies on a configured command such as `\RR` renders in Preview
+and PDF instead of failing as an undefined control sequence. Macros with
+`#1`–`#9` arguments are supported. The setting is validated before the PDF
+worker starts: malformed names, non-string or oversized expansions, invalid
+argument references, and direct or indirect macro cycles fail with
+`invalid-math-macros`; no PDF is written. Macros are expansion-only and cannot
+read files or the network. See
+[PDF math macros](docs/acceptance/math-macros-review.md).
+
+The same candidate resolves Windows-style document paths correctly on
+non-Windows hosts and makes the Poppler-dependent raster tests skip explicitly
+when the external tool is unavailable. These are development and test-host
+corrections, not a cross-platform UI claim.
+
 ## Changes in 0.0.12
 
 PDF export now holds its single-operation guard from document selection through
@@ -320,6 +337,31 @@ Promoted formulas also check the actual Typst layout width, so a formula that
 fits the page can still fail explicitly inside a deeper quote or list container
 instead of being clipped.
 
+### Math macros
+
+PDF export reads the resource-scoped built-in setting
+`markdown.math.macros`. Keys may be written as `\RR` or `RR`; values are TeX
+expansions, and `#1` through `#9` are passed as macro arguments:
+
+```json
+{
+  "markdown.math.macros": {
+    "\\RR": "\\mathbb{R}",
+    "\\vect": "\\mathbf{#1}"
+  }
+}
+```
+
+The setting is applied to every formula in one export with a fresh MathJax TeX
+state per formula, so explicit `\newcommand`/`\def` definitions inside one
+formula still do not leak into another. Definitions are bounded to 256 entries,
+64-character names, 2,000-character expansions, and a 64 KiB total. Malformed
+entries and macro cycles are rejected before the PDF compiler runs. Commands
+that MathJax cannot expand still fail with `invalid-math` and the Markdown line
+rather than producing a PDF with error glyphs. This is a PDF capability; native
+Preview math and the native visual Markdown Editor continue to use VS Code's
+own rendering behavior.
+
 ### Compatibility matrix
 
 | Feature | Native Preview | Native Markdown Editor |
@@ -328,6 +370,7 @@ instead of being clipped.
 | WaveDrom | Yes, themed inline SVG | Yes, themed static iframe |
 | `typst` fence | Ordinary code block | Ordinary code block |
 | LaTeX math (`$`/`$$`) | VS Code Preview behavior | VS Code native Editor behavior; one-markdown adds no renderer |
+| `markdown.math.macros` | VS Code Preview behavior | PDF export honors the setting; native Editor behavior is unchanged |
 | Typst formula commands | Source Editor only | Source Editor only; native visual selection is unavailable |
 | Typst automatic conversion | Source Editor only when enabled | Not claimed; no public completion/IME event |
 | Footnote syntax | Yes, `markdown-it-footnote` | Only when VS Code itself renders it; insertion requires source cursor |
@@ -378,17 +421,18 @@ neutral waveform lines, preserved bus colors, and unexplained black glyph area,
 then writes PNGs under `out/visual/`.
 
 The packaged extension is written to
-`dist/one-markdown-0.0.12.vsix`. Install it with:
+`dist/one-markdown-0.0.13.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.0.12.vsix
+code --install-extension dist/one-markdown-0.0.13.vsix
 ```
 
 ## Scope
 
 This build covers diagrams, table formatting/editing, safe linting, TOC, footnotes,
 Typst formula input conversion, diagram controls, diagram SVG export, and
-content-complete offline PDF export.
+content-complete offline PDF export, including PDF support for the built-in
+`markdown.math.macros` setting.
 Native Editor rendering of footnote definitions and LaTeX formulas remains
 governed by VS Code itself. Typst is converted to standard LaTeX; `typst`
 fences remain ordinary code blocks.

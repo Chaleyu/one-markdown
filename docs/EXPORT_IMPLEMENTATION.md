@@ -31,6 +31,20 @@ const svg = await renderMarkdownMathSvg(source, {
 });
 ```
 
+PDF 侧还接受 `MarkdownToTypstOptions.mathMacros`，其形状对应 VS Code 内置
+`markdown.math.macros`。核心先经 `normalizeMathMacros` 校验并转换为 MathJax
+`configmacros`，再把同一份定义传给每个公式：
+
+```ts
+const svg = await renderMarkdownMathSvg(source, {
+  display,
+  macros: { "\\RR": "\\mathbb{R}", "\\vect": "\\mathbf{#1}" }
+});
+```
+
+坏设置返回 `invalid-math-macros` 并在 Typst 编译前停止；每个公式仍使用独立
+TeX 实例。详见[数学宏验收](acceptance/math-macros-review.md)。
+
 `installMarkdownMathPlugin()` 生成 `math_inline`/`math_block` token；`readMarkdownMathToken()` 是统一读取入口。占位 HTML 使用单个平衡 `<span>`，带 `data-math-engine="latex"`、`data-math-display` 和转义后的 `data-math-source`，供 Preview 脚本异步替换。货币、转义 `$`、代码、未闭合公式与非法块尾随内容都有回归测试。
 
 这些 Markdown-it 贡献只作用于内置 Preview 与导出核心。原生 Editor 缺少数学渲染前 hook；集成方不应把该插件宣称为已经装饰原生正文。

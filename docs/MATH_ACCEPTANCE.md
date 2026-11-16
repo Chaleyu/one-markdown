@@ -51,6 +51,20 @@
 
 下一条独立公式中的 `\myop{4}` 必须失败。`\def` 使用相同规则。若未来需要为多个独立公式共享用户宏，应设计显式、受控的导出级宏环境；当前导出顺序不会隐式提供该能力。
 
+## 全局数学宏（2026-11-16）
+
+PDF 导出现在读取 VS Code 内置的 `markdown.math.macros`，因此 Preview 中依赖配置宏的公式不再在 PDF 中报未定义命令。支持无参数与 `#1`–`#9` 参数宏，键可写为 `\RR` 或 `RR`。
+
+实现与边界：
+
+- `src/export/math-macros.ts` 负责 KaTeX 形状到 MathJax `configmacros` 的转换和校验；最多 256 项、名称 64 字符、单条展开 2,000 字符、总展开 64 KiB。
+- 非对象、非字符串、空展开、控制字符、非法 `#` 引用、重复规范化名称和直接/间接循环在 Markdown 解析与 Typst 编译前以 `invalid-math-macros` 拒绝，不产生 PDF。
+- 每个公式仍使用独立 TeX 实例；配置宏是该实例的显式输入，同公式 `\newcommand`/`\def` 不跨公式泄漏。
+- 未定义命令和非法 TeX 仍返回 `invalid-math`，由导出包装层附加源行。
+- MathJax 不支持的 KaTeX 宏会明确失败，不静默替换；全部宏均为 TeX 展开，不读取文件或网络。
+
+回归：`test/math-macros.test.ts` 覆盖转换、参数、转义 `#`、控制符号、循环和边界错误；`test/export-math-rendering.test.ts` 覆盖真实 MathJax + Typst PDF 和资产；`test/export-host.test.ts` 覆盖 host 到真实 worker 的传递。macOS 上完整根套件为 310 项（307 通过，3 项 Poppler 栅格用例因外部工具缺失显式跳过）。实际产物 `.acceptance/math/math-macros.pdf`（9,849 字节）和 `math-macros.png` 由本机渲染检查，页面显示配置宏展开的 `ℝ`；不宣称原生 Preview 像素与 PDF 完全一致。
+
 ## Markdown 源位置协调接口
 
 `renderTexToSvg` 只接收 TeX 片段，无法自行推断它在 Markdown 中的行号。`renderMarkdownMathSvg` 现支持可选参数：

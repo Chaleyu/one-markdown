@@ -1,19 +1,41 @@
 # one-markdown Development Status
 
-Updated: 2026-11-04 (Asia/Shanghai)
+Updated: 2026-11-16 (Asia/Shanghai)
 
 ## Current baseline
 
-The current local candidate is **0.0.12**, correcting overlapping PDF command
+The current local candidate is **0.0.13**. PDF export now applies the built-in
+`markdown.math.macros` setting, including argument macros, with bounded
+validation and cycle rejection before the worker compiles anything. Image
+insertion also follows the path style of the document instead of the host OS,
+and Poppler-dependent raster tests skip explicitly on hosts without that
+external tool. Type checking and the **310-test root suite** pass on macOS
+arm64: **307 pass, 3 skipped** for the missing rasterizer. The packaged runtime
+harness extracts the VSIX, blocks network APIs, exports the normal document
+and a macro document, and observes no `merror` asset. This is test-host and
+packaged-runtime evidence, not installed-host or physical UI acceptance.
+
+Package: `dist/one-markdown-0.0.13.vsix`, **21,858,539 bytes** (20.85 MiB),
+SHA-256 `d2c9b3ebb33caa332fb080c5f517cad151e7f764c419cb9a953bc84ee613d69e`.
+All 29 ZIP entries are present, the manifest identifies 0.0.13, and every
+rebuilt runtime bundle compares byte-for-byte with the payload. See the
+[math macro review](acceptance/math-macros-review.md) for evidence and limits.
+The 0.0.12 and earlier packages remain intact; physical UI, installed-host,
+later VS Code releases and other platforms remain separate checks. No
+complete-plan claim is made.
+
+## Historical 0.0.12 baseline
+
+The preceding local candidate was **0.0.12**, correcting overlapping PDF command
 dialogs and cancellation ignored between rendering and writing. Type checking,
 **299 root tests**, old/new packaged-command probes, installed writing and
 footnote diagnostics on **VS Code 1.145.0**, and the network-blocked packaged
-PDF smoke check pass. Physical UI cases remain unverified.
+PDF smoke check pass.
 
 Package: `dist/one-markdown-0.0.12.vsix`, **21,856,274 bytes**, SHA-256
 `dd8eba31d4151f43116d1d1c1c183fcedadc4791a19aa9abc528f919c63604cc`.
 See the [0.0.12 delivery report](acceptance/release-0.0.12.md) for evidence and
-boundaries. Old packages remain intact; no complete-plan claim is made.
+boundaries.
 
 ## Historical 0.0.11 baseline
 
@@ -153,6 +175,9 @@ Raw bitmap clipboard and actual drop remain separate checks. See the
   document-link targets in the empty-window probe.
 - Code-block editor APIs are experimental and validated against VS Code 1.144;
   later stable releases and other platforms are separate compatibility checks.
+- `markdown.math.macros` is a data setting. PDF export supports the bounded
+  expansion subset that MathJax can represent; KaTeX-only constructs may still
+  fail explicitly. No cross-renderer macro equivalence is claimed.
 - The native Markdown Editor does not render labeled footnotes. Its parser/view
   has no footnote nodes, and Preview MarkdownIt hooks do not extend that editor.
   Source editing plus side Preview is the current rendered-footnote workflow.
@@ -178,6 +203,9 @@ Raw bitmap clipboard and actual drop remain separate checks. See the
   from untested clipboard/drop paths.
 - Verify native visual/IME behavior only to the extent the public API permits,
   and keep source-only fallbacks explicit.
+- Compare supported `markdown.math.macros` entries with native Preview output
+  and record KaTeX-only rejections; the current checks cover PDF rendering and
+  packaged-worker behavior, not physical Preview pixels.
 - Verify Preview/visual pixel refresh, scroll/link navigation and external-file
   updates after human/AI handoff.
 - Run macOS, Linux, later VS Code stable releases and a genuinely offline fresh

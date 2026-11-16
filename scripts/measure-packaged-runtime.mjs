@@ -117,6 +117,50 @@ try {
   );
   const pdfPath = path.join(runDirectory, "packaged-export.pdf");
   await writeFile(pdfPath, firstExport.value.pdf);
+  const macroMarkdown = [
+    "# Packaged math macros",
+    "",
+    "Inline $\\RR$ and $\\vect{x}$.",
+    ""
+  ].join("\n");
+  const macroDocument = new MockTextDocument(
+    MockUri.file(path.join(runDirectory, "packaged-macros.md")),
+    macroMarkdown
+  );
+  harness.state.documents = [...harness.state.documents, macroDocument];
+  const macroExport = await host.exportPdf(
+    macroDocument,
+    {},
+    {
+      mathMacros: {
+        "\\RR": "\\mathbb{R}",
+        "\\vect": "\\mathbf{#1}"
+      }
+    }
+  );
+  const macroPdfMagic = new TextDecoder("ascii").decode(
+    macroExport.pdf.subarray(0, 5)
+  );
+  const macroAssets = macroExport.assets.map(asset => ({
+    path: asset.path,
+    merror: /data-mml-node="merror"/.test(
+      new TextDecoder().decode(asset.data)
+    )
+  }));
+  if (
+    macroPdfMagic !== "%PDF-" ||
+    macroAssets.length !== 2 ||
+    macroAssets.some(asset => asset.merror)
+  ) {
+    throw new Error(
+      `Packaged runtime did not apply math macros: ${JSON.stringify({
+        macroPdfMagic,
+        macroAssets
+      })}`
+    );
+  }
+  const macroPdfPath = path.join(runDirectory, "packaged-macros.pdf");
+  await writeFile(macroPdfPath, macroExport.pdf);
   await host.dispose();
   const memoryAfterDispose = memorySnapshot();
   const diagnosticHost = new hostModule.ExportHost(context);
@@ -223,6 +267,11 @@ try {
       assetReads,
       imageReads,
       diagnostic,
+      macroExport: {
+        pdfMagic: macroPdfMagic,
+        assetCount: macroAssets.length,
+        merrorCount: macroAssets.filter(asset => asset.merror).length
+      },
       unexpectedAssetReads,
       sourceAssetReads,
       networkEvidence: {
@@ -242,6 +291,7 @@ try {
       environment: environmentEvidence()
     },
     output: await fileEvidence(pdfPath),
+    macroOutput: await fileEvidence(macroPdfPath),
     assets: assetEvidence
   };
   await writeJson(path.join(runDirectory, "metrics.json"), result);
@@ -257,6 +307,11 @@ try {
       assetReadCount: assetReads.length,
       imageReadCount: imageReads.length,
       diagnostic,
+      macroExport: {
+        pdfMagic: macroPdfMagic,
+        assetCount: macroAssets.length,
+        merrorCount: macroAssets.filter(asset => asset.merror).length
+      },
       unexpectedAssetReadCount: unexpectedAssetReads.length,
       sourceAssetReadCount: sourceAssetReads.length,
       networkEvidence: result.runtime.networkEvidence,

@@ -3,6 +3,7 @@ import * as vscode from "vscode";
 
 import type {
   ExportPaperTheme,
+  MathMacroConfig,
   PdfExportResult
 } from "./export";
 import { formatMarkdownTables } from "./document/table-formatter";
@@ -449,7 +450,10 @@ function exportPdfWithHost(
   return host.exportPdf(
     document,
     exportPaperOverrides(),
-    { token }
+    {
+      token,
+      mathMacros: exportMathMacros(document)
+    }
   );
 }
 
@@ -527,6 +531,14 @@ async function exportDiagramSvg(argument?: unknown): Promise<void> {
   void vscode.window.showInformationMessage(
     `one-markdown: exported ${selected.language} SVG.`
   );
+}
+
+function exportMathMacros(
+  document: vscode.TextDocument
+): MathMacroConfig {
+  return vscode.workspace
+    .getConfiguration("markdown", document.uri)
+    .get<MathMacroConfig>("math.macros", {}) ?? {};
 }
 
 function exportPaperOverrides(): Partial<ExportPaperTheme> {

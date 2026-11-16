@@ -52,7 +52,8 @@ async function compile(request: WorkerExportRequest): Promise<void> {
         readImage: image => readImage(image)
       },
       typst: getRuntime(),
-      paper: request.paper
+      paper: request.paper,
+      mathMacros: request.mathMacros
     });
     const pdf = new Uint8Array(result.pdf);
     const assets = result.assets.map(asset => ({

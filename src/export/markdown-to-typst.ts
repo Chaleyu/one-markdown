@@ -13,6 +13,7 @@ import {
   isTaskCheckboxChecked,
   TASK_CHECKBOX_TOKEN
 } from "../renderers/task-lists";
+import { normalizeMathMacros, type MathMacroConfig } from "./math-macros";
 import {
   fitMarkdownMathSizeToWidth,
   installMarkdownMathPlugin,
@@ -67,6 +68,7 @@ interface BuilderContext {
   readonly paper: ExportPaperTheme;
   readonly diagramRenderer: ExportDiagramRenderer;
   readonly mathRenderer: ExportMathRenderer;
+  readonly mathMacros?: MathMacroConfig;
   readonly maxAssetCount: number;
   readonly maxImageBytes: number;
   readonly maxTotalAssetBytes: number;
@@ -102,6 +104,8 @@ export async function markdownToTypst(
   }
 
   await assertDocumentCurrent(source);
+  // Fail before parsing or starting the PDF worker when the setting is invalid.
+  normalizeMathMacros(options.mathMacros);
   const markdown = new MarkdownIt({
     html: true,
     linkify: false,
@@ -119,6 +123,7 @@ export async function markdownToTypst(
     paper: resolvePaperTheme(options.paper),
     diagramRenderer: options.diagramRenderer ?? renderDiagram,
     mathRenderer: options.mathRenderer ?? renderMarkdownMathSvg,
+    mathMacros: options.mathMacros,
     maxAssetCount: options.limits?.maxAssetCount ?? MAX_ASSETS,
     maxImageBytes: options.limits?.maxImageBytes ?? MAX_IMAGE_BYTES,
     maxTotalAssetBytes:
@@ -874,7 +879,10 @@ async function renderMathSvg(
   readonly size: ReturnType<typeof measureMarkdownMathSvg>;
 }> {
   try {
-    const svg = await context.mathRenderer(source, { display });
+    const svg = await context.mathRenderer(source, {
+      display,
+      macros: context.mathMacros
+    });
     const size = measureMarkdownMathSvg(svg, context.paper);
     if (size.effectiveBaseFontPt + 1e-6 < size.minimumBaseFontPt) {
       throw new MarkdownExportError(

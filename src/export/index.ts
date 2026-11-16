@@ -1,4 +1,5 @@
 export { markdownToPdf } from "./pdf-exporter";
+export { normalizeMathMacros } from "./math-macros";
 export { markdownToTypst } from "./markdown-to-typst";
 export {
   MARKDOWN_MATH_DELIMITERS,
@@ -7,6 +8,11 @@ export {
   readMarkdownMathToken,
   renderMarkdownMathSvg
 } from "./markdown-math";
+export type {
+  MathJaxMacroValue,
+  MathJaxMacros,
+  MathMacroConfig
+} from "./math-macros";
 export type {
   MarkdownMathSvgOptions,
   MarkdownMathSize,
