@@ -14,6 +14,8 @@ const supportedImageExtensions = new Set([
   ".webp"
 ]);
 
+type PathApi = typeof path.win32;
+
 const markdownExtensions = new Set([
   ".markdown",
   ".md",
@@ -128,7 +130,7 @@ export class ImageInsertionService {
 
     const uniquePaths = [...new Set(
       imagePaths
-        .map(imagePath => path.resolve(imagePath))
+        .map(imagePath => pathApiFor(imagePath).resolve(imagePath))
         .filter((imagePath, index, all) =>
           all.findIndex(candidate =>
             pathsEqual(candidate, imagePath)
@@ -140,7 +142,7 @@ export class ImageInsertionService {
       if (!isSupportedImagePath(sourcePath)) {
         throw new ImageInsertionError(
           "UNSUPPORTED_IMAGE",
-          `Unsupported image type: ${path.basename(sourcePath)}`
+          `Unsupported image type: ${pathApiFor(sourcePath).basename(sourcePath)}`
         );
       }
       const contents = await this.runtime.readFile(sourcePath);
@@ -230,9 +232,10 @@ export class ImageInsertionService {
     }
 
     const markdown = planned.map((image, index) => {
-      const fallbackAlt = path.basename(
+      const sourceApi = pathApiFor(image.sourcePath);
+      const fallbackAlt = sourceApi.basename(
         image.sourcePath,
-        path.extname(image.sourcePath)
+        sourceApi.extname(image.sourcePath)
       );
       const altText =
         options.altText === undefined
@@ -319,14 +322,14 @@ export class ImageInsertionService {
     }
     throw new ImageInsertionError(
       "NO_AVAILABLE_DESTINATION",
-      `No available destination name for ${path.basename(sourcePath)}.`
+      `No available destination name for ${pathApiFor(sourcePath).basename(sourcePath)}.`
     );
   }
 }
 
 export function isSupportedImagePath(imagePath: string): boolean {
   return supportedImageExtensions.has(
-    path.extname(imagePath).toLowerCase()
+    pathApiFor(imagePath).extname(imagePath).toLowerCase()
   );
 }
 
@@ -335,19 +338,20 @@ export function resolveImageAssetsDirectory(
   assetsDirectory = "assets"
 ): string {
   const requested = assetsDirectory.trim() || "assets";
-  if (path.isAbsolute(requested)) {
+  if (isAbsoluteInAnyStyle(requested)) {
     throw new ImageInsertionError(
       "INVALID_ASSETS_DIRECTORY",
       "Image assets directory must be relative to the document."
     );
   }
-  const documentDirectory = path.dirname(path.resolve(documentPath));
-  const destination = path.resolve(documentDirectory, requested);
-  const relative = path.relative(documentDirectory, destination);
+  const api = pathApiFor(documentPath);
+  const documentDirectory = api.dirname(api.resolve(documentPath));
+  const destination = api.resolve(documentDirectory, requested);
+  const relative = api.relative(documentDirectory, destination);
   if (
     relative === ".." ||
-    relative.startsWith(`..${path.sep}`) ||
-    path.isAbsolute(relative)
+    relative.startsWith(`..${api.sep}`) ||
+    isAbsoluteInAnyStyle(relative)
   ) {
     throw new ImageInsertionError(
       "INVALID_ASSETS_DIRECTORY",
@@ -366,19 +370,21 @@ export function imageDestinationCandidates(
   if (!isSupportedImagePath(sourcePath)) {
     throw new ImageInsertionError(
       "UNSUPPORTED_IMAGE",
-      `Unsupported image type: ${path.basename(sourcePath)}`
+      `Unsupported image type: ${pathApiFor(sourcePath).basename(sourcePath)}`
     );
   }
+  const api = pathApiFor(documentPath);
+  const sourceApi = pathApiFor(sourcePath);
   const directory = resolveImageAssetsDirectory(
     documentPath,
     assetsDirectory
   );
-  const extension = path.extname(sourcePath);
-  const stem = path.basename(sourcePath, extension);
+  const extension = sourceApi.extname(sourcePath);
+  const stem = sourceApi.basename(sourcePath, extension);
   return Array.from(
     { length: maximumCandidates },
     (_unused, index) =>
-      path.join(directory, `${stem}${index === 0 ? "" : `-${index}`}${extension}`)
+      api.join(directory, `${stem}${index === 0 ? "" : `-${index}`}${extension}`)
   );
 }
 
@@ -397,9 +403,10 @@ export function relativeMarkdownPath(
   destinationPath: string,
   documentPath: string
 ): string {
-  return path.relative(
-    path.dirname(path.resolve(documentPath)),
-    path.resolve(destinationPath)
+  const api = pathApiFor(documentPath);
+  return api.relative(
+    api.dirname(api.resolve(documentPath)),
+    api.resolve(destinationPath)
   ).replaceAll("\\", "/");
 }
 
@@ -422,7 +429,9 @@ function validateTarget(target: ImageInsertionTarget): void {
   if (
     typeof target.uri !== "string" ||
     typeof target.filePath !== "string" ||
-    !markdownExtensions.has(path.extname(target.filePath).toLowerCase()) ||
+    !markdownExtensions.has(
+      pathApiFor(target.filePath).extname(target.filePath).toLowerCase()
+    ) ||
     !Number.isSafeInteger(target.version) ||
     typeof target.text !== "string" ||
     !Number.isSafeInteger(target.start) ||
@@ -447,11 +456,28 @@ function validateTarget(target: ImageInsertionTarget): void {
 }
 
 function pathsEqual(left: string, right: string): boolean {
-  const normalizedLeft = path.resolve(left);
-  const normalizedRight = path.resolve(right);
-  return process.platform === "win32"
+  const leftApi = pathApiFor(left);
+  const rightApi = pathApiFor(right);
+  if (leftApi !== rightApi) {
+    return false;
+  }
+  const normalizedLeft = leftApi.resolve(left);
+  const normalizedRight = rightApi.resolve(right);
+  return leftApi === path.win32
     ? normalizedLeft.toLowerCase() === normalizedRight.toLowerCase()
     : normalizedLeft === normalizedRight;
+}
+
+function pathApiFor(filePath: string): PathApi {
+  return isWindowsStylePath(filePath) ? path.win32 : path;
+}
+
+function isWindowsStylePath(filePath: string): boolean {
+  return /^[A-Za-z]:[\\/]/.test(filePath) || /^\\\\/.test(filePath);
+}
+
+function isAbsoluteInAnyStyle(filePath: string): boolean {
+  return path.win32.isAbsolute(filePath) || path.posix.isAbsolute(filePath);
 }
 
 function escapeMarkdownAltText(value: string): string {

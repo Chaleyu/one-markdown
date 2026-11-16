@@ -36,6 +36,36 @@ test("builds Chinese-safe relative image references and incremental names", () =
   );
 });
 
+test("applies path rules from the document path style", () => {
+  const candidates = imageDestinationCandidates(
+    "/downloads/photo.png",
+    "/workspace/docs/note.md",
+    "media/assets"
+  );
+  assert.deepEqual(candidates.slice(0, 2), [
+    "/workspace/docs/media/assets/photo.png",
+    "/workspace/docs/media/assets/photo-1.png"
+  ]);
+  assert.equal(
+    createMarkdownImageReference(
+      candidates[0] ?? "",
+      "/workspace/docs/note.md",
+      "photo"
+    ),
+    "![photo](<media/assets/photo.png>)"
+  );
+
+  const uncCandidates = imageDestinationCandidates(
+    "\\\\server\\share\\downloads\\photo.png",
+    "\\\\server\\share\\docs\\note.md",
+    "media/assets"
+  );
+  assert.equal(
+    uncCandidates[0],
+    "\\\\server\\share\\docs\\media\\assets\\photo.png"
+  );
+});
+
 test("assets directory cannot escape the document directory", () => {
   assert.throws(
     () => resolveImageAssetsDirectory("D:\\docs\\note.md", "../shared"),

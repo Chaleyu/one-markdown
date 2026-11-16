@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
@@ -29,6 +29,18 @@ const SEVEN_ROOT_FORMULA = Array.from(
   (_, index) =>
     String.raw`\sqrt{\alpha_{${index + 1}}^2+\beta_{${index + 1}}^2}`
 ).join("+");
+// Raster assertions need Poppler's pdftoppm, which is not bundled. Hosts
+// without it still exercise the non-raster suites; these three cases make the
+// external dependency explicit instead of failing with ENOENT.
+const RASTER_TESTS_AVAILABLE = (() => {
+  const probe = spawnSync("pdftoppm", ["-v"], {
+    stdio: "ignore",
+    windowsHide: true
+  });
+  return probe.error === undefined && probe.status === 0;
+})();
+const rasterTest = RASTER_TESTS_AVAILABLE ? test : test.skip;
+
 const BOUNDARY_FORMULA = [
   ...Array.from(
     { length: 4 },
@@ -116,7 +128,7 @@ test("rejects seven-root inline math below the readable minimum with BOM and CRL
   assert.equal(compileCalls, 0);
 });
 
-test("actual Typst layout width adapts six roots in a multi-digit ordered list", {
+rasterTest("actual Typst layout width adapts six roots in a multi-digit ordered list", {
   timeout: 300_000
 }, async () => {
   const source = orderedListMarkdown(10, SIX_ROOT_FORMULA);
@@ -173,7 +185,7 @@ test("actual Typst layout width adapts six roots in a multi-digit ordered list",
   );
 });
 
-test("actual Typst width adapts math between ordered actual width and JS estimate", {
+rasterTest("actual Typst width adapts math between ordered actual width and JS estimate", {
   timeout: 300_000
 }, async () => {
   const source = orderedListMarkdown(10, BOUNDARY_FORMULA);
@@ -332,7 +344,7 @@ test("keeps short inline math in headings, links, table cells, and footnotes", a
   );
 });
 
-test("renders fitted six-root math and same-line short math into real PDFs", {
+rasterTest("renders fitted six-root math and same-line short math into real PDFs", {
   timeout: 300_000
 }, async () => {
   const outputDirectory = path.resolve(
