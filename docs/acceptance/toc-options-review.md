@@ -41,7 +41,10 @@ Full root suite: **335 tests, 332 pass, 3 Poppler raster skips** on macOS arm64.
 
 ## Package
 
-- File: `dist/one-markdown-0.0.19.vsix`
+The 0.0.19 file was removed by the later single-package retention policy; the
+following identity remains as provenance.
+
+- Historical file: `dist/one-markdown-0.0.19.vsix`
 - Bytes: 21,870,899 (20.86 MiB)
 - SHA-256: `62daefeb42c40aed8d74d49eead04ee909784e7cffa7136d5b72dfb859b96e2b`
 - 30 ZIP entries; rebuilt bundles and README match the extracted payload.

@@ -5,7 +5,10 @@ import MarkdownIt from "markdown-it";
 import {
   installPreviewThemePlugin
 } from "../src/renderers/preview-theme";
-import type { MarkdownThemeName } from "../src/theme/markdown-themes";
+import {
+  previewThemeSelection,
+  type MarkdownThemeName
+} from "../src/theme/markdown-themes";
 
 test("injects an auto marker without touching native theme variables", () => {
   const markdown = new MarkdownIt();
@@ -60,3 +63,19 @@ function readAttribute(marker: string, name: string): string | undefined {
     .replaceAll("&gt;", ">")
     .replaceAll("&amp;", "&");
 }
+
+test("carries theme overrides in both palette payloads", () => {
+  const markdown = new MarkdownIt();
+  installPreviewThemePlugin(markdown, () =>
+    previewThemeSelection("drake", {
+      light: { accent: "#123456" },
+      dark: { accent: "#654321" }
+    })
+  );
+  const marker = markdown.render("Body").match(/^<span [^>]+><\/span>/)?.[0];
+  assert.ok(marker);
+  const light = JSON.parse(readAttribute(marker, "data-mde-theme-light") ?? "");
+  const dark = JSON.parse(readAttribute(marker, "data-mde-theme-dark") ?? "");
+  assert.equal(light.accent, "#123456");
+  assert.equal(dark.accent, "#654321");
+});

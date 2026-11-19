@@ -8,7 +8,8 @@ import {
 
 const THEME_MARKER_TOKEN = "mde_theme_marker";
 
-export type PreviewThemeProvider = () => MarkdownThemeName;
+export type PreviewThemeProvider = () =>
+  MarkdownThemeName | PreviewThemeSelection;
 
 export function installPreviewThemePlugin(
   markdown: MarkdownIt,
@@ -16,7 +17,10 @@ export function installPreviewThemePlugin(
 ): MarkdownIt {
   markdown.core.ruler.push("mde_preview_theme", state => {
     const token = new state.Token(THEME_MARKER_TOKEN, "", 0);
-    token.meta = previewThemeSelection(getTheme());
+    const selection = getTheme();
+    token.meta = typeof selection === "string"
+      ? previewThemeSelection(selection)
+      : selection;
     state.tokens.unshift(token);
   });
 

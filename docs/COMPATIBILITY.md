@@ -1,10 +1,10 @@
 # VS Code compatibility acceptance
 
-## 0.0.19 target: VS Code 1.147
+## 0.0.20 target: VS Code 1.147
 
-`one-markdown 0.0.19` declares `engines.vscode: ^1.147.0`. The latest published
+`one-markdown 0.0.20` declares `engines.vscode: ^1.147.0`. The latest published
 type package at build time is `@types/vscode` 1.146.0; no 1.147-only public API
-is used. This candidate is verified by `tsc --noEmit`, 335 root tests (332 pass,
+is used. This candidate is verified by `tsc --noEmit`, 337 root tests (334 pass,
 3 Poppler raster skips), real details and page-numbered PDFs, range-formatting
 service tests, the 10-page headless Chrome theme check, the extracted packaged
 runtime and an isolated installed VS Code **1.147.0** extension-host suite
@@ -12,6 +12,7 @@ runtime and an isolated installed VS Code **1.147.0** extension-host suite
 
 Native table cell editing, collapsible details, physical Format Selection and
 Preview theme interaction remain separate UI checks. Details are in the
+[theme overrides review](acceptance/theme-overrides-review.md),
 [TOC options review](acceptance/toc-options-review.md),
 [installed 1.147 host review](acceptance/host-1.147-review.md),
 [PDF polish review](acceptance/pdf-polish-review.md),

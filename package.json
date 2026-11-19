@@ -2,7 +2,7 @@
   "name": "one-markdown",
   "displayName": "one-markdown",
   "description": "Offline Markdown editing, diagrams, linting, and PDF export for VS Code.",
-  "version": "0.0.19",
+  "version": "0.0.20",
   "publisher": "local-development",
   "license": "MIT",
   "packageManager": "pnpm@11.25.0",
@@ -583,6 +583,11 @@
           "type": "boolean",
           "default": false,
           "description": "Use hierarchical numbered entries instead of bullets in the generated table of contents."
+        },
+        "oneMarkdown.themeOverrides": {
+          "type": "object",
+          "default": {},
+          "description": "Optional light/dark palette color overrides for named themes, for example { \"light\": { \"accent\": \"#c15f3c\" }, \"dark\": { \"accent\": \"#e08a68\" } }. Invalid or unknown colors are ignored."
         },
         "oneMarkdown.theme": {
           "type": "string",

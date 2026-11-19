@@ -46,10 +46,12 @@ import { installPreviewThemePlugin } from "./renderers/preview-theme";
 import {
   isMarkdownThemeName,
   MARKDOWN_THEME_OPTIONS,
+  normalizeThemeOverrides,
   previewThemeSelection,
   themePaper,
   type MarkdownColorScheme,
-  type MarkdownThemeName
+  type MarkdownThemeName,
+  type MarkdownThemeOverrides
 } from "./theme/markdown-themes";
 import { LazyMarkdownlintHost } from "./extension/lazy-markdownlint-host";
 import type { TypstMathConverter } from "./integration/typst-formula-edit";
@@ -206,7 +208,10 @@ export function activate(context: vscode.ExtensionContext): MdeExtensionApi {
           markdown,
           () => getDiagramRuntime(context)
         ),
-        currentMarkdownThemeName
+        () => previewThemeSelection(
+          currentMarkdownThemeName(),
+          currentThemeOverrides()
+        )
       );
     }
   };
@@ -594,6 +599,14 @@ function currentMarkdownThemeName(): MarkdownThemeName {
   return isMarkdownThemeName(value) ? value : "auto";
 }
 
+function currentThemeOverrides(): MarkdownThemeOverrides {
+  return normalizeThemeOverrides(
+    vscode.workspace
+      .getConfiguration("oneMarkdown")
+      .get<unknown>("themeOverrides", {})
+  );
+}
+
 function activeMarkdownColorScheme(): MarkdownColorScheme {
   const kind = vscode.window.activeColorTheme.kind;
   return kind === vscode.ColorThemeKind.Dark ||
@@ -652,7 +665,11 @@ function exportPaperOverrides(): Partial<ExportPaperTheme> {
   const fontSizePt = configuration.get<number>("fontSizePt", 10.5);
   const pageNumbers = configuration.get<boolean>("pageNumbers", false);
   return {
-    ...themePaper(currentMarkdownThemeName(), activeMarkdownColorScheme()),
+    ...themePaper(
+      currentMarkdownThemeName(),
+      activeMarkdownColorScheme(),
+      currentThemeOverrides()
+    ),
     pageSize,
     margin,
     fontSizePt,

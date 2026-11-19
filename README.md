@@ -95,6 +95,24 @@ public extension API. With no reliable active source cursor, the command does
 not guess a position: it offers VS Code's own workspace image command instead.
 The command does not read the system clipboard.
 
+## Changes in 0.0.20
+
+Named themes now accept optional light/dark color overrides through
+`oneMarkdown.themeOverrides`. Only six-digit hex colors and known palette keys
+are applied; invalid or unknown values are ignored. The same overrides are
+embedded in the Preview palette payload and used by PDF export. `auto` Preview
+continues to leave native VS Code styling untouched; auto PDF uses the overrides
+with its neutral light/dark palette.
+
+```json
+{
+  "oneMarkdown.themeOverrides": {
+    "light": { "accent": "#c15f3c" },
+    "dark": { "accent": "#e08a68" }
+  }
+}
+```
+
 ## Changes in 0.0.19
 
 The generated table of contents is now configurable. `oneMarkdown.toc.maxDepth`
@@ -467,6 +485,20 @@ theme-aware Mermaid/WaveDrom output. The light or dark variant follows
 `window.activeColorTheme`, so switching VS Code between light and dark updates
 the rendered Preview and the next PDF export.
 
+Use `oneMarkdown.themeOverrides` to tune individual colors of a named theme:
+
+```json
+{
+  "oneMarkdown.themeOverrides": {
+    "light": { "accent": "#c15f3c", "heading": "#1f1c18" },
+    "dark": { "accent": "#e08a68" }
+  }
+}
+```
+
+Only known palette keys and six-digit hex colors are applied; invalid entries
+are ignored. `auto` Preview remains native and does not consume overrides.
+
 Use the Command Palette command **one-markdown: Select Markdown Theme** to pick
 a theme. With an open workspace the choice is written to workspace settings;
 otherwise it is written to user settings. The command asks the built-in
@@ -575,15 +607,15 @@ neutral waveform lines, preserved bus colors, and unexplained black glyph area,
 then writes PNGs under `out/visual/`.
 
 The packaged extension is written to
-`dist/one-markdown-0.0.19.vsix`. Install it with:
+`dist/one-markdown-0.0.20.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.0.19.vsix
+code --install-extension dist/one-markdown-0.0.20.vsix
 ```
 
 `pnpm package` keeps only the current candidate in `dist`: after a successful
 package it removes older `one-markdown-*.vsix` and checksum files and writes a
-fresh `<name>-<version>.vsix.sha256`. Current candidate: 0.0.19. Historical package hashes in project
+fresh `<name>-<version>.vsix.sha256`. Current candidate: 0.0.20. Historical package hashes in project
 reports remain as evidence, but old VSIX files are no longer retained.
 
 ## Scope

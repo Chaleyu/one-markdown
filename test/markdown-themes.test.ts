@@ -11,10 +11,12 @@ import {
 } from "../src/export";
 import { createTypstRuntime } from "../src/typst";
 import {
+  applyThemeOverrides,
   isMarkdownThemeName,
   MARKDOWN_THEME_OPTIONS,
   MARKDOWN_THEMES,
   MARKDOWN_THEME_PALETTE_KEYS,
+  normalizeThemeOverrides,
   previewThemeSelection,
   resolveExportPalette,
   themePaper
@@ -194,3 +196,38 @@ async function extractPdfText(data: Uint8Array): Promise<string> {
   }
   return pages.join("\n");
 }
+
+test("normalizes and applies valid light/dark theme overrides", () => {
+  const overrides = normalizeThemeOverrides({
+    light: {
+      accent: "#123456",
+      background: "not-a-color",
+      unknown: "#abcdef"
+    },
+    dark: {
+      background: "#101112",
+      accent: "#fedcba"
+    },
+    other: { accent: "#000000" }
+  });
+  assert.deepEqual(overrides, {
+    light: { accent: "#123456" },
+    dark: { background: "#101112", accent: "#fedcba" }
+  });
+  const light = applyThemeOverrides(
+    MARKDOWN_THEMES.drake.light,
+    overrides
+  );
+  assert.equal(light.accent, "#123456");
+  assert.equal(light.background, MARKDOWN_THEMES.drake.light.background);
+  assert.equal(
+    previewThemeSelection("drake", overrides).dark?.accent,
+    "#fedcba"
+  );
+  assert.equal(
+    themePaper("drake", "dark", overrides).background,
+    "#101112"
+  );
+  assert.deepEqual(normalizeThemeOverrides([]), {});
+  assert.deepEqual(normalizeThemeOverrides("bad"), {});
+});

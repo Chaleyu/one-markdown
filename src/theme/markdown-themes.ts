@@ -42,6 +42,17 @@ export interface MarkdownThemeOption {
   readonly description: string;
 }
 
+export type MarkdownThemeColorKey =
+  Exclude<keyof MarkdownThemePalette, "colorScheme">;
+
+export type MarkdownThemeColorOverrides =
+  Partial<Record<MarkdownThemeColorKey, string>>;
+
+export interface MarkdownThemeOverrides {
+  readonly light?: MarkdownThemeColorOverrides;
+  readonly dark?: MarkdownThemeColorOverrides;
+}
+
 export interface PreviewThemeSelection {
   readonly name: MarkdownThemeName;
   readonly light?: MarkdownThemePalette;
@@ -264,6 +275,56 @@ export const MARKDOWN_THEME_OPTIONS: readonly MarkdownThemeOption[] = [
   }))
 ];
 
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+
+export function normalizeThemeOverrides(
+  value: unknown
+): MarkdownThemeOverrides {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return {};
+  }
+  const source = value as Record<string, unknown>;
+  const result: {
+    light?: MarkdownThemeColorOverrides;
+    dark?: MarkdownThemeColorOverrides;
+  } = {};
+  for (const scheme of ["light", "dark"] as const) {
+    const raw = source[scheme];
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+      continue;
+    }
+    const record = raw as Record<string, unknown>;
+    const colors: Partial<Record<MarkdownThemeColorKey, string>> = {};
+    for (const key of MARKDOWN_THEME_PALETTE_KEYS) {
+      const candidate = record[key];
+      if (typeof candidate === "string" && HEX_COLOR.test(candidate)) {
+        colors[key] = candidate;
+      }
+    }
+    if (Object.keys(colors).length) {
+      result[scheme] = colors;
+    }
+  }
+  return result;
+}
+
+export function applyThemeOverrides(
+  palette: MarkdownThemePalette,
+  overrides: MarkdownThemeOverrides = {}
+): MarkdownThemePalette {
+  const colors = overrides[palette.colorScheme];
+  if (!colors) {
+    return palette;
+  }
+  const next: Record<string, unknown> = { ...palette };
+  for (const key of MARKDOWN_THEME_PALETTE_KEYS) {
+    if (colors[key]) {
+      next[key] = colors[key];
+    }
+  }
+  return next as unknown as MarkdownThemePalette;
+}
+
 export function isMarkdownThemeName(value: unknown): value is MarkdownThemeName {
   return value === "auto" ||
     (typeof value === "string" &&
@@ -272,16 +333,18 @@ export function isMarkdownThemeName(value: unknown): value is MarkdownThemeName 
 
 export function resolveExportPalette(
   name: MarkdownThemeName,
-  colorScheme: MarkdownColorScheme
+  colorScheme: MarkdownColorScheme,
+  overrides: MarkdownThemeOverrides = {}
 ): MarkdownThemePalette {
-  if (name === "auto") {
-    return colorScheme === "dark" ? AUTO_DARK : AUTO_LIGHT;
-  }
-  return MARKDOWN_THEMES[name][colorScheme];
+  const palette = name === "auto"
+    ? colorScheme === "dark" ? AUTO_DARK : AUTO_LIGHT
+    : MARKDOWN_THEMES[name][colorScheme];
+  return applyThemeOverrides(palette, overrides);
 }
 
 export function previewThemeSelection(
-  name: MarkdownThemeName
+  name: MarkdownThemeName,
+  overrides: MarkdownThemeOverrides = {}
 ): PreviewThemeSelection {
   if (name === "auto") {
     return { name };
@@ -289,16 +352,17 @@ export function previewThemeSelection(
   const theme = MARKDOWN_THEMES[name];
   return {
     name,
-    light: theme.light,
-    dark: theme.dark
+    light: applyThemeOverrides(theme.light, overrides),
+    dark: applyThemeOverrides(theme.dark, overrides)
   };
 }
 
 export function themePaper(
   name: MarkdownThemeName,
-  colorScheme: MarkdownColorScheme
+  colorScheme: MarkdownColorScheme,
+  overrides: MarkdownThemeOverrides = {}
 ): Partial<ExportPaperTheme> {
-  const palette = resolveExportPalette(name, colorScheme);
+  const palette = resolveExportPalette(name, colorScheme, overrides);
   return {
     background: palette.background,
     foreground: palette.foreground,

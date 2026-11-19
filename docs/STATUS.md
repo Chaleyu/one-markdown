@@ -4,7 +4,7 @@ Updated: 2026-11-19 (Asia/Shanghai)
 
 ## Current baseline
 
-The current local candidate is **0.0.19**, targeting **VS Code 1.147**
+The current local candidate is **0.0.20**, targeting **VS Code 1.147**
 (`engines.vscode: ^1.147.0`). Type definitions remain the latest published
 `@types/vscode` **1.146.0**; no 1.147-only public API is used.
 
@@ -12,6 +12,11 @@ Markdown range formatting from 0.0.16 remains: **Format Selection** formats only
 complete top-level blocks fully covered by the selection; partial blocks and
 raw HTML/math blocks are left alone, with CRLF/LF, EOF newline, cancellation and
 document-version guards.
+
+Named themes now accept `oneMarkdown.themeOverrides` for light/dark palette
+colors. Only known keys and six-digit hex values are applied; invalid entries are
+ignored. Preview embeds the merged palette and PDF uses it; `auto` Preview stays
+native, while auto PDF applies overrides to its neutral palette.
 
 The generated TOC now supports `oneMarkdown.toc.maxDepth` (1-6) and
 `oneMarkdown.toc.numbered` hierarchical labels. The command and stale-TOC
@@ -39,18 +44,19 @@ exposed a stale-selection `lineAt` error after a document shrink; 0.0.18 clamps
 the active line and the rerun has zero occurrences. This is extension-host
 evidence, not native table/details/Preview UI acceptance.
 
-Type checking and the **335-test root suite** pass on macOS arm64: **332 pass,
+Type checking and the **337-test root suite** pass on macOS arm64: **334 pass,
 3 skipped** for the missing Poppler rasterizer. A real details PDF, a real
 page-numbered PDF, the 10-page Chrome theme check and the extracted packaged
 runtime (normal document with details, macro document, no `merror`, zero
 network API use) pass. The installed host suite is separate; none of these
 checks establishes native table/details/Preview or physical UI acceptance.
 
-Package: `dist/one-markdown-0.0.19.vsix`, **21,870,899 bytes** (20.86 MiB),
-SHA-256 `62daefeb42c40aed8d74d49eead04ee909784e7cffa7136d5b72dfb859b96e2b`.
-All 30 ZIP entries are present, the manifest identifies 0.0.19, and every
+Package: `dist/one-markdown-0.0.20.vsix`, **21,871,756 bytes** (20.86 MiB),
+SHA-256 `2822dc0c0a2c9d036f19f4ecd9d9eb5343e614d9d53795013b6be6095b4c0130`.
+All 30 ZIP entries are present, the manifest identifies 0.0.20, and every
 rebuilt runtime bundle, `media/preview-theme.css` and README compares
 byte-for-byte with the payload. See the
+[theme overrides review](acceptance/theme-overrides-review.md),
 [format-on-save probe](acceptance/cold-save-review.md),
 [installed 1.147 host review](acceptance/host-1.147-review.md),
 [PDF polish review](acceptance/pdf-polish-review.md),
@@ -59,11 +65,21 @@ byte-for-byte with the payload. See the
 limits.
 
 `pnpm package` now keeps **only the current candidate** in `dist/`: after a
-successful package it writes `one-markdown-0.0.19.vsix.sha256` and removes older
+successful package it writes `one-markdown-0.0.20.vsix.sha256` and removes older
 `one-markdown-*.vsix` and checksum files. Historical package hashes in this
 document are provenance records, not retained files. Physical UI, installed-host,
 later VS Code releases and other platforms remain separate checks. No
 complete-plan claim is made.
+
+## Historical 0.0.19 baseline
+
+The preceding local candidate was **0.0.19**. It added configurable TOC depth
+and hierarchical numbering. Type checking and **335 root tests** passed on macOS
+arm64.
+
+Package identity: `dist/one-markdown-0.0.19.vsix`, **21,870,899 bytes**, SHA-256
+`62daefeb42c40aed8d74d49eead04ee909784e7cffa7136d5b72dfb859b96e2b` (file removed
+by the 0.0.20 single-package policy).
 
 ## Historical 0.0.18 baseline
 
