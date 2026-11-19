@@ -247,3 +247,70 @@ test("exports opt-in PDF header and footer text", {
     await typst.dispose();
   }
 });
+
+test("writes PDF title/author metadata and heading outline", {
+  timeout: 180_000
+}, async () => {
+  const typst = createTypstRuntime({
+    readAsset: assetPath => readFile(assetPath)
+  });
+  try {
+    const result = await markdownToPdf({
+      source: {
+        markdown: "# First\n\n## Second\n\nBody.\n",
+        documentUri: "file:///workspace/metadata.md"
+      },
+      resources: {
+        readImage: () => Promise.reject(new Error("unexpected image"))
+      },
+      typst,
+      paper: {
+        title: "Metadata title",
+        author: "Metadata author"
+      }
+    });
+    assert.match(
+      result.typstSource,
+      /#set document\(title: "Metadata title", author: "Metadata author"\)/
+    );
+    const { info, outline } = await readPdfInfo(result.pdf);
+    assert.equal(info.Title, "Metadata title");
+    assert.equal(info.Author, "Metadata author");
+    assert.equal(outline?.[0]?.title, "First");
+    assert.equal(outline?.[0]?.items?.[0]?.title, "Second");
+  } finally {
+    await typst.dispose();
+  }
+});
+
+async function readPdfInfo(data: Uint8Array): Promise<{
+  readonly info: Record<string, unknown>;
+  readonly outline: ReadonlyArray<{
+    readonly title: string;
+    readonly items: ReadonlyArray<{ readonly title: string }>;
+  }> | null;
+}> {
+  const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs") as {
+    getDocument(input: {
+      readonly data: Uint8Array;
+      readonly disableFontFace: boolean;
+      readonly useSystemFonts: boolean;
+    }): {
+      readonly promise: Promise<{
+        getMetadata(): Promise<{ readonly info: Record<string, unknown> }>;
+        getOutline(): Promise<ReadonlyArray<{
+          readonly title: string;
+          readonly items: ReadonlyArray<{ readonly title: string }>;
+        }> | null>;
+      }>;
+    };
+  };
+  const document = await pdfjs.getDocument({
+    data: data.slice(),
+    disableFontFace: true,
+    useSystemFonts: false
+  }).promise;
+  const metadata = await document.getMetadata();
+  const outline = await document.getOutline();
+  return { info: metadata.info, outline };
+}

@@ -5,6 +5,7 @@ import {
   readFile,
   writeFile
 } from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -17,20 +18,25 @@ const root = path.resolve(testDirectory, "..");
 const acceptanceRoot = path.join(root, ".acceptance", "image");
 const runId = new Date().toISOString().replace(/[:.]/g, "-");
 const runRoot = path.join(acceptanceRoot, "host-runs", runId);
-const userDataPath = path.join(runRoot, "user-data");
-const extensionsPath = path.join(runRoot, "extensions");
+const profileRoot = process.platform === "win32"
+  ? runRoot
+  : path.join(os.tmpdir(), `mde-image-${Date.now()}`);
+const userDataPath = path.join(profileRoot, "user-data");
+const extensionsPath = path.join(profileRoot, "extensions");
 const resultPath = path.join(runRoot, "result.json");
 const readyPath = path.join(runRoot, "harness-ready.json");
 const logPath = path.join(runRoot, "extension-host.log");
 const suiteOutput = path.join(acceptanceRoot, "out", "image-service.host.test.cjs");
 
+await mkdir(runRoot, { recursive: true });
 await mkdir(userDataPath, { recursive: true });
 await mkdir(extensionsPath, { recursive: true });
 await mkdir(path.dirname(suiteOutput), { recursive: true });
 
-const esbuild = path.join(root, "node_modules", "esbuild", "bin", "esbuild");
-const build = spawnSync(process.execPath, [
-  esbuild,
+const esbuild = process.platform === "win32"
+  ? path.join(root, "node_modules", "esbuild", "bin", "esbuild")
+  : path.join(root, "node_modules", ".bin", "esbuild");
+const build = spawnSync(esbuild, [
   path.join(root, "test", "image-service.host.test.ts"),
   "--bundle",
   "--platform=node",
@@ -47,18 +53,26 @@ if (build.status !== 0) {
   throw new Error(`Could not build image host test:\n${build.stderr}`);
 }
 
-const codeCommand = spawnSync("where.exe", ["code"], {
-  encoding: "utf8",
-  windowsHide: true
-}).stdout?.split(/\r?\n/).map(item => item.trim()).find(Boolean);
+const codeCommand = process.platform === "win32"
+  ? spawnSync("where.exe", ["code"], {
+    encoding: "utf8",
+    windowsHide: true
+  }).stdout?.split(/\r?\n/).map(item => item.trim()).find(Boolean)
+  : process.platform === "darwin"
+    ? "/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code"
+    : "code";
 if (!codeCommand) {
-  throw new Error("Could not locate code.cmd.");
+  throw new Error("Could not locate the VS Code CLI.");
 }
-const codeExecutable = path.resolve(
-  path.dirname(`${path.extname(codeCommand) ? codeCommand : `${codeCommand}.cmd`}`),
-  "..",
-  "Code.exe"
-);
+const codeExecutable = process.platform === "win32"
+  ? path.resolve(
+    path.dirname(`${path.extname(codeCommand) ? codeCommand : `${codeCommand}.cmd`}`),
+    "..",
+    "Code.exe"
+  )
+  : process.platform === "darwin"
+    ? "/Applications/Visual Studio Code.app/Contents/MacOS/Code"
+    : codeCommand;
 
 const args = [
   `--extensionDevelopmentPath=${path.join(root, "test", "compat", "harness")}`,
@@ -70,13 +84,17 @@ const args = [
   "--skip-welcome",
   "--skip-release-notes",
   "--no-cached-data",
-  "--disable-gpu"
+  "--disable-gpu",
+  ...(process.platform === "darwin" ? ["--no-sandbox"] : [])
 ];
 const isolated = createIsolatedVSCodeEnvironment(process.env, {
   ONE_MARKDOWN_IMAGE_RESULT: resultPath,
   ONE_MARKDOWN_COMPAT_READY_PATH: readyPath,
   ONE_MARKDOWN_REPO_ROOT: root
 });
+if (process.platform !== "win32") {
+  delete isolated.environment.ELECTRON_RUN_AS_NODE;
+}
 await writeFile(
   logPath,
   `$ Code.exe ${args.map(item => JSON.stringify(item)).join(" ")}\n`,

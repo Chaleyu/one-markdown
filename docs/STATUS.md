@@ -4,7 +4,7 @@ Updated: 2026-11-19 (Asia/Shanghai)
 
 ## Current baseline
 
-The current local candidate is **0.0.22**, targeting **VS Code 1.147**
+The current local candidate is **0.0.23**, targeting **VS Code 1.147**
 (`engines.vscode: ^1.147.0`). Type definitions remain the latest published
 `@types/vscode` **1.146.0**; no 1.147-only public API is used.
 
@@ -12,6 +12,10 @@ Markdown range formatting from 0.0.16 remains: **Format Selection** formats only
 complete top-level blocks fully covered by the selection; partial blocks and
 raw HTML/math blocks are left alone, with CRLF/LF, EOF newline, cancellation and
 document-version guards.
+
+PDF export now writes optional `mde.export.title` and `mde.export.author`
+metadata. Typst already derives PDF outline entries from Markdown headings; a
+regression now inspects both metadata and the heading outline.
 
 A single-file custom theme workflow is now available. **Import Markdown Theme**
 validates a JSON file and sets `oneMarkdown.customThemePath` plus
@@ -48,6 +52,13 @@ that earlier probe was not evidence of a product miss. A speculative save hook
 was removed and no product save behavior changed. The historical intermittent
 miss remains open for other host/coexistence scenarios.
 
+A native Markdown Editor host run on **VS Code 1.147.0** opened
+`vscode.markdown.editor`, observed the expected native cursor limitation,
+explicit source-range fallback, split-view targeting, picker copy/collision and
+no-write selection-change behavior. Its `undoRemovedReference` flag was false and
+the suite does not assert it, so native-editor image undo is not claimed as
+verified on 1.147.
+
 The installed extension-host suite also passes on **VS Code 1.147.0** in an
 isolated profile: 26 commands, quick edits, source lists, table formatting/
 editing and footnote navigation, with no missing command. The 0.0.17 host run
@@ -55,18 +66,20 @@ exposed a stale-selection `lineAt` error after a document shrink; 0.0.18 clamps
 the active line and the rerun has zero occurrences. This is extension-host
 evidence, not native table/details/Preview UI acceptance.
 
-Type checking and the **341-test root suite** pass on macOS arm64: **338 pass,
+Type checking and the **342-test root suite** pass on macOS arm64: **339 pass,
 3 skipped** for the missing Poppler rasterizer. A real details PDF, a real
 page-numbered PDF, the 10-page Chrome theme check and the extracted packaged
 runtime (normal document with details, macro document, no `merror`, zero
 network API use) pass. The installed host suite is separate; none of these
 checks establishes native table/details/Preview or physical UI acceptance.
 
-Package: `dist/one-markdown-0.0.22.vsix`, **21,874,362 bytes** (20.86 MiB),
-SHA-256 `7a302cc5f276ae9a1a9ae22a5c33f4c9a4d244191610bec6f813621b575ce8b7`.
-All 30 ZIP entries are present, the manifest identifies 0.0.22, and every
+Package: `dist/one-markdown-0.0.23.vsix`, **21,874,684 bytes** (20.86 MiB),
+SHA-256 `406394c07cf352d1016f1434276a723f4b780d247618761144ded62a680fada6`.
+All 30 ZIP entries are present, the manifest identifies 0.0.23, and every
 rebuilt runtime bundle, `media/preview-theme.css` and README compares
 byte-for-byte with the payload. See the
+[native editor host review](acceptance/native-editor-1.147-review.md),
+[PDF metadata review](acceptance/pdf-metadata-review.md),
 [custom theme review](acceptance/custom-theme-review.md),
 [PDF header/footer review](acceptance/pdf-header-footer-review.md),
 [theme overrides review](acceptance/theme-overrides-review.md),
@@ -78,11 +91,21 @@ byte-for-byte with the payload. See the
 limits.
 
 `pnpm package` now keeps **only the current candidate** in `dist/`: after a
-successful package it writes `one-markdown-0.0.22.vsix.sha256` and removes older
+successful package it writes `one-markdown-0.0.23.vsix.sha256` and removes older
 `one-markdown-*.vsix` and checksum files. Historical package hashes in this
 document are provenance records, not retained files. Physical UI, installed-host,
 later VS Code releases and other platforms remain separate checks. No
 complete-plan claim is made.
+
+## Historical 0.0.22 baseline
+
+The preceding local candidate was **0.0.22**. It added single-file custom theme
+import/export and complete palette validation. Type checking and **341 root
+tests** passed on macOS arm64.
+
+Package identity: `dist/one-markdown-0.0.22.vsix`, **21,874,362 bytes**, SHA-256
+`7a302cc5f276ae9a1a9ae22a5c33f4c9a4d244191610bec6f813621b575ce8b7` (file removed
+by the 0.0.23 single-package policy).
 
 ## Historical 0.0.21 baseline
 

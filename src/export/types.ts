@@ -27,6 +27,8 @@ export interface ExportPaperTheme {
   readonly pageNumbers: boolean;
   readonly header: string;
   readonly footer: string;
+  readonly title: string;
+  readonly author: string;
   readonly bodyFontFamily: string;
   readonly monoFontFamily: string;
   readonly mathFontFamily: string;

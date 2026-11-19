@@ -57,7 +57,10 @@ path and file mtime, so editing the file is picked up on the next render/export.
 
 ## Package
 
-- File: `dist/one-markdown-0.0.22.vsix`
+The 0.0.22 file was removed by the later single-package retention policy; the
+following identity remains as provenance.
+
+- Historical file: `dist/one-markdown-0.0.22.vsix`
 - Bytes: 21,874,362 (20.86 MiB)
 - SHA-256: `7a302cc5f276ae9a1a9ae22a5c33f4c9a4d244191610bec6f813621b575ce8b7`
 - 30 ZIP entries; rebuilt bundles and README match the extracted payload.

@@ -19,6 +19,8 @@ export const DEFAULT_EXPORT_PAPER: Readonly<ExportPaperTheme> = {
   pageNumbers: false,
   header: "",
   footer: "",
+  title: "",
+  author: "",
   bodyFontFamily: "Noto Sans SC",
   monoFontFamily: "JetBrains Mono",
   mathFontFamily: "Noto Sans Math"
@@ -49,7 +51,7 @@ export function resolvePaperTheme(
       );
     }
   }
-  for (const name of ["header", "footer"] as const) {
+  for (const name of ["header", "footer", "title", "author"] as const) {
     const value = paper[name];
     if (
       typeof value !== "string" ||

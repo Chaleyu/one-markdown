@@ -2,12 +2,14 @@
 
 Updated: 2026-11-19 (Asia/Shanghai)
 
-当前候选为 `one-markdown 0.0.22`，目标 VS Code 1.147（`engines.vscode:
+当前候选为 `one-markdown 0.0.23`，目标 VS Code 1.147（`engines.vscode:
 ^1.147.0`；类型定义为最新发布的 `@types/vscode` 1.146.0）。macOS arm64
-开发机上 341 项根测试为 338 通过、3 项因缺少 Poppler 显式跳过；类型检查、
+开发机上 342 项根测试为 339 通过、3 项因缺少 Poppler 显式跳过；类型检查、
 30 项 VSIX、Chrome 主题计算样式、`<details>`/页码真实 PDF、范围格式化测试、
 安装宿主 1.147 套件和断网打包运行时检查通过。这些结果不等同于全部功能、
 原生 UI 或物理 VS Code UI 完成。
+
+0.0.23 支持 PDF title/author 元数据，并验证 Typst 标题 outline。
 
 0.0.22 支持单文件自定义主题导入/导出，完整明暗 Palette 校验，文件只读不执行。
 
@@ -69,18 +71,18 @@ br、无属性 span），表格使用主题表头和隔行底色，并增加可�
 | 整篇格式化 | 离线 Prettier core、document provider、显式命令、取消/version guard 通过；0.0.7 预配置 profile 首次物理 Ctrl+S 成功；0.0.9 真实 picker 选择 one-markdown 后表格格式化及单次 undo 通过；0.0.18 isolated 1.147 dirty-buffer 首次打开+保存、显式格式化和保存命令均通过 | picker 实见 Prettier/one-markdown 两项；All in One 因 Restricted Mode 禁用，共存仍未验；0.0.5 首保存即使 Markdown 语言配置正确仍可漏格式化，预热样本也有后续失败；历史间歇性缺口未被本次受控 probe 复现，不作已修复宣称 |
 | 链接与锚点 | 固定包 public host 验证同文件名/跨文件 anchor definition、completion、references 和 heading rename 跨文件更新 | 普通相对文件 definition、resolved document-link target 和断链诊断基线未由公共 API 暴露；真实点击与 completion UI 未验 |
 | TOC 与 front matter | 闭合前置 YAML front matter 从目录和 PDF 正文排除；0.0.19 支持 `toc.maxDepth`（1-6）和 `toc.numbered` 层级编号，命令/CodeLens 共用选项，选项变化会标记过期；正文、CRLF、BOM 和中文回归通过 | All in One 共存和 CodeLens 物理交互组合未验；任意 YAML 语义不是产品目标；编号样式/位置未配置 |
-| 图片插入 | 相对 assets、中文路径、同名增量、取消安全和资源保留已实现；0.0.9 真实 picker 验证复制、相同内容复用、不同内容同名递增、预览和单次 undo，资源字节核验通过；Explorer 文件剪贴板→源码相对引用/复制字节/Preview/单次 undo 通过（原生 provider） | 位图剪贴板、visual 粘贴和真实拖放仍未验；失败失焦尝试均撤销排除 |
+| 图片插入 | 相对 assets、中文路径、同名增量、取消安全和资源保留已实现；0.0.23 原生 Markdown Editor 1.147 host 验证 picker 复制/同名递增/选择变化无写入/显式 source range，原生 cursor 按预期不可用；Explorer 文件剪贴板路径此前通过 | 本次 `undoRemovedReference` 为 false 且未被断言，原生 editor 图片 undo 不宣称已验证；位图剪贴板、visual 粘贴和真实拖放仍未验 |
 | 预览联动 | 原生 Preview 协议/资源及外部文件 `TextDocument` 刷新通过；0.0.7 实际 Preview 看见 AI 更新 Mermaid 节点、深色 WaveDrom 可读、缩放/重置、脚注往返跳转与数学通过 | 源码同步滚动、点击定位、主题切换、visual 外部更新和长文档交互未验 |
 | Typst 输入转 LaTeX | 0.0.7 修复空 metadata 事件打断输入；父真实源码宿主验证默认 off、首次显式转换、自动闭合转换和单次 undo；literal 与版本/选区守卫保留 | 原生 visual Editor 没有可靠的 cursor/selection/IME/completion 公共接口，因此 visual 自动转换与命令入口不宣称支持 |
 | PDF 正文与表格 | 0.0.5 真实 worker 115 页综合文档 34 项检查通过；完整中文段落、图片、列表、96 脚注、180 行长表与重复表头保真；旧宽表回归保留 | 宽富文本或不可渲染 emoji 会明确拒绝；任意 GFM/HTML/LaTeX 不保证支持 |
 | `<details>` 折叠区块 | 0.0.17 PDF 展开导出、摘要安全 HTML 子集、紧凑/嵌套/Markdown 摘要、表格和真实 PDF 通过；主题表头/隔行底色；损坏结构有专属错误；包后 worker 文本提取包含隐藏正文 | 原生 1.147 折叠交互未做物理 UI；PDF 无折叠状态；`<summary>` 必须在正文前，其他 HTML/摘要内嵌套 code HTML 仍不支持；未安装宿主验证 |
 | 主题与配色 | 0.0.22 `auto` 保留原生 VS Code Preview；4 个命名主题的明暗变体同时驱动 Preview 与 PDF；`themeOverrides` 支持按明暗覆盖已知 Palette 颜色；单文件自定义主题可导入/导出，完整 Palette 校验、只读数据、路径/mtime 缓存；Chrome 检查 body/标题/链接/代码/图表计算色，Drake 深色真实 PDF 已视觉检查 | 主题是配色层，不是 Typora CSS/排版完整移植；未在真实 VS Code Preview 做物理像素、实时深浅切换和命令交互验收；原生 visual Editor 正文仍由 VS Code 控制；自定义主题只有单文件槽位，不含字体/布局 |
-| PDF 输出选项 | 0.0.21 主题表头/隔行底色、可选页码/页眉/页脚真实 PDF 通过；页脚可组合页码；默认全关，不改变既有输出 | PDF 书签/目录、文档元数据未实现；页眉/页脚字号/位置/多行不可配置；页码样式固定 |
+| PDF 输出选项 | 0.0.23 主题表头/隔行底色、页码/页眉/页脚、title/author 元数据和标题 outline 通过真实 PDF 检查；默认全关，不改变既有输出 | 页眉/页脚字号/位置/多行不可配置；页码样式固定；outline 层级由 Typst 默认生成 |
 | PDF 数学 | 0.0.5 实际容器守卫与多位列表回归通过；父检查 M01–M10、深层可读公式和不可读拒绝；0.0.7 实际工具栏导出的一页公式/图表 PDF 已视觉检查 | 任意 LaTeX 家族不保证，跨平台 UI 仍待验收 |
 | `markdown.math.macros` | 0.0.13 无参数/参数宏、真实 MathJax + Typst PDF、host→真实 worker 传递和包后运行时通过；坏名称、非字符串、超长、非法 `#`、重复和循环在编译前拒绝；实际 PDF 页面已在本机渲染查看 `ℝ` | 只覆盖 MathJax 可表达的展开子集；KaTeX 独有语法会明确失败；未与原生 Preview 做像素级等价验收，也未安装到实际 VS Code 验证设置读取 |
 | PDF 生命周期 | 公开 Node Host API 实测 cancel、timeout、fresh-worker retry、30 s idle release；错误保留 code/line；0.0.7 实际工具栏导出和 progress 已见 | 导出先于 Cancel 点击结束，不算取消通过；timeout、idle 后重载的物理 UI 未验 |
 | 图标工具栏 | 九个 Codicon ID 本机有效；真实 VS Code Dark/Light 默认宽度截图通过，五图标顺序正确 | hover tooltip、窄窗口和全部命令图标 UI 未验 |
-| 兼容与资源 | 0.0.9 六 profile empty、task public host/PDF 与已列物理 UI 通过；0.0.22 的 30 项 VSIX、21,874,362 字节、包后宏/详情导出、Chrome 主题、范围格式化测试和 isolated VS Code 1.147 宿主套件通过；VSIX 20.86 MiB；引擎按需加载；`dist` 只保留当前 VSIX | 0.0.22 根测试/Chrome/宿主套件在 macOS 运行，未做原生 1.147 表格/折叠 UI、物理键位或跨平台 UI；`@types/vscode` 1.146 是最新已发布类型；矩阵不含 cold-first-save；长期资源和其他平台未验 |
+| 兼容与资源 | 0.0.9 六 profile empty、task public host/PDF 与已列物理 UI 通过；0.0.23 的 30 项 VSIX、21,874,684 字节、包后宏/详情导出、Chrome 主题、范围格式化测试和 isolated VS Code 1.147 宿主套件通过；VSIX 20.86 MiB；引擎按需加载；`dist` 只保留当前 VSIX | 0.0.23 根测试/Chrome/宿主套件在 macOS 运行，未做原生 1.147 表格/折叠 UI、物理键位或跨平台 UI；`@types/vscode` 1.146 是最新已发布类型；矩阵不含 cold-first-save；长期资源和其他平台未验 |
 
 ## 当前优先级
 

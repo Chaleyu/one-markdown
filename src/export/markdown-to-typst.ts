@@ -1404,7 +1404,11 @@ function renderImageAsset(
 
 function buildDocument(body: string, paper: ExportPaperTheme): string {
   const color = (value: string): string => `rgb(${quoteTypst(value)})`;
+  const documentOptions = documentOptionsFor(paper);
   return [
+    ...(documentOptions.length
+      ? [`#set document(${documentOptions.join(", ")})`]
+      : []),
     `#set page(${pageOptions(paper)})`,
     `#set text(font: ${quoteTypst(paper.bodyFontFamily)}, size: ${paper.fontSizePt}pt, fill: ${color(paper.foreground)})`,
     `#show math.equation: set text(font: ${quoteTypst(paper.mathFontFamily)})`,
@@ -1433,6 +1437,19 @@ function isDarkColor(hex: string): boolean {
   const green = Number.parseInt(hex.slice(3, 5), 16) / 255;
   const blue = Number.parseInt(hex.slice(5, 7), 16) / 255;
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue < 0.5;
+}
+
+function documentOptionsFor(paper: ExportPaperTheme): string[] {
+  const options: string[] = [];
+  const title = paper.title.trim();
+  const author = paper.author.trim();
+  if (title) {
+    options.push(`title: ${quoteTypst(title)}`);
+  }
+  if (author) {
+    options.push(`author: ${quoteTypst(author)}`);
+  }
+  return options;
 }
 
 function pageOptions(paper: ExportPaperTheme): string {

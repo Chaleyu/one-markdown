@@ -32,6 +32,7 @@
 - `markdown.math.macros` 的 PDF 入口单独验收无参数/参数宏、坏设置编译前拒绝和包后 worker；不得把 KaTeX 独有语法当成已兼容，也不以 PDF 成功代替原生 Preview 像素验收。
 - Markdown 范围格式化必须验证：选择完整顶层 block 才生效、半截 block 不变、raw HTML/math 跳过、CRLF/EOF 换行保留、取消和版本变化不写入；真实 Format Selection 键位与大型文档性能另列 UI/性能验收。
 - 打包后 `dist/` 只保留当前 `<name>-<version>.vsix` 和 `.sha256`；失败打包不得删除旧包。历史报告中的哈希只作 provenance，不代表旧文件仍存在。
+- PDF title/author 元数据和标题 outline 需验证实际 PDF metadata/outline；页眉页脚字号/位置、自定义 outline 层级和文档关键词仍不在范围。
 - 自定义主题导入/导出需验证完整明暗 Palette、非法/缺失键拒绝、只读不执行、相对/绝对路径、文件变更缓存失效、缺失文件时 Preview 回退和 PDF 明确失败；物理命令 UI 另列验收。
 - PDF 页眉/页脚需验证单行转义、8pt muted 样式、页脚+页码组合、默认空值不改变输出；多行、字号/位置配置和 PDF 书签/元数据仍不在范围。
 - `oneMarkdown.themeOverrides` 需验证明暗已知 Palette 键覆盖、非法/未知值忽略、Preview marker 和 PDF 双入口；自定义主题文件导入/导出仍不在范围。
