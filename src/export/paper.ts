@@ -28,6 +28,7 @@ export const DEFAULT_EXPORT_PAPER: Readonly<ExportPaperTheme> = {
   footerAlign: "center",
   headerFontSizePt: 8,
   footerFontSizePt: 8,
+  pageNumberFormat: "number",
   bodyFontFamily: "Noto Sans SC",
   monoFontFamily: "JetBrains Mono",
   mathFontFamily: "Noto Sans Math"
@@ -109,6 +110,14 @@ export function resolvePaperTheme(
     throw new MarkdownExportError(
       "invalid-paper-theme",
       "Paper outlineDepth must be an integer from 1 to 6."
+    );
+  }
+  if (
+    !["number", "page", "page-of-total"].includes(paper.pageNumberFormat)
+  ) {
+    throw new MarkdownExportError(
+      "invalid-paper-theme",
+      "Paper pageNumberFormat must be number, page or page-of-total."
     );
   }
   if (typeof paper.pageNumbers !== "boolean") {

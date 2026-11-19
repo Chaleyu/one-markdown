@@ -881,6 +881,9 @@ function exportPaperOverrides(): Partial<ExportPaperTheme> {
   );
   const headerFontSizePt = configuration.get<number>("headerFontSizePt", 8);
   const footerFontSizePt = configuration.get<number>("footerFontSizePt", 8);
+  const pageNumberFormat = configuration.get<
+    "number" | "page" | "page-of-total"
+  >("pageNumberFormat", "number");
   const themeName = currentMarkdownThemeName();
   const custom = currentCustomTheme();
   if (themeName === "custom" && !custom) {
@@ -909,7 +912,8 @@ function exportPaperOverrides(): Partial<ExportPaperTheme> {
     headerAlign,
     footerAlign,
     headerFontSizePt,
-    footerFontSizePt
+    footerFontSizePt,
+    pageNumberFormat
   };
 }
 

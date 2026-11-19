@@ -1472,6 +1472,19 @@ function typstLanguageOptions(language: string): string {
   }`;
 }
 
+function pageNumberExpression(
+  format: ExportPaperTheme["pageNumberFormat"]
+): string {
+  switch (format) {
+    case "page":
+      return "Page #counter(page).display()";
+    case "page-of-total":
+      return "Page #counter(page).display() of #counter(page).final().first()";
+    default:
+      return "#counter(page).display()";
+  }
+}
+
 function outlineDepthRules(paper: ExportPaperTheme): string[] {
   const rules: string[] = [];
   for (let level = paper.outlineDepth + 1; level <= 6; level += 1) {
@@ -1490,7 +1503,14 @@ function pageOptions(paper: ExportPaperTheme): string {
   ];
   const header = paper.header.trim();
   const footer = paper.footer.trim();
-  if (paper.pageNumbers && !footer) {
+  const pageNumber = paper.pageNumbers
+    ? pageNumberExpression(paper.pageNumberFormat)
+    : "";
+  if (
+    paper.pageNumbers &&
+    !footer &&
+    paper.pageNumberFormat === "number"
+  ) {
     options.push('numbering: "1"');
   }
   if (header) {
@@ -1498,12 +1518,13 @@ function pageOptions(paper: ExportPaperTheme): string {
       `header: align(${paper.headerAlign})[#text(size: ${formatPoints(paper.headerFontSizePt)}pt, fill: rgb(${quoteTypst(paper.muted)}))[${escapeTypstText(header)}]]`
     );
   }
-  if (footer) {
-    const pageNumber = paper.pageNumbers
-      ? " #h(0.6em) #counter(page).display()"
-      : "";
+  if (footer || pageNumber) {
+    const footerContent = [
+      footer ? escapeTypstText(footer) : "",
+      pageNumber ? `${footer ? " #h(0.6em) " : ""}${pageNumber}` : ""
+    ].join("");
     options.push(
-      `footer: ${paper.pageNumbers ? "context " : ""}align(${paper.footerAlign})[#text(size: ${formatPoints(paper.footerFontSizePt)}pt, fill: rgb(${quoteTypst(paper.muted)}))[${escapeTypstText(footer)}]${pageNumber}]`
+      `footer: ${paper.pageNumbers ? "context " : ""}align(${paper.footerAlign})[#text(size: ${formatPoints(paper.footerFontSizePt)}pt, fill: rgb(${quoteTypst(paper.muted)}))[${footerContent}]]`
     );
   }
   return options.join(", ");

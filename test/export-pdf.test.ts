@@ -373,3 +373,35 @@ test("limits PDF heading outline depth", {
     await typst.dispose();
   }
 });
+
+test("formats page numbers as Page N of M", {
+  timeout: 180_000
+}, async () => {
+  const typst = createTypstRuntime({
+    readAsset: assetPath => readFile(assetPath)
+  });
+  try {
+    const result = await markdownToPdf({
+      source: {
+        markdown: "# Page format\n\nBody.\n",
+        documentUri: "file:///workspace/page-format.md"
+      },
+      resources: {
+        readImage: () => Promise.reject(new Error("unexpected image"))
+      },
+      typst,
+      paper: {
+        pageNumbers: true,
+        pageNumberFormat: "page-of-total"
+      }
+    });
+    assert.match(
+      result.typstSource,
+      /Page #counter\(page\)\.display\(\) of #counter\(page\)\.final\(\)\.first\(\)/
+    );
+    const text = await extractPdfText(result.pdf);
+    assert.match(text, /Page 1 of 1/);
+  } finally {
+    await typst.dispose();
+  }
+});

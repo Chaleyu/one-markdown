@@ -97,6 +97,13 @@ public extension API. With no reliable active source cursor, the command does
 not guess a position: it offers VS Code's own workspace image command instead.
 The command does not read the system clipboard.
 
+## Changes in 0.0.28
+
+PDF page-number style is now configurable with `mde.export.pageNumberFormat`:
+`number` (default, plain counter), `page` (`Page N`) or `page-of-total`
+(`Page N of M`). The default output is unchanged. The formatted footer uses the
+configured footer alignment/font size and the same context-aware counters.
+
 ## Changes in 0.0.27
 
 PDF page header/footer layout is now configurable: `mde.export.headerAlign` and
@@ -485,7 +492,8 @@ PDF tables use the active theme for header and alternating-row fills. Set
 `mde.export.pageNumbers` to `true` to add page numbers; the default is off and
 does not change existing exports. `mde.export.header` and
 `mde.export.footer` add optional single-line page header/footer text in the
-theme's muted style; alignment and 6-12pt font size are configurable. `mde.export.title`, `mde.export.author` and
+theme's muted style; alignment and 6-12pt font size are configurable; page numbers can be plain,
+`Page N` or `Page N of M`. `mde.export.title`, `mde.export.author` and
 `mde.export.keywords` add PDF document metadata; Typst derives PDF outline entries from Markdown headings; `mde.export.outlineDepth`
 limits the heading levels included; `mde.export.language` sets PDF text language
 (for example `zh-CN`). If a footer and page numbers are both enabled, the
@@ -697,15 +705,15 @@ neutral waveform lines, preserved bus colors, and unexplained black glyph area,
 then writes PNGs under `out/visual/`.
 
 The packaged extension is written to
-`dist/one-markdown-0.0.27.vsix`. Install it with:
+`dist/one-markdown-0.0.28.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.0.27.vsix
+code --install-extension dist/one-markdown-0.0.28.vsix
 ```
 
 `pnpm package` keeps only the current candidate in `dist`: after a successful
 package it removes older `one-markdown-*.vsix` and checksum files and writes a
-fresh `<name>-<version>.vsix.sha256`. Current candidate: 0.0.27. Historical package hashes in project
+fresh `<name>-<version>.vsix.sha256`. Current candidate: 0.0.28. Historical package hashes in project
 reports remain as evidence, but old VSIX files are no longer retained.
 
 ## Scope
