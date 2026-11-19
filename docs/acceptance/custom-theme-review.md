@@ -67,6 +67,21 @@ following identity remains as provenance.
 - `dist/` contains only this VSIX and its `.sha256`; 0.0.21 was removed by the
   single-package policy.
 
+## Chrome computed-color follow-up (0.0.28)
+
+`scripts/verify-markdown-themes.mjs` now includes a parsed custom theme fixture
+in both schemes. The harness serves the custom marker/palettes and
+`media/preview-theme.css` to headless Chrome, then checks computed body, heading,
+link, code and diagram colors.
+
+- Pages: **12** (4 named themes x 2, auto x 2, custom x 2); all pass.
+- Custom light heading computes to `rgb(35, 69, 103)`; dark to
+  `rgb(118, 84, 50)`.
+- Custom screenshots: `.acceptance/theme-preview/custom-light.png` and
+  `custom-dark.png`; computed values in `theme-computed.json`.
+- This is still Chrome/served-asset evidence, not a physical VS Code Preview
+  window or live theme switch.
+
 ## Boundaries
 
 - Only one custom theme file is selected at a time; there is no multi-theme

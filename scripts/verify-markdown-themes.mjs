@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 const require = createRequire(import.meta.url);
 const {
   MARKDOWN_THEMES,
+  parseCustomTheme,
   previewThemeSelection
 } = require("../out/verify/markdown-themes.cjs");
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
@@ -32,11 +33,25 @@ let chromeProcess;
 let socket;
 let request;
 
+const customTheme = parseCustomTheme({
+  name: "Chrome custom",
+  light: {
+    ...MARKDOWN_THEMES.drake.light,
+    accent: "#123456",
+    heading: "#234567"
+  },
+  dark: {
+    ...MARKDOWN_THEMES.drake.dark,
+    accent: "#654321",
+    heading: "#765432"
+  }
+});
 const pages = [
   ...Object.keys(MARKDOWN_THEMES).flatMap(name =>
     ["light", "dark"].map(scheme => ({ name, scheme }))
   ),
-  ...["light", "dark"].map(scheme => ({ name: "auto", scheme }))
+  ...["light", "dark"].map(scheme => ({ name: "auto", scheme })),
+  ...["light", "dark"].map(scheme => ({ name: "custom", scheme }))
 ];
 
 const server = createServer((incoming, response) => {
@@ -150,7 +165,9 @@ try {
 }
 
 function renderPage(name, scheme) {
-  const selection = previewThemeSelection(name);
+  const selection = name === "custom"
+    ? previewThemeSelection("custom", {}, customTheme)
+    : previewThemeSelection(name);
   const marker = selectionMarker(selection);
   return `<!doctype html>
 <html lang="en">
@@ -228,7 +245,9 @@ function assertPage(page, computed) {
     }
     return;
   }
-  const palette = MARKDOWN_THEMES[page.name][page.scheme];
+  const palette = page.name === "custom"
+    ? customTheme[page.scheme]
+    : MARKDOWN_THEMES[page.name][page.scheme];
   if (computed.theme !== page.name || computed.scheme !== palette.colorScheme) {
     throw new Error(
       `${page.name}/${page.scheme}: theme=${computed.theme} scheme=${computed.scheme}`

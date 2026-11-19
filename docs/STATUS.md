@@ -63,6 +63,11 @@ no-write selection-change behavior. After explicitly focusing the source editor,
 undo removed the reference and redo restored it; both are now asserted. Undo
 targets the active source editor, not the native visual editor.
 
+The Chrome theme harness now covers a custom theme fixture in both schemes in
+addition to the four named themes and auto: 12 pages pass with computed custom
+light/dark heading/accent colors. This is still headless Chrome evidence, not a
+physical VS Code Preview window.
+
 The installed extension-host suite also passes on **VS Code 1.147.0** in an
 isolated profile: 26 commands, quick edits, source lists, table formatting/
 editing and footnote navigation, with no missing command. A further editor-API
