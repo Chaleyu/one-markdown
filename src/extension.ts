@@ -727,7 +727,14 @@ async function createOrUpdateTableOfContents(
     return;
   }
   try {
-    const result = createOrUpdateToc(document.getText());
+    const tocConfiguration = vscode.workspace.getConfiguration(
+      "oneMarkdown",
+      document.uri
+    );
+    const result = createOrUpdateToc(document.getText(), {
+      maxDepth: tocConfiguration.get<number>("toc.maxDepth", 6),
+      numbered: tocConfiguration.get<boolean>("toc.numbered", false)
+    });
     if (!result.headings.length && !result.edit) {
       void vscode.window.showInformationMessage(
         "one-markdown: no Markdown headings were found."

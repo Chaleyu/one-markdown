@@ -22,6 +22,13 @@ export interface TocResult {
   readonly outdated: boolean;
 }
 
+export interface TocOptions {
+  /** Maximum heading level included in the generated TOC. */
+  readonly maxDepth?: number;
+  /** Use hierarchical ordered-list labels instead of bullets. */
+  readonly numbered?: boolean;
+}
+
 export interface TocInspection {
   readonly hasToc: boolean;
   readonly outdated: boolean;
@@ -34,10 +41,14 @@ const TOC_START = "<!-- mde:toc -->";
 const TOC_END = "<!-- /mde:toc -->";
 const tocParser = new MarkdownIt({ html: true });
 
-export function createOrUpdateToc(content: string): TocResult {
+export function createOrUpdateToc(
+  content: string,
+  options: TocOptions = {}
+): TocResult {
+  const normalized = normalizeTocOptions(options);
   const lines = splitTextLines(content);
   const eol = preferredLineEnding(content);
-  const headings = collectHeadings(content);
+  const headings = collectHeadings(content, normalized);
   const existing = findTocRange(content);
   if (!headings.length) {
     if (existing?.endLine === undefined) {
@@ -72,7 +83,7 @@ export function createOrUpdateToc(content: string): TocResult {
     };
   }
 
-  const block = buildTocBlock(headings, eol);
+  const block = buildTocBlock(headings, eol, normalized);
 
   if (existing) {
     if (existing.endLine === undefined) {
@@ -139,7 +150,11 @@ export function createOrUpdateToc(content: string): TocResult {
   };
 }
 
-export function collectHeadings(content: string): TocHeading[] {
+export function collectHeadings(
+  content: string,
+  options: TocOptions = {}
+): TocHeading[] {
+  const maxDepth = normalizeTocOptions(options).maxDepth;
   const tokens = tocParser.parse(blankFrontMatterLines(content), {});
   const usedSlugs = new Set<string>();
   const headings: TocHeading[] = [];
@@ -163,8 +178,12 @@ export function collectHeadings(content: string): TocHeading[] {
       slug = `${baseSlug}-${suffix}`;
     }
     usedSlugs.add(slug);
+    const level = Number(heading.tag.slice(1));
+    if (level > maxDepth) {
+      continue;
+    }
     headings.push({
-      level: Number(heading.tag.slice(1)),
+      level,
       line: heading.map[0],
       text,
       slug
@@ -173,9 +192,13 @@ export function collectHeadings(content: string): TocHeading[] {
   return headings;
 }
 
-export function inspectToc(content: string): TocInspection {
+export function inspectToc(
+  content: string,
+  options: TocOptions = {}
+): TocInspection {
+  const normalized = normalizeTocOptions(options);
   const lines = splitTextLines(content);
-  const headings = collectHeadings(content);
+  const headings = collectHeadings(content, normalized);
   const existing = findTocRange(content);
   if (!existing) {
     return {
@@ -205,7 +228,8 @@ export function inspectToc(content: string): TocInspection {
   }
   const expected = buildTocBlock(
     headings,
-    preferredLineEnding(content)
+    preferredLineEnding(content),
+    normalized
   );
   return {
     hasToc: true,
@@ -288,17 +312,51 @@ function findTocRange(content: string): TocRange | undefined {
 
 function buildTocBlock(
   headings: readonly TocHeading[],
-  eol: string
+  eol: string,
+  options: Required<TocOptions>
 ): string {
   const minimumLevel = Math.min(...headings.map(heading => heading.level));
+  if (!options.numbered) {
+    return [
+      TOC_START,
+      ...headings.map(heading => {
+        const indent = "  ".repeat(heading.level - minimumLevel);
+        return `${indent}- [${escapeLinkText(heading.text)}](#${heading.slug})`;
+      }),
+      TOC_END
+    ].join(eol);
+  }
+
+  const levels: number[] = [];
+  const counters: number[] = [];
   return [
     TOC_START,
     ...headings.map(heading => {
-      const indent = "  ".repeat(heading.level - minimumLevel);
-      return `${indent}- [${escapeLinkText(heading.text)}](#${heading.slug})`;
+      while (levels.length && heading.level < levels[levels.length - 1]!) {
+        levels.pop();
+        counters.pop();
+      }
+      if (!levels.length || heading.level > levels[levels.length - 1]!) {
+        levels.push(heading.level);
+        counters.push(1);
+      } else {
+        counters[counters.length - 1] = (counters[counters.length - 1] ?? 0) + 1;
+      }
+      const indent = "  ".repeat(levels.length - 1);
+      return `${indent}${counters.join(".")}. [${escapeLinkText(heading.text)}](#${heading.slug})`;
     }),
     TOC_END
   ].join(eol);
+}
+
+function normalizeTocOptions(options: TocOptions): Required<TocOptions> {
+  const requestedDepth = Number.isSafeInteger(options.maxDepth)
+    ? options.maxDepth!
+    : 6;
+  return {
+    maxDepth: Math.min(6, Math.max(1, requestedDepth)),
+    numbered: options.numbered === true
+  };
 }
 
 function normalizeEol(value: string): string {

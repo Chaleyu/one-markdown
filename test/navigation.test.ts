@@ -255,3 +255,48 @@ test("renders Typst fences as ordinary code blocks", () => {
   assert.match(html, /#table\(columns: 2, \[Signal\], \[Meaning\]\)/);
   assert.match(html, /const typst = true;/);
 });
+
+test("limits TOC depth and keeps stale detection option-aware", () => {
+  const source = [
+    "# One",
+    "",
+    "## Two",
+    "",
+    "### Three",
+    "",
+    "#### Four",
+    "",
+    "Body."
+  ].join("\n");
+  const result = createOrUpdateToc(source, { maxDepth: 2 });
+  assert.equal(result.headings.length, 2);
+  assert.match(result.text, /- \[One\]\(#one\)/);
+  assert.match(result.text, /  - \[Two\]\(#two\)/);
+  assert.doesNotMatch(result.text, /\[Three\]/);
+  assert.equal(inspectToc(result.text, { maxDepth: 2 }).outdated, false);
+  assert.equal(inspectToc(result.text, { maxDepth: 3 }).outdated, true);
+});
+
+test("builds a hierarchical numbered TOC", () => {
+  const source = [
+    "# A",
+    "",
+    "## B",
+    "",
+    "### C",
+    "",
+    "## D",
+    "",
+    "# E"
+  ].join("\n");
+  const result = createOrUpdateToc(source, { numbered: true });
+  assert.match(result.text, /1\. \[A\]\(#a\)/);
+  assert.match(result.text, /  1\.1\. \[B\]\(#b\)/);
+  assert.match(result.text, /    1\.1\.1\. \[C\]\(#c\)/);
+  assert.match(result.text, /  1\.2\. \[D\]\(#d\)/);
+  assert.match(result.text, /2\. \[E\]\(#e\)/);
+  assert.equal(
+    inspectToc(result.text, { numbered: true }).outdated,
+    false
+  );
+});

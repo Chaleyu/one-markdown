@@ -4,7 +4,7 @@ Updated: 2026-11-19 (Asia/Shanghai)
 
 ## Current baseline
 
-The current local candidate is **0.0.18**, targeting **VS Code 1.147**
+The current local candidate is **0.0.19**, targeting **VS Code 1.147**
 (`engines.vscode: ^1.147.0`). Type definitions remain the latest published
 `@types/vscode` **1.146.0**; no 1.147-only public API is used.
 
@@ -12,6 +12,10 @@ Markdown range formatting from 0.0.16 remains: **Format Selection** formats only
 complete top-level blocks fully covered by the selection; partial blocks and
 raw HTML/math blocks are left alone, with CRLF/LF, EOF newline, cancellation and
 document-version guards.
+
+The generated TOC now supports `oneMarkdown.toc.maxDepth` (1-6) and
+`oneMarkdown.toc.numbered` hierarchical labels. The command and stale-TOC
+CodeLens use the same options, so option changes correctly mark a TOC stale.
 
 PDF `<details>` output now accepts a safe summary HTML subset
 (`strong/b`, `em/i`, `code`, `br` and attribute-free `span`) converted to
@@ -35,16 +39,16 @@ exposed a stale-selection `lineAt` error after a document shrink; 0.0.18 clamps
 the active line and the rerun has zero occurrences. This is extension-host
 evidence, not native table/details/Preview UI acceptance.
 
-Type checking and the **333-test root suite** pass on macOS arm64: **330 pass,
+Type checking and the **335-test root suite** pass on macOS arm64: **332 pass,
 3 skipped** for the missing Poppler rasterizer. A real details PDF, a real
 page-numbered PDF, the 10-page Chrome theme check and the extracted packaged
 runtime (normal document with details, macro document, no `merror`, zero
 network API use) pass. The installed host suite is separate; none of these
 checks establishes native table/details/Preview or physical UI acceptance.
 
-Package: `dist/one-markdown-0.0.18.vsix`, **21,870,228 bytes** (20.86 MiB),
-SHA-256 `579dd78caf6f1a85bbc9e87b1450644884fcc6b5b2636a952605bc9874f54054`.
-All 30 ZIP entries are present, the manifest identifies 0.0.18, and every
+Package: `dist/one-markdown-0.0.19.vsix`, **21,870,899 bytes** (20.86 MiB),
+SHA-256 `62daefeb42c40aed8d74d49eead04ee909784e7cffa7136d5b72dfb859b96e2b`.
+All 30 ZIP entries are present, the manifest identifies 0.0.19, and every
 rebuilt runtime bundle, `media/preview-theme.css` and README compares
 byte-for-byte with the payload. See the
 [format-on-save probe](acceptance/cold-save-review.md),
@@ -55,11 +59,22 @@ byte-for-byte with the payload. See the
 limits.
 
 `pnpm package` now keeps **only the current candidate** in `dist/`: after a
-successful package it writes `one-markdown-0.0.18.vsix.sha256` and removes older
+successful package it writes `one-markdown-0.0.19.vsix.sha256` and removes older
 `one-markdown-*.vsix` and checksum files. Historical package hashes in this
 document are provenance records, not retained files. Physical UI, installed-host,
 later VS Code releases and other platforms remain separate checks. No
 complete-plan claim is made.
+
+## Historical 0.0.18 baseline
+
+The preceding local candidate was **0.0.18**. It fixed the stale list-context
+line exposed by the installed VS Code 1.147 host, added the installed host
+review and the dirty-buffer first-save probe, and retained the 0.0.17 PDF
+polish. Type checking and **333 root tests** passed on macOS arm64.
+
+Package identity: `dist/one-markdown-0.0.18.vsix`, **21,870,228 bytes**, SHA-256
+`579dd78caf6f1a85bbc9e87b1450644884fcc6b5b2636a952605bc9874f54054` (file removed
+by the 0.0.19 single-package policy).
 
 ## Historical 0.0.17 baseline
 

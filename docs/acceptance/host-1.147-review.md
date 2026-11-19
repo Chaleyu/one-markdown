@@ -56,7 +56,7 @@ isolated profile; it is not a Marketplace install or a fresh offline machine.
 - `.acceptance/host-147b/result.json`
 - `.acceptance/host-147b/ready.json`
 - `.acceptance/host-147b/host.log`
-- Package: `dist/one-markdown-0.0.18.vsix`, 21,870,228 bytes, SHA-256
+- Package: `dist/one-markdown-0.0.18.vsix` (removed by the 0.0.19 single-package policy), 21,870,228 bytes, SHA-256
   `579dd78caf6f1a85bbc9e87b1450644884fcc6b5b2636a952605bc9874f54054`.
 
 Reproduce by installing the VSIX into isolated user-data/extensions directories

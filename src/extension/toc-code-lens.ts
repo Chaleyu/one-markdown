@@ -51,7 +51,14 @@ export class TocCodeLensProvider implements vscode.CodeLensProvider, vscode.Disp
       return [];
     }
     this.#trackedDocuments.add(document.uri.toString());
-    const inspection = inspectToc(source);
+    const configuration = vscode.workspace.getConfiguration(
+      "oneMarkdown",
+      document.uri
+    );
+    const inspection = inspectToc(source, {
+      maxDepth: configuration.get<number>("toc.maxDepth", 6),
+      numbered: configuration.get<boolean>("toc.numbered", false)
+    });
     if (
       !inspection.hasToc ||
       !inspection.outdated ||

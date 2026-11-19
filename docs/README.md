@@ -19,6 +19,7 @@
 
 ## Verification
 
+- [0.0.19 configurable table of contents](acceptance/toc-options-review.md)
 - [0.0.18 format-on-save probe](acceptance/cold-save-review.md)
 - [0.0.18 installed VS Code 1.147 host review](acceptance/host-1.147-review.md)
 - [0.0.17 PDF details/table/page-number polish](acceptance/pdf-polish-review.md)

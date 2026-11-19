@@ -95,6 +95,16 @@ public extension API. With no reliable active source cursor, the command does
 not guess a position: it offers VS Code's own workspace image command instead.
 The command does not read the system clipboard.
 
+## Changes in 0.0.19
+
+The generated table of contents is now configurable. `oneMarkdown.toc.maxDepth`
+limits the heading levels included (1-6, default 6), and
+`oneMarkdown.toc.numbered` switches from bullets to hierarchical numbered
+entries (`1.`, `1.1.`, `1.2.`). The command and the stale-TOC CodeLens use the
+same options, so changing either setting correctly reports an existing TOC as
+outdated. Generation remains source-only and uses the existing marker/undo
+behavior.
+
 ## Changes in 0.0.18
 
 Fix a VS Code 1.147 host error in source list-editing context refresh. When a
@@ -208,7 +218,9 @@ physical interaction or platform has been verified.
 `<!-- mde:toc -->` and `<!-- /mde:toc -->`. It uses Markdown heading tokens,
 stable GFM-style slugs, duplicate suffixes, and leaves fenced-code headings
 alone. A closed leading YAML front matter block is excluded without interpreting
-its values. When an existing TOC becomes stale, a source-editor CodeLens offers
+its values. `oneMarkdown.toc.maxDepth` (1-6, default 6) limits included
+heading levels and `oneMarkdown.toc.numbered` generates hierarchical ordered
+entries instead of bullets. When an existing TOC becomes stale, a source-editor CodeLens offers
 an explicit refresh; opening or saving the file does not rewrite it.
 
 Footnote rendering uses the standard `[^label]` and `[^label]: definition`
@@ -563,15 +575,15 @@ neutral waveform lines, preserved bus colors, and unexplained black glyph area,
 then writes PNGs under `out/visual/`.
 
 The packaged extension is written to
-`dist/one-markdown-0.0.18.vsix`. Install it with:
+`dist/one-markdown-0.0.19.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.0.18.vsix
+code --install-extension dist/one-markdown-0.0.19.vsix
 ```
 
 `pnpm package` keeps only the current candidate in `dist`: after a successful
 package it removes older `one-markdown-*.vsix` and checksum files and writes a
-fresh `<name>-<version>.vsix.sha256`. Current candidate: 0.0.18. Historical package hashes in project
+fresh `<name>-<version>.vsix.sha256`. Current candidate: 0.0.19. Historical package hashes in project
 reports remain as evidence, but old VSIX files are no longer retained.
 
 ## Scope

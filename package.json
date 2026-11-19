@@ -2,7 +2,7 @@
   "name": "one-markdown",
   "displayName": "one-markdown",
   "description": "Offline Markdown editing, diagrams, linting, and PDF export for VS Code.",
-  "version": "0.0.18",
+  "version": "0.0.19",
   "publisher": "local-development",
   "license": "MIT",
   "packageManager": "pnpm@11.25.0",
@@ -571,6 +571,18 @@
             "Indent nested list items to align with the previous list marker.",
             "Use the source Editor's configured tab size and insert-spaces setting."
           ]
+        },
+        "oneMarkdown.toc.maxDepth": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6,
+          "default": 6,
+          "description": "Deepest heading level included in the generated table of contents."
+        },
+        "oneMarkdown.toc.numbered": {
+          "type": "boolean",
+          "default": false,
+          "description": "Use hierarchical numbered entries instead of bullets in the generated table of contents."
         },
         "oneMarkdown.theme": {
           "type": "string",
