@@ -4,7 +4,7 @@ Updated: 2026-11-19 (Asia/Shanghai)
 
 ## Current baseline
 
-The current local candidate is **0.0.17**, targeting **VS Code 1.147**
+The current local candidate is **0.0.18**, targeting **VS Code 1.147**
 (`engines.vscode: ^1.147.0`). Type definitions remain the latest published
 `@types/vscode` **1.146.0**; no 1.147-only public API is used.
 
@@ -20,29 +20,57 @@ Markdown/Typst styling; unsupported or unbalanced summary HTML fails with
 use the active theme for header and alternating-row fills. The opt-in
 `mde.export.pageNumbers` setting adds page numbers; it defaults off.
 
-Type checking and the **332-test root suite** pass on macOS arm64: **329 pass,
+A controlled dirty-buffer format-on-save probe also passes on **VS Code
+1.147.0** in an isolated profile: the first save formats the table, explicit
+Format Document finds no further change, and the save command formats a second
+dirty file. A clean first save does not format because there is no dirty buffer;
+that earlier probe was not evidence of a product miss. A speculative save hook
+was removed and no product save behavior changed. The historical intermittent
+miss remains open for other host/coexistence scenarios.
+
+The installed extension-host suite also passes on **VS Code 1.147.0** in an
+isolated profile: 26 commands, quick edits, source lists, table formatting/
+editing and footnote navigation, with no missing command. The 0.0.17 host run
+exposed a stale-selection `lineAt` error after a document shrink; 0.0.18 clamps
+the active line and the rerun has zero occurrences. This is extension-host
+evidence, not native table/details/Preview UI acceptance.
+
+Type checking and the **333-test root suite** pass on macOS arm64: **330 pass,
 3 skipped** for the missing Poppler rasterizer. A real details PDF, a real
 page-numbered PDF, the 10-page Chrome theme check and the extracted packaged
 runtime (normal document with details, macro document, no `merror`, zero
-network API use) pass. These are test-host, Chrome, real-PDF and
-packaged-runtime checks, not installed-host or physical VS Code UI acceptance.
+network API use) pass. The installed host suite is separate; none of these
+checks establishes native table/details/Preview or physical UI acceptance.
 
-Package: `dist/one-markdown-0.0.17.vsix`, **21,869,966 bytes** (20.86 MiB),
-SHA-256 `7da0f482906d351036069f3bfe786798360c37e34e29508168e51093ac36165c`.
-All 30 ZIP entries are present, the manifest identifies 0.0.17, and every
+Package: `dist/one-markdown-0.0.18.vsix`, **21,870,228 bytes** (20.86 MiB),
+SHA-256 `579dd78caf6f1a85bbc9e87b1450644884fcc6b5b2636a952605bc9874f54054`.
+All 30 ZIP entries are present, the manifest identifies 0.0.18, and every
 rebuilt runtime bundle, `media/preview-theme.css` and README compares
 byte-for-byte with the payload. See the
+[format-on-save probe](acceptance/cold-save-review.md),
+[installed 1.147 host review](acceptance/host-1.147-review.md),
 [PDF polish review](acceptance/pdf-polish-review.md),
 [range formatting review](acceptance/range-formatting-review.md) and
 [VS Code 1.147 review](acceptance/vscode-1.147-review.md) for evidence and
 limits.
 
 `pnpm package` now keeps **only the current candidate** in `dist/`: after a
-successful package it writes `one-markdown-0.0.17.vsix.sha256` and removes older
+successful package it writes `one-markdown-0.0.18.vsix.sha256` and removes older
 `one-markdown-*.vsix` and checksum files. Historical package hashes in this
 document are provenance records, not retained files. Physical UI, installed-host,
 later VS Code releases and other platforms remain separate checks. No
 complete-plan claim is made.
+
+## Historical 0.0.17 baseline
+
+The preceding local candidate was **0.0.17**. It added the safe summary HTML
+subset, theme table fills and opt-in page numbers. Type checking and **332 root
+tests** passed on macOS arm64.
+
+Package identity: `dist/one-markdown-0.0.17.vsix`, **21,869,966 bytes**, SHA-256
+`7da0f482906d351036069f3bfe786798360c37e34e29508168e51093ac36165c` (file removed
+by the 0.0.18 single-package policy). See the
+[PDF polish review](acceptance/pdf-polish-review.md).
 
 ## Historical 0.0.16 baseline
 

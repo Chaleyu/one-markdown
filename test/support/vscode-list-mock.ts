@@ -135,6 +135,9 @@ export class MockTextDocument {
     readonly text: string;
     readonly range: Range;
   } {
+    if (line < 0 || line >= this.lineCount) {
+      throw new Error(`Illegal value for line: ${line}`);
+    }
     const text = this.#text.split("\n")[line] ?? "";
     return {
       text,

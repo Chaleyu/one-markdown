@@ -259,7 +259,7 @@ export class ListEditingContextResolver {
     change?: vscode.TextDocumentChangeEvent,
     force = false
   ): ListEditingContextResolution {
-    const lineNumber = editor.selection.active.line;
+    const lineNumber = safeActiveLine(editor);
     const lineText = editor.document.lineAt(lineNumber).text;
     const marker = parseListMarker(lineText);
     if (!marker) {
@@ -387,6 +387,12 @@ export async function fixOrderedMarkers(
   });
 }
 
+function safeActiveLine(editor: vscode.TextEditor): number {
+  const document = editor.document;
+  const line = editor.selection.active.line;
+  return Math.max(0, Math.min(line, Math.max(0, document.lineCount - 1)));
+}
+
 export function isActiveSourceMarkdownEditor(
   editor: vscode.TextEditor
 ): boolean {
@@ -403,7 +409,7 @@ export function isActiveSourceMarkdownEditor(
 export function isListAtPrimarySelection(
   editor: vscode.TextEditor
 ): boolean {
-  const line = editor.selection.active.line;
+  const line = safeActiveLine(editor);
   const lineText = editor.document.lineAt(line).text;
   if (!parseListMarker(lineText)) {
     return false;
@@ -461,6 +467,10 @@ function resolveIndentUnit(
   lineNumber: number
 ): string {
   const document = editor.document;
+  const safeLine = Math.max(
+    0,
+    Math.min(lineNumber, Math.max(0, document.lineCount - 1))
+  );
   const configuration = vscode.workspace.getConfiguration(
     "oneMarkdown",
     document.uri
@@ -478,7 +488,7 @@ function resolveIndentUnit(
   if (mode === "inherit") {
     return insertSpaces ? " ".repeat(tabSize) : "\t";
   }
-  const marker = parseListMarker(document.lineAt(lineNumber).text);
+  const marker = parseListMarker(document.lineAt(safeLine).text);
   if (!marker) {
     return insertSpaces ? " ".repeat(tabSize) : "\t";
   }

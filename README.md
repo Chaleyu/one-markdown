@@ -95,6 +95,16 @@ public extension API. With no reliable active source cursor, the command does
 not guess a position: it offers VS Code's own workspace image command instead.
 The command does not read the system clipboard.
 
+## Changes in 0.0.18
+
+Fix a VS Code 1.147 host error in source list-editing context refresh. When a
+document shrank and the editor still reported an active line past the new end,
+the resolver called `TextDocument.lineAt` with an invalid line. The active line
+is now clamped before line lookup in both context resolution and the primary
+selection check. A regression covers a stale line after a document shrink. The
+installed-host suite also passed on VS Code 1.147.0, including commands, quick
+edits, source lists, tables and footnote navigation.
+
 ## Changes in 0.0.17
 
 PDF details summaries now accept a safe inline HTML subset: `<strong>/<b>`,
@@ -553,15 +563,15 @@ neutral waveform lines, preserved bus colors, and unexplained black glyph area,
 then writes PNGs under `out/visual/`.
 
 The packaged extension is written to
-`dist/one-markdown-0.0.17.vsix`. Install it with:
+`dist/one-markdown-0.0.18.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.0.17.vsix
+code --install-extension dist/one-markdown-0.0.18.vsix
 ```
 
 `pnpm package` keeps only the current candidate in `dist`: after a successful
 package it removes older `one-markdown-*.vsix` and checksum files and writes a
-fresh `<name>-<version>.vsix.sha256`. Current candidate: 0.0.17. Historical package hashes in project
+fresh `<name>-<version>.vsix.sha256`. Current candidate: 0.0.18. Historical package hashes in project
 reports remain as evidence, but old VSIX files are no longer retained.
 
 ## Scope

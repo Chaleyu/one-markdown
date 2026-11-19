@@ -63,7 +63,10 @@ untouched. Historical hashes in acceptance reports remain as provenance.
 
 ## Package
 
-- File: `dist/one-markdown-0.0.16.vsix`
+The 0.0.16 file was removed by the later single-package retention policy; the
+following identity remains as provenance.
+
+- Historical file: `dist/one-markdown-0.0.16.vsix`
 - Bytes: 21,868,866 (20.86 MiB)
 - SHA-256: `990b71ded3af86d8d3ca5ae6707392d2fb4a97a90ff366027c5aca62374f18c9`
 - 30 ZIP entries; rebuilt bundles and README match the extracted payload.

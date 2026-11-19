@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { ListEditingHost } from "../src/extension/list-editing-host";
+import {
+  ListEditingContextResolver,
+  ListEditingHost
+} from "../src/extension/list-editing-host";
 import {
   commandApi,
   contextValues,
@@ -122,3 +125,13 @@ test("does not enable list interception in code, visual editors or with All in O
 async function execute(command: string): Promise<void> {
   await commandApi.executeCommand(command);
 }
+
+test("clamps a stale selection line after the document shrinks", () => {
+  const editor = resetListMock("only line");
+  editor.selections = [
+    new Selection(new Position(8, 0), new Position(8, 0))
+  ];
+  const resolver = new ListEditingContextResolver();
+  const resolution = resolver.resolve(editor as never);
+  assert.equal(resolution.enabled, false);
+});

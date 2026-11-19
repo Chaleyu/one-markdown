@@ -64,7 +64,10 @@ pnpm package
 
 ## Package
 
-- File: `dist/one-markdown-0.0.17.vsix`
+The 0.0.17 file was removed by the later single-package retention policy; the
+following identity remains as provenance.
+
+- Historical file: `dist/one-markdown-0.0.17.vsix`
 - Bytes: 21,869,966 (20.86 MiB)
 - SHA-256: `7da0f482906d351036069f3bfe786798360c37e34e29508168e51093ac36165c`
 - 30 ZIP entries; rebuilt bundles, `media/preview-theme.css`, README and

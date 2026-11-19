@@ -2,12 +2,17 @@
 
 Updated: 2026-11-19 (Asia/Shanghai)
 
-当前候选为 `one-markdown 0.0.17`，目标 VS Code 1.147（`engines.vscode:
+当前候选为 `one-markdown 0.0.18`，目标 VS Code 1.147（`engines.vscode:
 ^1.147.0`；类型定义为最新发布的 `@types/vscode` 1.146.0）。macOS arm64
-开发机上 332 项根测试为 329 通过、3 项因缺少 Poppler 显式跳过；类型检查、
-30 项 VSIX、Chrome 主题计算样式、`<details>`/页码真实 PDF、范围格式化测试
-和断网打包运行时检查通过。这些结果不等同于全部功能、安装宿主或真实 VS Code
-UI 完成。
+开发机上 333 项根测试为 330 通过、3 项因缺少 Poppler 显式跳过；类型检查、
+30 项 VSIX、Chrome 主题计算样式、`<details>`/页码真实 PDF、范围格式化测试、
+安装宿主 1.147 套件和断网打包运行时检查通过。这些结果不等同于全部功能、
+原生 UI 或物理 VS Code UI 完成。
+
+0.0.18 修复安装宿主 1.147 暴露的列表上下文 `lineAt` 过期行错误；isolated
+宿主套件通过 26 个命令、快速编辑、源码列表、表格和脚注检查。受控 dirty-buffer
+首次保存 probe 也通过；clean save 不触发格式化是正常 no-op，历史间歇性
+first-save 缺口仍需其他宿主/共存场景复现，未加入推测性保存 hook。
 
 0.0.17 支持 `<details>` 摘要的安全内联 HTML 子集（strong/b、em/i、code、
 br、无属性 span），表格使用主题表头和隔行底色，并增加可选的
@@ -53,7 +58,7 @@ br、无属性 span），表格使用主题表头和隔行底色，并增加可�
 | 脚注维护与导航 | source-only definition/reference/rename、literal 保真和 host providers 通过；0.0.7 源码物理 F12/Shift+F12/F2 与 undo、Preview 跳转及 PDF 脚注通过 | 原生可视 Editor 正文脚注渲染按用户 2026-11-02 决定不做，不作为交付门禁，也不为此自研正文编辑器；0.0.10 已由内置 MD052 替代原生 reference-only 检查，合法脚注无误报、缺失脚注/普通引用及原生文件/锚点检查通过；多引用面板仍未验 |
 | 常用 Markdown 编辑 | bold/italic/strikethrough/code/heading/link/task、多选原子编辑和 literal 保护通过；0.0.7 物理 bold/italic/删除线及 undo、heading 升降级与 task 快捷键通过 | code/link 物理入口及与 All in One 的键盘组合未验；部分操作只有 Command Palette |
 | 范围格式化 | 0.0.16 注册 Markdown range provider；仅格式化选择完全覆盖的顶层 block（段落、列表、表格、引用、围栏/缩进代码、分隔线）；半截 block 不变；raw HTML/math 跳过；CRLF/LF 与 EOF 换行保留；取消/版本守卫通过 | 仅在核心/service 测试和模拟宿主验证；真实 VS Code Format Selection 物理键位、Prettier 共存和大型文档性能未验 |
-| 整篇格式化 | 离线 Prettier core、document provider、显式命令、取消/version guard 通过；0.0.7 预配置 profile 首次物理 Ctrl+S 成功；0.0.9 真实 picker 选择 one-markdown 后表格格式化及单次 undo 通过 | picker 实见 Prettier/one-markdown 两项；All in One 因 Restricted Mode 禁用，共存仍未验；0.0.5 首保存即使 Markdown 语言配置正确仍可漏格式化，预热样本也有后续失败；不作为稳定通过 |
+| 整篇格式化 | 离线 Prettier core、document provider、显式命令、取消/version guard 通过；0.0.7 预配置 profile 首次物理 Ctrl+S 成功；0.0.9 真实 picker 选择 one-markdown 后表格格式化及单次 undo 通过；0.0.18 isolated 1.147 dirty-buffer 首次打开+保存、显式格式化和保存命令均通过 | picker 实见 Prettier/one-markdown 两项；All in One 因 Restricted Mode 禁用，共存仍未验；0.0.5 首保存即使 Markdown 语言配置正确仍可漏格式化，预热样本也有后续失败；历史间歇性缺口未被本次受控 probe 复现，不作已修复宣称 |
 | 链接与锚点 | 固定包 public host 验证同文件名/跨文件 anchor definition、completion、references 和 heading rename 跨文件更新 | 普通相对文件 definition、resolved document-link target 和断链诊断基线未由公共 API 暴露；真实点击与 completion UI 未验 |
 | TOC 与 front matter | 闭合前置 YAML front matter 从目录和 PDF 正文排除；过期 TOC CodeLens 显式点击更新；正文、CRLF、BOM 和中文回归通过 | All in One 共存和 CodeLens 物理交互组合未验；任意 YAML 语义不是产品目标 |
 | 图片插入 | 相对 assets、中文路径、同名增量、取消安全和资源保留已实现；0.0.9 真实 picker 验证复制、相同内容复用、不同内容同名递增、预览和单次 undo，资源字节核验通过；Explorer 文件剪贴板→源码相对引用/复制字节/Preview/单次 undo 通过（原生 provider） | 位图剪贴板、visual 粘贴和真实拖放仍未验；失败失焦尝试均撤销排除 |
@@ -67,7 +72,7 @@ br、无属性 span），表格使用主题表头和隔行底色，并增加可�
 | `markdown.math.macros` | 0.0.13 无参数/参数宏、真实 MathJax + Typst PDF、host→真实 worker 传递和包后运行时通过；坏名称、非字符串、超长、非法 `#`、重复和循环在编译前拒绝；实际 PDF 页面已在本机渲染查看 `ℝ` | 只覆盖 MathJax 可表达的展开子集；KaTeX 独有语法会明确失败；未与原生 Preview 做像素级等价验收，也未安装到实际 VS Code 验证设置读取 |
 | PDF 生命周期 | 公开 Node Host API 实测 cancel、timeout、fresh-worker retry、30 s idle release；错误保留 code/line；0.0.7 实际工具栏导出和 progress 已见 | 导出先于 Cancel 点击结束，不算取消通过；timeout、idle 后重载的物理 UI 未验 |
 | 图标工具栏 | 九个 Codicon ID 本机有效；真实 VS Code Dark/Light 默认宽度截图通过，五图标顺序正确 | hover tooltip、窄窗口和全部命令图标 UI 未验 |
-| 兼容与资源 | 0.0.9 六 profile empty、task public host/PDF 与已列物理 UI 通过；0.0.17 的 30 项 VSIX、21,869,966 字节、包后宏/详情导出、Chrome 主题和范围格式化测试通过；VSIX 20.86 MiB；引擎按需加载；`dist` 只保留当前 VSIX | 0.0.17 根测试/Chrome 在 macOS 运行，未做 VS Code 1.147 安装宿主和物理 UI；`@types/vscode` 1.146 是最新已发布类型；矩阵不含 cold-first-save；长期资源、其余 UI 和其他平台未验 |
+| 兼容与资源 | 0.0.9 六 profile empty、task public host/PDF 与已列物理 UI 通过；0.0.18 的 30 项 VSIX、21,870,228 字节、包后宏/详情导出、Chrome 主题、范围格式化测试和 isolated VS Code 1.147 宿主套件通过；VSIX 20.86 MiB；引擎按需加载；`dist` 只保留当前 VSIX | 0.0.18 根测试/Chrome/宿主套件在 macOS 运行，未做原生 1.147 表格/折叠 UI、物理键位或跨平台 UI；`@types/vscode` 1.146 是最新已发布类型；矩阵不含 cold-first-save；长期资源和其他平台未验 |
 
 ## 当前优先级
 
