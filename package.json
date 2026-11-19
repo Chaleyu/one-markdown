@@ -2,7 +2,7 @@
   "name": "one-markdown",
   "displayName": "one-markdown",
   "description": "Offline Markdown editing, diagrams, linting, and PDF export for VS Code.",
-  "version": "0.0.29",
+  "version": "0.0.30",
   "publisher": "local-development",
   "license": "MIT",
   "packageManager": "pnpm@11.25.0",
@@ -27,6 +27,7 @@
     "onCommand:mde.theme.select",
     "onCommand:mde.theme.import",
     "onCommand:mde.theme.export",
+    "onCommand:mde.theme.importFolder",
     "onCommand:mde.editing.toggleBold",
     "onCommand:mde.editing.toggleCodeBlock",
     "onCommand:mde.editing.toggleCodeSpan",
@@ -230,6 +231,12 @@
         "icon": "$(cloud-upload)"
       },
       {
+        "command": "mde.theme.importFolder",
+        "title": "Import Markdown Theme Folder",
+        "category": "one-markdown",
+        "icon": "$(cloud-download)"
+      },
+      {
         "command": "mde.footnote.insert",
         "title": "Insert Footnote",
         "category": "one-markdown",
@@ -385,6 +392,9 @@
         },
         {
           "command": "mde.theme.export"
+        },
+        {
+          "command": "mde.theme.importFolder"
         },
         {
           "command": "mde.footnote.insert",

@@ -151,6 +151,12 @@ export function activate(context: vscode.ExtensionContext): MdeExtensionApi {
       }
     ),
     vscode.commands.registerCommand(
+      "mde.theme.importFolder",
+      async () => {
+        await importCustomThemeFolder(context);
+      }
+    ),
+    vscode.commands.registerCommand(
       "mde.formatDocument",
       async (argument?: unknown) => {
         await formatMarkdownDocument(argument);
@@ -758,6 +764,80 @@ async function importCustomTheme(): Promise<void> {
   } catch (error) {
     void vscode.window.showErrorMessage(
       `one-markdown: could not import the theme: ${
+        error instanceof Error ? error.message : String(error)
+      }`
+    );
+  }
+}
+
+async function importCustomThemeFolder(
+  context: vscode.ExtensionContext
+): Promise<void> {
+  const picked = await vscode.window.showOpenDialog({
+    canSelectFiles: false,
+    canSelectFolders: true,
+    canSelectMany: false,
+    title: "Import a folder of one-markdown theme JSON files"
+  });
+  const folder = picked?.[0];
+  if (!folder) {
+    return;
+  }
+  try {
+    const entries = await vscode.workspace.fs.readDirectory(folder);
+    const themes: CustomMarkdownTheme[] = [];
+    for (const [name, type] of entries) {
+      if (type !== vscode.FileType.File || !name.toLowerCase().endsWith(".json")) {
+        continue;
+      }
+      const text = new TextDecoder().decode(
+        await vscode.workspace.fs.readFile(vscode.Uri.joinPath(folder, name))
+      );
+      themes.push(
+        ...parseCustomThemeCollection(JSON.parse(text) as unknown)
+      );
+    }
+    if (!themes.length) {
+      throw new Error("The folder contains no valid theme JSON files.");
+    }
+    const labels = new Set<string>();
+    for (const theme of themes) {
+      if (labels.has(theme.label)) {
+        throw new Error(`Duplicate theme name: ${theme.label}`);
+      }
+      labels.add(theme.label);
+    }
+    await vscode.workspace.fs.createDirectory(context.globalStorageUri);
+    const target = vscode.Uri.joinPath(
+      context.globalStorageUri,
+      "custom-themes.json"
+    );
+    await vscode.workspace.fs.writeFile(
+      target,
+      new TextEncoder().encode(
+        `${JSON.stringify({ themes }, null, 2)}\n`
+      )
+    );
+    const choice = await vscode.window.showQuickPick(
+      themes.map(theme => ({
+        label: theme.label,
+        description: "Imported custom theme"
+      })),
+      { placeHolder: "Select the imported theme to use" }
+    );
+    if (!choice) {
+      return;
+    }
+    await updateThemeConfiguration("customThemePath", target.fsPath);
+    await updateThemeConfiguration("customThemeName", choice.label);
+    await updateThemeConfiguration("theme", "custom");
+    await reloadPreviewPlugins();
+    void vscode.window.showInformationMessage(
+      `one-markdown: imported ${themes.length} custom theme(s).`
+    );
+  } catch (error) {
+    void vscode.window.showErrorMessage(
+      `one-markdown: could not import theme folder: ${
         error instanceof Error ? error.message : String(error)
       }`
     );

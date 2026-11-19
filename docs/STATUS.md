@@ -4,7 +4,7 @@ Updated: 2026-11-19 (Asia/Shanghai)
 
 ## Current baseline
 
-The current local candidate is **0.0.29**, targeting **VS Code 1.147**
+The current local candidate is **0.0.30**, targeting **VS Code 1.147**
 (`engines.vscode: ^1.147.0`). Type definitions remain the latest published
 `@types/vscode` **1.146.0**; no 1.147-only public API is used.
 
@@ -23,6 +23,8 @@ regression now inspects both metadata and the heading outline.
 
 Custom theme files can now contain a `themes` collection; Import selects one
 and stores `oneMarkdown.customThemeName`. A single-theme file remains supported.
+**Import Markdown Theme Folder** validates all JSON files, rejects duplicate
+names, writes a combined collection to global storage and selects one theme.
 
 A single-file custom theme workflow is now available. **Import Markdown Theme**
 validates a JSON file and sets `oneMarkdown.customThemePath` plus
@@ -93,9 +95,9 @@ runtime (normal document with details, macro document, no `merror`, zero
 network API use) pass. The installed host suite is separate; none of these
 checks establishes native table/details/Preview or physical UI acceptance.
 
-Package: `dist/one-markdown-0.0.29.vsix`, **21,876,983 bytes** (20.86 MiB),
-SHA-256 `f8a802417e469d564f7cc92d2a510e9fd1c10be6c5f18bf139e7d2bac8d6fede`.
-All 30 ZIP entries are present, the manifest identifies 0.0.29, and every
+Package: `dist/one-markdown-0.0.30.vsix`, **21,877,596 bytes** (20.86 MiB),
+SHA-256 `92a44383057e294de54e6ee3058763e952113925d967ac10db7015299f69f214`.
+All 30 ZIP entries are present, the manifest identifies 0.0.30, and every
 rebuilt runtime bundle, `media/preview-theme.css` and README compares
 byte-for-byte with the payload. See the
 [activation probe](acceptance/activation-0.0.24-review.md),
@@ -113,11 +115,21 @@ byte-for-byte with the payload. See the
 limits.
 
 `pnpm package` now keeps **only the current candidate** in `dist/`: after a
-successful package it writes `one-markdown-0.0.29.vsix.sha256` and removes older
+successful package it writes `one-markdown-0.0.30.vsix.sha256` and removes older
 `one-markdown-*.vsix` and checksum files. Historical package hashes in this
 document are provenance records, not retained files. Physical UI, installed-host,
 later VS Code releases and other platforms remain separate checks. No
 complete-plan claim is made.
+
+## Historical 0.0.29 baseline
+
+The preceding local candidate was **0.0.29**. It added custom theme collections
+and `customThemeName` selection. Type checking and **345 root tests** passed on
+macOS arm64.
+
+Package identity: `dist/one-markdown-0.0.29.vsix`, **21,876,983 bytes**, SHA-256
+`f8a802417e469d564f7cc92d2a510e9fd1c10be6c5f18bf139e7d2bac8d6fede` (file removed
+by the 0.0.30 single-package policy).
 
 ## Historical 0.0.28 baseline
 

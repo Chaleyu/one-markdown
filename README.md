@@ -40,6 +40,7 @@ active:
 - `one-markdown: Select Markdown Theme` (`mde.theme.select`)
 - `one-markdown: Import Markdown Theme` (`mde.theme.import`)
 - `one-markdown: Export Markdown Theme` (`mde.theme.export`)
+- `one-markdown: Import Markdown Theme Folder` (`mde.theme.importFolder`)
 - `one-markdown: Apply Safe Markdownlint Fixes` (`mde.fixMarkdownlintSafe`)
 - `one-markdown: Check Markdown` (`mde.lintMarkdown`)
 - `one-markdown: Convert Selected Typst Formula to LaTeX`
@@ -96,6 +97,14 @@ selection. The native visual Markdown Editor does not expose a cursor to the
 public extension API. With no reliable active source cursor, the command does
 not guess a position: it offers VS Code's own workspace image command instead.
 The command does not read the system clipboard.
+
+## Changes in 0.0.30
+
+**Import Markdown Theme Folder** scans a folder of JSON theme files, validates
+single-theme and `themes`-collection shapes, rejects duplicate names, writes a
+combined collection to extension global storage, and asks which theme to use.
+This provides folder/gallery-style import without executing theme code. The
+combined file is then referenced by `customThemePath`/`customThemeName`.
 
 ## Changes in 0.0.29
 
@@ -613,7 +622,7 @@ a theme. **Import Markdown Theme** accepts a file like:
 
 All palette keys are required and must be six-digit hex colors. The file is
 read as data only. A file may instead contain a `themes` array; Import asks
-which theme to use and records it in `oneMarkdown.customThemeName`.
+which theme to use and records it in `oneMarkdown.customThemeName`. **Import Markdown Theme Folder** combines all theme JSON files in a chosen folder into a generated collection.
 **Export Markdown Theme** writes a single-theme shape for a built-in theme or
 the currently loaded custom theme. A missing/invalid custom
 file leaves Preview native and makes PDF export report an error instead of
@@ -724,15 +733,15 @@ neutral waveform lines, preserved bus colors, and unexplained black glyph area,
 then writes PNGs under `out/visual/`.
 
 The packaged extension is written to
-`dist/one-markdown-0.0.29.vsix`. Install it with:
+`dist/one-markdown-0.0.30.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.0.29.vsix
+code --install-extension dist/one-markdown-0.0.30.vsix
 ```
 
 `pnpm package` keeps only the current candidate in `dist`: after a successful
 package it removes older `one-markdown-*.vsix` and checksum files and writes a
-fresh `<name>-<version>.vsix.sha256`. Current candidate: 0.0.29. Historical package hashes in project
+fresh `<name>-<version>.vsix.sha256`. Current candidate: 0.0.30. Historical package hashes in project
 reports remain as evidence, but old VSIX files are no longer retained.
 
 ## Scope
