@@ -437,6 +437,17 @@ const buildResults = await Promise.all([
   }),
   build({
     ...sharedOptions,
+    entryPoints: ["test/export-details.test.ts"],
+    format: "cjs",
+    outfile: path.join(
+      outputDirectory,
+      "test",
+      "export-details.test.cjs"
+    ),
+    platform: "node"
+  }),
+  build({
+    ...sharedOptions,
     entryPoints: ["test/export-markdown.test.ts"],
     format: "cjs",
     outfile: path.join(outputDirectory, "test", "export-markdown.test.cjs"),

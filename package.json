@@ -2,12 +2,12 @@
   "name": "one-markdown",
   "displayName": "one-markdown",
   "description": "Offline Markdown editing, diagrams, linting, and PDF export for VS Code.",
-  "version": "0.0.14",
+  "version": "0.0.15",
   "publisher": "local-development",
   "license": "MIT",
   "packageManager": "pnpm@11.25.0",
   "engines": {
-    "vscode": "^1.144.0",
+    "vscode": "^1.147.0",
     "node": ">=22"
   },
   "capabilities": {
@@ -688,10 +688,11 @@
     "clean": "node scripts/build.mjs --clean",
     "check": "tsc --noEmit",
     "build": "node scripts/build.mjs",
-    "test": "node scripts/build.mjs && node --test out/test/pdf-export-command.test.cjs out/test/footnote-insertion.test.cjs out/test/tab-document.test.cjs out/test/renderers.test.cjs out/test/task-list-rendering.test.cjs out/test/table-formatter.test.cjs out/test/table-editing.test.cjs out/test/table-editing-service.test.cjs out/test/table-editing-host.test.cjs out/test/list-editing.test.cjs out/test/list-editing-host.test.cjs out/test/markdown-editing.test.cjs out/test/markdown-editing-service.test.cjs out/test/markdown-formatter.test.cjs out/test/formatting-service.test.cjs out/test/image-insertion.test.cjs out/test/footnote-navigation.test.cjs out/test/footnote-navigation-service.test.cjs out/test/markdownlint.test.cjs out/test/navigation.test.cjs out/test/extension.test.cjs out/test/lazy-runtime.test.cjs out/test/typst-converter.test.cjs out/test/typst-formula-edit.test.cjs out/test/typst-formula-service.test.cjs out/test/typst-input-session.test.cjs out/test/export-host.test.cjs out/test/typst-runtime.test.cjs out/test/export-markdown.test.cjs out/test/export-table-layout.test.cjs out/test/markdown-themes.test.cjs out/test/preview-theme.test.cjs out/test/math-macros.test.cjs out/test/export-math-engine.test.cjs out/test/export-math-readability.test.cjs out/test/export-math-container.test.cjs out/test/export-math-rendering.test.cjs out/test/export-frontmatter.test.cjs out/test/export-svg-assets.test.cjs out/test/export-pdf.test.cjs",
+    "test": "node scripts/build.mjs && node --test out/test/pdf-export-command.test.cjs out/test/footnote-insertion.test.cjs out/test/tab-document.test.cjs out/test/renderers.test.cjs out/test/task-list-rendering.test.cjs out/test/table-formatter.test.cjs out/test/table-editing.test.cjs out/test/table-editing-service.test.cjs out/test/table-editing-host.test.cjs out/test/list-editing.test.cjs out/test/list-editing-host.test.cjs out/test/markdown-editing.test.cjs out/test/markdown-editing-service.test.cjs out/test/markdown-formatter.test.cjs out/test/formatting-service.test.cjs out/test/image-insertion.test.cjs out/test/footnote-navigation.test.cjs out/test/footnote-navigation-service.test.cjs out/test/markdownlint.test.cjs out/test/navigation.test.cjs out/test/extension.test.cjs out/test/lazy-runtime.test.cjs out/test/typst-converter.test.cjs out/test/typst-formula-edit.test.cjs out/test/typst-formula-service.test.cjs out/test/typst-input-session.test.cjs out/test/export-host.test.cjs out/test/typst-runtime.test.cjs out/test/export-details.test.cjs out/test/export-markdown.test.cjs out/test/export-table-layout.test.cjs out/test/markdown-themes.test.cjs out/test/preview-theme.test.cjs out/test/math-macros.test.cjs out/test/export-math-engine.test.cjs out/test/export-math-readability.test.cjs out/test/export-math-container.test.cjs out/test/export-math-rendering.test.cjs out/test/export-frontmatter.test.cjs out/test/export-svg-assets.test.cjs out/test/export-pdf.test.cjs",
     "verify:editor-browser": "node scripts/build.mjs && node scripts/verify-block-editor-browser.mjs",
     "verify:writing-host": "pnpm package && node scripts/verify-writing-host.mjs",
     "verify:visual": "node scripts/build.mjs && node scripts/verify-wavedrom-pixels.mjs",
+    "verify:themes": "node scripts/build.mjs && node scripts/verify-markdown-themes.mjs",
     "package": "node scripts/build.mjs && node scripts/package.mjs"
   },
   "dependencies": {
@@ -713,7 +714,7 @@
   "devDependencies": {
     "@types/markdown-it": "14.1.2",
     "@types/node": "24.19.2",
-    "@types/vscode": "1.144.0",
+    "@types/vscode": "1.146.0",
     "@vscode/vsce": "4.1.0",
     "esbuild": "0.28.2",
     "markdown-it": "14.1.0",

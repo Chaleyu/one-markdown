@@ -47,6 +47,13 @@ const markdown = [
   "",
   "中文正文与 English text.",
   "",
+  "<details>",
+  "<summary>Packaged details</summary>",
+  "",
+  "DETAILS_PACKAGED_CONTENT",
+  "",
+  "</details>",
+  "",
   "$$",
   String.raw`\frac{1}{2} + \sqrt{x^2 + 1}`,
   "$$",
@@ -241,7 +248,8 @@ try {
   if (
     missingGlyphCharacters !== 0 ||
     bulletMarkers < 2 ||
-    !pdfText.includes("LIST_NESTED")
+    !pdfText.includes("LIST_NESTED") ||
+    !pdfText.includes("DETAILS_PACKAGED_CONTENT")
   ) {
     throw new Error(
       "Packaged PDF list text has missing glyphs or an incomplete nested item."
@@ -286,6 +294,7 @@ try {
         missingGlyphCharacters,
         bulletMarkers,
         includesNestedListText: pdfText.includes("LIST_NESTED"),
+        includesDetailsText: pdfText.includes("DETAILS_PACKAGED_CONTENT"),
         extractedText: pdfText
       },
       environment: environmentEvidence()

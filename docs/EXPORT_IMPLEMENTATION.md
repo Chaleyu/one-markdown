@@ -63,6 +63,21 @@ worker 协议。
 
 这些 Markdown-it 贡献只作用于内置 Preview 与导出核心。原生 Editor 缺少数学渲染前 hook；集成方不应把该插件宣称为已经装饰原生正文。
 
+## `<details>` 展开导出
+
+0.0.15 只为 `<details>`/`<summary>` 两个容器解释 raw HTML；其他 HTML 仍按
+`unsupported-markdown` 拒绝。支持独立开闭标签、紧凑单块、嵌套以及 Markdown
+正文/摘要。PDF 没有折叠状态，内容始终展开：
+
+- 摘要以主题 `accent` 色加粗；
+- 正文放在 `surface` 填充、左侧 `accent` 描边、可跨页的 `block` 中；
+- 内部布局扣除左右 inset，表格和公式使用缩小后的可用宽度；
+- details 正文内发现的脚注定义会合并到本次导出；
+- 未闭合或格式错误使用 `unsupported-details` 并保留源行。
+
+`<summary>` 必须出现在正文之前；摘要内的 raw HTML 和其他 HTML 容器仍不支持。
+详见 [VS Code 1.147 跟进](acceptance/vscode-1.147-review.md)。
+
 ## Typst → LaTeX 转码可行性（未集成）
 
 隔离验证使用 `tex2typst@0.6.2`（Apache-2.0；0.3.15 起由 GPL 改为 Apache-2.0），没有修改根依赖。该包同时导出：

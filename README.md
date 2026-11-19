@@ -1,6 +1,6 @@
 # one-markdown
 
-Native VS Code Markdown enhancements for VS Code 1.144:
+Native VS Code Markdown enhancements for VS Code 1.147:
 
 - Offline Pele Mermaid and WaveDrom rendering in Preview and the native Markdown Editor.
 - Native Preview footnotes, source-editor insertion, source navigation,
@@ -95,6 +95,24 @@ public extension API. With no reliable active source cursor, the command does
 not guess a position: it offers VS Code's own workspace image command instead.
 The command does not read the system clipboard.
 
+## Changes in 0.0.15
+
+The extension now targets **VS Code 1.147** (`engines.vscode: ^1.147.0`).
+Type definitions use the latest published `@types/vscode` 1.146.0; no
+1.147-specific public API is needed by this release.
+
+PDF export now supports `<details>` / `<summary>` sections. The content is
+always expanded in PDF, with the summary rendered as a bold accent line and the
+body inside a bordered surface block. Blank-line-separated Markdown bodies,
+compact single-block HTML, nested details, Markdown summaries, tables, lists,
+links and code are supported. Malformed or unclosed details fail with
+`unsupported-details`; other raw HTML remains rejected.
+
+VS Code 1.147 renders `<details>` as collapsible sections in the native
+Markdown Editor. Named Preview themes also color `details`/`summary`. The
+native table cell-by-cell editor is left untouched: one-markdown's table
+commands and formatter remain source-only.
+
 ## Changes in 0.0.14
 
 Markdown rendering now has an explicit palette layer. Preview continues to
@@ -170,7 +188,7 @@ command reports only missing and duplicate definitions; unused definitions are
 not treated as errors. These navigation providers do not publish a separate diagnostic collection.
 Background reference checking is supplied by the bundled markdownlint service.
 
-VS Code 1.144's built-in Markdown language service does not resolve footnote
+VS Code's built-in Markdown language service does not resolve footnote
 definition/reference links correctly and can report a valid `[^label]` as a
 missing ordinary reference. Version 0.0.10 replaces this native reference-only
 check by default with bundled markdownlint MD052, including shortcut references.
@@ -209,7 +227,10 @@ version-guarded, single-undo source edit and never rewrites content outside the
 current table. The nine commands are also in the Command Palette while the
 table context is active. This is a source-editor feature; the public VS Code API
 does not expose a corresponding cell/cursor model for one-markdown to patch in
-the native visual Markdown Editor. Menu-context parsing is cached for at most
+the native visual Markdown Editor. VS Code 1.147 adds native cell-by-cell table
+editing in that editor; one-markdown does not intercept it, and its source-only
+commands remain available when the source editor owns the selection.
+Menu-context parsing is cached for at most
 two documents by source version and refreshed after short typing bursts;
 closing a document or disposing the extension releases its entry.
 
@@ -295,8 +316,8 @@ Empty metadata-only document events do not discard a pending formula. Actual
 multi-change events, source drift, or selection drift still cancel
 conversion atomically.
 
-VS Code 1.144 does not expose the native visual Markdown Editor's cursor,
-selection, IME composition state, or formula-completion event to extensions.
+The public extension API does not expose the native visual Markdown Editor's
+cursor, selection, IME composition state, or formula-completion event.
 Automatic conversion and the selection/paste commands are therefore limited to
 the source Editor and are not claimed as verified there. The commands are
 available from the Command Palette and source Editor context menu:
@@ -404,6 +425,33 @@ a neutral light or dark paper palette. Named themes adapt their code treatment:
 dark code surfaces omit the Typst language tag because Typst 0.7's fixed
 syntax theme otherwise renders near-black code on a dark background.
 
+### Collapsible details
+
+VS Code 1.147 renders `<details>` and `<summary>` as collapsible sections in
+the Markdown Editor. one-markdown leaves that native behavior intact and adds
+PDF support:
+
+```markdown
+<details open>
+<summary>More details</summary>
+
+Hidden **Markdown** content.
+
+</details>
+```
+
+PDF is paginated, so details content is always exported expanded. The summary
+is bold and accent-colored, and the body sits in a bordered surface block with
+the active theme colors. A compact form without blank lines
+(`<details><summary>Title</summary>**Body**</details>`), nested details and
+Markdown in the summary are supported. The `open` attribute only affects the
+native editor/Preview; PDF has no collapsed state.
+
+Raw HTML other than `<details>`/`<summary>` remains unsupported with
+`unsupported-markdown`. Malformed details report `unsupported-details` at the
+source line. Footnote definitions inside a details body are collected for that
+export.
+
 ### Compatibility matrix
 
 | Feature | Native Preview | Native Markdown Editor |
@@ -414,6 +462,7 @@ syntax theme otherwise renders near-black code on a dark background.
 | LaTeX math (`$`/`$$`) | VS Code Preview behavior | VS Code native Editor behavior; one-markdown adds no renderer |
 | `markdown.math.macros` | VS Code Preview behavior | PDF export honors the setting; native Editor behavior is unchanged |
 | `oneMarkdown.theme` | Native VS Code theme in `auto`; named palettes in Preview | PDF export uses the same palette; native Editor text remains VS Code-controlled |
+| `<details>` / `<summary>` | Native VS Code 1.147 collapsible sections; named themes color them | PDF exports the content expanded with themed summary/body |
 | Typst formula commands | Source Editor only | Source Editor only; native visual selection is unavailable |
 | Typst automatic conversion | Source Editor only when enabled | Not claimed; no public completion/IME event |
 | Footnote syntax | Yes, `markdown-it-footnote` | Only when VS Code itself renders it; insertion requires source cursor |
@@ -464,10 +513,10 @@ neutral waveform lines, preserved bus colors, and unexplained black glyph area,
 then writes PNGs under `out/visual/`.
 
 The packaged extension is written to
-`dist/one-markdown-0.0.14.vsix`. Install it with:
+`dist/one-markdown-0.0.15.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.0.14.vsix
+code --install-extension dist/one-markdown-0.0.15.vsix
 ```
 
 ## Scope
@@ -475,7 +524,10 @@ code --install-extension dist/one-markdown-0.0.14.vsix
 This build covers diagrams, table formatting/editing, safe linting, TOC, footnotes,
 Typst formula input conversion, diagram controls, diagram SVG export, and
 content-complete offline PDF export, including PDF support for the built-in
-`markdown.math.macros` setting and shared Preview/PDF palette themes.
+`markdown.math.macros` setting, shared Preview/PDF palette themes and expanded
+`<details>` sections. VS Code 1.147's native Markdown table editing and
+collapsible details remain native features; one-markdown's source-only table
+commands and formatter do not patch them.
 Native Editor rendering of footnote definitions and LaTeX formulas remains
 governed by VS Code itself. Typst is converted to standard LaTeX; `typst`
 fences remain ordinary code blocks.

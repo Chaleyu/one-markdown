@@ -19,6 +19,7 @@
 
 ## Verification
 
+- [0.0.15 VS Code 1.147 follow-up and package evidence](acceptance/vscode-1.147-review.md)
 - [0.0.14 Preview/PDF themes and package evidence](acceptance/theme-review.md)
 - [0.0.13 PDF math macros and package evidence](acceptance/math-macros-review.md)
 - [0.0.12 PDF command fixes and package evidence](acceptance/release-0.0.12.md)

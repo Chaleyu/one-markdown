@@ -73,6 +73,14 @@ body[data-mde-theme] .markdown-body table tbody tr:nth-child(2n) {
   background-color: var(--mde-theme-surface);
 }
 
+body[data-mde-theme] .markdown-body details {
+  border-color: var(--mde-theme-border);
+}
+
+body[data-mde-theme] .markdown-body summary {
+  color: var(--mde-theme-heading);
+}
+
 body[data-mde-theme] .markdown-body kbd {
   color: var(--mde-theme-foreground);
   background-color: var(--mde-theme-surface);

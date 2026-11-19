@@ -403,7 +403,7 @@ test("defines an explicit source-only Typst auto-conversion mode", async () => {
     "utf8"
   );
 
-  assert.equal(manifest.engines.vscode, "^1.144.0");
+  assert.equal(manifest.engines.vscode, "^1.147.0");
   assert.equal(
     manifest.capabilities.untrustedWorkspaces.supported,
     "limited"

@@ -4,33 +4,52 @@ Updated: 2026-11-19 (Asia/Shanghai)
 
 ## Current baseline
 
-The current local candidate is **0.0.14**. Markdown rendering now has a shared
-palette layer: `oneMarkdown.theme` supports `auto`, `drake`, `vue`, `claude`
-and `gitbook`, and the command **one-markdown: Select Markdown Theme** switches
-it. Auto keeps native Preview on VS Code colors; named themes provide light
-and dark variants selected from `window.activeColorTheme`, recolor Preview and
-PDF, and theme diagram shells. PDF also uses the palette for headings, links,
-inline code, block code and diagram colors. Dark code surfaces omit Typst's
-language tag because its fixed syntax theme otherwise produced near-black code.
+The current local candidate is **0.0.15**, targeting **VS Code 1.147**
+(`engines.vscode: ^1.147.0`). Type definitions are the latest published
+`@types/vscode` **1.146.0**; this release does not use a 1.147-only public API.
 
-Type checking and the **319-test root suite** pass on macOS arm64: **316 pass,
-3 skipped** for the missing Poppler rasterizer. A headless Chrome harness loads
-the built Preview script and stylesheet for all four themes in both schemes plus
-both auto schemes, checks computed body/heading/link/code/diagram colors, and
-writes screenshots under `.acceptance/theme-preview/`. A real Drake dark PDF
-was generated and visually reviewed. The packaged runtime harness extracts the
-VSIX, blocks network APIs, exports the normal and macro documents, and observes
-no `merror` asset. These are test-host, Chrome and packaged-runtime checks, not
-installed-host or physical VS Code UI acceptance.
+PDF export now supports `<details>` / `<summary>` sections. Content is always
+expanded in PDF; the summary is rendered in the theme accent color and the body
+sits in a bordered surface block. Blank-line-separated Markdown bodies, compact
+single-block HTML, nested details, Markdown summaries, tables, lists and code
+work. Malformed or unclosed details fail with `unsupported-details`; other raw
+HTML stays unsupported. Footnote definitions inside details are collected for
+that export.
 
-Package: `dist/one-markdown-0.0.14.vsix`, **21,864,697 bytes** (20.85 MiB),
-SHA-256 `fb943836f67cdb2a09259590cddc043799abc1d9a87f762edc420ab44081c12f`.
-All 30 ZIP entries are present, the manifest identifies 0.0.14, and every
-rebuilt runtime bundle and `media/preview-theme.css` compares byte-for-byte with
-the payload. See the [theme review](acceptance/theme-review.md) for evidence and
-limits. The 0.0.13 and earlier packages remain intact; physical UI, installed-host,
-later VS Code releases and other platforms remain separate checks. No complete-plan
-claim is made.
+VS Code 1.147 adds native cell-by-cell Markdown table editing and collapsible
+details. one-markdown does not patch those native editors; its table commands
+and formatter remain source-only, and named Preview themes now color
+`details`/`summary`.
+
+Type checking and the **323-test root suite** pass on macOS arm64: **320 pass,
+3 skipped** for the missing Poppler rasterizer. A real details PDF was generated
+and visually reviewed; the headless Chrome theme check still passes all 10
+pages; the packaged runtime harness exports the normal document (which now
+contains a details section) and the macro document, with no `merror` and zero
+observed network API use. These are test-host, Chrome, real-PDF and
+packaged-runtime checks, not installed-host or physical VS Code UI acceptance.
+
+Package: `dist/one-markdown-0.0.15.vsix`, **21,866,985 bytes** (20.85 MiB),
+SHA-256 `2ee60928ead03d3d5ac498104c4379e2e13363a0e6e9901991f61a0a08b7609b`.
+All 30 ZIP entries are present, the manifest identifies 0.0.15, and every
+rebuilt runtime bundle, `media/preview-theme.css` and README compares
+byte-for-byte with the payload. See the
+[VS Code 1.147 review](acceptance/vscode-1.147-review.md) for evidence and
+limits. The 0.0.14 and earlier packages remain intact; physical UI,
+installed-host, later VS Code releases and other platforms remain separate
+checks. No complete-plan claim is made.
+
+## Historical 0.0.14 baseline
+
+The preceding local candidate was **0.0.14**. It added the shared Preview/PDF
+palette layer with `auto`, `drake`, `vue`, `claude` and `gitbook`, light/dark
+variants selected from `window.activeColorTheme`, the theme selection command,
+themed PDF headings/code/diagrams and a headless Chrome computed-color check.
+Type checking and **319 root tests** passed on macOS arm64.
+
+Package: `dist/one-markdown-0.0.14.vsix`, **21,864,697 bytes**, SHA-256
+`fb943836f67cdb2a09259590cddc043799abc1d9a87f762edc420ab44081c12f`.
+See the [theme review](acceptance/theme-review.md).
 
 ## Historical 0.0.13 baseline
 
@@ -198,6 +217,9 @@ Raw bitmap clipboard and actual drop remain separate checks. See the
   document-link targets in the empty-window probe.
 - Code-block editor APIs are experimental and validated against VS Code 1.144;
   later stable releases and other platforms are separate compatibility checks.
+- `<details>` PDF output is always expanded and requires `<summary>` to precede
+  the body. Other raw HTML, HTML inside summaries and non-first summaries remain
+  unsupported; the native editor's collapse state is not represented in PDF.
 - `oneMarkdown.theme` recolors Preview through a marker element, a generated
   palette payload and packaged CSS. It does not replace the native visual
   Markdown Editor, and `auto` leaves native Preview untouched.
@@ -229,6 +251,9 @@ Raw bitmap clipboard and actual drop remain separate checks. See the
   from untested clipboard/drop paths.
 - Verify native visual/IME behavior only to the extent the public API permits,
   and keep source-only fallbacks explicit.
+- Exercise VS Code 1.147's native table cell editing and collapsible details in
+  an actual Markdown Editor window, including source/visual toggles and undo;
+  the current checks cover PDF details and source commands, not native UI.
 - Verify theme switching in an actual VS Code Preview window, including live
   light/dark changes and the workspace/user settings target; the Chrome harness
   reproduces the packaged script and CSS, not the native Preview host.

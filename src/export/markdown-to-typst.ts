@@ -56,6 +56,10 @@ const LIST_ITEM_CLOSE = "list_item_close";
 const LIST_INDENT_EM = 1.5;
 // Typst's quote layout reserves one em on each side.
 const QUOTE_INSET_EM = 2;
+// Left/right inset plus stroke of a rendered <details> block.
+const DETAILS_INSET_PT = 22;
+const SUMMARY_PATTERN =
+  /^\s*<summary\b[^>]*>([\s\S]*?)<\/summary\s*>/i;
 
 interface FootnoteDefinition {
   readonly label: string;
@@ -68,11 +72,12 @@ interface BuilderContext {
   readonly paper: ExportPaperTheme;
   readonly diagramRenderer: ExportDiagramRenderer;
   readonly mathRenderer: ExportMathRenderer;
+  readonly parser: MarkdownIt;
+  readonly footnotes: Map<string, FootnoteDefinition>;
   readonly mathMacros?: MathMacroConfig;
   readonly maxAssetCount: number;
   readonly maxImageBytes: number;
   readonly maxTotalAssetBytes: number;
-  readonly footnotes: ReadonlyMap<string, FootnoteDefinition>;
   readonly assets: ExportVirtualAsset[];
   readonly assetBytes: { value: number };
   readonly diagramCounter: { value: number };
@@ -116,13 +121,14 @@ export async function markdownToTypst(
     .use(installMarkdownMathPlugin);
   // Keep source line numbers for diagnostics while excluding leading metadata.
   const tokens = markdown.parse(blankFrontMatterLines(source.markdown), {});
-  const footnotes = collectFootnotes(tokens);
+  const footnotes = new Map(collectFootnotes(tokens));
   const context: BuilderContext = {
     source,
     resources: options.resources,
     paper: resolvePaperTheme(options.paper),
     diagramRenderer: options.diagramRenderer ?? renderDiagram,
     mathRenderer: options.mathRenderer ?? renderMarkdownMathSvg,
+    parser: markdown,
     mathMacros: options.mathMacros,
     maxAssetCount: options.limits?.maxAssetCount ?? MAX_ASSETS,
     maxImageBytes: options.limits?.maxImageBytes ?? MAX_IMAGE_BYTES,
@@ -323,7 +329,23 @@ async function renderBlocks(
       continue;
     }
 
-    if (token.type === "html_block" || token.type === "html_inline") {
+    if (token.type === "html_block") {
+      const details = await renderDetailsBlock(
+        tokens,
+        index,
+        end,
+        context,
+        layout
+      );
+      if (details) {
+        blocks.push(details.html);
+        index = details.nextIndex;
+        continue;
+      }
+      throw new UnsupportedMarkdownStructureError("raw HTML", line);
+    }
+
+    if (token.type === "html_inline") {
       throw new UnsupportedMarkdownStructureError("raw HTML", line);
     }
 
@@ -528,6 +550,283 @@ async function renderTable(
     "})",
     "]"
   ].join("\n");
+}
+
+interface DetailsOpening {
+  readonly openEnd: number;
+  readonly summary?: {
+    readonly source: string;
+    readonly line: number | undefined;
+  };
+  readonly bodyStart: number;
+  readonly bodyLine: number | undefined;
+}
+
+interface RenderedDetails {
+  readonly html: string;
+  readonly nextIndex: number;
+}
+
+async function renderDetailsBlock(
+  tokens: readonly Token[],
+  index: number,
+  end: number,
+  context: BuilderContext,
+  layout: MarkdownLayout
+): Promise<RenderedDetails | undefined> {
+  const token = tokens[index];
+  if (!token) {
+    return undefined;
+  }
+  if (/^\s*<\/details\s*>\s*$/i.test(token.content)) {
+    throw new MarkdownExportError(
+      "unsupported-details",
+      "A closing </details> tag has no matching <details> opening.",
+      token.map?.[0]
+    );
+  }
+  const opening = parseDetailsOpening(token.content, token.map?.[0]);
+  if (!opening) {
+    return undefined;
+  }
+
+  const line = token.map?.[0];
+  const innerLayout = shrinkLayout(layout, DETAILS_INSET_PT);
+  const summary = await renderDetailsSummary(opening.summary, context, innerLayout);
+  const closeInContent = findMatchingDetailsClose(
+    token.content,
+    opening.openEnd
+  );
+
+  if (closeInContent !== undefined) {
+    const closeTag = token.content
+      .slice(closeInContent)
+      .match(/^<\/details\s*>/i)?.[0] ?? "";
+    if (token.content.slice(closeInContent + closeTag.length).trim()) {
+      throw new MarkdownExportError(
+        "unsupported-details",
+        "A <details> block must end at its closing </details> tag.",
+        line
+      );
+    }
+    const body = await renderDetailsFragment(
+      token.content.slice(opening.bodyStart, closeInContent),
+      opening.bodyLine,
+      context,
+      innerLayout
+    );
+    return {
+      html: wrapDetails(summary, body, context),
+      nextIndex: index + 1
+    };
+  }
+
+  const closeIndex = findDetailsClosingToken(tokens, index, end);
+  if (closeIndex === undefined) {
+    throw new MarkdownExportError(
+      "unsupported-details",
+      "A <details> block is not closed by a matching </details> tag.",
+      line
+    );
+  }
+  const closing = tokens[closeIndex];
+  if (!closing || !/^\s*<\/details\s*>\s*$/i.test(closing.content)) {
+    throw new MarkdownExportError(
+      "unsupported-details",
+      "A <details> block must end at its closing </details> tag.",
+      closing?.map?.[0] ?? line
+    );
+  }
+
+  const tail = token.content.slice(opening.bodyStart);
+  const tailBody = tail.trim()
+    ? await renderDetailsFragment(
+        tail,
+        opening.bodyLine,
+        context,
+        innerLayout
+      )
+    : "";
+  const inner = await renderBlocks(
+    tokens,
+    index + 1,
+    closeIndex,
+    context,
+    innerLayout
+  );
+  const body = [tailBody, inner].filter(Boolean).join("\n");
+  return {
+    html: wrapDetails(summary, body, context),
+    nextIndex: closeIndex + 1
+  };
+}
+
+function parseDetailsOpening(
+  content: string,
+  baseLine: number | undefined
+): DetailsOpening | undefined {
+  const opening = content.match(/^\s*<details\b[^>]*>/i);
+  if (!opening) {
+    return undefined;
+  }
+  const openEnd = opening[0].length;
+  const rest = content.slice(openEnd);
+  const summaryMatch = rest.match(SUMMARY_PATTERN);
+  let summary: DetailsOpening["summary"];
+  let bodyStart = openEnd;
+  if (summaryMatch) {
+    const source = summaryMatch[1] ?? "";
+    if (source.trim()) {
+      const summaryOffset =
+        openEnd + summaryMatch[0].indexOf(source);
+      summary = {
+        source,
+        line: lineAtOffset(content, summaryOffset, baseLine)
+      };
+    }
+    bodyStart = openEnd + summaryMatch[0].length;
+  }
+  return {
+    openEnd,
+    summary,
+    bodyStart,
+    bodyLine: lineAtOffset(content, bodyStart, baseLine)
+  };
+}
+
+function findMatchingDetailsClose(
+  content: string,
+  start: number
+): number | undefined {
+  let depth = 1;
+  const pattern = /<details\b[^>]*>|<\/details\s*>/gi;
+  pattern.lastIndex = start;
+  for (let match = pattern.exec(content); match; match = pattern.exec(content)) {
+    if (match[0].toLowerCase().startsWith("</")) {
+      depth--;
+    } else {
+      depth++;
+    }
+    if (depth === 0) {
+      return match.index;
+    }
+  }
+  return undefined;
+}
+
+function findDetailsClosingToken(
+  tokens: readonly Token[],
+  start: number,
+  end: number
+): number | undefined {
+  let depth = 1;
+  for (let index = start + 1; index < end; index++) {
+    const token = tokens[index];
+    if (!token || token.type !== "html_block") {
+      continue;
+    }
+    const pattern = /<details\b[^>]*>|<\/details\s*>/gi;
+    for (let match = pattern.exec(token.content); match; match = pattern.exec(token.content)) {
+      if (match[0].toLowerCase().startsWith("</")) {
+        depth--;
+      } else {
+        depth++;
+      }
+      if (depth === 0) {
+        return index;
+      }
+    }
+  }
+  return undefined;
+}
+
+async function renderDetailsSummary(
+  summary: DetailsOpening["summary"],
+  context: BuilderContext,
+  layout: MarkdownLayout
+): Promise<string> {
+  if (!summary) {
+    return "";
+  }
+  const inline = context.parser.parseInline(summary.source, {})[0];
+  const rendered = await renderInline(
+    inline?.children ?? [],
+    summary.line,
+    context,
+    layout,
+    false
+  );
+  return rendered.trim()
+    ? `#text(weight: "bold", fill: rgb(${quoteTypst(context.paper.accent)}))[${rendered}]`
+    : "";
+}
+
+async function renderDetailsFragment(
+  source: string,
+  lineOffset: number | undefined,
+  context: BuilderContext,
+  layout: MarkdownLayout
+): Promise<string> {
+  if (!source.trim()) {
+    return "";
+  }
+  const tokens = context.parser.parse(source, {});
+  shiftTokenLines(tokens, lineOffset);
+  for (const [label, definition] of collectFootnotes(tokens)) {
+    if (!context.footnotes.has(label)) {
+      context.footnotes.set(label, definition);
+    }
+  }
+  return renderBlocks(tokens, 0, tokens.length, context, layout);
+}
+
+function wrapDetails(
+  summary: string,
+  body: string,
+  context: BuilderContext
+): string {
+  if (!summary && !body.trim()) {
+    return "";
+  }
+  const pieces: string[] = [];
+  if (summary) {
+    pieces.push(summary);
+  }
+  if (summary && body.trim()) {
+    pieces.push("#v(4pt)");
+  }
+  if (body.trim()) {
+    pieces.push(body.trim());
+  }
+  return `#block(width: 100%, breakable: true, fill: rgb(${quoteTypst(context.paper.surface)}), stroke: (left: 2pt + rgb(${quoteTypst(context.paper.accent)})), inset: (left: 10pt, right: 8pt, y: 6pt), radius: 2pt)[\n${pieces.join("\n")}\n]`;
+}
+
+function shiftTokenLines(
+  tokens: readonly Token[],
+  offset: number | undefined
+): void {
+  if (offset === undefined) {
+    return;
+  }
+  for (const token of tokens) {
+    if (token.map) {
+      token.map = [token.map[0] + offset, token.map[1] + offset];
+    }
+    if (token.children) {
+      shiftTokenLines(token.children, offset);
+    }
+  }
+}
+
+function lineAtOffset(
+  content: string,
+  offset: number,
+  baseLine: number | undefined
+): number | undefined {
+  if (baseLine === undefined) {
+    return undefined;
+  }
+  return baseLine + (content.slice(0, offset).match(/\n/g)?.length ?? 0);
 }
 
 async function renderFence(

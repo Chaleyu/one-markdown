@@ -6,8 +6,9 @@ center or right alignment. It uses the existing table formatter without changing
 that formatter's implementation.
 
 The native visual Markdown Editor's table controls remain the host's responsibility.
-This service requires a public `TextEditor` selection and a matching active
-`TabInputText`; it does not access private visual-editor DOM, infer a visual
+VS Code 1.147 adds native cell-by-cell table editing there; this service does not
+intercept it. This service requires a public `TextEditor` selection and a matching
+active `TabInputText`; it does not access private visual-editor DOM, infer a visual
 selection from a retained source editor, or add title-bar buttons. Desktop command,
 menu and real undo acceptance are separate from the algorithm and service tests
 recorded below.
