@@ -1472,6 +1472,13 @@ function typstLanguageOptions(language: string): string {
   }`;
 }
 
+function typstMultilineText(value: string): string {
+  return value
+    .split("\n")
+    .map(line => escapeTypstText(line))
+    .join(" #linebreak() ");
+}
+
 function pageNumberExpression(
   format: ExportPaperTheme["pageNumberFormat"]
 ): string {
@@ -1515,12 +1522,12 @@ function pageOptions(paper: ExportPaperTheme): string {
   }
   if (header) {
     options.push(
-      `header: align(${paper.headerAlign})[#text(size: ${formatPoints(paper.headerFontSizePt)}pt, fill: rgb(${quoteTypst(paper.muted)}))[${escapeTypstText(header)}]]`
+      `header: align(${paper.headerAlign})[#text(size: ${formatPoints(paper.headerFontSizePt)}pt, fill: rgb(${quoteTypst(paper.muted)}))[${typstMultilineText(header)}]]`
     );
   }
   if (footer || pageNumber) {
     const footerContent = [
-      footer ? escapeTypstText(footer) : "",
+      footer ? typstMultilineText(footer) : "",
       pageNumber ? `${footer ? " #h(0.6em) " : ""}${pageNumber}` : ""
     ].join("");
     options.push(

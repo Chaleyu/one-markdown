@@ -15,6 +15,8 @@ Candidate: `one-markdown 0.0.23` (local, not published).
   split into Typst `lang`/`region` and reflected in PDF `Language`.
 - `mde.export.headerAlign`/`footerAlign`: left, center or right (default center).
 - `mde.export.headerFontSizePt`/`footerFontSizePt`: 6-12 pt (default 8).
+- Header/footer text may contain newlines (up to 400 characters); title/author/
+  keywords remain single-line.
 - `mde.export.pageNumberFormat`: `number` (default), `page` (`Page N`) or
   `page-of-total` (`Page N of M`).
 
@@ -46,21 +48,21 @@ headings. Using pdfjs it asserts:
 - the PDF outline's first entry is `First` with nested `Second`;
 - a second export with `outlineDepth: 1` contains only `First` and suppresses
   `Second`/`Third` bookmarks while still rendering the body headings;
-- the header/footer test uses left/right alignment and 9pt/7pt sizes and asserts
-  the generated Typst source;
+- the header/footer test uses a two-line header, left/right alignment, 9pt/7pt
+  sizes and asserts the Typst line break;
 - a `page-of-total` export produces `Page 1 of 1` in the extracted PDF text;
 - the PDF is valid.
 
-Full root suite: **344 tests, 341 pass, 3 Poppler raster skips** on macOS arm64.
+Full root suite: **345 tests, 342 pass, 3 Poppler raster skips** on macOS arm64.
 `tsc --noEmit` passes.
 
 ## Package
 
-- File: `dist/one-markdown-0.0.28.vsix`
-- Bytes: 21,876,403 (20.86 MiB)
-- SHA-256: `edd1e4d90a233f51d12d79dc28a490338f58155ebb8f55beab194183ce8dc488`
+- File: `dist/one-markdown-0.0.31.vsix`
+- Bytes: 21,877,781 (20.86 MiB)
+- SHA-256: `5d2abd6729fdedd2814c940514bd542d03b632a059e5e050b8b23b8346993f64`
 - 30 ZIP entries; rebuilt bundles and README match the extracted payload.
-- `dist/` contains only this VSIX and its `.sha256`; 0.0.27 was removed by the
+- `dist/` contains only this VSIX and its `.sha256`; 0.0.30 was removed by the
   single-package policy.
 
 ## Boundaries

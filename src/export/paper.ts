@@ -59,7 +59,20 @@ export function resolvePaperTheme(
       );
     }
   }
-  for (const name of ["header", "footer", "title", "author", "keywords"] as const) {
+  for (const name of ["header", "footer"] as const) {
+    const value = paper[name];
+    if (
+      typeof value !== "string" ||
+      value.length > 400 ||
+      /[\r\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(value)
+    ) {
+      throw new MarkdownExportError(
+        "invalid-paper-theme",
+        `Paper ${name} must be at most 400 characters with no control characters other than newline.`
+      );
+    }
+  }
+  for (const name of ["title", "author", "keywords"] as const) {
     const value = paper[name];
     if (
       typeof value !== "string" ||

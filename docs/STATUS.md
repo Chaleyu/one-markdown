@@ -4,7 +4,7 @@ Updated: 2026-11-19 (Asia/Shanghai)
 
 ## Current baseline
 
-The current local candidate is **0.0.30**, targeting **VS Code 1.147**
+The current local candidate is **0.0.31**, targeting **VS Code 1.147**
 (`engines.vscode: ^1.147.0`). Type definitions remain the latest published
 `@types/vscode` **1.146.0**; no 1.147-only public API is used.
 
@@ -17,8 +17,8 @@ PDF export now writes optional `mde.export.title`, `mde.export.author` and
 comma-separated `mde.export.keywords` metadata. `mde.export.outlineDepth` (1-6,
 default 6) limits which heading levels become PDF bookmarks. `mde.export.language`
 sets the PDF text language/region (for example `zh-CN`). Header/footer alignment
-and 6-12pt font size are configurable and default to the previous centered 8pt
-output. Page numbers can be plain, `Page N` or `Page N of M`. Typst already derives PDF outline entries from Markdown headings; a
+and 6-12pt font size are configurable, header/footer may span multiple lines,
+and default to the previous centered 8pt output. Page numbers can be plain, `Page N` or `Page N of M`. Typst already derives PDF outline entries from Markdown headings; a
 regression now inspects both metadata and the heading outline.
 
 Custom theme files can now contain a `themes` collection; Import selects one
@@ -95,9 +95,9 @@ runtime (normal document with details, macro document, no `merror`, zero
 network API use) pass. The installed host suite is separate; none of these
 checks establishes native table/details/Preview or physical UI acceptance.
 
-Package: `dist/one-markdown-0.0.30.vsix`, **21,877,596 bytes** (20.86 MiB),
-SHA-256 `92a44383057e294de54e6ee3058763e952113925d967ac10db7015299f69f214`.
-All 30 ZIP entries are present, the manifest identifies 0.0.30, and every
+Package: `dist/one-markdown-0.0.31.vsix`, **21,877,781 bytes** (20.86 MiB),
+SHA-256 `5d2abd6729fdedd2814c940514bd542d03b632a059e5e050b8b23b8346993f64`.
+All 30 ZIP entries are present, the manifest identifies 0.0.31, and every
 rebuilt runtime bundle, `media/preview-theme.css` and README compares
 byte-for-byte with the payload. See the
 [activation probe](acceptance/activation-0.0.24-review.md),
@@ -115,11 +115,20 @@ byte-for-byte with the payload. See the
 limits.
 
 `pnpm package` now keeps **only the current candidate** in `dist/`: after a
-successful package it writes `one-markdown-0.0.30.vsix.sha256` and removes older
+successful package it writes `one-markdown-0.0.31.vsix.sha256` and removes older
 `one-markdown-*.vsix` and checksum files. Historical package hashes in this
 document are provenance records, not retained files. Physical UI, installed-host,
 later VS Code releases and other platforms remain separate checks. No
 complete-plan claim is made.
+
+## Historical 0.0.30 baseline
+
+The preceding local candidate was **0.0.30**. It added Import Markdown Theme
+Folder. Type checking and **345 root tests** passed on macOS arm64.
+
+Package identity: `dist/one-markdown-0.0.30.vsix`, **21,877,596 bytes**, SHA-256
+`92a44383057e294de54e6ee3058763e952113925d967ac10db7015299f69f214` (file removed
+by the 0.0.31 single-package policy).
 
 ## Historical 0.0.29 baseline
 

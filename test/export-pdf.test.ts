@@ -228,7 +228,7 @@ test("exports opt-in PDF header and footer text", {
       },
       typst,
       paper: {
-        header: "DRAFT #1",
+        header: "DRAFT #1\nCONFIDENTIAL",
         footer: "Confidential",
         pageNumbers: true,
         headerAlign: "left",
@@ -241,7 +241,7 @@ test("exports opt-in PDF header and footer text", {
     assert.match(result.typstSource, /size: 9pt/);
     assert.match(result.typstSource, /footer: context align\(right\)/);
     assert.match(result.typstSource, /size: 7pt/);
-    assert.match(result.typstSource, /DRAFT \\#1/);
+    assert.match(result.typstSource, /DRAFT \\#1 #linebreak\(\) CONFIDENTIAL/);
     assert.match(result.typstSource, /Confidential/);
     assert.match(result.typstSource, /counter\(page\)\.display\(\)/);
     assert.equal(
@@ -250,6 +250,7 @@ test("exports opt-in PDF header and footer text", {
     );
     const text = await extractPdfText(result.pdf);
     assert.match(text, /DRAFT #1/);
+    assert.match(text, /CONFIDENTIAL/);
     assert.match(text, /Confidential/);
   } finally {
     await typst.dispose();
