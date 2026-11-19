@@ -97,6 +97,13 @@ public extension API. With no reliable active source cursor, the command does
 not guess a position: it offers VS Code's own workspace image command instead.
 The command does not read the system clipboard.
 
+## Changes in 0.0.26
+
+PDF text language is now configurable with `mde.export.language` (for example
+`zh` or `zh-CN`). The tag is split into Typst `lang`/`region` parameters, so the
+PDF info dictionary reports the requested language and line-breaking rules use
+it. The setting is empty by default (Typst's default English).
+
 ## Changes in 0.0.25
 
 PDF outline depth is now configurable with `mde.export.outlineDepth` (1-6,
@@ -473,7 +480,8 @@ does not change existing exports. `mde.export.header` and
 `mde.export.footer` add optional single-line page header/footer text in the
 theme's muted 8pt style. `mde.export.title`, `mde.export.author` and
 `mde.export.keywords` add PDF document metadata; Typst derives PDF outline entries from Markdown headings; `mde.export.outlineDepth`
-limits the heading levels included. If a footer and page numbers are both enabled, the
+limits the heading levels included; `mde.export.language` sets PDF text language
+(for example `zh-CN`). If a footer and page numbers are both enabled, the
 number is appended to the footer.
 
 Long formulas are measured by their actual MathJax base font size before PDF
@@ -682,15 +690,15 @@ neutral waveform lines, preserved bus colors, and unexplained black glyph area,
 then writes PNGs under `out/visual/`.
 
 The packaged extension is written to
-`dist/one-markdown-0.0.25.vsix`. Install it with:
+`dist/one-markdown-0.0.26.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.0.25.vsix
+code --install-extension dist/one-markdown-0.0.26.vsix
 ```
 
 `pnpm package` keeps only the current candidate in `dist`: after a successful
 package it removes older `one-markdown-*.vsix` and checksum files and writes a
-fresh `<name>-<version>.vsix.sha256`. Current candidate: 0.0.25. Historical package hashes in project
+fresh `<name>-<version>.vsix.sha256`. Current candidate: 0.0.26. Historical package hashes in project
 reports remain as evidence, but old VSIX files are no longer retained.
 
 ## Scope

@@ -23,6 +23,7 @@ export const DEFAULT_EXPORT_PAPER: Readonly<ExportPaperTheme> = {
   author: "",
   keywords: "",
   outlineDepth: 6,
+  language: "",
   bodyFontFamily: "Noto Sans SC",
   monoFontFamily: "JetBrains Mono",
   mathFontFamily: "Noto Sans Math"
@@ -65,6 +66,16 @@ export function resolvePaperTheme(
         `Paper ${name} must be a single line of at most 200 characters.`
       );
     }
+  }
+  if (
+    typeof paper.language !== "string" ||
+    (paper.language !== "" &&
+      !/^[A-Za-z]{2,3}(?:-(?:[A-Za-z]{2}|[0-9]{3}))?$/.test(paper.language))
+  ) {
+    throw new MarkdownExportError(
+      "invalid-paper-theme",
+      'Paper language must be empty or a BCP-47-like tag such as "zh" or "en-US".'
+    );
   }
   if (
     !Number.isSafeInteger(paper.outlineDepth) ||

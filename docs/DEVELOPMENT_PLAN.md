@@ -1,6 +1,6 @@
 # one-markdown 开发计划
 
-基线：2026-11-19；当前候选为 `one-markdown 0.0.25`，目标 VS Code 1.147，
+基线：2026-11-19；当前候选为 `one-markdown 0.0.26`，目标 VS Code 1.147，
 开发机为 macOS arm64。核心写作、图表、Typst 源码输入转换、离线 PDF、共享
 配色主题、`<details>` 展开导出和完整顶层 block 的范围格式化已实现；实际
 容器数学、115 页包后检查、PDF 数学宏、主题计算色、详情 PDF 和范围格式化
@@ -43,7 +43,7 @@ backlog。0.0.18 又通过 isolated VS Code 1.147 扩展宿主套件，并修复
 CodeLens 共用选项。0.0.20 增加命名主题的明暗颜色覆盖 `themeOverrides`，
 Preview/PDF 共用，非法值忽略。0.0.21 增加可选 PDF 页眉/页脚，页脚可与页码
 组合。0.0.22 增加单文件自定义主题导入/导出，完整 Palette 校验。0.0.23 增加 PDF
-title/author 元数据，并验证标题 outline。0.0.24 增加 PDF keywords 元数据。0.0.25 增加 PDF outlineDepth。
+title/author 元数据，并验证标题 outline。0.0.24 增加 PDF keywords 元数据。0.0.25 增加 PDF outlineDepth。0.0.26 增加 PDF language/region。
 
 2026-11-19 范围格式化：注册 Markdown range provider，只格式化选择完全覆盖的
 顶层 block；半截 block 不变，raw HTML/math 跳过，保留 CRLF/LF、EOF 换行和

@@ -31,6 +31,7 @@ export interface ExportPaperTheme {
   readonly author: string;
   readonly keywords: string;
   readonly outlineDepth: number;
+  readonly language: string;
   readonly bodyFontFamily: string;
   readonly monoFontFamily: string;
   readonly mathFontFamily: string;

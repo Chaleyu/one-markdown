@@ -1410,7 +1410,7 @@ function buildDocument(body: string, paper: ExportPaperTheme): string {
       ? [`#set document(${documentOptions.join(", ")})`]
       : []),
     `#set page(${pageOptions(paper)})`,
-    `#set text(font: ${quoteTypst(paper.bodyFontFamily)}, size: ${paper.fontSizePt}pt, fill: ${color(paper.foreground)})`,
+    `#set text(font: ${quoteTypst(paper.bodyFontFamily)}, size: ${paper.fontSizePt}pt, fill: ${color(paper.foreground)}${typstLanguageOptions(paper.language)})`,
     `#show math.equation: set text(font: ${quoteTypst(paper.mathFontFamily)})`,
     `#set par(justify: true, leading: 0.72em)`,
     `#set heading(numbering: none)`,
@@ -1460,6 +1460,16 @@ function documentOptionsFor(paper: ExportPaperTheme): string[] {
     );
   }
   return options;
+}
+
+function typstLanguageOptions(language: string): string {
+  if (!language) {
+    return "";
+  }
+  const [code, region] = language.split("-");
+  return `, lang: ${quoteTypst(code ?? "")}${
+    region ? `, region: ${quoteTypst(region)}` : ""
+  }`;
 }
 
 function outlineDepthRules(paper: ExportPaperTheme): string[] {

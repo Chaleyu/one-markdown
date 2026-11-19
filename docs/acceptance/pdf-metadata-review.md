@@ -11,6 +11,8 @@ Candidate: `one-markdown 0.0.23` (local, not published).
 - `mde.export.keywords`: optional comma-separated keywords, default empty.
 - `mde.export.outlineDepth`: 1-6, default 6; limits heading levels included in
   PDF bookmarks (headings still render).
+- `mde.export.language`: optional BCP-47-like tag such as `zh` or `zh-CN`;
+  split into Typst `lang`/`region` and reflected in PDF `Language`.
 
 Both are single-line strings (same 200-character/control-character validation as
 header/footer), escaped with Typst string quoting. They are emitted as:
@@ -36,7 +38,7 @@ are covered by real PDF regressions.
 headings. Using pdfjs it asserts:
 
 - typst source contains the document metadata declaration;
-- PDF `Title`, `Author` and `Keywords` metadata match;
+- PDF `Title`, `Author`, `Keywords` and `Language` metadata match;
 - the PDF outline's first entry is `First` with nested `Second`;
 - a second export with `outlineDepth: 1` contains only `First` and suppresses
   `Second`/`Third` bookmarks while still rendering the body headings;
@@ -47,18 +49,19 @@ Full root suite: **342 tests, 339 pass, 3 Poppler raster skips** on macOS arm64.
 
 ## Package
 
-- File: `dist/one-markdown-0.0.25.vsix`
-- Bytes: 21,875,201 (20.86 MiB)
-- SHA-256: `423da0efe5b301d4de5dac9c23f3c1bca1fe90dd79bf49e882a196b4e230e9f7`
+- File: `dist/one-markdown-0.0.26.vsix`
+- Bytes: 21,875,573 (20.86 MiB)
+- SHA-256: `331ae9b7fc83a8847b130b2a28aef60552bfcca7a718e66290aa8fc1b22e7ce9`
 - 30 ZIP entries; rebuilt bundles and README match the extracted payload.
-- `dist/` contains only this VSIX and its `.sha256`; 0.0.24 was removed by the
+- `dist/` contains only this VSIX and its `.sha256`; 0.0.25 was removed by the
   single-package policy.
 
 ## Boundaries
 
 - Outline labels/expansion style are Typst defaults; only depth is configurable.
-- Keywords are comma-separated plain text; subject, language and custom PDF XMP
-  metadata are not configurable.
+- Keywords are comma-separated plain text; subject and custom PDF XMP metadata
+  are not configurable. Language accepts one region subtag; scripts/extensions
+  are not separately exposed.
 - Metadata values are plain single-line text; no Markdown or template expansion.
 - Physical PDF viewer bookmark inspection and installed-host UI remain separate
   checks.

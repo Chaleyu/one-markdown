@@ -269,17 +269,20 @@ test("writes PDF title/author metadata and heading outline", {
       paper: {
         title: "Metadata title",
         author: "Metadata author",
-        keywords: "one, two"
+        keywords: "one, two",
+        language: "zh-CN"
       }
     });
     assert.match(
       result.typstSource,
       /#set document\(title: "Metadata title", author: "Metadata author", keywords: \("one", "two"\)\)/
     );
+    assert.match(result.typstSource, /lang: "zh", region: "CN"/);
     const { info, outline } = await readPdfInfo(result.pdf);
     assert.equal(info.Title, "Metadata title");
     assert.equal(info.Author, "Metadata author");
     assert.equal(info.Keywords, "one, two");
+    assert.equal(info.Language, "zh-CN");
     assert.equal(outline?.[0]?.title, "First");
     assert.equal(outline?.[0]?.items?.[0]?.title, "Second");
   } finally {
