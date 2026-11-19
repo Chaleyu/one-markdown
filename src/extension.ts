@@ -871,6 +871,16 @@ function exportPaperOverrides(): Partial<ExportPaperTheme> {
   const keywords = configuration.get<string>("keywords", "");
   const outlineDepth = configuration.get<number>("outlineDepth", 6);
   const language = configuration.get<string>("language", "");
+  const headerAlign = configuration.get<"left" | "center" | "right">(
+    "headerAlign",
+    "center"
+  );
+  const footerAlign = configuration.get<"left" | "center" | "right">(
+    "footerAlign",
+    "center"
+  );
+  const headerFontSizePt = configuration.get<number>("headerFontSizePt", 8);
+  const footerFontSizePt = configuration.get<number>("footerFontSizePt", 8);
   const themeName = currentMarkdownThemeName();
   const custom = currentCustomTheme();
   if (themeName === "custom" && !custom) {
@@ -895,7 +905,11 @@ function exportPaperOverrides(): Partial<ExportPaperTheme> {
     author,
     keywords,
     outlineDepth,
-    language
+    language,
+    headerAlign,
+    footerAlign,
+    headerFontSizePt,
+    footerFontSizePt
   };
 }
 

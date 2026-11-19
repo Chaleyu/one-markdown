@@ -2,7 +2,7 @@
   "name": "one-markdown",
   "displayName": "one-markdown",
   "description": "Offline Markdown editing, diagrams, linting, and PDF export for VS Code.",
-  "version": "0.0.26",
+  "version": "0.0.27",
   "publisher": "local-development",
   "license": "MIT",
   "packageManager": "pnpm@11.25.0",
@@ -728,6 +728,32 @@
           "type": "string",
           "default": "",
           "description": "Optional BCP-47-like PDF text language tag, such as zh or en-US."
+        },
+        "mde.export.headerAlign": {
+          "type": "string",
+          "enum": ["left", "center", "right"],
+          "default": "center",
+          "description": "Alignment for PDF page header text."
+        },
+        "mde.export.footerAlign": {
+          "type": "string",
+          "enum": ["left", "center", "right"],
+          "default": "center",
+          "description": "Alignment for PDF page footer text."
+        },
+        "mde.export.headerFontSizePt": {
+          "type": "number",
+          "minimum": 6,
+          "maximum": 12,
+          "default": 8,
+          "description": "PDF page header font size in points."
+        },
+        "mde.export.footerFontSizePt": {
+          "type": "number",
+          "minimum": 6,
+          "maximum": 12,
+          "default": 8,
+          "description": "PDF page footer font size in points."
         }
       }
     },

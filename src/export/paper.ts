@@ -24,6 +24,10 @@ export const DEFAULT_EXPORT_PAPER: Readonly<ExportPaperTheme> = {
   keywords: "",
   outlineDepth: 6,
   language: "",
+  headerAlign: "center",
+  footerAlign: "center",
+  headerFontSizePt: 8,
+  footerFontSizePt: 8,
   bodyFontFamily: "Noto Sans SC",
   monoFontFamily: "JetBrains Mono",
   mathFontFamily: "Noto Sans Math"
@@ -76,6 +80,26 @@ export function resolvePaperTheme(
       "invalid-paper-theme",
       'Paper language must be empty or a BCP-47-like tag such as "zh" or "en-US".'
     );
+  }
+  for (const name of ["headerAlign", "footerAlign"] as const) {
+    if (!["left", "center", "right"].includes(paper[name])) {
+      throw new MarkdownExportError(
+        "invalid-paper-theme",
+        `Paper ${name} must be left, center or right.`
+      );
+    }
+  }
+  for (const name of ["headerFontSizePt", "footerFontSizePt"] as const) {
+    if (
+      !Number.isFinite(paper[name]) ||
+      paper[name] < 6 ||
+      paper[name] > 12
+    ) {
+      throw new MarkdownExportError(
+        "invalid-paper-theme",
+        `Paper ${name} must be between 6 and 12 points.`
+      );
+    }
   }
   if (
     !Number.isSafeInteger(paper.outlineDepth) ||

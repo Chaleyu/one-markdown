@@ -230,12 +230,18 @@ test("exports opt-in PDF header and footer text", {
       paper: {
         header: "DRAFT #1",
         footer: "Confidential",
-        pageNumbers: true
+        pageNumbers: true,
+        headerAlign: "left",
+        footerAlign: "right",
+        headerFontSizePt: 9,
+        footerFontSizePt: 7
       }
     });
-    assert.match(result.typstSource, /header: align\(center\)/);
+    assert.match(result.typstSource, /header: align\(left\)/);
+    assert.match(result.typstSource, /size: 9pt/);
+    assert.match(result.typstSource, /footer: context align\(right\)/);
+    assert.match(result.typstSource, /size: 7pt/);
     assert.match(result.typstSource, /DRAFT \\#1/);
-    assert.match(result.typstSource, /footer: (?:context )?align\(center\)/);
     assert.match(result.typstSource, /Confidential/);
     assert.match(result.typstSource, /counter\(page\)\.display\(\)/);
     assert.equal(

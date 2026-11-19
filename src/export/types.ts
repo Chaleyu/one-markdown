@@ -32,6 +32,10 @@ export interface ExportPaperTheme {
   readonly keywords: string;
   readonly outlineDepth: number;
   readonly language: string;
+  readonly headerAlign: "left" | "center" | "right";
+  readonly footerAlign: "left" | "center" | "right";
+  readonly headerFontSizePt: number;
+  readonly footerFontSizePt: number;
   readonly bodyFontFamily: string;
   readonly monoFontFamily: string;
   readonly mathFontFamily: string;
