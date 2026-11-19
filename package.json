@@ -2,7 +2,7 @@
   "name": "one-markdown",
   "displayName": "one-markdown",
   "description": "Offline Markdown editing, diagrams, linting, and PDF export for VS Code.",
-  "version": "0.0.13",
+  "version": "0.0.14",
   "publisher": "local-development",
   "license": "MIT",
   "packageManager": "pnpm@11.25.0",
@@ -24,6 +24,7 @@
     "onLanguage:markdown",
     "onCommand:mde.exportDiagramSvg",
     "onCommand:mde.exportPdf",
+    "onCommand:mde.theme.select",
     "onCommand:mde.editing.toggleBold",
     "onCommand:mde.editing.toggleCodeBlock",
     "onCommand:mde.editing.toggleCodeSpan",
@@ -66,7 +67,8 @@
     "markdown.markdownItPlugins": true,
     "markdown.previewStyles": [
       "./media/wavedrom-theme.css",
-      "./media/preview.css"
+      "./media/preview.css",
+      "./media/preview-theme.css"
     ],
     "markdown.previewScripts": [
       "./out/preview.js"
@@ -206,6 +208,12 @@
         "title": "Export Markdown as PDF",
         "category": "one-markdown",
         "icon": "$(file-pdf)"
+      },
+      {
+        "command": "mde.theme.select",
+        "title": "Select Markdown Theme",
+        "category": "one-markdown",
+        "icon": "$(symbol-color)"
       },
       {
         "command": "mde.footnote.insert",
@@ -352,6 +360,10 @@
         },
         {
           "command": "mde.exportPdf",
+          "when": "resourceLangId == markdown || editorLangId == markdown || resourceExtname == .md || resourceExtname == .markdown"
+        },
+        {
+          "command": "mde.theme.select",
           "when": "resourceLangId == markdown || editorLangId == markdown || resourceExtname == .md || resourceExtname == .markdown"
         },
         {
@@ -560,6 +572,25 @@
             "Use the source Editor's configured tab size and insert-spaces setting."
           ]
         },
+        "oneMarkdown.theme": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "drake",
+            "vue",
+            "claude",
+            "gitbook"
+          ],
+          "enumDescriptions": [
+            "Follow the active VS Code light or dark theme.",
+            "Typora-inspired Drake palette with light and dark variants.",
+            "Typora-inspired Vue green palette with light and dark variants.",
+            "Warm Claude-like paper palette with light and dark variants.",
+            "GitBook documentation palette with light and dark variants."
+          ],
+          "default": "auto",
+          "markdownDescription": "Color theme for native Markdown Preview and one-markdown PDF export. Named themes adapt to the active VS Code light/dark preference. Auto leaves Preview entirely to VS Code and uses a matching neutral PDF palette."
+        },
         "oneMarkdown.formatting.printWidth": {
           "type": "integer",
           "default": 80,
@@ -657,7 +688,7 @@
     "clean": "node scripts/build.mjs --clean",
     "check": "tsc --noEmit",
     "build": "node scripts/build.mjs",
-    "test": "node scripts/build.mjs && node --test out/test/pdf-export-command.test.cjs out/test/footnote-insertion.test.cjs out/test/tab-document.test.cjs out/test/renderers.test.cjs out/test/task-list-rendering.test.cjs out/test/table-formatter.test.cjs out/test/table-editing.test.cjs out/test/table-editing-service.test.cjs out/test/table-editing-host.test.cjs out/test/list-editing.test.cjs out/test/list-editing-host.test.cjs out/test/markdown-editing.test.cjs out/test/markdown-editing-service.test.cjs out/test/markdown-formatter.test.cjs out/test/formatting-service.test.cjs out/test/image-insertion.test.cjs out/test/footnote-navigation.test.cjs out/test/footnote-navigation-service.test.cjs out/test/markdownlint.test.cjs out/test/navigation.test.cjs out/test/extension.test.cjs out/test/lazy-runtime.test.cjs out/test/typst-converter.test.cjs out/test/typst-formula-edit.test.cjs out/test/typst-formula-service.test.cjs out/test/typst-input-session.test.cjs out/test/export-host.test.cjs out/test/typst-runtime.test.cjs out/test/export-markdown.test.cjs out/test/export-table-layout.test.cjs out/test/math-macros.test.cjs out/test/export-math-engine.test.cjs out/test/export-math-readability.test.cjs out/test/export-math-container.test.cjs out/test/export-math-rendering.test.cjs out/test/export-frontmatter.test.cjs out/test/export-svg-assets.test.cjs out/test/export-pdf.test.cjs",
+    "test": "node scripts/build.mjs && node --test out/test/pdf-export-command.test.cjs out/test/footnote-insertion.test.cjs out/test/tab-document.test.cjs out/test/renderers.test.cjs out/test/task-list-rendering.test.cjs out/test/table-formatter.test.cjs out/test/table-editing.test.cjs out/test/table-editing-service.test.cjs out/test/table-editing-host.test.cjs out/test/list-editing.test.cjs out/test/list-editing-host.test.cjs out/test/markdown-editing.test.cjs out/test/markdown-editing-service.test.cjs out/test/markdown-formatter.test.cjs out/test/formatting-service.test.cjs out/test/image-insertion.test.cjs out/test/footnote-navigation.test.cjs out/test/footnote-navigation-service.test.cjs out/test/markdownlint.test.cjs out/test/navigation.test.cjs out/test/extension.test.cjs out/test/lazy-runtime.test.cjs out/test/typst-converter.test.cjs out/test/typst-formula-edit.test.cjs out/test/typst-formula-service.test.cjs out/test/typst-input-session.test.cjs out/test/export-host.test.cjs out/test/typst-runtime.test.cjs out/test/export-markdown.test.cjs out/test/export-table-layout.test.cjs out/test/markdown-themes.test.cjs out/test/preview-theme.test.cjs out/test/math-macros.test.cjs out/test/export-math-engine.test.cjs out/test/export-math-readability.test.cjs out/test/export-math-container.test.cjs out/test/export-math-rendering.test.cjs out/test/export-frontmatter.test.cjs out/test/export-svg-assets.test.cjs out/test/export-pdf.test.cjs",
     "verify:editor-browser": "node scripts/build.mjs && node scripts/verify-block-editor-browser.mjs",
     "verify:writing-host": "pnpm package && node scripts/verify-writing-host.mjs",
     "verify:visual": "node scripts/build.mjs && node scripts/verify-wavedrom-pixels.mjs",

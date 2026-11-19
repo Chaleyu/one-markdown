@@ -566,10 +566,16 @@ function renderCodeBlock(
   language: string,
   paper: ExportPaperTheme
 ): string {
-  const languageArgument = language ? `, lang: ${quoteTypst(language)}` : "";
+  // Typst's Tree-sitter highlighting uses a light default theme that ignores
+  // the enclosing text fill. Drop the language tag on dark code surfaces so
+  // themed source code stays readable instead of rendering near-black glyphs.
+  const languageArgument =
+    language && !isDarkColor(paper.codeBackground)
+      ? `, lang: ${quoteTypst(language)}`
+      : "";
   return [
     `#block(width: 100%, breakable: true, fill: rgb(${quoteTypst(paper.codeBackground)}), stroke: 0.5pt + rgb(${quoteTypst(paper.border)}), inset: 8pt, radius: 2pt)[`,
-    `#set text(font: (${quoteTypst(paper.monoFontFamily)}, ${quoteTypst(paper.bodyFontFamily)}), size: ${Math.max(8, paper.fontSizePt - 1)}pt)`,
+    `#set text(font: (${quoteTypst(paper.monoFontFamily)}, ${quoteTypst(paper.bodyFontFamily)}), size: ${Math.max(8, paper.fontSizePt - 1)}pt, fill: rgb(${quoteTypst(paper.codeForeground)}))`,
     `#raw(${quoteTypst(code)}${languageArgument}, block: true)`,
     "]"
   ].join("\n");
@@ -610,7 +616,9 @@ async function renderInline(
         output.push("]");
         break;
       case "code_inline":
-        output.push(`#raw(${quoteTypst(token.content)})`);
+        output.push(
+          `#text(fill: rgb(${quoteTypst(context.paper.inlineCode)}))[#raw(${quoteTypst(token.content)})]`
+        );
         break;
       case "softbreak":
         output.push(" ");
@@ -1014,7 +1022,7 @@ function buildDocument(body: string, paper: ExportPaperTheme): string {
     `#show math.equation: set text(font: ${quoteTypst(paper.mathFontFamily)})`,
     `#set par(justify: true, leading: 0.72em)`,
     `#set heading(numbering: none)`,
-    `#show heading: set text(fill: ${color(paper.accent)})`,
+    `#show heading: set text(fill: ${color(paper.heading)})`,
     `#show heading.where(level: 1): set text(size: ${paper.fontSizePt + 11}pt)`,
     `#show heading.where(level: 2): set text(size: ${paper.fontSizePt + 7}pt)`,
     `#show heading.where(level: 3): set text(size: ${paper.fontSizePt + 4}pt)`,
@@ -1030,6 +1038,13 @@ function buildDocument(body: string, paper: ExportPaperTheme): string {
     body,
     ""
   ].join("\n");
+}
+
+function isDarkColor(hex: string): boolean {
+  const red = Number.parseInt(hex.slice(1, 3), 16) / 255;
+  const green = Number.parseInt(hex.slice(3, 5), 16) / 255;
+  const blue = Number.parseInt(hex.slice(5, 7), 16) / 255;
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue < 0.5;
 }
 
 function taskListDefinitions(paper: ExportPaperTheme): string[] {

@@ -51,6 +51,13 @@ const buildResults = await Promise.all([
   }),
   build({
     ...sharedOptions,
+    entryPoints: ["src/theme/markdown-themes.ts"],
+    format: "cjs",
+    outfile: path.join(outputDirectory, "verify", "markdown-themes.cjs"),
+    platform: "node"
+  }),
+  build({
+    ...sharedOptions,
     entryPoints: ["src/renderers/diagram-renderer.ts"],
     format: "cjs",
     outfile: path.join(outputDirectory, "verify", "diagram-renderer.cjs"),
@@ -443,6 +450,28 @@ const buildResults = await Promise.all([
       outputDirectory,
       "test",
       "export-table-layout.test.cjs"
+    ),
+    platform: "node"
+  }),
+  build({
+    ...sharedOptions,
+    entryPoints: ["test/markdown-themes.test.ts"],
+    format: "cjs",
+    outfile: path.join(
+      outputDirectory,
+      "test",
+      "markdown-themes.test.cjs"
+    ),
+    platform: "node"
+  }),
+  build({
+    ...sharedOptions,
+    entryPoints: ["test/preview-theme.test.ts"],
+    format: "cjs",
+    outfile: path.join(
+      outputDirectory,
+      "test",
+      "preview-theme.test.cjs"
     ),
     platform: "node"
   }),

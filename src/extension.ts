@@ -42,6 +42,15 @@ import type { DiagramFence } from "./extension/lazy-diagram-runtime";
 import {
   installLazyDiagramPreviewPlugin
 } from "./extension/lazy-diagram-preview-plugin";
+import { installPreviewThemePlugin } from "./renderers/preview-theme";
+import {
+  isMarkdownThemeName,
+  MARKDOWN_THEME_OPTIONS,
+  previewThemeSelection,
+  themePaper,
+  type MarkdownColorScheme,
+  type MarkdownThemeName
+} from "./theme/markdown-themes";
 import { LazyMarkdownlintHost } from "./extension/lazy-markdownlint-host";
 import type { TypstMathConverter } from "./integration/typst-formula-edit";
 
@@ -106,6 +115,12 @@ export function activate(context: vscode.ExtensionContext): MdeExtensionApi {
       "mde.exportPdf",
       async (argument?: unknown) => {
         await exportPdf(argument);
+      }
+    ),
+    vscode.commands.registerCommand(
+      "mde.theme.select",
+      async () => {
+        await selectMarkdownTheme();
       }
     ),
     vscode.commands.registerCommand(
@@ -182,9 +197,12 @@ export function activate(context: vscode.ExtensionContext): MdeExtensionApi {
 
   return {
     extendMarkdownIt(markdown: MarkdownIt): MarkdownIt {
-      return installLazyDiagramPreviewPlugin(
-        markdown,
-        () => getDiagramRuntime(context)
+      return installPreviewThemePlugin(
+        installLazyDiagramPreviewPlugin(
+          markdown,
+          () => getDiagramRuntime(context)
+        ),
+        currentMarkdownThemeName
       );
     }
   };
@@ -541,6 +559,61 @@ function exportMathMacros(
     .get<MathMacroConfig>("math.macros", {}) ?? {};
 }
 
+function currentMarkdownThemeName(): MarkdownThemeName {
+  const value = vscode.workspace
+    .getConfiguration("oneMarkdown")
+    .get<unknown>("theme", "auto");
+  return isMarkdownThemeName(value) ? value : "auto";
+}
+
+function activeMarkdownColorScheme(): MarkdownColorScheme {
+  const kind = vscode.window.activeColorTheme.kind;
+  return kind === vscode.ColorThemeKind.Dark ||
+    kind === vscode.ColorThemeKind.HighContrast
+    ? "dark"
+    : "light";
+}
+
+async function selectMarkdownTheme(): Promise<void> {
+  const current = currentMarkdownThemeName();
+  const choice = await vscode.window.showQuickPick(
+    MARKDOWN_THEME_OPTIONS.map(option => ({
+      label: option.label,
+      description: option.name === current ? "Current" : option.description,
+      theme: option.name
+    })),
+    {
+      placeHolder: "Select the Preview and PDF color theme",
+      matchOnDescription: true
+    }
+  );
+  if (!choice) {
+    return;
+  }
+  const target = vscode.workspace.workspaceFolders?.length
+    ? vscode.ConfigurationTarget.Workspace
+    : vscode.ConfigurationTarget.Global;
+  try {
+    await vscode.workspace
+      .getConfiguration("oneMarkdown")
+      .update("theme", choice.theme, target);
+    try {
+      await vscode.commands.executeCommand("markdown.api.reloadPlugins");
+    } catch {
+      // The built-in Markdown extension may be unavailable.
+    }
+    void vscode.window.showInformationMessage(
+      `one-markdown: theme set to ${choice.label}.`
+    );
+  } catch (error) {
+    void vscode.window.showErrorMessage(
+      `one-markdown: could not update the theme: ${
+        error instanceof Error ? error.message : String(error)
+      }`
+    );
+  }
+}
+
 function exportPaperOverrides(): Partial<ExportPaperTheme> {
   const configuration = vscode.workspace.getConfiguration("mde.export");
   const pageSize = configuration.get<ExportPaperTheme["pageSize"]>(
@@ -549,7 +622,12 @@ function exportPaperOverrides(): Partial<ExportPaperTheme> {
   );
   const margin = configuration.get<string>("margin", "18mm");
   const fontSizePt = configuration.get<number>("fontSizePt", 10.5);
-  return { pageSize, margin, fontSizePt };
+  return {
+    ...themePaper(currentMarkdownThemeName(), activeMarkdownColorScheme()),
+    pageSize,
+    margin,
+    fontSizePt
+  };
 }
 
 async function showExportFailure(

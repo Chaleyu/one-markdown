@@ -14,11 +14,14 @@ export interface ExportPaperTheme {
   readonly fontSizePt: number;
   readonly background: string;
   readonly foreground: string;
+  readonly heading: string;
   readonly muted: string;
   readonly border: string;
   readonly accent: string;
   readonly surface: string;
   readonly codeBackground: string;
+  readonly codeForeground: string;
+  readonly inlineCode: string;
   readonly tableHeader: string;
   readonly diagramBackground: string;
   readonly bodyFontFamily: string;

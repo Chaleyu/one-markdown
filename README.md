@@ -37,6 +37,7 @@ active:
 - `one-markdown: Rename Footnote` (`mde.footnote.rename`)
 - `one-markdown: Export Diagram as SVG` (`mde.exportDiagramSvg`)
 - `one-markdown: Export Markdown as PDF` (`mde.exportPdf`)
+- `one-markdown: Select Markdown Theme` (`mde.theme.select`)
 - `one-markdown: Apply Safe Markdownlint Fixes` (`mde.fixMarkdownlintSafe`)
 - `one-markdown: Check Markdown` (`mde.lintMarkdown`)
 - `one-markdown: Convert Selected Typst Formula to LaTeX`
@@ -93,6 +94,17 @@ selection. The native visual Markdown Editor does not expose a cursor to the
 public extension API. With no reliable active source cursor, the command does
 not guess a position: it offers VS Code's own workspace image command instead.
 The command does not read the system clipboard.
+
+## Changes in 0.0.14
+
+Markdown rendering now has an explicit palette layer. Preview continues to
+follow VS Code exactly in the default `auto` mode. Setting
+`oneMarkdown.theme` or running **one-markdown: Select Markdown Theme** switches
+to embedded Drake, Vue, Claude-like, or GitBook palettes; each theme has a
+light and a dark variant selected from the active VS Code color theme. The same
+palette is applied to PDF export, including headings, links, inline and block
+code, borders and diagrams. Named themes are palette-level interpretations, not
+a wholesale import of Typora CSS or layout.
 
 ## Changes in 0.0.13
 
@@ -362,6 +374,36 @@ rather than producing a PDF with error glyphs. This is a PDF capability; native
 Preview math and the native visual Markdown Editor continue to use VS Code's
 own rendering behavior.
 
+### Themes
+
+`oneMarkdown.theme` accepts:
+
+| Value | Palette |
+| --- | --- |
+| `auto` (default) | Native Preview follows the active VS Code theme; PDF uses a neutral light or dark palette |
+| `drake` | Coral accent, navy headings, dark code blocks; light and dark variants |
+| `vue` | Vue green accent and slate text; light and dark variants |
+| `claude` | Warm paper and terracotta accent; light and dark variants |
+| `gitbook` | Documentation-oriented blue accent and clean surfaces; light and dark variants |
+
+Named themes keep the Markdown content flow and native VS Code layout; they
+replace palette colors for the Preview body, headings, links, inline and block
+code, blockquotes, table borders/headers, horizontal rules, diagram shells and
+theme-aware Mermaid/WaveDrom output. The light or dark variant follows
+`window.activeColorTheme`, so switching VS Code between light and dark updates
+the rendered Preview and the next PDF export.
+
+Use the Command Palette command **one-markdown: Select Markdown Theme** to pick
+a theme. With an open workspace the choice is written to workspace settings;
+otherwise it is written to user settings. The command asks the built-in
+Markdown extension to reload Preview plugins so an open Preview refreshes.
+
+`auto` deliberately leaves the native Preview alone, including all VS Code
+syntax and diff colors. PDF always needs concrete colors, so `auto` resolves to
+a neutral light or dark paper palette. Named themes adapt their code treatment:
+dark code surfaces omit the Typst language tag because Typst 0.7's fixed
+syntax theme otherwise renders near-black code on a dark background.
+
 ### Compatibility matrix
 
 | Feature | Native Preview | Native Markdown Editor |
@@ -371,6 +413,7 @@ own rendering behavior.
 | `typst` fence | Ordinary code block | Ordinary code block |
 | LaTeX math (`$`/`$$`) | VS Code Preview behavior | VS Code native Editor behavior; one-markdown adds no renderer |
 | `markdown.math.macros` | VS Code Preview behavior | PDF export honors the setting; native Editor behavior is unchanged |
+| `oneMarkdown.theme` | Native VS Code theme in `auto`; named palettes in Preview | PDF export uses the same palette; native Editor text remains VS Code-controlled |
 | Typst formula commands | Source Editor only | Source Editor only; native visual selection is unavailable |
 | Typst automatic conversion | Source Editor only when enabled | Not claimed; no public completion/IME event |
 | Footnote syntax | Yes, `markdown-it-footnote` | Only when VS Code itself renders it; insertion requires source cursor |
@@ -421,10 +464,10 @@ neutral waveform lines, preserved bus colors, and unexplained black glyph area,
 then writes PNGs under `out/visual/`.
 
 The packaged extension is written to
-`dist/one-markdown-0.0.13.vsix`. Install it with:
+`dist/one-markdown-0.0.14.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.0.13.vsix
+code --install-extension dist/one-markdown-0.0.14.vsix
 ```
 
 ## Scope
@@ -432,7 +475,7 @@ code --install-extension dist/one-markdown-0.0.13.vsix
 This build covers diagrams, table formatting/editing, safe linting, TOC, footnotes,
 Typst formula input conversion, diagram controls, diagram SVG export, and
 content-complete offline PDF export, including PDF support for the built-in
-`markdown.math.macros` setting.
+`markdown.math.macros` setting and shared Preview/PDF palette themes.
 Native Editor rendering of footnote definitions and LaTeX formulas remains
 governed by VS Code itself. Typst is converted to standard LaTeX; `typst`
 fences remain ordinary code blocks.

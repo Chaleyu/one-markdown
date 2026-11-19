@@ -5,6 +5,7 @@
 !package.json
 !media/wavedrom-theme.css
 !media/preview.css
+!media/preview-theme.css
 !media/block-editor/block-editor.css
 !media/block-editor/mermaid.html
 !media/block-editor/wavedrom.html

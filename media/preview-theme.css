@@ -1,0 +1,126 @@
+/* The theme marker feeds palette variables to the preview script. Auto mode
+   leaves every native VS Code variable untouched. */
+.mde-theme-marker {
+  display: none !important;
+}
+
+body[data-mde-theme] {
+  background-color: var(--mde-theme-background) !important;
+  color: var(--mde-theme-foreground);
+  color-scheme: var(--mde-theme-color-scheme, light);
+}
+
+body[data-mde-theme] .markdown-body {
+  background: transparent;
+  color: var(--mde-theme-foreground);
+}
+
+body[data-mde-theme] .markdown-body h1,
+body[data-mde-theme] .markdown-body h2,
+body[data-mde-theme] .markdown-body h3,
+body[data-mde-theme] .markdown-body h4,
+body[data-mde-theme] .markdown-body h5,
+body[data-mde-theme] .markdown-body h6 {
+  color: var(--mde-theme-heading);
+  border-bottom-color: var(--mde-theme-border);
+}
+
+body[data-mde-theme] .markdown-body strong {
+  color: var(--mde-theme-heading);
+}
+
+body[data-mde-theme] .markdown-body a {
+  color: var(--mde-theme-accent);
+}
+
+body[data-mde-theme] .markdown-body hr {
+  border-color: var(--mde-theme-border);
+  background-color: var(--mde-theme-border);
+}
+
+body[data-mde-theme] .markdown-body code {
+  color: var(--mde-theme-inline-code);
+  background-color: var(--mde-theme-surface);
+}
+
+body[data-mde-theme] .markdown-body pre {
+  background-color: var(--mde-theme-code-background);
+  color: var(--mde-theme-code-foreground);
+}
+
+body[data-mde-theme] .markdown-body pre code,
+body[data-mde-theme] .markdown-body pre code span {
+  background: transparent;
+  color: inherit !important;
+}
+
+body[data-mde-theme] .markdown-body blockquote {
+  color: var(--mde-theme-foreground);
+  background-color: var(--mde-theme-blockquote-background);
+  border-left-color: var(--mde-theme-accent);
+}
+
+body[data-mde-theme] .markdown-body table th,
+body[data-mde-theme] .markdown-body table td {
+  border-color: var(--mde-theme-border);
+}
+
+body[data-mde-theme] .markdown-body table thead th {
+  background-color: var(--mde-theme-table-header);
+}
+
+body[data-mde-theme] .markdown-body table tbody tr:nth-child(2n) {
+  background-color: var(--mde-theme-surface);
+}
+
+body[data-mde-theme] .markdown-body kbd {
+  color: var(--mde-theme-foreground);
+  background-color: var(--mde-theme-surface);
+  border-color: var(--mde-theme-border);
+}
+
+body[data-mde-theme] ::selection {
+  background-color: var(--mde-theme-accent);
+  color: var(--mde-theme-background);
+}
+
+body[data-mde-theme] .mde-diagram {
+  background: var(--mde-theme-diagram-background);
+  color: var(--mde-theme-foreground);
+  border-color: var(--mde-theme-border);
+  --mde-wavedrom-background: var(--mde-theme-diagram-background);
+  --mde-wavedrom-foreground: var(--mde-theme-foreground);
+  --mde-wavedrom-line: var(--mde-theme-foreground);
+  --mde-wavedrom-muted: var(--mde-theme-muted);
+  --mde-wavedrom-grid: color-mix(in srgb, var(--mde-theme-foreground) 38%, transparent);
+  --mde-wavedrom-accent: var(--mde-theme-accent);
+  --mde-wavedrom-surface: var(--mde-theme-surface);
+  --mde-wavedrom-gap-background: color-mix(in srgb, var(--mde-theme-diagram-background) 82%, transparent);
+  --pele-bg: transparent;
+  --pele-fg: var(--mde-theme-foreground);
+  --pele-muted: var(--mde-theme-muted);
+  --pele-line: var(--mde-theme-foreground);
+  --pele-surface: var(--mde-theme-surface);
+  --pele-surface-alt: color-mix(in srgb, var(--mde-theme-surface) 88%, var(--mde-theme-foreground));
+  --pele-border: var(--mde-theme-border);
+  --pele-accent: var(--mde-theme-accent);
+}
+
+body[data-mde-theme] .mde-diagram__toolbar button {
+  background: var(--mde-theme-surface);
+  color: var(--mde-theme-foreground);
+  border-color: var(--mde-theme-border);
+}
+
+body[data-mde-theme] .mde-diagram__toolbar button:hover {
+  background: color-mix(in srgb, var(--mde-theme-surface) 80%, var(--mde-theme-foreground));
+}
+
+body[data-mde-theme] .mde-diagram__source {
+  color: var(--mde-theme-muted);
+}
+
+body[data-mde-theme] .mde-diagram__source pre {
+  background: var(--mde-theme-code-background);
+  color: var(--mde-theme-code-foreground);
+}

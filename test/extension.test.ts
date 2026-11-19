@@ -50,6 +50,7 @@ test("contributes the expected commands and Markdown Editor menus", async () => 
       "mde.toc.createOrUpdate",
       "mde.exportDiagramSvg",
       "mde.exportPdf",
+      "mde.theme.select",
       "mde.footnote.insert",
       "mde.footnote.check",
       "mde.footnote.rename",
@@ -282,7 +283,11 @@ test("contributes shared Preview theme, Preview script, and generated assets", a
 
   assert.deepEqual(
     manifest.contributes["markdown.previewStyles"],
-    ["./media/wavedrom-theme.css", "./media/preview.css"]
+    [
+      "./media/wavedrom-theme.css",
+      "./media/preview.css",
+      "./media/preview-theme.css"
+    ]
   );
   assert.deepEqual(
     manifest.contributes["markdown.previewScripts"],
@@ -290,6 +295,7 @@ test("contributes shared Preview theme, Preview script, and generated assets", a
   );
   assert.match(ignore, /^!out\/preview\.js$/m);
   assert.match(ignore, /^!media\/wavedrom-theme\.css$/m);
+  assert.match(ignore, /^!media\/preview-theme\.css$/m);
 });
 
 test("pins the PDF runtime dependencies and lazy host asset", async () => {

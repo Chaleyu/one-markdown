@@ -45,6 +45,20 @@ const svg = await renderMarkdownMathSvg(source, {
 坏设置返回 `invalid-math-macros` 并在 Typst 编译前停止；每个公式仍使用独立
 TeX 实例。详见[数学宏验收](acceptance/math-macros-review.md)。
 
+## 配色主题
+
+`oneMarkdown.theme` 的 `auto`/`drake`/`vue`/`claude`/`gitbook` 由
+`src/theme/markdown-themes.ts` 统一定义；`auto` 根据
+`vscode.window.activeColorTheme.kind` 选择中性明暗 Palette，命名主题直接取
+对应明暗变体。扩展在导出前把 `themePaper()` 的结果并入 `paper`，无需修改
+worker 协议。
+
+`ExportPaperTheme` 在原有 `background`/`foreground`/`muted`/`accent`/
+`surface`/`codeBackground`/`diagramBackground` 之外增加 `heading`、
+`codeForeground` 和 `inlineCode`；标题、链接、行内/块级代码和图表资产使用
+这些颜色。深色代码背景会省略 Typst `lang`，避免 Typst 0.7 固定高亮主题把
+代码渲染成深色不可读。详见[主题验收](acceptance/theme-review.md)。
+
 `installMarkdownMathPlugin()` 生成 `math_inline`/`math_block` token；`readMarkdownMathToken()` 是统一读取入口。占位 HTML 使用单个平衡 `<span>`，带 `data-math-engine="latex"`、`data-math-display` 和转义后的 `data-math-source`，供 Preview 脚本异步替换。货币、转义 `$`、代码、未闭合公式与非法块尾随内容都有回归测试。
 
 这些 Markdown-it 贡献只作用于内置 Preview 与导出核心。原生 Editor 缺少数学渲染前 hook；集成方不应把该插件宣称为已经装饰原生正文。

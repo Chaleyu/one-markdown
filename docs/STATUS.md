@@ -1,28 +1,51 @@
 # one-markdown Development Status
 
-Updated: 2026-11-16 (Asia/Shanghai)
+Updated: 2026-11-19 (Asia/Shanghai)
 
 ## Current baseline
 
-The current local candidate is **0.0.13**. PDF export now applies the built-in
+The current local candidate is **0.0.14**. Markdown rendering now has a shared
+palette layer: `oneMarkdown.theme` supports `auto`, `drake`, `vue`, `claude`
+and `gitbook`, and the command **one-markdown: Select Markdown Theme** switches
+it. Auto keeps native Preview on VS Code colors; named themes provide light
+and dark variants selected from `window.activeColorTheme`, recolor Preview and
+PDF, and theme diagram shells. PDF also uses the palette for headings, links,
+inline code, block code and diagram colors. Dark code surfaces omit Typst's
+language tag because its fixed syntax theme otherwise produced near-black code.
+
+Type checking and the **319-test root suite** pass on macOS arm64: **316 pass,
+3 skipped** for the missing Poppler rasterizer. A headless Chrome harness loads
+the built Preview script and stylesheet for all four themes in both schemes plus
+both auto schemes, checks computed body/heading/link/code/diagram colors, and
+writes screenshots under `.acceptance/theme-preview/`. A real Drake dark PDF
+was generated and visually reviewed. The packaged runtime harness extracts the
+VSIX, blocks network APIs, exports the normal and macro documents, and observes
+no `merror` asset. These are test-host, Chrome and packaged-runtime checks, not
+installed-host or physical VS Code UI acceptance.
+
+Package: `dist/one-markdown-0.0.14.vsix`, **21,864,697 bytes** (20.85 MiB),
+SHA-256 `fb943836f67cdb2a09259590cddc043799abc1d9a87f762edc420ab44081c12f`.
+All 30 ZIP entries are present, the manifest identifies 0.0.14, and every
+rebuilt runtime bundle and `media/preview-theme.css` compares byte-for-byte with
+the payload. See the [theme review](acceptance/theme-review.md) for evidence and
+limits. The 0.0.13 and earlier packages remain intact; physical UI, installed-host,
+later VS Code releases and other platforms remain separate checks. No complete-plan
+claim is made.
+
+## Historical 0.0.13 baseline
+
+The preceding local candidate was **0.0.13**. PDF export applied the built-in
 `markdown.math.macros` setting, including argument macros, with bounded
 validation and cycle rejection before the worker compiles anything. Image
-insertion also follows the path style of the document instead of the host OS,
-and Poppler-dependent raster tests skip explicitly on hosts without that
-external tool. Type checking and the **310-test root suite** pass on macOS
-arm64: **307 pass, 3 skipped** for the missing rasterizer. The packaged runtime
-harness extracts the VSIX, blocks network APIs, exports the normal document
-and a macro document, and observes no `merror` asset. This is test-host and
-packaged-runtime evidence, not installed-host or physical UI acceptance.
+insertion followed the path style of the document instead of the host OS, and
+Poppler-dependent raster tests skip explicitly on hosts without that external
+tool. Type checking and **310 root tests** passed on macOS arm64. The packaged
+runtime harness exported the normal document and a macro document with no
+network use.
 
-Package: `dist/one-markdown-0.0.13.vsix`, **21,858,539 bytes** (20.85 MiB),
-SHA-256 `d2c9b3ebb33caa332fb080c5f517cad151e7f764c419cb9a953bc84ee613d69e`.
-All 29 ZIP entries are present, the manifest identifies 0.0.13, and every
-rebuilt runtime bundle compares byte-for-byte with the payload. See the
-[math macro review](acceptance/math-macros-review.md) for evidence and limits.
-The 0.0.12 and earlier packages remain intact; physical UI, installed-host,
-later VS Code releases and other platforms remain separate checks. No
-complete-plan claim is made.
+Package: `dist/one-markdown-0.0.13.vsix`, **21,858,539 bytes**, SHA-256
+`d2c9b3ebb33caa332fb080c5f517cad151e7f764c419cb9a953bc84ee613d69e`.
+See the [math macro review](acceptance/math-macros-review.md).
 
 ## Historical 0.0.12 baseline
 
@@ -175,6 +198,9 @@ Raw bitmap clipboard and actual drop remain separate checks. See the
   document-link targets in the empty-window probe.
 - Code-block editor APIs are experimental and validated against VS Code 1.144;
   later stable releases and other platforms are separate compatibility checks.
+- `oneMarkdown.theme` recolors Preview through a marker element, a generated
+  palette payload and packaged CSS. It does not replace the native visual
+  Markdown Editor, and `auto` leaves native Preview untouched.
 - `markdown.math.macros` is a data setting. PDF export supports the bounded
   expansion subset that MathJax can represent; KaTeX-only constructs may still
   fail explicitly. No cross-renderer macro equivalence is claimed.
@@ -203,6 +229,9 @@ Raw bitmap clipboard and actual drop remain separate checks. See the
   from untested clipboard/drop paths.
 - Verify native visual/IME behavior only to the extent the public API permits,
   and keep source-only fallbacks explicit.
+- Verify theme switching in an actual VS Code Preview window, including live
+  light/dark changes and the workspace/user settings target; the Chrome harness
+  reproduces the packaged script and CSS, not the native Preview host.
 - Compare supported `markdown.math.macros` entries with native Preview output
   and record KaTeX-only rejections; the current checks cover PDF rendering and
   packaged-worker behavior, not physical Preview pixels.
