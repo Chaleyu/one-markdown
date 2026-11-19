@@ -51,7 +51,7 @@ import {
   MARKDOWN_THEME_OPTIONS,
   MARKDOWN_THEMES,
   normalizeThemeOverrides,
-  parseCustomTheme,
+  parseCustomThemeCollection,
   previewThemeSelection,
   themePaper,
   type CustomMarkdownTheme,
@@ -87,6 +87,7 @@ let typstConverterContext: vscode.ExtensionContext | undefined;
 let customThemeCache: {
   readonly file: string;
   readonly mtimeMs: number;
+  readonly name: string;
   readonly theme?: CustomMarkdownTheme;
   readonly error?: string;
 } | undefined;
@@ -647,6 +648,10 @@ function readCustomTheme(): {
   if (!file) {
     return { error: "oneMarkdown.customThemePath is not set." };
   }
+  const name = vscode.workspace
+    .getConfiguration("oneMarkdown")
+    .get<string>("customThemeName", "")
+    .trim();
   let mtimeMs: number;
   try {
     mtimeMs = statSync(file).mtimeMs;
@@ -657,18 +662,31 @@ function readCustomTheme(): {
       }`
     };
   }
-  if (customThemeCache?.file === file && customThemeCache.mtimeMs === mtimeMs) {
+  if (
+    customThemeCache?.file === file &&
+    customThemeCache.mtimeMs === mtimeMs &&
+    customThemeCache.name === name
+  ) {
     return customThemeCache;
   }
   try {
     const raw = JSON.parse(readFileSync(file, "utf8")) as unknown;
-    const theme = parseCustomTheme(raw);
-    customThemeCache = { file, mtimeMs, theme };
+    const themes = parseCustomThemeCollection(raw);
+    const theme = name
+      ? themes.find(candidate => candidate.label === name)
+      : themes[0];
+    if (!theme) {
+      throw new Error(
+        `The custom theme collection has no theme named "${name}".`
+      );
+    }
+    customThemeCache = { file, mtimeMs, name, theme };
     return customThemeCache;
   } catch (error) {
     customThemeCache = {
       file,
       mtimeMs,
+      name,
       error: error instanceof Error ? error.message : String(error)
     };
     return customThemeCache;
@@ -715,8 +733,23 @@ async function importCustomTheme(): Promise<void> {
     const text = new TextDecoder().decode(
       await vscode.workspace.fs.readFile(uri)
     );
-    parseCustomTheme(JSON.parse(text) as unknown);
+    const themes = parseCustomThemeCollection(JSON.parse(text) as unknown);
+    let selected = themes[0];
+    if (themes.length > 1) {
+      const choice = await vscode.window.showQuickPick(
+        themes.map(theme => ({
+          label: theme.label,
+          description: "Custom theme in this file"
+        })),
+        { placeHolder: "Select the custom theme to use" }
+      );
+      if (!choice) {
+        return;
+      }
+      selected = themes.find(theme => theme.label === choice.label) ?? themes[0];
+    }
     await updateThemeConfiguration("customThemePath", uri.fsPath);
+    await updateThemeConfiguration("customThemeName", selected?.label ?? "");
     await updateThemeConfiguration("theme", "custom");
     await reloadPreviewPlugins();
     void vscode.window.showInformationMessage(

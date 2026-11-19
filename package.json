@@ -2,7 +2,7 @@
   "name": "one-markdown",
   "displayName": "one-markdown",
   "description": "Offline Markdown editing, diagrams, linting, and PDF export for VS Code.",
-  "version": "0.0.28",
+  "version": "0.0.29",
   "publisher": "local-development",
   "license": "MIT",
   "packageManager": "pnpm@11.25.0",
@@ -633,7 +633,12 @@
         "oneMarkdown.customThemePath": {
           "type": "string",
           "default": "",
-          "markdownDescription": "Absolute or workspace-relative path to a JSON theme with `name`, complete `light` and `dark` palettes. Import/Export Markdown Theme commands validate and manage this file. No JavaScript is executed."
+          "markdownDescription": "Absolute or workspace-relative path to a JSON theme with `name`, complete `light` and `dark` palettes, or a collection with a `themes` array. Import/Export Markdown Theme commands validate and manage this file. No JavaScript is executed."
+        },
+        "oneMarkdown.customThemeName": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Theme name to select from a custom theme collection; empty uses the first theme or a single-theme file."
         },
         "oneMarkdown.formatting.printWidth": {
           "type": "integer",

@@ -347,6 +347,21 @@ export function isMarkdownThemeName(value: unknown): value is MarkdownThemeName 
       Object.prototype.hasOwnProperty.call(MARKDOWN_THEMES, value));
 }
 
+export function parseCustomThemeCollection(
+  value: unknown
+): CustomMarkdownTheme[] {
+  const themes = Array.isArray(value)
+    ? value
+    : value && typeof value === "object" && !Array.isArray(value) &&
+        Array.isArray((value as Record<string, unknown>).themes)
+      ? (value as Record<string, unknown>).themes as unknown[]
+      : [value];
+  if (!themes.length) {
+    throw new Error("A custom theme collection must contain at least one theme.");
+  }
+  return themes.map(theme => parseCustomTheme(theme));
+}
+
 export function parseCustomTheme(value: unknown): CustomMarkdownTheme {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     throw new Error("A custom theme must be a JSON object.");

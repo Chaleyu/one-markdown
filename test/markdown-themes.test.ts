@@ -18,6 +18,7 @@ import {
   MARKDOWN_THEME_PALETTE_KEYS,
   normalizeThemeOverrides,
   parseCustomTheme,
+  parseCustomThemeCollection,
   previewThemeSelection,
   resolveExportPalette,
   themePaper
@@ -275,4 +276,32 @@ test("rejects incomplete or malformed custom theme files", () => {
     /dark.accent/
   );
   assert.throws(() => parseCustomTheme(null), /JSON object/);
+});
+
+test("parses single-theme files and theme collections", () => {
+  const make = (
+    name: string,
+    source: (typeof MARKDOWN_THEMES)[keyof typeof MARKDOWN_THEMES]
+  ) => ({
+    name,
+    light: source.light,
+    dark: source.dark
+  });
+  const single = parseCustomThemeCollection(
+    make("Single", MARKDOWN_THEMES.drake)
+  );
+  assert.deepEqual(single.map(theme => theme.label), ["Single"]);
+
+  const collection = parseCustomThemeCollection({
+    themes: [
+      make("One", MARKDOWN_THEMES.drake),
+      make("Two", MARKDOWN_THEMES.vue)
+    ]
+  });
+  assert.deepEqual(collection.map(theme => theme.label), ["One", "Two"]);
+  assert.equal(collection[1]?.light.accent, MARKDOWN_THEMES.vue.light.accent);
+  assert.throws(
+    () => parseCustomThemeCollection({ themes: [] }),
+    /at least one theme/
+  );
 });

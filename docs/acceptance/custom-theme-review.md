@@ -2,16 +2,19 @@
 
 Updated: 2026-11-19 (Asia/Shanghai)
 
-Candidate: `one-markdown 0.0.22` (local, not published).
+Candidate: `one-markdown 0.0.29` (local, not published).
 
 ## Workflow
 
-- `oneMarkdown.customThemePath` points to a single JSON theme file, absolute or
-  relative to the first workspace folder.
+- `oneMarkdown.customThemePath` points to a JSON theme file (single theme or a
+  `themes` collection), absolute or relative to the first workspace folder.
+- `oneMarkdown.customThemeName` selects a theme from a collection; empty uses the
+  first theme or a single-theme file.
 - `oneMarkdown.theme: "custom"` selects it.
-- **Import Markdown Theme** opens a JSON file, parses and validates it, writes
-  the absolute path to `customThemePath`, sets `theme` to `custom`, and asks the
-  built-in Markdown extension to reload Preview plugins.
+- **Import Markdown Theme** opens a JSON file, parses and validates it. A
+  collection opens a QuickPick, then the command writes the absolute path and
+  selected `customThemeName`, sets `theme` to `custom`, and asks the built-in
+  Markdown extension to reload Preview plugins.
 - **Export Markdown Theme** offers the four built-in themes and the loaded
   custom theme, then writes `{ name, light, dark }` JSON to a selected path.
 - The built-in **Select Markdown Theme** list includes `Custom theme file`; if
@@ -21,7 +24,8 @@ Candidate: `one-markdown 0.0.22` (local, not published).
 
 A custom file must contain:
 
-- an optional `name` string (defaults to `Custom theme`);
+- an optional `name` string (defaults to `Custom theme`), or a `themes` array of
+  complete theme objects;
 - complete `light` and `dark` objects;
 - every known palette key (`background`, `foreground`, `heading`, `muted`,
   `border`, `accent`, `surface`, `codeBackground`, `codeForeground`,
@@ -44,13 +48,13 @@ path and file mtime, so editing the file is picked up on the next render/export.
 
 ## Tests
 
-- `test/markdown-themes.test.ts`: complete custom file parsing, light/dark
-  resolution, Preview/PDF palette selection, missing dark palette and invalid
-  color rejection.
+- `test/markdown-themes.test.ts`: complete custom file parsing, collection
+  parsing/selection, light/dark resolution, Preview/PDF palette selection,
+  missing dark palette and invalid color rejection.
 - `test/preview-theme.test.ts`: custom selection marker contains both palettes.
 - `test/extension.test.ts`: Import/Export commands and theme enum entries are
   declared in the manifest.
-- Full root suite: **341 tests, 338 pass, 3 Poppler raster skips**.
+- Full root suite: **345 tests, 342 pass, 3 Poppler raster skips**.
 - `tsc --noEmit` passes.
 - Packaged runtime remains network-blocked; normal/details and macro PDFs still
   export with no `merror`.
@@ -61,10 +65,10 @@ The 0.0.22 file was removed by the later single-package retention policy; the
 following identity remains as provenance.
 
 - Historical file: `dist/one-markdown-0.0.22.vsix`
-- Bytes: 21,874,362 (20.86 MiB)
-- SHA-256: `7a302cc5f276ae9a1a9ae22a5c33f4c9a4d244191610bec6f813621b575ce8b7`
+- Bytes: 21,876,983 (20.86 MiB)
+- SHA-256: `f8a802417e469d564f7cc92d2a510e9fd1c10be6c5f18bf139e7d2bac8d6fede`
 - 30 ZIP entries; rebuilt bundles and README match the extracted payload.
-- `dist/` contains only this VSIX and its `.sha256`; 0.0.21 was removed by the
+- `dist/` contains only this VSIX and its `.sha256`; 0.0.28 was removed by the
   single-package policy.
 
 ## Chrome computed-color follow-up (0.0.28)
@@ -84,8 +88,8 @@ link, code and diagram colors.
 
 ## Boundaries
 
-- Only one custom theme file is selected at a time; there is no multi-theme
-  library or theme gallery.
+- One custom theme file is selected at a time; a file may hold multiple themes,
+  but there is no gallery/import folder sync.
 - Custom themes are color palettes only; fonts, layout and syntax-token colors
   are not imported from Typora CSS.
 - Import/Export dialog and QuickPick behavior were not physically exercised in
