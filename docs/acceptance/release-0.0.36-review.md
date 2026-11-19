@@ -27,13 +27,18 @@ Run result: `success: true`, no failures.
 
 - Type checking passes.
 - Root suite: **346 tests, 343 pass, 3 Poppler raster skips** on macOS arm64.
-- Installed VS Code 1.147.0 extension-host suite: 26 commands, editing, lists,
-  tables, footnotes, TOC CodeLens, range-format provider.
+- Installed VS Code 1.147.0 extension-host suite on 0.0.36: 26 commands,
+  editing, lists, tables, footnotes, TOC CodeLens, range-format provider,
+  theme-folder reload + watcher.
+- Three-profile activation probe on 0.0.36: all cold-eligible, 11.9-14.1 ms
+  wall, no failures.
 - Native Markdown Editor host: picker copy/collision, explicit range, split
   target, undo/redo, cursor limitation.
-- Three-profile activation probe: all cold-eligible, 10.3-15.3 ms wall.
 - Headless Chrome: 14 theme pages, including custom and override palettes,
   copy-code buttons.
+- Renderer-level native VS Code 1.147 UI: native table-cell edit/save,
+  collapsible details, live Drake -> Vue Preview theme switch, Preview Copy
+  click/clipboard, TOC CodeLens click/save and Format Document.
 - Real PDFs: details/table/page-number/header/footer/metadata/outline/language.
 - Packaged runtime: normal/details and macro exports, zero `merror`, zero
   observed network API use.
@@ -48,9 +53,12 @@ Then open a Markdown file and use the command palette or Markdown Preview.
 
 ## Explicitly not verified
 
-- Native table cell editing, collapsible `<details>` interaction, physical
-  Format Selection keys, CodeLens clicks, live Preview theme switching, Copy
-  clipboard/focus, and QuickPick/file-dialog interaction.
+- OS-level physical keyboard/mouse, Format Selection on a table selection, and
+  file-dialog interaction remain unverified. Native table-cell edit/save,
+  collapsible `<details>`, TOC CodeLens click, live Preview theme switching,
+  Copy click/clipboard and Format Document were verified with CDP renderer
+  input in the isolated 1.147 window; see
+  [native UI renderer review](native-ui-renderer-1.147-review.md).
 - A physical PDF viewer bookmark/metadata inspection by a human.
 - Linux, other VS Code versions, and a genuinely fresh/offline machine.
 - A second-machine installation/rollback.

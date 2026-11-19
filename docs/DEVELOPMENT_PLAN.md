@@ -45,6 +45,12 @@ Preview/PDF 共用，非法值忽略。0.0.21 增加可选 PDF 页眉/页脚，�
 组合。0.0.22 增加单文件自定义主题导入/导出，完整 Palette 校验。0.0.23 增加 PDF
 title/author 元数据，并验证标题 outline。0.0.24 增加 PDF keywords 元数据。0.0.25 增加 PDF outlineDepth。0.0.26 增加 PDF language/region。0.0.27 增加 PDF 页眉/页脚对齐与字号。0.0.28 增加 PDF 页码样式。0.0.29 支持自定义主题集合/选择。0.0.30 支持主题文件夹导入/合并。0.0.31 支持 PDF 页眉/页脚多行。0.0.32 支持主题文件夹重新加载。0.0.33 支持 TOC 标题。0.0.34 支持主题文件夹文件监听。0.0.35 支持 PDF 页眉/页脚垂直偏移。0.0.36 增加 Preview 代码复制按钮。
 
+2026-11-22 原生 UI renderer 验收：在隔离 VS Code 1.147 窗口通过 CDP renderer
+输入验证原生 Markdown Editor 表格单元格编辑/保存、`<details>` 展开/折叠、真实
+命令 palette 实时切换 Preview 主题、Preview Copy 点击/剪贴板、TOC CodeLens
+点击/保存和 Format Document；Format Selection、OS 级物理键鼠、Linux/离线机器
+仍明确未验。
+
 2026-11-19 范围格式化：注册 Markdown range provider，只格式化选择完全覆盖的
 顶层 block；半截 block 不变，raw HTML/math 跳过，保留 CRLF/LF、EOF 换行和
 取消/版本守卫。0.0.16 的 328 项根测试与包后检查通过；真实 Format Selection

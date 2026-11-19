@@ -82,7 +82,16 @@ addition to the four named themes and auto: 12 pages pass with computed custom
 light/dark heading/accent colors. This is still headless Chrome evidence, not a
 physical VS Code Preview window.
 
-The installed extension-host suite also passes on **VS Code 1.147.0** in an
+A renderer-level native UI run on an isolated **VS Code 1.147.0** window now
+verifies native Markdown Editor table-cell editing and save (`| 1 |` -> `| 19 |`),
+collapsible `<details>` expand/collapse, live Preview theme switching
+(Drake -> Vue) through the real command palette, Preview Copy click with correct
+clipboard text, TOC CodeLens click/update/save, and Format Document. Input used
+CDP renderer events in the actual workbench, not OS-level physical keyboard/
+mouse. Format Selection on an exact table selection did not change the table
+and remains unverified.
+
+The current 0.0.36 installed host suite also passes on **VS Code 1.147.0** in an
 isolated profile: 26 commands, quick edits, source lists, table formatting/
 editing and footnote navigation, with no missing command. A further editor-API
 run found and executed the stale TOC CodeLens (`mde.toc.createOrUpdate`) and
@@ -90,7 +99,7 @@ format a table through `vscode.executeFormatRangeProvider`, leaving heading and
 trailing prose unchanged; this is API evidence, not physical keys/CodeLens
 click. `scripts/verify-writing-host.mjs` is now portable across Windows and
 macOS and passed on 1.147 with the same suite. Its activation probe also passed
-in three isolated fresh profiles (0.0.24, cold-eligible wall 10.3-15.3 ms, no
+in three isolated fresh profiles (0.0.36, cold-eligible wall 11.9-14.1 ms, no
 failures), with lazy markdownlint-service loading and no commands registered
 before activation. The 0.0.17 host run
 exposed a stale-selection `lineAt` error after a document shrink; 0.0.18 clamps
@@ -103,8 +112,8 @@ created a two-theme folder, reloaded it, changed a theme file and observed the
 watcher regenerate the collection with the new accent. A real details PDF, a real
 page-numbered PDF, the 14-page Chrome theme check and the extracted packaged
 runtime (normal document with details, macro document, no `merror`, zero
-network API use) pass. The installed host suite is separate; none of these
-checks establishes native table/details/Preview or physical UI acceptance.
+network API use) pass. The installed host suite is separate from the renderer-level native UI run
+above; OS-level physical keyboard/mouse and Format Selection remain open.
 
 Automated release audit `node scripts/verify-release.mjs` checks the single
 VSIX/checksum, hash, ZIP signature/size, STATUS version/hash and README install
@@ -115,8 +124,9 @@ SHA-256 `c69da053e9c6c469076e5f63cab8dc422c66b988a4bb08835c0e8ea559897479`.
 All 30 ZIP entries are present, the manifest identifies 0.0.36, and every
 rebuilt runtime bundle, `media/preview-theme.css` and README compares
 byte-for-byte with the payload. See the
-[activation probe](acceptance/activation-0.0.24-review.md),
+[activation probe](acceptance/activation-0.0.36-review.md),
 [host editor API review](acceptance/host-editor-api-1.147-review.md),
+[native UI renderer review](acceptance/native-ui-renderer-1.147-review.md),
 [native editor host review](acceptance/native-editor-1.147-review.md),
 [release readiness](acceptance/release-0.0.36-review.md),
 [PDF metadata review](acceptance/pdf-metadata-review.md),
