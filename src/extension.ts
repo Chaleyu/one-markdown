@@ -664,6 +664,8 @@ function exportPaperOverrides(): Partial<ExportPaperTheme> {
   const margin = configuration.get<string>("margin", "18mm");
   const fontSizePt = configuration.get<number>("fontSizePt", 10.5);
   const pageNumbers = configuration.get<boolean>("pageNumbers", false);
+  const header = configuration.get<string>("header", "");
+  const footer = configuration.get<string>("footer", "");
   return {
     ...themePaper(
       currentMarkdownThemeName(),
@@ -673,7 +675,9 @@ function exportPaperOverrides(): Partial<ExportPaperTheme> {
     pageSize,
     margin,
     fontSizePt,
-    pageNumbers
+    pageNumbers,
+    header,
+    footer
   };
 }
 

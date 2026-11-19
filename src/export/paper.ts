@@ -17,6 +17,8 @@ export const DEFAULT_EXPORT_PAPER: Readonly<ExportPaperTheme> = {
   tableHeader: "#e8f0fe",
   diagramBackground: "#ffffff",
   pageNumbers: false,
+  header: "",
+  footer: "",
   bodyFontFamily: "Noto Sans SC",
   monoFontFamily: "JetBrains Mono",
   mathFontFamily: "Noto Sans Math"
@@ -44,6 +46,19 @@ export function resolvePaperTheme(
       throw new MarkdownExportError(
         "invalid-paper-theme",
         `Paper color "${name}" must be a six-digit hex color.`
+      );
+    }
+  }
+  for (const name of ["header", "footer"] as const) {
+    const value = paper[name];
+    if (
+      typeof value !== "string" ||
+      value.length > 200 ||
+      /[\r\n\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(value)
+    ) {
+      throw new MarkdownExportError(
+        "invalid-paper-theme",
+        `Paper ${name} must be a single line of at most 200 characters.`
       );
     }
   }

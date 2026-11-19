@@ -208,3 +208,42 @@ test("exports an opt-in page-numbered PDF", {
     await typst.dispose();
   }
 });
+
+test("exports opt-in PDF header and footer text", {
+  timeout: 180_000
+}, async () => {
+  const typst = createTypstRuntime({
+    readAsset: assetPath => readFile(assetPath)
+  });
+  try {
+    const result = await markdownToPdf({
+      source: {
+        markdown: "# Header footer\n\nBody.\n",
+        documentUri: "file:///workspace/header-footer.md"
+      },
+      resources: {
+        readImage: () => Promise.reject(new Error("unexpected image"))
+      },
+      typst,
+      paper: {
+        header: "DRAFT #1",
+        footer: "Confidential",
+        pageNumbers: true
+      }
+    });
+    assert.match(result.typstSource, /header: align\(center\)/);
+    assert.match(result.typstSource, /DRAFT \\#1/);
+    assert.match(result.typstSource, /footer: (?:context )?align\(center\)/);
+    assert.match(result.typstSource, /Confidential/);
+    assert.match(result.typstSource, /counter\(page\)\.display\(\)/);
+    assert.equal(
+      new TextDecoder("ascii").decode(result.pdf.subarray(0, 5)),
+      "%PDF-"
+    );
+    const text = await extractPdfText(result.pdf);
+    assert.match(text, /DRAFT #1/);
+    assert.match(text, /Confidential/);
+  } finally {
+    await typst.dispose();
+  }
+});

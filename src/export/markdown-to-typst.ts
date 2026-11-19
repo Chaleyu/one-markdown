@@ -1405,7 +1405,7 @@ function renderImageAsset(
 function buildDocument(body: string, paper: ExportPaperTheme): string {
   const color = (value: string): string => `rgb(${quoteTypst(value)})`;
   return [
-    `#set page(paper: ${quoteTypst(paper.pageSize)}, margin: ${paper.margin}, fill: ${color(paper.background)}${paper.pageNumbers ? ', numbering: "1"' : ""})`,
+    `#set page(${pageOptions(paper)})`,
     `#set text(font: ${quoteTypst(paper.bodyFontFamily)}, size: ${paper.fontSizePt}pt, fill: ${color(paper.foreground)})`,
     `#show math.equation: set text(font: ${quoteTypst(paper.mathFontFamily)})`,
     `#set par(justify: true, leading: 0.72em)`,
@@ -1433,6 +1433,33 @@ function isDarkColor(hex: string): boolean {
   const green = Number.parseInt(hex.slice(3, 5), 16) / 255;
   const blue = Number.parseInt(hex.slice(5, 7), 16) / 255;
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue < 0.5;
+}
+
+function pageOptions(paper: ExportPaperTheme): string {
+  const options = [
+    `paper: ${quoteTypst(paper.pageSize)}`,
+    `margin: ${paper.margin}`,
+    `fill: rgb(${quoteTypst(paper.background)})`
+  ];
+  const header = paper.header.trim();
+  const footer = paper.footer.trim();
+  if (paper.pageNumbers && !footer) {
+    options.push('numbering: "1"');
+  }
+  if (header) {
+    options.push(
+      `header: align(center)[#text(size: 8pt, fill: rgb(${quoteTypst(paper.muted)}))[${escapeTypstText(header)}]]`
+    );
+  }
+  if (footer) {
+    const pageNumber = paper.pageNumbers
+      ? " #h(0.6em) #counter(page).display()"
+      : "";
+    options.push(
+      `footer: ${paper.pageNumbers ? "context " : ""}align(center)[#text(size: 8pt, fill: rgb(${quoteTypst(paper.muted)}))[${escapeTypstText(footer)}]${pageNumber}]`
+    );
+  }
+  return options.join(", ");
 }
 
 function taskListDefinitions(paper: ExportPaperTheme): string[] {

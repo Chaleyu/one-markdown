@@ -19,6 +19,7 @@
 
 ## Verification
 
+- [0.0.21 PDF header and footer](acceptance/pdf-header-footer-review.md)
 - [0.0.20 theme color overrides](acceptance/theme-overrides-review.md)
 - [0.0.19 configurable table of contents](acceptance/toc-options-review.md)
 - [0.0.18 format-on-save probe](acceptance/cold-save-review.md)
