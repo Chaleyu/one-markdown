@@ -101,7 +101,10 @@ node scripts/verify-markdown-themes.mjs
 
 ## Package
 
-- File: `dist/one-markdown-0.0.14.vsix`
+The 0.0.14 file was removed by the later single-package retention policy; the
+following identity remains as provenance.
+
+- Historical file: `dist/one-markdown-0.0.14.vsix`
 - Bytes: 21,864,697 (20.85 MiB)
 - SHA-256: `fb943836f67cdb2a09259590cddc043799abc1d9a87f762edc420ab44081c12f`
 - 30 ZIP entries; every rebuilt runtime bundle and `media/preview-theme.css`

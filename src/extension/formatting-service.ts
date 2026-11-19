@@ -5,10 +5,22 @@ import {
   type MarkdownFormatOptions,
   type MarkdownProseWrap
 } from "../document/markdown-formatter";
+import { topLevelMarkdownBlocks } from "../document/markdown-blocks";
+import {
+  preferredLineEnding,
+  splitTextLines
+} from "../document/text-lines";
 
 export interface FormattingService {
   provideDocumentFormattingEdits(
     document: vscode.TextDocument,
+    options: vscode.FormattingOptions,
+    token: vscode.CancellationToken
+  ): Promise<vscode.TextEdit[]>;
+
+  provideDocumentRangeFormattingEdits(
+    document: vscode.TextDocument,
+    range: vscode.Range,
     options: vscode.FormattingOptions,
     token: vscode.CancellationToken
   ): Promise<vscode.TextEdit[]>;
@@ -36,6 +48,62 @@ export class MarkdownFormattingService implements FormattingService {
     return [
       new vscode.TextEdit(fullDocumentRange(document), formatted)
     ];
+  }
+
+  async provideDocumentRangeFormattingEdits(
+    document: vscode.TextDocument,
+    range: vscode.Range,
+    options: vscode.FormattingOptions,
+    token: vscode.CancellationToken
+  ): Promise<vscode.TextEdit[]> {
+    throwIfCancelled(token);
+    const version = document.version;
+    const source = document.getText();
+    const lines = splitTextLines(source);
+    const eol = preferredLineEnding(source);
+    const bounds = selectedBlockBounds(range, lines);
+    if (bounds.maxEnd <= bounds.minStart) {
+      return [];
+    }
+    const blocks = topLevelMarkdownBlocks(source).filter(block =>
+      block.startLine >= bounds.minStart &&
+      block.endLine <= bounds.maxEnd
+    );
+    const edits: vscode.TextEdit[] = [];
+    for (const block of blocks) {
+      throwIfCancelled(token);
+      const blockStart = lines[block.startLine]?.start ?? source.length;
+      const endLine = lines[block.endLine];
+      const blockEnd = endLine ? endLine.start : source.length;
+      const blockSource = source.slice(blockStart, blockEnd);
+      const formatted = await format(
+        blockSource,
+        formattingOptions(document, options)
+      );
+      throwIfCancelled(token);
+      if (document.version !== version) {
+        return [];
+      }
+      const replacement = normalizeBlockReplacement(
+        blockSource,
+        formatted,
+        eol,
+        block.endLine >= lines.length && !source.endsWith(eol)
+      );
+      if (replacement === blockSource) {
+        continue;
+      }
+      edits.push(
+        new vscode.TextEdit(
+          new vscode.Range(
+            document.positionAt(blockStart),
+            document.positionAt(blockEnd)
+          ),
+          replacement
+        )
+      );
+    }
+    return edits;
   }
 
   async formatDocument(document: vscode.TextDocument): Promise<boolean> {
@@ -92,6 +160,42 @@ function explicitFormattingOptions(
     tabSize: configuration.get<number>("formatting.tabWidth", 2),
     insertSpaces: !configuration.get<boolean>("formatting.useTabs", false)
   };
+}
+
+function selectedBlockBounds(
+  range: vscode.Range,
+  lines: ReturnType<typeof splitTextLines>
+): { readonly minStart: number; readonly maxEnd: number } {
+  const startLine = Math.max(0, range.start.line);
+  const endLine = Math.max(startLine, range.end.line);
+  const minStart = range.start.character === 0
+    ? startLine
+    : startLine + 1;
+  const endLineContent = lines[endLine]?.content.length ?? 0;
+  const maxEnd =
+    range.end.character === 0 && endLine > startLine
+      ? endLine
+      : range.end.character >= endLineContent
+        ? endLine + 1
+        : endLine;
+  return { minStart, maxEnd };
+}
+
+function normalizeBlockReplacement(
+  original: string,
+  formatted: string,
+  eol: string,
+  stripFinalEol: boolean
+): string {
+  let replacement = formatted
+    .replace(/\r\n?/g, "\n")
+    .replace(/\n/g, eol);
+  if (stripFinalEol && replacement.endsWith(eol)) {
+    replacement = replacement.slice(0, -eol.length);
+  } else if (!replacement.endsWith(eol)) {
+    replacement += eol;
+  }
+  return replacement === original ? original : replacement;
 }
 
 function fullDocumentRange(document: vscode.TextDocument): vscode.Range {

@@ -1,14 +1,16 @@
 # VS Code compatibility acceptance
 
-## 0.0.15 target: VS Code 1.147
+## 0.0.16 target: VS Code 1.147
 
-`one-markdown 0.0.15` declares `engines.vscode: ^1.147.0`. The latest published
+`one-markdown 0.0.16` declares `engines.vscode: ^1.147.0`. The latest published
 type package at build time is `@types/vscode` 1.146.0; no 1.147-only public API
-is used. This candidate is verified by `tsc --noEmit`, 323 root tests (320 pass,
-3 Poppler raster skips), a real `<details>` PDF, the 10-page headless Chrome
-theme check and the extracted packaged runtime. It has **not** been exercised
-in an installed VS Code 1.147 Markdown Editor window; native table cell editing
-and collapsible details remain separate physical UI checks. Details are in the
+is used. This candidate is verified by `tsc --noEmit`, 328 root tests (325 pass,
+3 Poppler raster skips), a real `<details>` PDF, range-formatting service
+tests, the 10-page headless Chrome theme check and the extracted packaged
+runtime. It has **not** been exercised in an installed VS Code 1.147 Markdown
+Editor window; native table cell editing, collapsible details and physical
+Format Selection keys remain separate UI checks. Details are in the
+[range formatting review](acceptance/range-formatting-review.md) and
 [VS Code 1.147 review](acceptance/vscode-1.147-review.md).
 
 ## Historical VS Code 1.144 acceptance

@@ -95,6 +95,21 @@ public extension API. With no reliable active source cursor, the command does
 not guess a position: it offers VS Code's own workspace image command instead.
 The command does not read the system clipboard.
 
+## Changes in 0.0.16
+
+Markdown **Format Selection** now works through a registered range formatting
+provider. It formats only complete top-level blocks fully covered by the
+selection — paragraphs, lists, tables, blockquotes, fenced/indented code and
+rules. A selection that cuts a block in half is left unchanged, raw HTML and
+math blocks are skipped, and text outside the selected blocks is never
+rewritten. The provider reuses the offline Prettier core and keeps CRLF/LF,
+EOF newline state, cancellation and document-version guards.
+
+`pnpm package` now keeps only the current VSIX and checksum in `dist/`: it
+writes `one-markdown-0.0.16.vsix.sha256`, then removes older
+`one-markdown-*.vsix` and checksum files. Cleanup runs only after the new
+package passes the size budget and checksum write.
+
 ## Changes in 0.0.15
 
 The extension now targets **VS Code 1.147** (`engines.vscode: ^1.147.0`).
@@ -501,6 +516,13 @@ change `editor.defaultFormatter` or `editor.formatOnSave`; an existing Prettier
 selection remains authoritative. The explicit `one-markdown: Format Document`
 command always invokes this formatter without changing those settings.
 
+A Markdown range formatting provider is also registered. **Format Selection**
+formats only complete top-level blocks fully covered by the selection (for
+example a paragraph, list, table or fenced block). A selection that cuts a block
+in half is left unchanged, and raw HTML/math blocks are skipped. Each selected
+block is formatted independently with the same options, cancellation and
+document-version guards; text outside the selected blocks is not rewritten.
+
 `pnpm verify:editor-browser` launches installed Chrome headlessly across
 separate local resource and host origins. It verifies that the Markdown
 Editor's injected inline bootstrap runs, the external Editor bundle and
@@ -513,11 +535,16 @@ neutral waveform lines, preserved bus colors, and unexplained black glyph area,
 then writes PNGs under `out/visual/`.
 
 The packaged extension is written to
-`dist/one-markdown-0.0.15.vsix`. Install it with:
+`dist/one-markdown-0.0.16.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.0.15.vsix
+code --install-extension dist/one-markdown-0.0.16.vsix
 ```
+
+`pnpm package` keeps only the current candidate in `dist`: after a successful
+package it removes older `one-markdown-*.vsix` and checksum files and writes a
+fresh `<name>-<version>.vsix.sha256`. Historical package hashes in project
+reports remain as evidence, but old VSIX files are no longer retained.
 
 ## Scope
 

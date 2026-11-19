@@ -38,8 +38,10 @@ without the required user instruction.
 - `docs/STATUS.md` and `docs/FEATURE_MATRIX.md`: actual progress and remaining work.
 - `.acceptance/`, `.local/`, `out/` and `dist/`: ignored local evidence/state/output.
 
-Do not delete historical acceptance runs or installation packages as a default
-cleanup step. Local agent IDs, account quota details and scheduling checkpoints
+Do not delete historical acceptance runs. Packaging intentionally retains only
+the current VSIX in `dist/`; after a successful package the script removes older
+`one-markdown-*.vsix` and checksum artifacts, while historical reports and
+hashes remain tracked evidence. Local agent IDs, account quota details and scheduling checkpoints
 belong in `.local/CONTINUATION.md`, not in new tracked project documentation.
 
 Maintain offline operation and resource budgets. Never execute diagram input or

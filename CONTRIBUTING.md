@@ -11,7 +11,9 @@ pnpm test
 pnpm package
 ```
 
-`pnpm package` writes `dist/<package-name>-<version>.vsix`. The extension bundles
+`pnpm package` writes `dist/<package-name>-<version>.vsix` and its `.sha256`
+checksum, then removes older `one-markdown-*.vsix` and checksum files so only
+the current candidate remains in `dist/`. The extension bundles
 its runtime and fonts; end users do not need Node.js, pnpm, an external TeX
 installation or a browser driver to use the installed extension.
 

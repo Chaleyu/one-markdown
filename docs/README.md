@@ -19,6 +19,7 @@
 
 ## Verification
 
+- [0.0.16 Markdown range formatting and package evidence](acceptance/range-formatting-review.md)
 - [0.0.15 VS Code 1.147 follow-up and package evidence](acceptance/vscode-1.147-review.md)
 - [0.0.14 Preview/PDF themes and package evidence](acceptance/theme-review.md)
 - [0.0.13 PDF math macros and package evidence](acceptance/math-macros-review.md)
@@ -49,8 +50,10 @@
 - [Extension compatibility](COMPATIBILITY.md)
 - [Command icons](UI_ACCEPTANCE.md)
 
-Reports distinguish source implementation, isolated tests, actual VS Code host
-tests and unverified platforms. Older package names and hashes are historical
+Only the current VSIX and its checksum are retained in `dist/`; historical
+package hashes in reports are provenance, not files still present. Reports
+distinguish source implementation, isolated tests, actual VS Code host tests
+and unverified platforms. Older package names and hashes are historical
 evidence, not the current product identity. Generated evidence remains in the
 ignored `.acceptance/` directory; the permanent harnesses live in `scripts/` and
 `test/` so checks can be repeated on another checkout.

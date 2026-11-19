@@ -176,7 +176,7 @@ test("registers the formatter without changing default or save settings", async 
     extension,
     /registerDocumentFormattingEditProvider/
   );
-  assert.doesNotMatch(
+  assert.match(
     extension,
     /registerDocumentRangeFormattingEditProvider/
   );

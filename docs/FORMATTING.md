@@ -125,8 +125,8 @@ The fixed 0.0.4 package, introduced in 0.0.0 and retained through 0.0.4,
 registers:
 
 - `one-markdown: Format Document` (`mde.formatDocument`).
-- A Markdown document formatting edit provider through
-  `src/extension/formatting-service.ts`.
+- A Markdown document formatting edit provider and a Markdown range formatting
+  edit provider through `src/extension/formatting-service.ts`.
 
 The provider reads
 `oneMarkdown.formatting.printWidth`, `.proseWrap`, `.tabWidth` and `.useTabs`;
@@ -139,9 +139,22 @@ The manifest does not change `editor.defaultFormatter` or
 the Prettier extension; format-on-save operates only when the user has already
 enabled it and selected this provider.
 
-No Markdown range formatting provider is registered in 0.0.4. A range provider
-remains future work and must reuse this core without changing text outside the
-requested range.
+## Range formatting
+
+Since 0.0.16 the extension registers a Markdown
+`DocumentRangeFormattingEditProvider`. **Format Selection** uses
+`src/document/markdown-blocks.ts` to obtain top-level MarkdownIt source maps,
+then formats only blocks whose complete line range is covered by the selection.
+A selection that starts or ends inside a paragraph, list, table or fence is left
+unchanged. Raw HTML and math blocks are excluded because formatting them as
+Markdown fragments could alter literals.
+
+Each complete block is sent to the same Prettier core independently. The
+provider preserves the document's CRLF/LF convention, skips blocks that format
+to identical bytes, keeps the no-final-newline state for a block at EOF, and
+rechecks cancellation and document version after every asynchronous format.
+Edits are returned only for the selected block ranges; text outside them is not
+rewritten. Existing Format Document and format-on-save behavior are unchanged.
 
 The pure core module itself still does not register providers, read settings or
 implement format-on-save; the VS Code adapter is a separate integration.
@@ -327,7 +340,6 @@ real picker interaction remains a UI acceptance item.
 
 ## Not measured or not implemented
 
-- VS Code range formatting provider.
 - UI behavior for choosing this provider when the Prettier extension is also
   installed; programmatic workspace selection plus real save is verified.
 - Exact visual formatting compatibility with the installed Prettier extension.
@@ -336,3 +348,6 @@ real picker interaction remains a UI acceptance item.
   Markdown grammar.
 - Byte-for-byte preservation of prose whitespace or fence delimiter length;
   semantic rendering and literal code content are the required invariants.
+- Range formatting never cuts a block to fit a partial selection; it is a
+  no-op in that case rather than a partial rewrite.
+- Raw HTML/math blocks are intentionally skipped by range formatting.

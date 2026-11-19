@@ -192,6 +192,10 @@ export function activate(context: vscode.ExtensionContext): MdeExtensionApi {
     vscode.languages.registerDocumentFormattingEditProvider(
       { language: "markdown" },
       new LazyMarkdownFormattingProvider(context)
+    ),
+    vscode.languages.registerDocumentRangeFormattingEditProvider(
+      { language: "markdown" },
+      new LazyMarkdownRangeFormattingProvider(context)
     )
   );
 
@@ -301,6 +305,30 @@ function getExportHost(context: vscode.ExtensionContext): ExportHost {
     });
   }
   return exportHost;
+}
+
+class LazyMarkdownRangeFormattingProvider
+implements vscode.DocumentRangeFormattingEditProvider {
+  readonly #context: vscode.ExtensionContext;
+
+  constructor(context: vscode.ExtensionContext) {
+    this.#context = context;
+  }
+
+  async provideDocumentRangeFormattingEdits(
+    document: vscode.TextDocument,
+    range: vscode.Range,
+    options: vscode.FormattingOptions,
+    token: vscode.CancellationToken
+  ): Promise<vscode.TextEdit[]> {
+    return getFormattingService(this.#context)
+      .provideDocumentRangeFormattingEdits(
+        document,
+        range,
+        options,
+        token
+      );
+  }
 }
 
 class LazyMarkdownFormattingProvider

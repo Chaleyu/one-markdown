@@ -107,7 +107,10 @@ node scripts/measure-packaged-runtime.mjs /tmp/one-markdown-065/extension
 
 ## Package
 
-- File: `dist/one-markdown-0.0.13.vsix`
+The 0.0.13 file was removed by the later single-package retention policy; the
+following identity remains as provenance.
+
+- Historical file: `dist/one-markdown-0.0.13.vsix`
 - Bytes: 21,858,539 (20.85 MiB)
 - SHA-256: `d2c9b3ebb33caa332fb080c5f517cad151e7f764c419cb9a953bc84ee613d69e`
 - 29 ZIP entries; every rebuilt runtime bundle compared byte-for-byte with the

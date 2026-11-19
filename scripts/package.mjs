@@ -1,4 +1,12 @@
-import { mkdir, readFile, stat } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import {
+  mkdir,
+  readFile,
+  readdir,
+  stat,
+  unlink,
+  writeFile
+} from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -53,6 +61,44 @@ if (packagedBytes > maxCompressedBytes) {
     `the budget is ${maxCompressedBytes / 1024 / 1024} MiB.`
   );
 }
+const digest = createHash("sha256")
+  .update(await readFile(outputFile))
+  .digest("hex");
+const checksumFile = `${outputFile}.sha256`;
+await writeFile(
+  checksumFile,
+  `${digest}  ${path.basename(outputFile)}\n`,
+  "utf8"
+);
+
+const outputNames = new Set([
+  path.basename(outputFile),
+  path.basename(checksumFile)
+]);
+const distDirectory = path.dirname(outputFile);
+if (path.resolve(distDirectory) !== path.resolve(projectDirectory, "dist")) {
+  throw new Error("Refusing to clean VSIX artifacts outside the project dist directory.");
+}
+const prefix = `${manifest.name}-`;
+const removed = [];
+for (const entry of await readdir(distDirectory, { withFileTypes: true })) {
+  if (
+    !entry.isFile() ||
+    !entry.name.startsWith(prefix) ||
+    !/\.vsix(?:\.sha256)?$/.test(entry.name) ||
+    outputNames.has(entry.name)
+  ) {
+    continue;
+  }
+  await unlink(path.join(distDirectory, entry.name));
+  removed.push(entry.name);
+}
 console.log(
   `VSIX budget passed: ${(packagedBytes / 1024 / 1024).toFixed(2)} MiB.`
+);
+console.log(`VSIX SHA-256: ${digest}`);
+console.log(
+  removed.length
+    ? `Removed ${removed.length} previous VSIX artifact(s): ${removed.join(", ")}`
+    : "No previous VSIX artifacts to remove."
 );
