@@ -51,6 +51,7 @@ async function run() {
     tableEditing: {},
     tableContextCache: {},
     linkValidation: {},
+    editorApi: {},
     failures: []
   };
   const markdownConfiguration = vscode.workspace.getConfiguration("markdown");
@@ -343,6 +344,102 @@ async function run() {
       "validate.enabled",
       null
     ) === false;
+
+    const tocPath = path.join(workspacePath, "toc-codelens-host.md");
+    await write(
+      tocPath,
+      [
+        "# Title",
+        "",
+        "<!-- mde:toc -->",
+        "- [Old](#old)",
+        "<!-- /mde:toc -->",
+        "",
+        "## New",
+        ""
+      ].join("\n")
+    );
+    const tocDocument = await vscode.workspace.openTextDocument(
+      vscode.Uri.file(tocPath)
+    );
+    await vscode.window.showTextDocument(tocDocument, { preview: false });
+    await delay(300);
+    const rawLenses = await vscode.commands.executeCommand(
+      "vscode.executeCodeLensProvider",
+      tocDocument.uri
+    );
+    const lenses = (Array.isArray(rawLenses) ? rawLenses : [])
+      .flat()
+      .filter(lens => lens && typeof lens === "object");
+    const tocLens = lenses.find(
+      lens => lens.command?.command === "mde.toc.createOrUpdate"
+    );
+    result.editorApi.tocCodeLensFound = Boolean(tocLens);
+    if (!tocLens) {
+      throw new Error("The stale TOC CodeLens was not provided.");
+    }
+    await vscode.commands.executeCommand("mde.toc.createOrUpdate", tocDocument.uri);
+    await delay(500);
+    const tocText = tocDocument.getText().replace(/\r\n/g, "\n");
+    result.editorApi.tocCodeLensUpdated =
+      tocText.includes("- [New](#new)") && !tocText.includes("[Old](#old)");
+    if (!result.editorApi.tocCodeLensUpdated) {
+      throw new Error(`The TOC command did not update the block: ${JSON.stringify(tocText)}`);
+    }
+
+    const rangePath = path.join(workspacePath, "range-host.md");
+    await write(
+      rangePath,
+      [
+        "# Range host",
+        "",
+        "|A|B|",
+        "| --- | --- |",
+        "|1|2|",
+        "",
+        "After"
+      ].join("\n")
+    );
+    const rangeDocument = await vscode.workspace.openTextDocument(
+      vscode.Uri.file(rangePath)
+    );
+    await vscode.window.showTextDocument(rangeDocument, { preview: false });
+    await delay(200);
+    const tableRange = new vscode.Range(
+      rangeDocument.positionAt(rangeDocument.getText().indexOf("|A|B|")),
+      rangeDocument.positionAt(
+        rangeDocument.getText().indexOf("|1|2|") + "|1|2|".length
+      )
+    );
+    const rangeEdits = await vscode.commands.executeCommand(
+      "vscode.executeFormatRangeProvider",
+      rangeDocument.uri,
+      tableRange,
+      { tabSize: 2, insertSpaces: true }
+    );
+    const edits = Array.isArray(rangeEdits) ? rangeEdits : [];
+    result.editorApi.rangeFormatEditCount = edits.length;
+    const workspaceEdit = new vscode.WorkspaceEdit();
+    for (const edit of edits) {
+      workspaceEdit.replace(rangeDocument.uri, edit.range, edit.newText);
+    }
+    const applied = await vscode.workspace.applyEdit(workspaceEdit);
+    await delay(300);
+    const rangeText = rangeDocument.getText().replace(/\r\n/g, "\n");
+    result.editorApi.rangeFormatApplied = applied;
+    result.editorApi.rangeFormattedTable = rangeText.includes("| A   | B   |");
+    result.editorApi.rangeKeptHeading = rangeText.startsWith("# Range host\n");
+    result.editorApi.rangeKeptTrailingProse = rangeText.endsWith("\nAfter");
+    if (
+      !applied ||
+      !result.editorApi.rangeFormattedTable ||
+      !result.editorApi.rangeKeptHeading ||
+      !result.editorApi.rangeKeptTrailingProse
+    ) {
+      throw new Error(
+        `Range formatting host check failed: ${JSON.stringify(result.editorApi)} ${JSON.stringify(rangeText)}`
+      );
+    }
   } catch (error) {
     result.failures.push(error instanceof Error
       ? error.stack ?? error.message

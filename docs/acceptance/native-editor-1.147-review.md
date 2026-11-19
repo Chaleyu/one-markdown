@@ -23,23 +23,25 @@ Candidate: `one-markdown 0.0.23` (local, not published).
   source target (offset 14 in this fixture).
 - File-picker insertion copied the image, inserted a relative Markdown
   reference, preserved the original bytes, incremented a colliding name, and
-  retained the copied asset after undo/redo operations.
+  passed undo/redo assertions after explicitly focusing the source editor.
 - Selection change during the picker produced no file or document write.
 - Native Markdown extension active; native insert-image command available.
 - System clipboard image data was not read; the public API does not expose it.
 
-## Caveat
+## Undo focus
 
-The suite recorded `undoRemovedReference: false` for this run; it does not
-assert that flag. Redo restoration was true. This review therefore does **not**
-claim native-editor image-reference undo as verified on 1.147; the historical
-0.0.9 physical claim is not relabelled. Follow-up should make the undo assertion
-deterministic and either fix or document the host/focus behavior.
+An earlier run executed `undo` while the picker path had not re-focused the
+source editor and recorded `undoRemovedReference: false`; the suite did not
+assert it. Re-running after an explicit `showTextDocument` before `undo` made
+the flag true, and it is now asserted together with redo. The observed
+requirement is that undo targets the active source editor, not that the edit is
+missing from the undo stack. This review claims native-editor image undo/redo as
+verified on 1.147 with the source editor focused.
 
 ## Evidence
 
 - `.acceptance/image/latest-host-run.json`
-- `.acceptance/image/host-runs/2026-11-19T15-56-40-068Z/result.json`
+- `.acceptance/image/host-runs/2026-11-19T15-58-57-590Z/result.json`
 - `test/image-host-runner.mjs` now supports macOS and Windows CLI/executable
   discovery and short temporary profile paths.
 

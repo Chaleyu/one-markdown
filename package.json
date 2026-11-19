@@ -2,7 +2,7 @@
   "name": "one-markdown",
   "displayName": "one-markdown",
   "description": "Offline Markdown editing, diagrams, linting, and PDF export for VS Code.",
-  "version": "0.0.23",
+  "version": "0.0.24",
   "publisher": "local-development",
   "license": "MIT",
   "packageManager": "pnpm@11.25.0",
@@ -711,6 +711,11 @@
           "type": "string",
           "default": "",
           "description": "Optional PDF document author metadata."
+        },
+        "mde.export.keywords": {
+          "type": "string",
+          "default": "",
+          "description": "Optional comma-separated PDF keywords metadata."
         }
       }
     },

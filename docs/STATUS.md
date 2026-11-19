@@ -4,7 +4,7 @@ Updated: 2026-11-19 (Asia/Shanghai)
 
 ## Current baseline
 
-The current local candidate is **0.0.23**, targeting **VS Code 1.147**
+The current local candidate is **0.0.24**, targeting **VS Code 1.147**
 (`engines.vscode: ^1.147.0`). Type definitions remain the latest published
 `@types/vscode` **1.146.0**; no 1.147-only public API is used.
 
@@ -13,8 +13,8 @@ complete top-level blocks fully covered by the selection; partial blocks and
 raw HTML/math blocks are left alone, with CRLF/LF, EOF newline, cancellation and
 document-version guards.
 
-PDF export now writes optional `mde.export.title` and `mde.export.author`
-metadata. Typst already derives PDF outline entries from Markdown headings; a
+PDF export now writes optional `mde.export.title`, `mde.export.author` and
+comma-separated `mde.export.keywords` metadata. Typst already derives PDF outline entries from Markdown headings; a
 regression now inspects both metadata and the heading outline.
 
 A single-file custom theme workflow is now available. **Import Markdown Theme**
@@ -55,13 +55,21 @@ miss remains open for other host/coexistence scenarios.
 A native Markdown Editor host run on **VS Code 1.147.0** opened
 `vscode.markdown.editor`, observed the expected native cursor limitation,
 explicit source-range fallback, split-view targeting, picker copy/collision and
-no-write selection-change behavior. Its `undoRemovedReference` flag was false and
-the suite does not assert it, so native-editor image undo is not claimed as
-verified on 1.147.
+no-write selection-change behavior. After explicitly focusing the source editor,
+undo removed the reference and redo restored it; both are now asserted. Undo
+targets the active source editor, not the native visual editor.
 
 The installed extension-host suite also passes on **VS Code 1.147.0** in an
 isolated profile: 26 commands, quick edits, source lists, table formatting/
-editing and footnote navigation, with no missing command. The 0.0.17 host run
+editing and footnote navigation, with no missing command. A further editor-API
+run found and executed the stale TOC CodeLens (`mde.toc.createOrUpdate`) and
+format a table through `vscode.executeFormatRangeProvider`, leaving heading and
+trailing prose unchanged; this is API evidence, not physical keys/CodeLens
+click. `scripts/verify-writing-host.mjs` is now portable across Windows and
+macOS and passed on 1.147 with the same suite. Its activation probe also passed
+in three isolated fresh profiles (0.0.24, cold-eligible wall 10.3-15.3 ms, no
+failures), with lazy markdownlint-service loading and no commands registered
+before activation. The 0.0.17 host run
 exposed a stale-selection `lineAt` error after a document shrink; 0.0.18 clamps
 the active line and the rerun has zero occurrences. This is extension-host
 evidence, not native table/details/Preview UI acceptance.
@@ -73,11 +81,13 @@ runtime (normal document with details, macro document, no `merror`, zero
 network API use) pass. The installed host suite is separate; none of these
 checks establishes native table/details/Preview or physical UI acceptance.
 
-Package: `dist/one-markdown-0.0.23.vsix`, **21,874,684 bytes** (20.86 MiB),
-SHA-256 `406394c07cf352d1016f1434276a723f4b780d247618761144ded62a680fada6`.
-All 30 ZIP entries are present, the manifest identifies 0.0.23, and every
+Package: `dist/one-markdown-0.0.24.vsix`, **21,874,906 bytes** (20.86 MiB),
+SHA-256 `b5ea2e7b3c9d33f1073d46805dd0a8c1590628e6df7593254ff69dfdc65d6e15`.
+All 30 ZIP entries are present, the manifest identifies 0.0.24, and every
 rebuilt runtime bundle, `media/preview-theme.css` and README compares
 byte-for-byte with the payload. See the
+[activation probe](acceptance/activation-0.0.24-review.md),
+[host editor API review](acceptance/host-editor-api-1.147-review.md),
 [native editor host review](acceptance/native-editor-1.147-review.md),
 [PDF metadata review](acceptance/pdf-metadata-review.md),
 [custom theme review](acceptance/custom-theme-review.md),
@@ -91,11 +101,21 @@ byte-for-byte with the payload. See the
 limits.
 
 `pnpm package` now keeps **only the current candidate** in `dist/`: after a
-successful package it writes `one-markdown-0.0.23.vsix.sha256` and removes older
+successful package it writes `one-markdown-0.0.24.vsix.sha256` and removes older
 `one-markdown-*.vsix` and checksum files. Historical package hashes in this
 document are provenance records, not retained files. Physical UI, installed-host,
 later VS Code releases and other platforms remain separate checks. No
 complete-plan claim is made.
+
+## Historical 0.0.23 baseline
+
+The preceding local candidate was **0.0.23**. It added optional PDF
+title/author metadata and verified heading outlines. Type checking and **342
+root tests** passed on macOS arm64.
+
+Package identity: `dist/one-markdown-0.0.23.vsix`, **21,874,684 bytes**, SHA-256
+`406394c07cf352d1016f1434276a723f4b780d247618761144ded62a680fada6` (file removed
+by the 0.0.24 single-package policy).
 
 ## Historical 0.0.22 baseline
 

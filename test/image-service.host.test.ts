@@ -155,10 +155,12 @@ export async function run(): Promise<void> {
       true
     );
 
+    await vscode.window.showTextDocument(document);
     await vscode.commands.executeCommand("undo");
     result.undoRemovedReference = !document
       .getText()
       .includes("<media/assets/照片 图.png>");
+    assertEqual(result.undoRemovedReference, true);
     assertEqual(await exists(firstAssetPath), true);
 
     await vscode.commands.executeCommand("redo");

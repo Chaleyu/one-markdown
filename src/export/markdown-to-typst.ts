@@ -1449,6 +1449,15 @@ function documentOptionsFor(paper: ExportPaperTheme): string[] {
   if (author) {
     options.push(`author: ${quoteTypst(author)}`);
   }
+  const keywords = paper.keywords
+    .split(",")
+    .map(keyword => keyword.trim())
+    .filter(Boolean);
+  if (keywords.length) {
+    options.push(
+      `keywords: (${keywords.map(keyword => quoteTypst(keyword)).join(", ")})`
+    );
+  }
   return options;
 }
 

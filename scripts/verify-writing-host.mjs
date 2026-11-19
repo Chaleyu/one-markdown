@@ -1,5 +1,6 @@
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import os from "node:os";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,8 +22,11 @@ if (activationProbeMode) {
 } else {
 const runId = new Date().toISOString().replace(/[:.]/g, "-");
 const runDirectory = path.join(projectDirectory, ".acceptance", "writing-host", runId);
-const userDataPath = path.join(runDirectory, "user-data");
-const extensionsPath = path.join(runDirectory, "extensions");
+const profileDirectory = process.platform === "win32"
+  ? runDirectory
+  : path.join(os.tmpdir(), `mde-writing-${Date.now()}`);
+const userDataPath = path.join(profileDirectory, "user-data");
+const extensionsPath = path.join(profileDirectory, "extensions");
 const workspacePath = path.join(runDirectory, "workspace");
 const resultPath = path.join(runDirectory, "result.json");
 const readyPath = path.join(runDirectory, "ready.json");
@@ -34,8 +38,16 @@ const vsixPath = path.join(
   "dist",
   `${manifest.name}-${manifest.version}.vsix`
 );
-const codeCommand = path.join(process.env.VSCODE_ROOT ?? path.join(process.env.LOCALAPPDATA ?? "", "Programs", "Microsoft VS Code"), "bin", "code.cmd");
-const codeExecutable = path.join(process.env.VSCODE_ROOT ?? path.join(process.env.LOCALAPPDATA ?? "", "Programs", "Microsoft VS Code"), "Code.exe");
+const codeCommand = process.platform === "win32"
+  ? path.join(process.env.VSCODE_ROOT ?? path.join(process.env.LOCALAPPDATA ?? "", "Programs", "Microsoft VS Code"), "bin", "code.cmd")
+  : process.platform === "darwin"
+    ? "/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code"
+    : "code";
+const codeExecutable = process.platform === "win32"
+  ? path.join(process.env.VSCODE_ROOT ?? path.join(process.env.LOCALAPPDATA ?? "", "Programs", "Microsoft VS Code"), "Code.exe")
+  : process.platform === "darwin"
+    ? "/Applications/Visual Studio Code.app/Contents/MacOS/Code"
+    : codeCommand;
 const harnessPath = path.join(
   projectDirectory,
   "test",
@@ -59,12 +71,10 @@ for (const directory of [
 const esbuild = path.join(
   projectDirectory,
   "node_modules",
-  "esbuild",
-  "bin",
-  "esbuild"
+  ".bin",
+  process.platform === "win32" ? "esbuild.cmd" : "esbuild"
 );
-const listBuild = spawnSync(process.execPath, [
-  esbuild,
+const listBuild = spawnSync(esbuild, [
   path.join(projectDirectory, "src", "extension", "list-editing-host.ts"),
   "--bundle",
   "--platform=node",
@@ -80,8 +90,7 @@ const listBuild = spawnSync(process.execPath, [
 if (listBuild.status !== 0) {
   throw new Error(`Could not build list host measurement:\n${listBuild.stderr}`);
 }
-const tableBuild = spawnSync(process.execPath, [
-  esbuild,
+const tableBuild = spawnSync(esbuild, [
   path.join(projectDirectory, "src", "document", "table-editing.ts"),
   "--bundle",
   "--platform=node",
@@ -112,29 +121,35 @@ await writeFile(
 });
 
 const isolated = createIsolatedVSCodeEnvironment(process.env);
-const install = spawnSync(
-  process.env.ComSpec ?? "C:\\Windows\\System32\\cmd.exe",
-  [
-    "/d",
-    "/s",
-    "/c",
-    "call",
-    codeCommand,
-    `--user-data-dir=${userDataPath}`,
-    `--extensions-dir=${extensionsPath}`,
-    "--disable-updates",
-    "--disable-telemetry",
-    "--install-extension",
-    vsixPath,
-    "--force"
-  ],
-  {
+if (process.platform !== "win32") {
+  delete isolated.environment.ELECTRON_RUN_AS_NODE;
+}
+const installArgs = [
+  `--user-data-dir=${userDataPath}`,
+  `--extensions-dir=${extensionsPath}`,
+  "--disable-updates",
+  "--disable-telemetry",
+  "--install-extension",
+  vsixPath,
+  "--force"
+];
+const install = process.platform === "win32"
+  ? spawnSync(
+    process.env.ComSpec ?? "C:\\Windows\\System32\\cmd.exe",
+    ["/d", "/s", "/c", "call", codeCommand, ...installArgs],
+    {
+      encoding: "utf8",
+      env: isolated.environment,
+      timeout: 120_000,
+      windowsHide: true
+    }
+  )
+  : spawnSync(codeCommand, installArgs, {
     encoding: "utf8",
     env: isolated.environment,
     timeout: 120_000,
     windowsHide: true
-  }
-);
+  });
 if (install.status !== 0) {
   throw new Error(`Extension install failed: ${install.stderr}`);
 }
@@ -150,10 +165,11 @@ const args = [
   "--skip-release-notes",
   "--no-cached-data",
   "--disable-gpu",
+  ...(process.platform === "darwin" ? ["--no-sandbox"] : []),
   workspacePath
 ];
 await writeFile(logPath, [
-  `$ Code.exe ${args.map(value => JSON.stringify(value)).join(" ")}`,
+  `$ ${path.basename(codeExecutable)} ${args.map(value => JSON.stringify(value)).join(" ")}`,
   `install=${install.stdout.trim()}`
 ].join("\n") + "\n");
 
@@ -223,8 +239,16 @@ async function runActivationProbeProfiles() {
     "dist",
     `${manifest.name}-${manifest.version}.vsix`
   );
-  const codeCommand = path.join(process.env.VSCODE_ROOT ?? path.join(process.env.LOCALAPPDATA ?? "", "Programs", "Microsoft VS Code"), "bin", "code.cmd");
-  const codeExecutable = path.join(process.env.VSCODE_ROOT ?? path.join(process.env.LOCALAPPDATA ?? "", "Programs", "Microsoft VS Code"), "Code.exe");
+  const codeCommand = process.platform === "win32"
+    ? path.join(process.env.VSCODE_ROOT ?? path.join(process.env.LOCALAPPDATA ?? "", "Programs", "Microsoft VS Code"), "bin", "code.cmd")
+    : process.platform === "darwin"
+      ? "/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code"
+      : "code";
+  const codeExecutable = process.platform === "win32"
+    ? path.join(process.env.VSCODE_ROOT ?? path.join(process.env.LOCALAPPDATA ?? "", "Programs", "Microsoft VS Code"), "Code.exe")
+    : process.platform === "darwin"
+      ? "/Applications/Visual Studio Code.app/Contents/MacOS/Code"
+      : codeCommand;
   const harnessPath = path.join(
     projectDirectory,
     "test",
@@ -253,8 +277,11 @@ async function runActivationProbeProfiles() {
   const profiles = [];
   for (let index = 1; index <= profileCount; index += 1) {
     const profileDirectory = path.join(runDirectory, `profile-${index}`);
-    const userDataPath = path.join(profileDirectory, "user-data");
-    const extensionsPath = path.join(profileDirectory, "extensions");
+    const profileRoot = process.platform === "win32"
+      ? profileDirectory
+      : path.join(os.tmpdir(), `mde-activation-${Date.now()}-${index}`);
+    const userDataPath = path.join(profileRoot, "user-data");
+    const extensionsPath = path.join(profileRoot, "extensions");
     const workspacePath = path.join(profileDirectory, "workspace");
     const resultPath = path.join(profileDirectory, "result.json");
     const readyPath = path.join(profileDirectory, "ready.json");
@@ -274,29 +301,35 @@ async function runActivationProbeProfiles() {
     );
 
     const isolated = createIsolatedVSCodeEnvironment(process.env);
-    const install = spawnSync(
-      process.env.ComSpec ?? "C:\\Windows\\System32\\cmd.exe",
-      [
-        "/d",
-        "/s",
-        "/c",
-        "call",
-        codeCommand,
-        `--user-data-dir=${userDataPath}`,
-        `--extensions-dir=${extensionsPath}`,
-        "--disable-updates",
-        "--disable-telemetry",
-        "--install-extension",
-        vsixPath,
-        "--force"
-      ],
-      {
+    if (process.platform !== "win32") {
+      delete isolated.environment.ELECTRON_RUN_AS_NODE;
+    }
+    const installArgs = [
+      `--user-data-dir=${userDataPath}`,
+      `--extensions-dir=${extensionsPath}`,
+      "--disable-updates",
+      "--disable-telemetry",
+      "--install-extension",
+      vsixPath,
+      "--force"
+    ];
+    const install = process.platform === "win32"
+      ? spawnSync(
+        process.env.ComSpec ?? "C:\\Windows\\System32\\cmd.exe",
+        ["/d", "/s", "/c", "call", codeCommand, ...installArgs],
+        {
+          encoding: "utf8",
+          env: isolated.environment,
+          timeout: 120_000,
+          windowsHide: true
+        }
+      )
+      : spawnSync(codeCommand, installArgs, {
         encoding: "utf8",
         env: isolated.environment,
         timeout: 120_000,
         windowsHide: true
-      }
-    );
+      });
     if (install.status !== 0) {
       throw new Error(
         `Activation profile ${index} extension install failed: ${install.stderr}`
@@ -314,12 +347,13 @@ async function runActivationProbeProfiles() {
       "--skip-release-notes",
       "--no-cached-data",
       "--disable-gpu",
+      ...(process.platform === "darwin" ? ["--no-sandbox"] : []),
       workspacePath
     ];
     await writeFile(
       logPath,
       [
-        `$ Code.exe ${args.map(value => JSON.stringify(value)).join(" ")}`,
+        `$ ${path.basename(codeExecutable)} ${args.map(value => JSON.stringify(value)).join(" ")}`,
         `install=${install.stdout.trim()}`
       ].join("\n") + "\n",
       "utf8"
