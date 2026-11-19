@@ -2,7 +2,7 @@
 
 Updated: 2026-11-19 (Asia/Shanghai)
 
-Candidate: `one-markdown 0.0.30` (local, not published).
+Candidate: `one-markdown 0.0.32` (local, not published).
 
 ## Workflow
 
@@ -17,7 +17,10 @@ Candidate: `one-markdown 0.0.30` (local, not published).
   Markdown extension to reload Preview plugins.
 - **Import Markdown Theme Folder** scans a folder's `.json` files, combines all
   single/collection themes, rejects duplicate names, writes a generated
-  collection to extension global storage, and selects one theme.
+  collection to extension global storage, selects one theme and remembers the
+  source folder in `oneMarkdown.customThemeFolder`.
+- **Reload Markdown Theme Folder** rescans the remembered folder, rewrites the
+  combined collection and keeps the current theme name when present.
 - **Export Markdown Theme** offers the four built-in themes and the loaded
   custom theme, then writes `{ name, light, dark }` JSON to a selected path.
 - The built-in **Select Markdown Theme** list includes `Custom theme file`; if
@@ -68,10 +71,10 @@ The 0.0.22 file was removed by the later single-package retention policy; the
 following identity remains as provenance.
 
 - Historical file: `dist/one-markdown-0.0.22.vsix`
-- Bytes: 21,877,596 (20.86 MiB)
-- SHA-256: `92a44383057e294de54e6ee3058763e952113925d967ac10db7015299f69f214`
+- Bytes: 21,878,185 (20.86 MiB)
+- SHA-256: `c0a2d9299a5b780b879541b829f59e72be29ad9e143baba6e83221e57e30ae0f`
 - 30 ZIP entries; rebuilt bundles and README match the extracted payload.
-- `dist/` contains only this VSIX and its `.sha256`; 0.0.29 was removed by the
+- `dist/` contains only this VSIX and its `.sha256`; 0.0.31 was removed by the
   single-package policy.
 
 ## Chrome computed-color follow-up (0.0.28)
@@ -92,7 +95,7 @@ link, code and diagram colors.
 ## Boundaries
 
 - One custom theme file is selected at a time. Folder import builds a combined
-  collection snapshot; it does not watch the source folder for changes.
+  collection snapshot; Reload is explicit and there is no filesystem watcher.
 - Custom themes are color palettes only; fonts, layout and syntax-token colors
   are not imported from Typora CSS.
 - Import/Export dialog and QuickPick behavior were not physically exercised in

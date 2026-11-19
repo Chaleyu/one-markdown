@@ -54,6 +54,7 @@ test("contributes the expected commands and Markdown Editor menus", async () => 
       "mde.theme.import",
       "mde.theme.export",
       "mde.theme.importFolder",
+      "mde.theme.reloadFolder",
       "mde.footnote.insert",
       "mde.footnote.check",
       "mde.footnote.rename",

@@ -2,7 +2,7 @@
   "name": "one-markdown",
   "displayName": "one-markdown",
   "description": "Offline Markdown editing, diagrams, linting, and PDF export for VS Code.",
-  "version": "0.0.31",
+  "version": "0.0.32",
   "publisher": "local-development",
   "license": "MIT",
   "packageManager": "pnpm@11.25.0",
@@ -28,6 +28,7 @@
     "onCommand:mde.theme.import",
     "onCommand:mde.theme.export",
     "onCommand:mde.theme.importFolder",
+    "onCommand:mde.theme.reloadFolder",
     "onCommand:mde.editing.toggleBold",
     "onCommand:mde.editing.toggleCodeBlock",
     "onCommand:mde.editing.toggleCodeSpan",
@@ -237,6 +238,12 @@
         "icon": "$(cloud-download)"
       },
       {
+        "command": "mde.theme.reloadFolder",
+        "title": "Reload Markdown Theme Folder",
+        "category": "one-markdown",
+        "icon": "$(refresh)"
+      },
+      {
         "command": "mde.footnote.insert",
         "title": "Insert Footnote",
         "category": "one-markdown",
@@ -395,6 +402,9 @@
         },
         {
           "command": "mde.theme.importFolder"
+        },
+        {
+          "command": "mde.theme.reloadFolder"
         },
         {
           "command": "mde.footnote.insert",
@@ -649,6 +659,11 @@
           "type": "string",
           "default": "",
           "markdownDescription": "Theme name to select from a custom theme collection; empty uses the first theme or a single-theme file."
+        },
+        "oneMarkdown.customThemeFolder": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Last imported custom theme folder. Reload Markdown Theme Folder rescans it into the generated collection."
         },
         "oneMarkdown.formatting.printWidth": {
           "type": "integer",
