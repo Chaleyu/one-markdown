@@ -99,6 +99,14 @@ public extension API. With no reliable active source cursor, the command does
 not guess a position: it offers VS Code's own workspace image command instead.
 The command does not read the system clipboard.
 
+## Changes in 0.0.36
+
+Markdown Preview code blocks now get a **Copy** button in the top-right corner.
+It uses the clipboard API, falls back to selecting/copying the code block, shows
+`Copied`/`Copy failed`, restores the label after 1.2 s, and is keyboard-focusable.
+Diagram source blocks are skipped. The button uses VS Code button/focus theme
+variables and appears on hover/focus.
+
 ## Changes in 0.0.35
 
 PDF header/footer vertical placement is configurable:
@@ -770,15 +778,15 @@ neutral waveform lines, preserved bus colors, and unexplained black glyph area,
 then writes PNGs under `out/visual/`.
 
 The packaged extension is written to
-`dist/one-markdown-0.0.35.vsix`. Install it with:
+`dist/one-markdown-0.0.36.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.0.35.vsix
+code --install-extension dist/one-markdown-0.0.36.vsix
 ```
 
 `pnpm package` keeps only the current candidate in `dist`: after a successful
 package it removes older `one-markdown-*.vsix` and checksum files and writes a
-fresh `<name>-<version>.vsix.sha256`. Current candidate: 0.0.35. Historical package hashes in project
+fresh `<name>-<version>.vsix.sha256`. Current candidate: 0.0.36. Historical package hashes in project
 reports remain as evidence, but old VSIX files are no longer retained.
 
 ## Scope

@@ -22,6 +22,54 @@ function enhanceDiagrams(): void {
   }
 }
 
+function enhanceCodeBlocks(): void {
+  for (const block of document.querySelectorAll<HTMLPreElement>(
+    "pre:not([data-mde-copy-enhanced])"
+  )) {
+    if (block.closest(".mde-diagram")) {
+      continue;
+    }
+    const code = block.querySelector("code");
+    if (!code) {
+      continue;
+    }
+    block.dataset.mdeCopyEnhanced = "true";
+    block.classList.add("mde-code-block");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "mde-copy-code";
+    button.textContent = "Copy";
+    button.setAttribute("aria-label", "Copy code");
+    button.title = "Copy code";
+    button.addEventListener("click", () => {
+      void copyCode(code, button);
+    });
+    block.append(button);
+  }
+}
+
+async function copyCode(
+  code: Element,
+  button: HTMLButtonElement
+): Promise<void> {
+  const text = code.textContent ?? "";
+  try {
+    await navigator.clipboard.writeText(text);
+    button.textContent = "Copied";
+  } catch {
+    const selection = window.getSelection();
+    const range = document.createRange();
+    range.selectNodeContents(code);
+    selection?.removeAllRanges();
+    selection?.addRange(range);
+    const copied = document.execCommand("copy");
+    button.textContent = copied ? "Copied" : "Copy failed";
+  }
+  window.setTimeout(() => {
+    button.textContent = "Copy";
+  }, 1200);
+}
+
 function applyMarkdownTheme(): void {
   const body = document.body;
   const marker = document.querySelector<HTMLElement>(".mde-theme-marker");
@@ -84,6 +132,7 @@ function kebabCase(value: string): string {
 
 function refresh(): void {
   enhanceDiagrams();
+  enhanceCodeBlocks();
   applyMarkdownTheme();
 }
 

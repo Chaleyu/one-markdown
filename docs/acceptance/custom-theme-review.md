@@ -72,10 +72,10 @@ path and file mtime, so editing the file is picked up on the next render/export.
 
 ## Package
 
-The 0.0.22 file was removed by the later single-package retention policy; the
+The 0.0.34 file was removed by the later single-package retention policy; the
 following identity remains as provenance.
 
-- Historical file: `dist/one-markdown-0.0.22.vsix`
+- Historical file: `dist/one-markdown-0.0.34.vsix`
 - Bytes: 21,878,836 (20.87 MiB)
 - SHA-256: `d33b7476dbd29834bdb4e474cea4f3e0b8d6af563e9ae5a01332d8e8dbbfbf40`
 - 30 ZIP entries; rebuilt bundles and README match the extracted payload.
@@ -89,7 +89,7 @@ in both schemes. The harness serves the custom marker/palettes and
 `media/preview-theme.css` to headless Chrome, then checks computed body, heading,
 link, code and diagram colors.
 
-- Pages: **12** (4 named themes x 2, auto x 2, custom x 2); all pass.
+- Pages: **14** (4 named themes x 2, auto x 2, custom x 2, Drake overrides x 2); all pass.
 - Custom light heading computes to `rgb(35, 69, 103)`; dark to
   `rgb(118, 84, 50)`.
 - Custom screenshots: `.acceptance/theme-preview/custom-light.png` and

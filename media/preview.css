@@ -85,3 +85,36 @@
   border-left: 3px solid var(--vscode-errorForeground, #b42318);
   color: var(--vscode-errorForeground, #b42318);
 }
+
+.mde-code-block {
+  position: relative;
+}
+
+.mde-copy-code {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  padding: 2px 8px;
+  border: 1px solid var(--vscode-button-border, transparent);
+  border-radius: 3px;
+  background: var(--vscode-button-secondaryBackground, rgba(127, 127, 127, 0.12));
+  color: var(--vscode-button-secondaryForeground, inherit);
+  font: 11px/1.5 var(--vscode-font-family, sans-serif);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.mde-code-block:hover .mde-copy-code,
+.mde-copy-code:focus-visible {
+  opacity: 1;
+}
+
+.mde-copy-code:hover {
+  background: var(--vscode-button-secondaryHoverBackground, rgba(127, 127, 127, 0.2));
+}
+
+.mde-copy-code:focus-visible {
+  outline: 2px solid var(--vscode-focusBorder, #0969da);
+  outline-offset: 1px;
+}

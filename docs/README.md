@@ -20,6 +20,8 @@
 ## Verification
 
 - [0.0.24 activation probe](acceptance/activation-0.0.24-review.md)
+- [0.0.36 release readiness](acceptance/release-0.0.36-review.md)
+- [0.0.36 Preview copy-code button](acceptance/preview-copy-review.md)
 - [0.0.24 host editor API review](acceptance/host-editor-api-1.147-review.md)
 - [0.0.23 native Markdown Editor host review](acceptance/native-editor-1.147-review.md)
 - [0.0.35 PDF metadata, outline, language, header/footer layout and page-number style](acceptance/pdf-metadata-review.md)

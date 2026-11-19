@@ -43,8 +43,21 @@ custom theme import/export mechanism.
 `test/preview-theme.test.ts` adds a marker case verifying both light and dark
 override accents are present in the serialized payload.
 
-Full root suite: **337 tests, 334 pass, 3 Poppler raster skips** on macOS arm64.
+Full root suite: **346 tests, 343 pass, 3 Poppler raster skips** on macOS arm64.
 `tsc --noEmit` passes.
+
+## Chrome override follow-up (0.0.36)
+
+The headless Chrome harness now includes Drake with a light/dark override
+fixture (`accent`/`heading`). The 14-page run covers the four named themes, auto,
+custom and the two overridden Drake pages; all pass. Computed heading colors:
+
+- overridden Drake light: `rgb(17, 18, 19)`;
+- overridden Drake dark: `rgb(208, 192, 176)`.
+
+Screenshots: `.acceptance/theme-preview/drake-light-override.png` and
+`drake-dark-override.png`; computed values in `theme-computed.json`. This
+remains served-asset/Chrome evidence, not physical VS Code Preview pixels.
 
 ## Package
 

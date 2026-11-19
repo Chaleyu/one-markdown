@@ -33,6 +33,10 @@ let chromeProcess;
 let socket;
 let request;
 
+const overrideFixture = {
+  light: { accent: "#0a0b0c", heading: "#111213" },
+  dark: { accent: "#f0e0d0", heading: "#d0c0b0" }
+};
 const customTheme = parseCustomTheme({
   name: "Chrome custom",
   light: {
@@ -51,7 +55,12 @@ const pages = [
     ["light", "dark"].map(scheme => ({ name, scheme }))
   ),
   ...["light", "dark"].map(scheme => ({ name: "auto", scheme })),
-  ...["light", "dark"].map(scheme => ({ name: "custom", scheme }))
+  ...["light", "dark"].map(scheme => ({ name: "custom", scheme })),
+  ...["light", "dark"].map(scheme => ({
+    name: "drake",
+    scheme,
+    override: true
+  }))
 ];
 
 const server = createServer((incoming, response) => {
@@ -69,7 +78,11 @@ const server = createServer((incoming, response) => {
   const [, , name = "auto", scheme = "light"] =
     url.pathname.split("/");
   response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
-  response.end(renderPage(name, scheme));
+  response.end(renderPage(
+    name,
+    scheme,
+    url.searchParams.has("override")
+  ));
 });
 
 try {
@@ -95,7 +108,9 @@ try {
   for (const page of pages) {
     const target = await fetch(
       `http://127.0.0.1:${port}/json/new?${encodeURIComponent(
-        `${origin(server)}/theme/${page.name}/${page.scheme}`
+        `${origin(server)}/theme/${page.name}/${page.scheme}${
+          page.override ? "?override=1" : ""
+        }`
       )}`,
       { method: "PUT" }
     ).then(response => response.json());
@@ -103,13 +118,31 @@ try {
     request = createCdpRequest(socket);
     await request("Runtime.enable");
     await request("Page.enable");
+    try {
+      await request("Browser.grantPermissions", {
+        origin: origin(server),
+        permissions: ["clipboardReadWrite", "clipboardSanitizedWrite"]
+      });
+    } catch {
+      // Clipboard permission is best-effort in headless Chrome.
+    }
     await new Promise(resolve => setTimeout(resolve, 250));
     const evaluation = await request("Runtime.evaluate", {
-      expression: `(() => {
+      expression: `(async () => {
         const style = selector =>
           selector === "body"
             ? getComputedStyle(document.body)
             : getComputedStyle(document.querySelector(selector));
+        const copyButton = document.querySelector(".mde-copy-code");
+        const copyBefore = copyButton?.textContent ?? null;
+        copyButton?.click();
+        await new Promise(resolve => setTimeout(resolve, 80));
+        let clipboardText = null;
+        try {
+          clipboardText = await navigator.clipboard.readText();
+        } catch (error) {
+          clipboardText = String(error);
+        }
         return {
           theme: document.body.dataset.mdeTheme ?? null,
           scheme: document.body.dataset.mdeThemeScheme ?? null,
@@ -119,9 +152,14 @@ try {
           link: style(".markdown-body a").color,
           codeBackground: style(".markdown-body pre").backgroundColor,
           codeForeground: style(".markdown-body pre").color,
-          diagramBackground: style(".mde-diagram").backgroundColor
+          diagramBackground: style(".mde-diagram").backgroundColor,
+          copyButton: Boolean(copyButton),
+          copyLabel: copyBefore,
+          copyAfter: copyButton?.textContent ?? null,
+          copyText: clipboardText
         };
       })()`,
+      awaitPromise: true,
       returnByValue: true
     });
     const computed = evaluation.result.value;
@@ -129,8 +167,11 @@ try {
     const screenshot = await request("Page.captureScreenshot", {
       format: "png"
     });
+    const screenshotName = page.override
+      ? `${page.name}-${page.scheme}-override.png`
+      : `${page.name}-${page.scheme}.png`;
     await writeFile(
-      path.join(outputDirectory, `${page.name}-${page.scheme}.png`),
+      path.join(outputDirectory, screenshotName),
       Buffer.from(screenshot.data, "base64")
     );
     results.push({ page, computed });
@@ -164,10 +205,13 @@ try {
   await removeDirectory(profileDirectory);
 }
 
-function renderPage(name, scheme) {
+function renderPage(name, scheme, override = false) {
   const selection = name === "custom"
     ? previewThemeSelection("custom", {}, customTheme)
-    : previewThemeSelection(name);
+    : previewThemeSelection(
+      name,
+      override ? overrideFixture : {}
+    );
   const marker = selectionMarker(selection);
   return `<!doctype html>
 <html lang="en">
@@ -233,6 +277,19 @@ function selectionMarker(selection) {
 }
 
 function assertPage(page, computed) {
+  if (!computed.copyButton || computed.copyLabel !== "Copy") {
+    throw new Error(
+      `${page.name}/${page.scheme}: copy button missing (${JSON.stringify(computed)})`
+    );
+  }
+  if (
+    computed.copyText !== "const value = 1;" ||
+    computed.copyAfter !== "Copied"
+  ) {
+    throw new Error(
+      `${page.name}/${page.scheme}: copy failed (${JSON.stringify(computed)})`
+    );
+  }
   if (page.name === "auto") {
     if (computed.theme !== null) {
       throw new Error(`${page.name}/${page.scheme}: auto applied a theme`);
@@ -247,7 +304,9 @@ function assertPage(page, computed) {
   }
   const palette = page.name === "custom"
     ? customTheme[page.scheme]
-    : MARKDOWN_THEMES[page.name][page.scheme];
+    : page.override
+      ? previewThemeSelection(page.name, overrideFixture)[page.scheme]
+      : MARKDOWN_THEMES[page.name][page.scheme];
   if (computed.theme !== page.name || computed.scheme !== palette.colorScheme) {
     throw new Error(
       `${page.name}/${page.scheme}: theme=${computed.theme} scheme=${computed.scheme}`

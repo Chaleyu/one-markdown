@@ -2,14 +2,14 @@
 
 Updated: 2026-11-19 (Asia/Shanghai)
 
-当前候选为 `one-markdown 0.0.35`，目标 VS Code 1.147（`engines.vscode:
+当前候选为 `one-markdown 0.0.36`，目标 VS Code 1.147（`engines.vscode:
 ^1.147.0`；类型定义为最新发布的 `@types/vscode` 1.146.0）。macOS arm64
 开发机上 346 项根测试为 343 通过、3 项因缺少 Poppler 显式跳过；类型检查、
 30 项 VSIX、Chrome 主题计算样式、`<details>`/页码真实 PDF、范围格式化测试、
 安装宿主 1.147 套件和断网打包运行时检查通过。这些结果不等同于全部功能、
 原生 UI 或物理 VS Code UI 完成。
 
-0.0.35 支持 PDF 页眉/页脚垂直偏移；0.0.34 支持主题文件夹文件监听；0.0.33 支持 TOC 标题；0.0.32 支持主题文件夹重新加载；0.0.31 支持 PDF 页眉/页脚多行；0.0.30 增加主题文件夹导入/合并；0.0.29 支持自定义主题文件中的多主题集合；0.0.28 增加 PDF 页码样式；0.0.27 增加 PDF 页眉/页脚对齐与字号；0.0.26 增加 PDF language/region；0.0.25 增加 PDF outline 深度配置；0.0.24 增加 PDF keywords 元数据。
+0.0.36 增加 Preview 代码复制按钮；0.0.35 支持 PDF 页眉/页脚垂直偏移；0.0.34 支持主题文件夹文件监听；0.0.33 支持 TOC 标题；0.0.32 支持主题文件夹重新加载；0.0.31 支持 PDF 页眉/页脚多行；0.0.30 增加主题文件夹导入/合并；0.0.29 支持自定义主题文件中的多主题集合；0.0.28 增加 PDF 页码样式；0.0.27 增加 PDF 页眉/页脚对齐与字号；0.0.26 增加 PDF language/region；0.0.25 增加 PDF outline 深度配置；0.0.24 增加 PDF keywords 元数据。
 
 0.0.23 支持 PDF title/author 元数据，并验证 Typst 标题 outline。
 
@@ -74,17 +74,17 @@ br、无属性 span），表格使用主题表头和隔行底色，并增加可�
 | 链接与锚点 | 固定包 public host 验证同文件名/跨文件 anchor definition、completion、references 和 heading rename 跨文件更新 | 普通相对文件 definition、resolved document-link target 和断链诊断基线未由公共 API 暴露；真实点击与 completion UI 未验 |
 | TOC 与 front matter | 闭合前置 YAML front matter 从目录和 PDF 正文排除；0.0.19 支持 `toc.maxDepth`（1-6）和 `toc.numbered` 层级编号；0.0.33 支持 `toc.title`，命令/CodeLens 共用选项，选项变化会标记过期；1.147 host API 找到并执行 stale CodeLens；正文、CRLF、BOM 和中文回归通过 | All in One 共存和 CodeLens 物理点击未验；任意 YAML 语义不是产品目标；编号样式/位置未配置 |
 | 图片插入 | 相对 assets、中文路径、同名增量、取消安全和资源保留已实现；0.0.23/0.0.24 原生 Markdown Editor 1.147 host 验证 picker 复制/同名递增/选择变化无写入/显式 source range/undo+redo 断言，原生 cursor 按预期不可用；Explorer 文件剪贴板路径此前通过 | undo 需要源码编辑器聚焦；位图剪贴板、visual 粘贴和真实拖放仍未验 |
-| 预览联动 | 原生 Preview 协议/资源及外部文件 `TextDocument` 刷新通过；0.0.7 实际 Preview 看见 AI 更新 Mermaid 节点、深色 WaveDrom 可读、缩放/重置、脚注往返跳转与数学通过 | 源码同步滚动、点击定位、主题切换、visual 外部更新和长文档交互未验 |
+| 预览联动 | 原生 Preview 协议/资源及外部文件 `TextDocument` 刷新通过；0.0.7 实际 Preview 看见 AI 更新 Mermaid 节点、深色 WaveDrom 可读、缩放/重置、脚注往返跳转与数学通过；0.0.36 代码块 Copy 按钮在 14 个 Chrome 主题页点击/读剪贴板/初始 label 通过 | 源码同步滚动、点击定位、主题切换、visual 外部更新和长文档交互未验；VS Code Preview 的物理点击/焦点未验（Chrome 点击/剪贴板通过） |
 | Typst 输入转 LaTeX | 0.0.7 修复空 metadata 事件打断输入；父真实源码宿主验证默认 off、首次显式转换、自动闭合转换和单次 undo；literal 与版本/选区守卫保留 | 原生 visual Editor 没有可靠的 cursor/selection/IME/completion 公共接口，因此 visual 自动转换与命令入口不宣称支持 |
 | PDF 正文与表格 | 0.0.5 真实 worker 115 页综合文档 34 项检查通过；完整中文段落、图片、列表、96 脚注、180 行长表与重复表头保真；旧宽表回归保留 | 宽富文本或不可渲染 emoji 会明确拒绝；任意 GFM/HTML/LaTeX 不保证支持 |
 | `<details>` 折叠区块 | 0.0.17 PDF 展开导出、摘要安全 HTML 子集、紧凑/嵌套/Markdown 摘要、表格和真实 PDF 通过；主题表头/隔行底色；损坏结构有专属错误；包后 worker 文本提取包含隐藏正文 | 原生 1.147 折叠交互未做物理 UI；PDF 无折叠状态；`<summary>` 必须在正文前，其他 HTML/摘要内嵌套 code HTML 仍不支持；未安装宿主验证 |
-| 主题与配色 | 0.0.22 `auto` 保留原生 VS Code Preview；4 个命名主题的明暗变体同时驱动 Preview 与 PDF；`themeOverrides` 支持按明暗覆盖已知 Palette 颜色；自定义主题文件支持单主题或 `themes` 集合，Import 选择并记录 `customThemeName`，Import Folder 合并目录内 JSON，Reload Folder 重新扫描，Import/Reload 后监听 `.json` 变更，完整 Palette 校验、只读数据、路径/mtime/name 缓存；Chrome 检查 4 内置+auto+custom 共 12 页计算色，Drake 深色真实 PDF 已视觉检查 | 主题是配色层，不是 Typora CSS/排版完整移植；未在真实 VS Code Preview 做物理像素、实时深浅切换和命令交互验收；原生 visual Editor 正文仍由 VS Code 控制；集合不含字体/布局 |
+| 主题与配色 | 0.0.22 `auto` 保留原生 VS Code Preview；4 个命名主题的明暗变体同时驱动 Preview 与 PDF；`themeOverrides` 支持按明暗覆盖已知 Palette 颜色；自定义主题文件支持单主题或 `themes` 集合，Import 选择并记录 `customThemeName`，Import Folder 合并目录内 JSON，Reload Folder 重新扫描，Import/Reload 后监听 `.json` 变更，完整 Palette 校验、只读数据、路径/mtime/name 缓存；Chrome 检查 4 内置+auto+custom+override 共 14 页计算色，Drake 深色真实 PDF 已视觉检查 | 主题是配色层，不是 Typora CSS/排版完整移植；未在真实 VS Code Preview 做物理像素、实时深浅切换和命令交互验收；原生 visual Editor 正文仍由 VS Code 控制；集合不含字体/布局 |
 | PDF 输出选项 | 0.0.28 主题表头/隔行底色、页码/页眉/页脚、header/footer 对齐与 6-12pt 字号、页码样式、title/author/keywords/language 元数据和标题 outline/outlineDepth 通过真实 PDF 检查；默认全关，不改变既有输出 | outline 标签/展开状态不可配置；不支持 XMP |
 | PDF 数学 | 0.0.5 实际容器守卫与多位列表回归通过；父检查 M01–M10、深层可读公式和不可读拒绝；0.0.7 实际工具栏导出的一页公式/图表 PDF 已视觉检查 | 任意 LaTeX 家族不保证，跨平台 UI 仍待验收 |
 | `markdown.math.macros` | 0.0.13 无参数/参数宏、真实 MathJax + Typst PDF、host→真实 worker 传递和包后运行时通过；坏名称、非字符串、超长、非法 `#`、重复和循环在编译前拒绝；实际 PDF 页面已在本机渲染查看 `ℝ` | 只覆盖 MathJax 可表达的展开子集；KaTeX 独有语法会明确失败；未与原生 Preview 做像素级等价验收，也未安装到实际 VS Code 验证设置读取 |
 | PDF 生命周期 | 公开 Node Host API 实测 cancel、timeout、fresh-worker retry、30 s idle release；错误保留 code/line；0.0.7 实际工具栏导出和 progress 已见 | 导出先于 Cancel 点击结束，不算取消通过；timeout、idle 后重载的物理 UI 未验 |
 | 图标工具栏 | 九个 Codicon ID 本机有效；真实 VS Code Dark/Light 默认宽度截图通过，五图标顺序正确 | hover tooltip、窄窗口和全部命令图标 UI 未验 |
-| 兼容与资源 | 0.0.9 六 profile empty、task public host/PDF 与已列物理 UI 通过；0.0.35 的 30 项 VSIX、21,879,127 字节、包后宏/详情导出、Chrome 主题、范围格式化测试和 isolated VS Code 1.147 宿主套件通过；`verify-writing-host` 已支持 macOS/Windows，0.0.24 activation probe 三 fresh profiles 通过（cold-eligible 10.3-15.3 ms）；VSIX 20.86 MiB；引擎按需加载；`dist` 只保留当前 VSIX | 0.0.35 根测试/Chrome/宿主套件在 macOS 运行，未做原生 1.147 表格/折叠 UI、物理键位或跨平台 UI；`@types/vscode` 1.146 是最新已发布类型；矩阵不含 cold-first-save；长期资源和其他平台未验 |
+| 兼容与资源 | 0.0.9 六 profile empty、task public host/PDF 与已列物理 UI 通过；0.0.36 release audit（单包/校验和/STATUS/README）通过；0.0.36 的 30 项 VSIX、21,879,783 字节、包后宏/详情导出、Chrome 主题、范围格式化测试和 isolated VS Code 1.147 宿主套件通过；`verify-writing-host` 已支持 macOS/Windows，0.0.24 activation probe 三 fresh profiles 通过（cold-eligible 10.3-15.3 ms）；VSIX 20.86 MiB；引擎按需加载；`dist` 只保留当前 VSIX | 0.0.36 根测试/Chrome/宿主套件在 macOS 运行，未做原生 1.147 表格/折叠 UI、物理键位或跨平台 UI；`@types/vscode` 1.146 是最新已发布类型；矩阵不含 cold-first-save；长期资源和其他平台未验 |
 
 ## 当前优先级
 

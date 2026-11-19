@@ -4,7 +4,7 @@ Updated: 2026-11-19 (Asia/Shanghai)
 
 ## Current baseline
 
-The current local candidate is **0.0.35**, targeting **VS Code 1.147**
+The current local candidate is **0.0.36**, targeting **VS Code 1.147**
 (`engines.vscode: ^1.147.0`). Type definitions remain the latest published
 `@types/vscode` **1.146.0**; no 1.147-only public API is used.
 
@@ -34,6 +34,11 @@ validates a JSON file and sets `oneMarkdown.customThemePath` plus
 `oneMarkdown.theme: "custom"`; **Export Markdown Theme** writes any built-in or
 the loaded custom theme. Custom files require complete light/dark palettes and
 six-digit hex colors, are read as data only, and are cached by path/mtime.
+
+Markdown Preview code blocks now have a Copy button (hover/focus, VS Code theme
+variables, clipboard fallback, Copied/Copy failed feedback). Headless Chrome
+clicks it on all 14 theme pages, reads the clipboard and checks the copied code
+and Copied label; physical VS Code Preview focus/hover remains a UI item.
 
 PDF exports now support optional single-line `mde.export.header` and
 `mde.export.footer` text at 8pt in the paper's muted color. Both default empty.
@@ -96,19 +101,24 @@ Type checking and the **346-test root suite** pass on macOS arm64: **343 pass,
 3 skipped** for the missing Poppler rasterizer. A 1.147 installed-host check
 created a two-theme folder, reloaded it, changed a theme file and observed the
 watcher regenerate the collection with the new accent. A real details PDF, a real
-page-numbered PDF, the 12-page Chrome theme check and the extracted packaged
+page-numbered PDF, the 14-page Chrome theme check and the extracted packaged
 runtime (normal document with details, macro document, no `merror`, zero
 network API use) pass. The installed host suite is separate; none of these
 checks establishes native table/details/Preview or physical UI acceptance.
 
-Package: `dist/one-markdown-0.0.35.vsix`, **21,879,127 bytes** (20.87 MiB),
-SHA-256 `0f622dc777aef1d98e9e311ad635be9180568c6a8a1417a6f4144a4a2aaed369`.
-All 30 ZIP entries are present, the manifest identifies 0.0.35, and every
+Automated release audit `node scripts/verify-release.mjs` checks the single
+VSIX/checksum, hash, ZIP signature/size, STATUS version/hash and README install
+path; the 0.0.36 run passes.
+
+Package: `dist/one-markdown-0.0.36.vsix`, **21,879,783 bytes** (20.87 MiB),
+SHA-256 `c69da053e9c6c469076e5f63cab8dc422c66b988a4bb08835c0e8ea559897479`.
+All 30 ZIP entries are present, the manifest identifies 0.0.36, and every
 rebuilt runtime bundle, `media/preview-theme.css` and README compares
 byte-for-byte with the payload. See the
 [activation probe](acceptance/activation-0.0.24-review.md),
 [host editor API review](acceptance/host-editor-api-1.147-review.md),
 [native editor host review](acceptance/native-editor-1.147-review.md),
+[release readiness](acceptance/release-0.0.36-review.md),
 [PDF metadata review](acceptance/pdf-metadata-review.md),
 [custom theme review](acceptance/custom-theme-review.md),
 [PDF header/footer review](acceptance/pdf-header-footer-review.md),
@@ -121,11 +131,21 @@ byte-for-byte with the payload. See the
 limits.
 
 `pnpm package` now keeps **only the current candidate** in `dist/`: after a
-successful package it writes `one-markdown-0.0.35.vsix.sha256` and removes older
+successful package it writes `one-markdown-0.0.36.vsix.sha256` and removes older
 `one-markdown-*.vsix` and checksum files. Historical package hashes in this
 document are provenance records, not retained files. Physical UI, installed-host,
 later VS Code releases and other platforms remain separate checks. No
 complete-plan claim is made.
+
+## Historical 0.0.35 baseline
+
+The preceding local candidate was **0.0.35**. It added configurable PDF
+header/footer vertical offsets. Type checking and **346 root tests** passed on
+macOS arm64.
+
+Package identity: `dist/one-markdown-0.0.35.vsix`, **21,879,127 bytes**, SHA-256
+`0f622dc777aef1d98e9e311ad635be9180568c6a8a1417a6f4144a4a2aaed369` (file removed
+by the 0.0.36 single-package policy).
 
 ## Historical 0.0.34 baseline
 
