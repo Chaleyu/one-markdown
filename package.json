@@ -2,7 +2,7 @@
   "name": "one-markdown",
   "displayName": "one-markdown",
   "description": "Offline Markdown editing, diagrams, linting, and PDF export for VS Code.",
-  "version": "0.0.16",
+  "version": "0.0.17",
   "publisher": "local-development",
   "license": "MIT",
   "packageManager": "pnpm@11.25.0",
@@ -642,6 +642,11 @@
           "maximum": 24,
           "default": 10.5,
           "description": "PDF body font size in points."
+        },
+        "mde.export.pageNumbers": {
+          "type": "boolean",
+          "default": false,
+          "description": "Show page numbers in exported PDFs."
         }
       }
     },

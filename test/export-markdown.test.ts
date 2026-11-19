@@ -203,3 +203,24 @@ async function captureMarkdownExportError(options: {
   }
   assert.fail("expected the injected math renderer to fail");
 }
+
+test("adds page numbers only when requested", async () => {
+  const markdown = "# Page numbering\n\nBody.\n";
+  const resources = {
+    readImage: () => Promise.reject(new Error("unexpected image"))
+  };
+  const without = await markdownToTypst({
+    source: { markdown, documentUri: "file:///workspace/plain.md" },
+    resources,
+    typst: {} as never
+  });
+  assert.doesNotMatch(without.typstSource, /numbering: "1"/);
+
+  const withNumbers = await markdownToTypst({
+    source: { markdown, documentUri: "file:///workspace/numbered.md" },
+    resources,
+    typst: {} as never,
+    paper: { pageNumbers: true }
+  });
+  assert.match(withNumbers.typstSource, /#set page\(paper: "a4".*numbering: "1"/);
+});

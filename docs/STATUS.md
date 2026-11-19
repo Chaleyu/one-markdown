@@ -4,45 +4,56 @@ Updated: 2026-11-19 (Asia/Shanghai)
 
 ## Current baseline
 
-The current local candidate is **0.0.16**, targeting **VS Code 1.147**
+The current local candidate is **0.0.17**, targeting **VS Code 1.147**
 (`engines.vscode: ^1.147.0`). Type definitions remain the latest published
 `@types/vscode` **1.146.0**; no 1.147-only public API is used.
 
-Markdown range formatting is now registered. **Format Selection** formats only
-complete top-level blocks fully covered by the selection (paragraph, list,
-table, blockquote, fenced/indented code or rule). A selection cutting a block
-in half is left unchanged; raw HTML and math blocks are skipped. Each block is
-formatted independently with the same offline Prettier core, CRLF/LF and
-no-final-newline preservation, cancellation checks and document-version guard.
-Text outside the selected blocks is not rewritten.
+Markdown range formatting from 0.0.16 remains: **Format Selection** formats only
+complete top-level blocks fully covered by the selection; partial blocks and
+raw HTML/math blocks are left alone, with CRLF/LF, EOF newline, cancellation and
+document-version guards.
 
-PDF `<details>` support from 0.0.15 remains: content is always expanded, the
-summary uses the theme accent, the body sits in a bordered surface block, and
-malformed structures fail with `unsupported-details`. VS Code 1.147 native
-table cell editing and collapsible details remain untouched.
+PDF `<details>` output now accepts a safe summary HTML subset
+(`strong/b`, `em/i`, `code`, `br` and attribute-free `span`) converted to
+Markdown/Typst styling; unsupported or unbalanced summary HTML fails with
+`unsupported-details`. Details content remains expanded in PDF. PDF tables now
+use the active theme for header and alternating-row fills. The opt-in
+`mde.export.pageNumbers` setting adds page numbers; it defaults off.
 
-Type checking and the **328-test root suite** pass on macOS arm64: **325 pass,
-3 skipped** for the missing Poppler rasterizer. A real details PDF, the
-10-page Chrome theme check and the extracted packaged runtime (normal document
-with details, macro document, no `merror`, zero network API use) pass. These
-are test-host, Chrome, real-PDF and packaged-runtime checks, not installed-host
-or physical VS Code UI acceptance.
+Type checking and the **332-test root suite** pass on macOS arm64: **329 pass,
+3 skipped** for the missing Poppler rasterizer. A real details PDF, a real
+page-numbered PDF, the 10-page Chrome theme check and the extracted packaged
+runtime (normal document with details, macro document, no `merror`, zero
+network API use) pass. These are test-host, Chrome, real-PDF and
+packaged-runtime checks, not installed-host or physical VS Code UI acceptance.
 
-Package: `dist/one-markdown-0.0.16.vsix`, **21,868,866 bytes** (20.86 MiB),
-SHA-256 `990b71ded3af86d8d3ca5ae6707392d2fb4a97a90ff366027c5aca62374f18c9`.
-All 30 ZIP entries are present, the manifest identifies 0.0.16, and every
+Package: `dist/one-markdown-0.0.17.vsix`, **21,869,966 bytes** (20.86 MiB),
+SHA-256 `7da0f482906d351036069f3bfe786798360c37e34e29508168e51093ac36165c`.
+All 30 ZIP entries are present, the manifest identifies 0.0.17, and every
 rebuilt runtime bundle, `media/preview-theme.css` and README compares
 byte-for-byte with the payload. See the
+[PDF polish review](acceptance/pdf-polish-review.md),
 [range formatting review](acceptance/range-formatting-review.md) and
 [VS Code 1.147 review](acceptance/vscode-1.147-review.md) for evidence and
 limits.
 
 `pnpm package` now keeps **only the current candidate** in `dist/`: after a
-successful package it writes `one-markdown-0.0.16.vsix.sha256` and removes older
+successful package it writes `one-markdown-0.0.17.vsix.sha256` and removes older
 `one-markdown-*.vsix` and checksum files. Historical package hashes in this
 document are provenance records, not retained files. Physical UI, installed-host,
 later VS Code releases and other platforms remain separate checks. No
 complete-plan claim is made.
+
+## Historical 0.0.16 baseline
+
+The preceding local candidate was **0.0.16**. It added complete-block Markdown
+range formatting and the single-current-VSIX packaging policy. Type checking
+and **328 root tests** passed on macOS arm64.
+
+Package identity: `dist/one-markdown-0.0.16.vsix`, **21,868,866 bytes**, SHA-256
+`990b71ded3af86d8d3ca5ae6707392d2fb4a97a90ff366027c5aca62374f18c9` (file
+removed by the 0.0.17 single-package policy). See the
+[range formatting review](acceptance/range-formatting-review.md).
 
 ## Historical 0.0.15 baseline
 
@@ -51,8 +62,9 @@ PDF `<details>`/`<summary>` support, native table-editing coexistence notes and
 themed details/summary Preview colors. Type checking and **323 root tests**
 passed on macOS arm64.
 
-Package: `dist/one-markdown-0.0.15.vsix`, **21,866,985 bytes**, SHA-256
-`2ee60928ead03d3d5ac498104c4379e2e13363a0e6e9901991f61a0a08b7609b`.
+Package identity: `dist/one-markdown-0.0.15.vsix`, **21,866,985 bytes**, SHA-256
+`2ee60928ead03d3d5ac498104c4379e2e13363a0e6e9901991f61a0a08b7609b`
+(file removed by the current single-package policy).
 See the [VS Code 1.147 review](acceptance/vscode-1.147-review.md).
 
 ## Historical 0.0.14 baseline

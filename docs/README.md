@@ -19,6 +19,7 @@
 
 ## Verification
 
+- [0.0.17 PDF details/table/page-number polish](acceptance/pdf-polish-review.md)
 - [0.0.16 Markdown range formatting and package evidence](acceptance/range-formatting-review.md)
 - [0.0.15 VS Code 1.147 follow-up and package evidence](acceptance/vscode-1.147-review.md)
 - [0.0.14 Preview/PDF themes and package evidence](acceptance/theme-review.md)

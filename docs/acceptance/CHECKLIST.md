@@ -32,6 +32,8 @@
 - `markdown.math.macros` 的 PDF 入口单独验收无参数/参数宏、坏设置编译前拒绝和包后 worker；不得把 KaTeX 独有语法当成已兼容，也不以 PDF 成功代替原生 Preview 像素验收。
 - Markdown 范围格式化必须验证：选择完整顶层 block 才生效、半截 block 不变、raw HTML/math 跳过、CRLF/EOF 换行保留、取消和版本变化不写入；真实 Format Selection 键位与大型文档性能另列 UI/性能验收。
 - 打包后 `dist/` 只保留当前 `<name>-<version>.vsix` 和 `.sha256`；失败打包不得删除旧包。历史报告中的哈希只作 provenance，不代表旧文件仍存在。
+- `<details>` 摘要安全 HTML 子集（strong/b、em/i、code、br、span）需验证格式转换和非法/未闭合标记拒绝；其他 body HTML 仍不支持。
+- PDF 表头/隔行底色和 `mde.export.pageNumbers` 需分别验证主题色、默认关闭和真实 PDF；页眉页脚/书签/元数据仍为可选 backlog。
 - `<details>`/`<summary>` 的 PDF 展开导出需单独验收紧凑/嵌套/Markdown 摘要、表格、脚注和损坏结构；PDF 无折叠状态，其他 raw HTML 仍不支持，不以源码测试代替原生 1.147 折叠交互验收。
 - `oneMarkdown.theme` 的 `auto`/`drake`/`vue`/`claude`/`gitbook` 明暗变体需分别检查 Preview 和 PDF；命名主题只算配色层，不以 Chrome 计算色代替真实 VS Code Preview 的物理像素、实时深浅切换和命令交互。
 - 编辑器标题栏用内置图标替代长文字按钮；悬浮提示、命令面板与键盘／无障碍名称仍能识别各操作，明暗主题和窄窗口不产生额外溢出。

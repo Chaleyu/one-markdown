@@ -177,3 +177,47 @@ test("rejects malformed details and keeps other raw HTML unsupported", async () 
   );
   assert.equal(compileCalls, 0);
 });
+
+test("supports a safe inline HTML subset in summaries", async () => {
+  const result = await markdownToTypst({
+    source: {
+      markdown: [
+        "<details>",
+        "<summary><strong>Bold</strong> <em>italic</em> <code>code</code><br>next</summary>",
+        "",
+        "Body",
+        "",
+        "</details>"
+      ].join("\n"),
+      documentUri: "file:///workspace/summary-html.md"
+    },
+    resources,
+    typst: {} as never
+  });
+  assert.match(result.typstSource, /\[\*Bold\* _italic_ #text\(fill: rgb\("#0550ae"\)\)\[#raw\("code"\)\]#linebreak\(\)next\]/);
+  assert.doesNotMatch(result.typstSource, /<strong>|<em>|<code>|<br>/);
+});
+
+test("rejects unsupported or unbalanced summary HTML", async () => {
+  for (const summary of [
+    "<u>underline</u>",
+    "<strong>unclosed",
+    "<strong>wrong</em>"
+  ]) {
+    await assert.rejects(
+      markdownToTypst({
+        source: {
+          markdown: `<details>\n<summary>${summary}</summary>\n\nBody\n\n</details>`,
+          documentUri: "file:///workspace/bad-summary.md"
+        },
+        resources,
+        typst: {} as never
+      }),
+      error => {
+        assert.ok(error instanceof MarkdownExportError);
+        assert.equal(error.code, "unsupported-details");
+        return true;
+      }
+    );
+  }
+});

@@ -16,6 +16,7 @@ export const DEFAULT_EXPORT_PAPER: Readonly<ExportPaperTheme> = {
   inlineCode: "#0550ae",
   tableHeader: "#e8f0fe",
   diagramBackground: "#ffffff",
+  pageNumbers: false,
   bodyFontFamily: "Noto Sans SC",
   monoFontFamily: "JetBrains Mono",
   mathFontFamily: "Noto Sans Math"
@@ -45,6 +46,12 @@ export function resolvePaperTheme(
         `Paper color "${name}" must be a six-digit hex color.`
       );
     }
+  }
+  if (typeof paper.pageNumbers !== "boolean") {
+    throw new MarkdownExportError(
+      "invalid-paper-theme",
+      "Paper pageNumbers must be a boolean."
+    );
   }
   if (!/^(?:[0-9.]+)(?:mm|cm|in|pt)$/.test(paper.margin)) {
     throw new MarkdownExportError(

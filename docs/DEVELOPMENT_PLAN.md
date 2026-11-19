@@ -1,6 +1,6 @@
 # one-markdown 开发计划
 
-基线：2026-11-19；当前候选为 `one-markdown 0.0.16`，目标 VS Code 1.147，
+基线：2026-11-19；当前候选为 `one-markdown 0.0.17`，目标 VS Code 1.147，
 开发机为 macOS arm64。核心写作、图表、Typst 源码输入转换、离线 PDF、共享
 配色主题、`<details>` 展开导出和完整顶层 block 的范围格式化已实现；实际
 容器数学、115 页包后检查、PDF 数学宏、主题计算色、详情 PDF 和范围格式化
@@ -34,6 +34,11 @@
 新增 Chrome 计算样式验收、深色 PDF 视觉检查和包后运行时检查。0.0.14 的
 319 项根测试、30 项 VSIX 与主题截图已通过；真实 VS Code Preview、实时
 深浅切换和命令交互仍是独立 UI 验收项。
+
+2026-11-19 PDF 收口：`<details>` 摘要支持安全内联 HTML 子集；PDF 表格表头
+和隔行底色使用主题 Palette；新增可选 `mde.export.pageNumbers` 页码并完成
+真实 PDF 检查。0.0.17 的 332 项根测试通过；页眉页脚/书签/元数据仍为可选
+backlog。
 
 2026-11-19 范围格式化：注册 Markdown range provider，只格式化选择完全覆盖的
 顶层 block；半截 block 不变，raw HTML/math 跳过，保留 CRLF/LF、EOF 换行和
@@ -192,8 +197,8 @@ cold-first-save 可复现差异，验收真正 picker、物理按键/菜单和�
 新增主命令为表格格式化、安全修复、PDF 导出和图表 SVG 导出；打开 Editor／Preview 和切换源码复用原生入口。默认即可使用，纸张与字号等为可选设置，无账号和 API Key。
 
 当前使用 `pnpm check`、`pnpm test`、`pnpm verify:editor-browser`、
-`pnpm verify:visual`、`pnpm verify:themes` 与 `pnpm package`。0.0.16 的根
-套件为 328 项（325 通过、3 项 Poppler 跳过），并已完成真实详情 PDF、
+`pnpm verify:visual`、`pnpm verify:themes` 与 `pnpm package`。0.0.17 的根
+套件为 332 项（329 通过、3 项 Poppler 跳过），并已完成真实详情 PDF、
 Chrome 主题计算色、范围格式化测试和包后运行时检查；真实 VS Code 1.147
 安装宿主与物理 UI 仍待单独验收。浏览器脚本覆盖 Editor 跨 origin 资源、WaveDrom 主题像素和
 Preview 主题计算色；它不等同原生 visual Editor 或 Preview 像素验收。

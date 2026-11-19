@@ -650,11 +650,13 @@ function exportPaperOverrides(): Partial<ExportPaperTheme> {
   );
   const margin = configuration.get<string>("margin", "18mm");
   const fontSizePt = configuration.get<number>("fontSizePt", 10.5);
+  const pageNumbers = configuration.get<boolean>("pageNumbers", false);
   return {
     ...themePaper(currentMarkdownThemeName(), activeMarkdownColorScheme()),
     pageSize,
     margin,
-    fontSizePt
+    fontSizePt,
+    pageNumbers
   };
 }
 

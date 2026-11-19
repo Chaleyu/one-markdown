@@ -95,6 +95,18 @@ public extension API. With no reliable active source cursor, the command does
 not guess a position: it offers VS Code's own workspace image command instead.
 The command does not read the system clipboard.
 
+## Changes in 0.0.17
+
+PDF details summaries now accept a safe inline HTML subset: `<strong>/<b>`,
+`<em>/<i>`, `<code>`, `<br>` and attribute-free `<span>` are converted to the
+corresponding Markdown/Typst styling without passing raw HTML through. Other
+tags, nested code HTML and unbalanced tags fail with `unsupported-details`.
+
+PDF tables and themes received finishing touches: header rows and alternating
+body rows use the active palette (`tableHeader`/`surface`), and
+`mde.export.pageNumbers` adds opt-in page numbers. The default remains off, so
+existing PDFs are unchanged unless requested.
+
 ## Changes in 0.0.16
 
 Markdown **Format Selection** now works through a registered range formatting
@@ -373,6 +385,10 @@ sequences that the bundled offline fonts cannot render reliably fail with
 `table-glyph-unsupported` instead of producing `.notdef` glyphs or NUL text.
 Long ordinary tables retain repeating headers across pages.
 
+PDF tables use the active theme for header and alternating-row fills. Set
+`mde.export.pageNumbers` to `true` to add page numbers; the default is off and
+does not change existing exports.
+
 Long formulas are measured by their actual MathJax base font size before PDF
 export. With the default 10.5 pt body text, the minimum readable base is
 8.4 pt; formulas that would shrink below that threshold fail with
@@ -459,8 +475,10 @@ PDF is paginated, so details content is always exported expanded. The summary
 is bold and accent-colored, and the body sits in a bordered surface block with
 the active theme colors. A compact form without blank lines
 (`<details><summary>Title</summary>**Body**</details>`), nested details and
-Markdown in the summary are supported. The `open` attribute only affects the
-native editor/Preview; PDF has no collapsed state.
+Markdown in the summary are supported. The summary also accepts a safe inline
+HTML subset: `<strong>/<b>`, `<em>/<i>`, `<code>`, `<br>` and attribute-free
+`<span>`; other tags and unbalanced markup are rejected. The `open` attribute
+only affects the native editor/Preview; PDF has no collapsed state.
 
 Raw HTML other than `<details>`/`<summary>` remains unsupported with
 `unsupported-markdown`. Malformed details report `unsupported-details` at the
@@ -535,15 +553,15 @@ neutral waveform lines, preserved bus colors, and unexplained black glyph area,
 then writes PNGs under `out/visual/`.
 
 The packaged extension is written to
-`dist/one-markdown-0.0.16.vsix`. Install it with:
+`dist/one-markdown-0.0.17.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.0.16.vsix
+code --install-extension dist/one-markdown-0.0.17.vsix
 ```
 
 `pnpm package` keeps only the current candidate in `dist`: after a successful
 package it removes older `one-markdown-*.vsix` and checksum files and writes a
-fresh `<name>-<version>.vsix.sha256`. Historical package hashes in project
+fresh `<name>-<version>.vsix.sha256`. Current candidate: 0.0.17. Historical package hashes in project
 reports remain as evidence, but old VSIX files are no longer retained.
 
 ## Scope

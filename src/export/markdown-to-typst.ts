@@ -750,7 +750,7 @@ async function renderDetailsSummary(
   }
   const inline = context.parser.parseInline(summary.source, {})[0];
   const rendered = await renderInline(
-    inline?.children ?? [],
+    sanitizeSummaryInline(inline?.children ?? [], summary.line),
     summary.line,
     context,
     layout,
@@ -759,6 +759,95 @@ async function renderDetailsSummary(
   return rendered.trim()
     ? `#text(weight: "bold", fill: rgb(${quoteTypst(context.paper.accent)}))[${rendered}]`
     : "";
+}
+
+const SUMMARY_TAG = /^\s*<\s*(\/?)\s*(strong|b|em|i|code|span|br)\b[^>]*>\s*$/i;
+
+function sanitizeSummaryInline(
+  tokens: readonly Token[],
+  line: number | undefined
+): Token[] {
+  const output: Array<Token | { readonly type: string; readonly content: string }> = [];
+  const stack: string[] = [];
+  let code: string[] | undefined;
+
+  const fail = (message: string): never => {
+    throw new MarkdownExportError(
+      "unsupported-details",
+      `A <summary> contains unsupported HTML: ${message}`,
+      line
+    );
+  };
+
+  for (const token of tokens) {
+    if (code) {
+      if (token.type === "html_inline") {
+        const tag = token.content.match(SUMMARY_TAG);
+        if (!tag || tag[2]?.toLowerCase() !== "code" || !tag[1]) {
+          fail(`"${token.content.trim()}" inside <code>`);
+        }
+        output.push({
+          type: "code_inline",
+          content: code.join("")
+        } as unknown as Token);
+        code = undefined;
+        stack.pop();
+        continue;
+      }
+      if (!["text", "text_special", "entity"].includes(token.type)) {
+        fail("nested inline tokens inside <code>");
+      }
+      code.push(token.content);
+      continue;
+    }
+
+    if (token.type !== "html_inline") {
+      output.push(token);
+      continue;
+    }
+    const tag = token.content.match(SUMMARY_TAG);
+    if (!tag) {
+      fail(`"${token.content.trim()}"`);
+    }
+    const closing = Boolean(tag?.[1]);
+    const name = (tag?.[2] ?? "").toLowerCase();
+    if (name === "br") {
+      if (!closing) {
+        output.push({ type: "hardbreak", content: "" } as unknown as Token);
+      }
+      continue;
+    }
+    if (name === "span") {
+      continue;
+    }
+    if (name === "code") {
+      if (closing) {
+        fail("a closing </code> without an opening tag");
+      }
+      code = [];
+      stack.push("code");
+      continue;
+    }
+    const normalized = name === "b" ? "strong" : name === "i" ? "em" : name;
+    if (closing) {
+      if (stack.at(-1) !== normalized) {
+        fail(`unexpected closing </${name}>`);
+      }
+      stack.pop();
+      output.push({ type: `${normalized}_close`, content: "" } as unknown as Token);
+    } else {
+      stack.push(normalized);
+      output.push({ type: `${normalized}_open`, content: "" } as unknown as Token);
+    }
+  }
+
+  if (code) {
+    fail("an unclosed <code> tag");
+  }
+  if (stack.length) {
+    fail(`an unclosed <${stack.at(-1)}> tag`);
+  }
+  return output as Token[];
 }
 
 async function renderDetailsFragment(
@@ -1316,7 +1405,7 @@ function renderImageAsset(
 function buildDocument(body: string, paper: ExportPaperTheme): string {
   const color = (value: string): string => `rgb(${quoteTypst(value)})`;
   return [
-    `#set page(paper: ${quoteTypst(paper.pageSize)}, margin: ${paper.margin}, fill: ${color(paper.background)})`,
+    `#set page(paper: ${quoteTypst(paper.pageSize)}, margin: ${paper.margin}, fill: ${color(paper.background)}${paper.pageNumbers ? ', numbering: "1"' : ""})`,
     `#set text(font: ${quoteTypst(paper.bodyFontFamily)}, size: ${paper.fontSizePt}pt, fill: ${color(paper.foreground)})`,
     `#show math.equation: set text(font: ${quoteTypst(paper.mathFontFamily)})`,
     `#set par(justify: true, leading: 0.72em)`,
@@ -1329,7 +1418,7 @@ function buildDocument(body: string, paper: ExportPaperTheme): string {
     `#show link: set text(fill: ${color(paper.accent)})`,
     `#set quote(block: true)`,
     `#set list(marker: [•])`,
-    `#set table(inset: 5pt, stroke: 0.5pt + ${color(paper.border)})`,
+    `#set table(inset: 5pt, stroke: 0.5pt + ${color(paper.border)}, fill: (column, row) => if row == 0 { rgb(${quoteTypst(paper.tableHeader)}) } else if calc.odd(row) { rgb(${quoteTypst(paper.surface)}) } else { none })`,
     `#set figure.caption(separator: [. ])`,
     ...(body.includes("#mde-task-checkbox(checked:")
       ? taskListDefinitions(paper)

@@ -180,3 +180,31 @@ async function extractPdfText(data: Uint8Array): Promise<string> {
   }
   return pages.join("\n");
 }
+
+test("exports an opt-in page-numbered PDF", {
+  timeout: 180_000
+}, async () => {
+  const typst = createTypstRuntime({
+    readAsset: assetPath => readFile(assetPath)
+  });
+  try {
+    const result = await markdownToPdf({
+      source: {
+        markdown: "# Numbered\n\nBody with a page number.\n",
+        documentUri: "file:///workspace/numbered.md"
+      },
+      resources: {
+        readImage: () => Promise.reject(new Error("unexpected image"))
+      },
+      typst,
+      paper: { pageNumbers: true }
+    });
+    assert.equal(
+      new TextDecoder("ascii").decode(result.pdf.subarray(0, 5)),
+      "%PDF-"
+    );
+    assert.match(result.typstSource, /numbering: "1"/);
+  } finally {
+    await typst.dispose();
+  }
+});
