@@ -28,6 +28,8 @@ export const DEFAULT_EXPORT_PAPER: Readonly<ExportPaperTheme> = {
   footerAlign: "center",
   headerFontSizePt: 8,
   footerFontSizePt: 8,
+  headerAscentPt: 0,
+  footerDescentPt: 0,
   pageNumberFormat: "number",
   bodyFontFamily: "Noto Sans SC",
   monoFontFamily: "JetBrains Mono",
@@ -112,6 +114,18 @@ export function resolvePaperTheme(
       throw new MarkdownExportError(
         "invalid-paper-theme",
         `Paper ${name} must be between 6 and 12 points.`
+      );
+    }
+  }
+  for (const name of ["headerAscentPt", "footerDescentPt"] as const) {
+    if (
+      !Number.isFinite(paper[name]) ||
+      paper[name] < 0 ||
+      paper[name] > 72
+    ) {
+      throw new MarkdownExportError(
+        "invalid-paper-theme",
+        `Paper ${name} must be between 0 and 72 points.`
       );
     }
   }

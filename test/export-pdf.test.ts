@@ -234,13 +234,17 @@ test("exports opt-in PDF header and footer text", {
         headerAlign: "left",
         footerAlign: "right",
         headerFontSizePt: 9,
-        footerFontSizePt: 7
+        footerFontSizePt: 7,
+        headerAscentPt: 24,
+        footerDescentPt: 18
       }
     });
     assert.match(result.typstSource, /header: align\(left\)/);
     assert.match(result.typstSource, /size: 9pt/);
     assert.match(result.typstSource, /footer: context align\(right\)/);
     assert.match(result.typstSource, /size: 7pt/);
+    assert.match(result.typstSource, /header-ascent: 24pt/);
+    assert.match(result.typstSource, /footer-descent: 18pt/);
     assert.match(result.typstSource, /DRAFT \\#1 #linebreak\(\) CONFIDENTIAL/);
     assert.match(result.typstSource, /Confidential/);
     assert.match(result.typstSource, /counter\(page\)\.display\(\)/);

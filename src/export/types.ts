@@ -36,6 +36,8 @@ export interface ExportPaperTheme {
   readonly footerAlign: "left" | "center" | "right";
   readonly headerFontSizePt: number;
   readonly footerFontSizePt: number;
+  readonly headerAscentPt: number;
+  readonly footerDescentPt: number;
   readonly pageNumberFormat: "number" | "page" | "page-of-total";
   readonly bodyFontFamily: string;
   readonly monoFontFamily: string;

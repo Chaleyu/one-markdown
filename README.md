@@ -99,6 +99,13 @@ public extension API. With no reliable active source cursor, the command does
 not guess a position: it offers VS Code's own workspace image command instead.
 The command does not read the system clipboard.
 
+## Changes in 0.0.35
+
+PDF header/footer vertical placement is configurable:
+`mde.export.headerAscentPt` and `mde.export.footerDescentPt` accept 0-72 points.
+Zero keeps Typst's default; positive values add `header-ascent`/`footer-descent`.
+Defaults preserve existing PDFs.
+
 ## Changes in 0.0.34
 
 The imported custom theme folder is now watched. After Import or Reload, changes
@@ -548,7 +555,7 @@ PDF tables use the active theme for header and alternating-row fills. Set
 `mde.export.pageNumbers` to `true` to add page numbers; the default is off and
 does not change existing exports. `mde.export.header` and
 `mde.export.footer` add optional single-line page header/footer text in the
-theme's muted style; alignment and 6-12pt font size are configurable, header/footer may span multiple lines; page numbers can be plain,
+theme's muted style; alignment and 6-12pt font size are configurable, header/footer may span multiple lines and their vertical offset is configurable; page numbers can be plain,
 `Page N` or `Page N of M`. `mde.export.title`, `mde.export.author` and
 `mde.export.keywords` add PDF document metadata; Typst derives PDF outline entries from Markdown headings; `mde.export.outlineDepth`
 limits the heading levels included; `mde.export.language` sets PDF text language
@@ -763,15 +770,15 @@ neutral waveform lines, preserved bus colors, and unexplained black glyph area,
 then writes PNGs under `out/visual/`.
 
 The packaged extension is written to
-`dist/one-markdown-0.0.34.vsix`. Install it with:
+`dist/one-markdown-0.0.35.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.0.34.vsix
+code --install-extension dist/one-markdown-0.0.35.vsix
 ```
 
 `pnpm package` keeps only the current candidate in `dist`: after a successful
 package it removes older `one-markdown-*.vsix` and checksum files and writes a
-fresh `<name>-<version>.vsix.sha256`. Current candidate: 0.0.34. Historical package hashes in project
+fresh `<name>-<version>.vsix.sha256`. Current candidate: 0.0.35. Historical package hashes in project
 reports remain as evidence, but old VSIX files are no longer retained.
 
 ## Scope

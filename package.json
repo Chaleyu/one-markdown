@@ -2,7 +2,7 @@
   "name": "one-markdown",
   "displayName": "one-markdown",
   "description": "Offline Markdown editing, diagrams, linting, and PDF export for VS Code.",
-  "version": "0.0.34",
+  "version": "0.0.35",
   "publisher": "local-development",
   "license": "MIT",
   "packageManager": "pnpm@11.25.0",
@@ -789,6 +789,20 @@
           "maximum": 12,
           "default": 8,
           "description": "PDF page footer font size in points."
+        },
+        "mde.export.headerAscentPt": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 72,
+          "default": 0,
+          "description": "PDF page header ascent in points; 0 keeps Typst's default."
+        },
+        "mde.export.footerDescentPt": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 72,
+          "default": 0,
+          "description": "PDF page footer descent in points; 0 keeps Typst's default."
         },
         "mde.export.pageNumberFormat": {
           "type": "string",

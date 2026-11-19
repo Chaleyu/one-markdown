@@ -1126,6 +1126,8 @@ function exportPaperOverrides(): Partial<ExportPaperTheme> {
   );
   const headerFontSizePt = configuration.get<number>("headerFontSizePt", 8);
   const footerFontSizePt = configuration.get<number>("footerFontSizePt", 8);
+  const headerAscentPt = configuration.get<number>("headerAscentPt", 0);
+  const footerDescentPt = configuration.get<number>("footerDescentPt", 0);
   const pageNumberFormat = configuration.get<
     "number" | "page" | "page-of-total"
   >("pageNumberFormat", "number");
@@ -1158,6 +1160,8 @@ function exportPaperOverrides(): Partial<ExportPaperTheme> {
     footerAlign,
     headerFontSizePt,
     footerFontSizePt,
+    headerAscentPt,
+    footerDescentPt,
     pageNumberFormat
   };
 }
