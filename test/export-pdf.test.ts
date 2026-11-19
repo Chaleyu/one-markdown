@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
@@ -293,6 +295,7 @@ async function readPdfInfo(data: Uint8Array): Promise<{
   }> | null;
 }> {
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs") as {
+    GlobalWorkerOptions: { workerSrc: string };
     getDocument(input: {
       readonly data: Uint8Array;
       readonly disableFontFace: boolean;
@@ -307,6 +310,16 @@ async function readPdfInfo(data: Uint8Array): Promise<{
       }>;
     };
   };
+  pdfjs.GlobalWorkerOptions.workerSrc = pathToFileURL(
+    path.join(
+      process.cwd(),
+      "node_modules",
+      "pdfjs-dist",
+      "legacy",
+      "build",
+      "pdf.worker.mjs"
+    )
+  ).href;
   const document = await pdfjs.getDocument({
     data: data.slice(),
     disableFontFace: true,
@@ -316,3 +329,38 @@ async function readPdfInfo(data: Uint8Array): Promise<{
   const outline = await document.getOutline();
   return { info: metadata.info, outline };
 }
+
+test("limits PDF heading outline depth", {
+  timeout: 180_000
+}, async () => {
+  const typst = createTypstRuntime({
+    readAsset: assetPath => readFile(assetPath)
+  });
+  try {
+    const result = await markdownToPdf({
+      source: {
+        markdown: "# First\n\n## Second\n\n### Third\n\nBody.\n",
+        documentUri: "file:///workspace/outline-depth.md"
+      },
+      resources: {
+        readImage: () => Promise.reject(new Error("unexpected image"))
+      },
+      typst,
+      paper: { outlineDepth: 1 }
+    });
+    assert.match(
+      result.typstSource,
+      /#show heading\.where\(level: 2\): set heading\(bookmarked: false\)/
+    );
+    assert.match(
+      result.typstSource,
+      /#show heading\.where\(level: 6\): set heading\(bookmarked: false\)/
+    );
+    const { outline } = await readPdfInfo(result.pdf);
+    assert.equal(outline?.length, 1);
+    assert.equal(outline?.[0]?.title, "First");
+    assert.equal(outline?.[0]?.items.length, 0);
+  } finally {
+    await typst.dispose();
+  }
+});

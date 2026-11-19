@@ -1418,6 +1418,7 @@ function buildDocument(body: string, paper: ExportPaperTheme): string {
     `#show heading.where(level: 1): set text(size: ${paper.fontSizePt + 11}pt)`,
     `#show heading.where(level: 2): set text(size: ${paper.fontSizePt + 7}pt)`,
     `#show heading.where(level: 3): set text(size: ${paper.fontSizePt + 4}pt)`,
+    ...outlineDepthRules(paper),
     `#set strong(delta: 120)`,
     `#show link: set text(fill: ${color(paper.accent)})`,
     `#set quote(block: true)`,
@@ -1459,6 +1460,16 @@ function documentOptionsFor(paper: ExportPaperTheme): string[] {
     );
   }
   return options;
+}
+
+function outlineDepthRules(paper: ExportPaperTheme): string[] {
+  const rules: string[] = [];
+  for (let level = paper.outlineDepth + 1; level <= 6; level += 1) {
+    rules.push(
+      `#show heading.where(level: ${level}): set heading(bookmarked: false)`
+    );
+  }
+  return rules;
 }
 
 function pageOptions(paper: ExportPaperTheme): string {

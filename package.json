@@ -2,7 +2,7 @@
   "name": "one-markdown",
   "displayName": "one-markdown",
   "description": "Offline Markdown editing, diagrams, linting, and PDF export for VS Code.",
-  "version": "0.0.24",
+  "version": "0.0.25",
   "publisher": "local-development",
   "license": "MIT",
   "packageManager": "pnpm@11.25.0",
@@ -716,6 +716,13 @@
           "type": "string",
           "default": "",
           "description": "Optional comma-separated PDF keywords metadata."
+        },
+        "mde.export.outlineDepth": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6,
+          "default": 6,
+          "description": "Deepest Markdown heading level included in the PDF outline/bookmarks."
         }
       }
     },

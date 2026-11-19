@@ -869,6 +869,7 @@ function exportPaperOverrides(): Partial<ExportPaperTheme> {
   const title = configuration.get<string>("title", "");
   const author = configuration.get<string>("author", "");
   const keywords = configuration.get<string>("keywords", "");
+  const outlineDepth = configuration.get<number>("outlineDepth", 6);
   const themeName = currentMarkdownThemeName();
   const custom = currentCustomTheme();
   if (themeName === "custom" && !custom) {
@@ -891,7 +892,8 @@ function exportPaperOverrides(): Partial<ExportPaperTheme> {
     footer,
     title,
     author,
-    keywords
+    keywords,
+    outlineDepth
   };
 }
 
