@@ -51,6 +51,8 @@ test("contributes the expected commands and Markdown Editor menus", async () => 
       "mde.exportDiagramSvg",
       "mde.exportPdf",
       "mde.theme.select",
+      "mde.theme.import",
+      "mde.theme.export",
       "mde.footnote.insert",
       "mde.footnote.check",
       "mde.footnote.rename",

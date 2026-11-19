@@ -2,7 +2,7 @@
   "name": "one-markdown",
   "displayName": "one-markdown",
   "description": "Offline Markdown editing, diagrams, linting, and PDF export for VS Code.",
-  "version": "0.0.21",
+  "version": "0.0.22",
   "publisher": "local-development",
   "license": "MIT",
   "packageManager": "pnpm@11.25.0",
@@ -25,6 +25,8 @@
     "onCommand:mde.exportDiagramSvg",
     "onCommand:mde.exportPdf",
     "onCommand:mde.theme.select",
+    "onCommand:mde.theme.import",
+    "onCommand:mde.theme.export",
     "onCommand:mde.editing.toggleBold",
     "onCommand:mde.editing.toggleCodeBlock",
     "onCommand:mde.editing.toggleCodeSpan",
@@ -216,6 +218,18 @@
         "icon": "$(symbol-color)"
       },
       {
+        "command": "mde.theme.import",
+        "title": "Import Markdown Theme",
+        "category": "one-markdown",
+        "icon": "$(cloud-download)"
+      },
+      {
+        "command": "mde.theme.export",
+        "title": "Export Markdown Theme",
+        "category": "one-markdown",
+        "icon": "$(cloud-upload)"
+      },
+      {
         "command": "mde.footnote.insert",
         "title": "Insert Footnote",
         "category": "one-markdown",
@@ -365,6 +379,12 @@
         {
           "command": "mde.theme.select",
           "when": "resourceLangId == markdown || editorLangId == markdown || resourceExtname == .md || resourceExtname == .markdown"
+        },
+        {
+          "command": "mde.theme.import"
+        },
+        {
+          "command": "mde.theme.export"
         },
         {
           "command": "mde.footnote.insert",
@@ -596,17 +616,24 @@
             "drake",
             "vue",
             "claude",
-            "gitbook"
+            "gitbook",
+            "custom"
           ],
           "enumDescriptions": [
             "Follow the active VS Code light or dark theme.",
             "Typora-inspired Drake palette with light and dark variants.",
             "Typora-inspired Vue green palette with light and dark variants.",
             "Warm Claude-like paper palette with light and dark variants.",
-            "GitBook documentation palette with light and dark variants."
+            "GitBook documentation palette with light and dark variants.",
+            "Use the JSON theme file at oneMarkdown.customThemePath."
           ],
           "default": "auto",
-          "markdownDescription": "Color theme for native Markdown Preview and one-markdown PDF export. Named themes adapt to the active VS Code light/dark preference. Auto leaves Preview entirely to VS Code and uses a matching neutral PDF palette."
+          "markdownDescription": "Color theme for native Markdown Preview and one-markdown PDF export. Named themes adapt to the active VS Code light/dark preference. Auto leaves Preview entirely to VS Code and uses a matching neutral PDF palette. Custom uses the JSON palette at oneMarkdown.customThemePath."
+        },
+        "oneMarkdown.customThemePath": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Absolute or workspace-relative path to a JSON theme with `name`, complete `light` and `dark` palettes. Import/Export Markdown Theme commands validate and manage this file. No JavaScript is executed."
         },
         "oneMarkdown.formatting.printWidth": {
           "type": "integer",

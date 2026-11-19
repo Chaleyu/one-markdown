@@ -5,11 +5,15 @@ export type MarkdownThemeName =
   | "drake"
   | "vue"
   | "claude"
-  | "gitbook";
+  | "gitbook"
+  | "custom";
 
 export type MarkdownColorScheme = "light" | "dark";
 
-export type NamedMarkdownTheme = Exclude<MarkdownThemeName, "auto">;
+export type NamedMarkdownTheme = Exclude<
+  MarkdownThemeName,
+  "auto" | "custom"
+>;
 
 export interface MarkdownThemePalette {
   readonly background: string;
@@ -26,6 +30,12 @@ export interface MarkdownThemePalette {
   readonly blockquoteBackground: string;
   readonly diagramBackground: string;
   readonly colorScheme: MarkdownColorScheme;
+}
+
+export interface CustomMarkdownTheme {
+  readonly label: string;
+  readonly light: MarkdownThemePalette;
+  readonly dark: MarkdownThemePalette;
 }
 
 export interface MarkdownThemeDefinition {
@@ -272,7 +282,12 @@ export const MARKDOWN_THEME_OPTIONS: readonly MarkdownThemeOption[] = [
     name: theme.name,
     label: `${theme.label} (follows light/dark)`,
     description: theme.description
-  }))
+  })),
+  {
+    name: "custom",
+    label: "Custom theme file",
+    description: "Use the JSON palette at oneMarkdown.customThemePath."
+  }
 ];
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
@@ -327,27 +342,80 @@ export function applyThemeOverrides(
 
 export function isMarkdownThemeName(value: unknown): value is MarkdownThemeName {
   return value === "auto" ||
+    value === "custom" ||
     (typeof value === "string" &&
       Object.prototype.hasOwnProperty.call(MARKDOWN_THEMES, value));
+}
+
+export function parseCustomTheme(value: unknown): CustomMarkdownTheme {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error("A custom theme must be a JSON object.");
+  }
+  const record = value as Record<string, unknown>;
+  const label =
+    typeof record.name === "string" && record.name.trim()
+      ? record.name.trim()
+      : "Custom theme";
+  return {
+    label,
+    light: parseCustomPalette(record.light, "light"),
+    dark: parseCustomPalette(record.dark, "dark")
+  };
+}
+
+function parseCustomPalette(
+  value: unknown,
+  scheme: MarkdownColorScheme
+): MarkdownThemePalette {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error(`The custom theme is missing its ${scheme} palette.`);
+  }
+  const record = value as Record<string, unknown>;
+  const palette: Record<string, unknown> = {};
+  for (const key of MARKDOWN_THEME_PALETTE_KEYS) {
+    const color = record[key];
+    if (typeof color !== "string" || !HEX_COLOR.test(color)) {
+      throw new Error(
+        `Custom theme ${scheme}.${key} must be a six-digit hex color.`
+      );
+    }
+    palette[key] = color;
+  }
+  palette.colorScheme = scheme;
+  return palette as unknown as MarkdownThemePalette;
 }
 
 export function resolveExportPalette(
   name: MarkdownThemeName,
   colorScheme: MarkdownColorScheme,
-  overrides: MarkdownThemeOverrides = {}
+  overrides: MarkdownThemeOverrides = {},
+  customTheme?: CustomMarkdownTheme
 ): MarkdownThemePalette {
-  const palette = name === "auto"
-    ? colorScheme === "dark" ? AUTO_DARK : AUTO_LIGHT
-    : MARKDOWN_THEMES[name][colorScheme];
+  const palette = name === "custom"
+    ? customTheme?.[colorScheme] ??
+      (colorScheme === "dark" ? AUTO_DARK : AUTO_LIGHT)
+    : name === "auto"
+      ? colorScheme === "dark" ? AUTO_DARK : AUTO_LIGHT
+      : MARKDOWN_THEMES[name][colorScheme];
   return applyThemeOverrides(palette, overrides);
 }
 
 export function previewThemeSelection(
   name: MarkdownThemeName,
-  overrides: MarkdownThemeOverrides = {}
+  overrides: MarkdownThemeOverrides = {},
+  customTheme?: CustomMarkdownTheme
 ): PreviewThemeSelection {
   if (name === "auto") {
     return { name };
+  }
+  if (name === "custom") {
+    return customTheme
+      ? {
+        name,
+        light: applyThemeOverrides(customTheme.light, overrides),
+        dark: applyThemeOverrides(customTheme.dark, overrides)
+      }
+      : { name: "auto" };
   }
   const theme = MARKDOWN_THEMES[name];
   return {
@@ -360,9 +428,15 @@ export function previewThemeSelection(
 export function themePaper(
   name: MarkdownThemeName,
   colorScheme: MarkdownColorScheme,
-  overrides: MarkdownThemeOverrides = {}
+  overrides: MarkdownThemeOverrides = {},
+  customTheme?: CustomMarkdownTheme
 ): Partial<ExportPaperTheme> {
-  const palette = resolveExportPalette(name, colorScheme, overrides);
+  const palette = resolveExportPalette(
+    name,
+    colorScheme,
+    overrides,
+    customTheme
+  );
   return {
     background: palette.background,
     foreground: palette.foreground,

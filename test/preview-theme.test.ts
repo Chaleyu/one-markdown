@@ -6,6 +6,8 @@ import {
   installPreviewThemePlugin
 } from "../src/renderers/preview-theme";
 import {
+  MARKDOWN_THEMES,
+  parseCustomTheme,
   previewThemeSelection,
   type MarkdownThemeName
 } from "../src/theme/markdown-themes";
@@ -78,4 +80,23 @@ test("carries theme overrides in both palette payloads", () => {
   const dark = JSON.parse(readAttribute(marker, "data-mde-theme-dark") ?? "");
   assert.equal(light.accent, "#123456");
   assert.equal(dark.accent, "#654321");
+});
+
+test("serializes a complete custom theme selection", () => {
+  const custom = parseCustomTheme({
+    name: "Mine",
+    light: MARKDOWN_THEMES.gitbook.light,
+    dark: MARKDOWN_THEMES.claude.dark
+  });
+  const markdown = new MarkdownIt();
+  installPreviewThemePlugin(markdown, () =>
+    previewThemeSelection("custom", {}, custom)
+  );
+  const marker = markdown.render("Body").match(/^<span [^>]+><\/span>/)?.[0];
+  assert.ok(marker);
+  assert.match(marker, /data-mde-theme="custom"/);
+  const light = JSON.parse(readAttribute(marker, "data-mde-theme-light") ?? "");
+  const dark = JSON.parse(readAttribute(marker, "data-mde-theme-dark") ?? "");
+  assert.equal(light.accent, MARKDOWN_THEMES.gitbook.light.accent);
+  assert.equal(dark.accent, MARKDOWN_THEMES.claude.dark.accent);
 });

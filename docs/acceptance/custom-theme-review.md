@@ -1,0 +1,76 @@
+# Custom theme import/export review
+
+Updated: 2026-11-19 (Asia/Shanghai)
+
+Candidate: `one-markdown 0.0.22` (local, not published).
+
+## Workflow
+
+- `oneMarkdown.customThemePath` points to a single JSON theme file, absolute or
+  relative to the first workspace folder.
+- `oneMarkdown.theme: "custom"` selects it.
+- **Import Markdown Theme** opens a JSON file, parses and validates it, writes
+  the absolute path to `customThemePath`, sets `theme` to `custom`, and asks the
+  built-in Markdown extension to reload Preview plugins.
+- **Export Markdown Theme** offers the four built-in themes and the loaded
+  custom theme, then writes `{ name, light, dark }` JSON to a selected path.
+- The built-in **Select Markdown Theme** list includes `Custom theme file`; if
+  no valid custom file is loaded, it warns and leaves the setting unchanged.
+
+## File validation
+
+A custom file must contain:
+
+- an optional `name` string (defaults to `Custom theme`);
+- complete `light` and `dark` objects;
+- every known palette key (`background`, `foreground`, `heading`, `muted`,
+  `border`, `accent`, `surface`, `codeBackground`, `codeForeground`,
+  `inlineCode`, `tableHeader`, `blockquoteBackground`, `diagramBackground`)
+  as a six-digit hex color.
+
+Additional keys are ignored. No JavaScript, HTML, CSS or external code is
+executed; the file is read as JSON data. The loaded theme is cached by resolved
+path and file mtime, so editing the file is picked up on the next render/export.
+
+## Failure behavior
+
+- Invalid import: show an error and leave existing settings unchanged.
+- Missing/invalid custom file with `theme: custom`:
+  - Preview falls back to native auto styling;
+  - PDF export fails with an explicit custom-theme error instead of silently
+    using another palette.
+- Missing `customThemePath` with custom selected is treated the same as an
+  invalid file.
+
+## Tests
+
+- `test/markdown-themes.test.ts`: complete custom file parsing, light/dark
+  resolution, Preview/PDF palette selection, missing dark palette and invalid
+  color rejection.
+- `test/preview-theme.test.ts`: custom selection marker contains both palettes.
+- `test/extension.test.ts`: Import/Export commands and theme enum entries are
+  declared in the manifest.
+- Full root suite: **341 tests, 338 pass, 3 Poppler raster skips**.
+- `tsc --noEmit` passes.
+- Packaged runtime remains network-blocked; normal/details and macro PDFs still
+  export with no `merror`.
+
+## Package
+
+- File: `dist/one-markdown-0.0.22.vsix`
+- Bytes: 21,874,362 (20.86 MiB)
+- SHA-256: `7a302cc5f276ae9a1a9ae22a5c33f4c9a4d244191610bec6f813621b575ce8b7`
+- 30 ZIP entries; rebuilt bundles and README match the extracted payload.
+- `dist/` contains only this VSIX and its `.sha256`; 0.0.21 was removed by the
+  single-package policy.
+
+## Boundaries
+
+- Only one custom theme file is selected at a time; there is no multi-theme
+  library or theme gallery.
+- Custom themes are color palettes only; fonts, layout and syntax-token colors
+  are not imported from Typora CSS.
+- Import/Export dialog and QuickPick behavior were not physically exercised in
+  a VS Code window; the code paths are covered by manifest/core tests and the
+  isolated host infrastructure is available for a follow-up.
+- Native visual Editor body styling remains controlled by VS Code.

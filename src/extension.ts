@@ -1,3 +1,6 @@
+import { readFileSync, statSync } from "node:fs";
+import path from "node:path";
+
 import type MarkdownIt from "markdown-it";
 import * as vscode from "vscode";
 
@@ -46,9 +49,12 @@ import { installPreviewThemePlugin } from "./renderers/preview-theme";
 import {
   isMarkdownThemeName,
   MARKDOWN_THEME_OPTIONS,
+  MARKDOWN_THEMES,
   normalizeThemeOverrides,
+  parseCustomTheme,
   previewThemeSelection,
   themePaper,
+  type CustomMarkdownTheme,
   type MarkdownColorScheme,
   type MarkdownThemeName,
   type MarkdownThemeOverrides
@@ -78,6 +84,12 @@ let diagramRuntime: DiagramRuntimeModule | undefined;
 let diagramRuntimeContext: vscode.ExtensionContext | undefined;
 let typstConverter: TypstMathConverter | undefined;
 let typstConverterContext: vscode.ExtensionContext | undefined;
+let customThemeCache: {
+  readonly file: string;
+  readonly mtimeMs: number;
+  readonly theme?: CustomMarkdownTheme;
+  readonly error?: string;
+} | undefined;
 const imageService = new ImageService();
 const pdfExportService = new PdfExportService({
   resolveDocument: resolveMarkdownDocument,
@@ -123,6 +135,18 @@ export function activate(context: vscode.ExtensionContext): MdeExtensionApi {
       "mde.theme.select",
       async () => {
         await selectMarkdownTheme();
+      }
+    ),
+    vscode.commands.registerCommand(
+      "mde.theme.import",
+      async () => {
+        await importCustomTheme();
+      }
+    ),
+    vscode.commands.registerCommand(
+      "mde.theme.export",
+      async () => {
+        await exportMarkdownTheme();
       }
     ),
     vscode.commands.registerCommand(
@@ -210,7 +234,8 @@ export function activate(context: vscode.ExtensionContext): MdeExtensionApi {
         ),
         () => previewThemeSelection(
           currentMarkdownThemeName(),
-          currentThemeOverrides()
+          currentThemeOverrides(),
+          currentCustomTheme()
         )
       );
     }
@@ -599,6 +624,184 @@ function currentMarkdownThemeName(): MarkdownThemeName {
   return isMarkdownThemeName(value) ? value : "auto";
 }
 
+function resolveCustomThemeFile(): string | undefined {
+  const value = vscode.workspace
+    .getConfiguration("oneMarkdown")
+    .get<string>("customThemePath", "")
+    .trim();
+  if (!value) {
+    return undefined;
+  }
+  if (path.isAbsolute(value)) {
+    return value;
+  }
+  const workspace = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+  return workspace ? path.join(workspace, value) : value;
+}
+
+function readCustomTheme(): {
+  readonly theme?: CustomMarkdownTheme;
+  readonly error?: string;
+} {
+  const file = resolveCustomThemeFile();
+  if (!file) {
+    return { error: "oneMarkdown.customThemePath is not set." };
+  }
+  let mtimeMs: number;
+  try {
+    mtimeMs = statSync(file).mtimeMs;
+  } catch (error) {
+    return {
+      error: `Could not read custom theme: ${
+        error instanceof Error ? error.message : String(error)
+      }`
+    };
+  }
+  if (customThemeCache?.file === file && customThemeCache.mtimeMs === mtimeMs) {
+    return customThemeCache;
+  }
+  try {
+    const raw = JSON.parse(readFileSync(file, "utf8")) as unknown;
+    const theme = parseCustomTheme(raw);
+    customThemeCache = { file, mtimeMs, theme };
+    return customThemeCache;
+  } catch (error) {
+    customThemeCache = {
+      file,
+      mtimeMs,
+      error: error instanceof Error ? error.message : String(error)
+    };
+    return customThemeCache;
+  }
+}
+
+function currentCustomTheme(): CustomMarkdownTheme | undefined {
+  return readCustomTheme().theme;
+}
+
+async function updateThemeConfiguration(
+  key: string,
+  value: unknown
+): Promise<void> {
+  const target = vscode.workspace.workspaceFolders?.length
+    ? vscode.ConfigurationTarget.Workspace
+    : vscode.ConfigurationTarget.Global;
+  await vscode.workspace
+    .getConfiguration("oneMarkdown")
+    .update(key, value, target);
+}
+
+async function reloadPreviewPlugins(): Promise<void> {
+  try {
+    await vscode.commands.executeCommand("markdown.api.reloadPlugins");
+  } catch {
+    // The built-in Markdown extension may be unavailable.
+  }
+}
+
+async function importCustomTheme(): Promise<void> {
+  const picked = await vscode.window.showOpenDialog({
+    canSelectFiles: true,
+    canSelectFolders: false,
+    canSelectMany: false,
+    title: "Import one-markdown theme JSON",
+    filters: { JSON: ["json"] }
+  });
+  const uri = picked?.[0];
+  if (!uri) {
+    return;
+  }
+  try {
+    const text = new TextDecoder().decode(
+      await vscode.workspace.fs.readFile(uri)
+    );
+    parseCustomTheme(JSON.parse(text) as unknown);
+    await updateThemeConfiguration("customThemePath", uri.fsPath);
+    await updateThemeConfiguration("theme", "custom");
+    await reloadPreviewPlugins();
+    void vscode.window.showInformationMessage(
+      `one-markdown: imported custom theme ${uri.fsPath}.`
+    );
+  } catch (error) {
+    void vscode.window.showErrorMessage(
+      `one-markdown: could not import the theme: ${
+        error instanceof Error ? error.message : String(error)
+      }`
+    );
+  }
+}
+
+async function exportMarkdownTheme(): Promise<void> {
+  const custom = currentCustomTheme();
+  const items: Array<{
+    readonly label: string;
+    readonly description: string;
+    readonly theme: MarkdownThemeName | "custom-file";
+  }> = Object.values(MARKDOWN_THEMES).map(theme => ({
+    label: theme.label,
+    description: "Built-in theme palettes",
+    theme: theme.name
+  }));
+  if (custom) {
+    items.push({
+      label: custom.label,
+      description: "Current custom theme file",
+      theme: "custom-file"
+    });
+  }
+  const choice = await vscode.window.showQuickPick(items, {
+    placeHolder: "Select the theme palettes to export"
+  });
+  if (!choice) {
+    return;
+  }
+  let name: string;
+  let light: CustomMarkdownTheme["light"];
+  let dark: CustomMarkdownTheme["dark"];
+  if (choice.theme === "custom-file") {
+    if (!custom) {
+      void vscode.window.showErrorMessage(
+        "one-markdown: no valid custom theme is loaded."
+      );
+      return;
+    }
+    name = custom.label;
+    light = custom.light;
+    dark = custom.dark;
+  } else {
+    const theme = MARKDOWN_THEMES[choice.theme as keyof typeof MARKDOWN_THEMES];
+    name = theme.label;
+    light = theme.light;
+    dark = theme.dark;
+  }
+  const destination = await vscode.window.showSaveDialog({
+    title: "Export one-markdown theme",
+    defaultUri: vscode.workspace.workspaceFolders?.[0]
+      ? vscode.Uri.joinPath(
+          vscode.workspace.workspaceFolders[0].uri,
+          "one-markdown-theme.json"
+        )
+      : undefined,
+    filters: { JSON: ["json"] }
+  });
+  if (!destination) {
+    return;
+  }
+  const themeFile = {
+    name,
+    light,
+    dark
+  };
+  await vscode.workspace.fs.writeFile(
+    destination,
+    new TextEncoder().encode(`${JSON.stringify(themeFile, null, 2)}
+`)
+  );
+  void vscode.window.showInformationMessage(
+    `one-markdown: exported theme to ${destination.fsPath}.`
+  );
+}
+
 function currentThemeOverrides(): MarkdownThemeOverrides {
   return normalizeThemeOverrides(
     vscode.workspace
@@ -631,18 +834,15 @@ async function selectMarkdownTheme(): Promise<void> {
   if (!choice) {
     return;
   }
-  const target = vscode.workspace.workspaceFolders?.length
-    ? vscode.ConfigurationTarget.Workspace
-    : vscode.ConfigurationTarget.Global;
+  if (choice.theme === "custom" && !currentCustomTheme()) {
+    void vscode.window.showWarningMessage(
+      "one-markdown: set oneMarkdown.customThemePath or import a theme file first."
+    );
+    return;
+  }
   try {
-    await vscode.workspace
-      .getConfiguration("oneMarkdown")
-      .update("theme", choice.theme, target);
-    try {
-      await vscode.commands.executeCommand("markdown.api.reloadPlugins");
-    } catch {
-      // The built-in Markdown extension may be unavailable.
-    }
+    await updateThemeConfiguration("theme", choice.theme);
+    await reloadPreviewPlugins();
     void vscode.window.showInformationMessage(
       `one-markdown: theme set to ${choice.label}.`
     );
@@ -666,11 +866,19 @@ function exportPaperOverrides(): Partial<ExportPaperTheme> {
   const pageNumbers = configuration.get<boolean>("pageNumbers", false);
   const header = configuration.get<string>("header", "");
   const footer = configuration.get<string>("footer", "");
+  const themeName = currentMarkdownThemeName();
+  const custom = currentCustomTheme();
+  if (themeName === "custom" && !custom) {
+    throw new Error(
+      readCustomTheme().error ?? "The custom theme file is unavailable."
+    );
+  }
   return {
     ...themePaper(
-      currentMarkdownThemeName(),
+      themeName,
       activeMarkdownColorScheme(),
-      currentThemeOverrides()
+      currentThemeOverrides(),
+      custom
     ),
     pageSize,
     margin,

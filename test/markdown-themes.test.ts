@@ -17,6 +17,7 @@ import {
   MARKDOWN_THEMES,
   MARKDOWN_THEME_PALETTE_KEYS,
   normalizeThemeOverrides,
+  parseCustomTheme,
   previewThemeSelection,
   resolveExportPalette,
   themePaper
@@ -55,10 +56,11 @@ test("auto follows the requested light or dark scheme", () => {
 test("exposes theme options and validates only known names", () => {
   assert.deepEqual(
     MARKDOWN_THEME_OPTIONS.map(option => option.name),
-    ["auto", "drake", "vue", "claude", "gitbook"]
+    ["auto", "drake", "vue", "claude", "gitbook", "custom"]
   );
   assert.equal(isMarkdownThemeName("drake"), true);
   assert.equal(isMarkdownThemeName("auto"), true);
+  assert.equal(isMarkdownThemeName("custom"), true);
   assert.equal(isMarkdownThemeName("solarized"), false);
   assert.equal(isMarkdownThemeName(undefined), false);
 });
@@ -230,4 +232,47 @@ test("normalizes and applies valid light/dark theme overrides", () => {
   );
   assert.deepEqual(normalizeThemeOverrides([]), {});
   assert.deepEqual(normalizeThemeOverrides("bad"), {});
+});
+
+test("parses and resolves a complete custom theme file", () => {
+  const custom = parseCustomTheme({
+    name: "My Theme",
+    light: MARKDOWN_THEMES.drake.light,
+    dark: MARKDOWN_THEMES.vue.dark,
+    extra: true
+  });
+  assert.equal(custom.label, "My Theme");
+  assert.equal(custom.light.colorScheme, "light");
+  assert.equal(custom.dark.colorScheme, "dark");
+  assert.equal(
+    resolveExportPalette("custom", "light", {}, custom).accent,
+    MARKDOWN_THEMES.drake.light.accent
+  );
+  assert.equal(
+    themePaper("custom", "dark", {}, custom).background,
+    MARKDOWN_THEMES.vue.dark.background
+  );
+  const selection = previewThemeSelection("custom", {}, custom);
+  assert.equal(selection.name, "custom");
+  assert.equal(selection.light?.accent, MARKDOWN_THEMES.drake.light.accent);
+  assert.equal(
+    previewThemeSelection("custom").name,
+    "auto",
+    "a missing custom theme falls back to auto Preview"
+  );
+});
+
+test("rejects incomplete or malformed custom theme files", () => {
+  assert.throws(
+    () => parseCustomTheme({ light: MARKDOWN_THEMES.drake.light }),
+    /missing its dark palette/
+  );
+  assert.throws(
+    () => parseCustomTheme({
+      light: MARKDOWN_THEMES.drake.light,
+      dark: { ...MARKDOWN_THEMES.drake.dark, accent: "red" }
+    }),
+    /dark.accent/
+  );
+  assert.throws(() => parseCustomTheme(null), /JSON object/);
 });

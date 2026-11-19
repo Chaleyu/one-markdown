@@ -4,7 +4,7 @@ Updated: 2026-11-19 (Asia/Shanghai)
 
 ## Current baseline
 
-The current local candidate is **0.0.21**, targeting **VS Code 1.147**
+The current local candidate is **0.0.22**, targeting **VS Code 1.147**
 (`engines.vscode: ^1.147.0`). Type definitions remain the latest published
 `@types/vscode` **1.146.0**; no 1.147-only public API is used.
 
@@ -12,6 +12,12 @@ Markdown range formatting from 0.0.16 remains: **Format Selection** formats only
 complete top-level blocks fully covered by the selection; partial blocks and
 raw HTML/math blocks are left alone, with CRLF/LF, EOF newline, cancellation and
 document-version guards.
+
+A single-file custom theme workflow is now available. **Import Markdown Theme**
+validates a JSON file and sets `oneMarkdown.customThemePath` plus
+`oneMarkdown.theme: "custom"`; **Export Markdown Theme** writes any built-in or
+the loaded custom theme. Custom files require complete light/dark palettes and
+six-digit hex colors, are read as data only, and are cached by path/mtime.
 
 PDF exports now support optional single-line `mde.export.header` and
 `mde.export.footer` text at 8pt in the paper's muted color. Both default empty.
@@ -49,18 +55,19 @@ exposed a stale-selection `lineAt` error after a document shrink; 0.0.18 clamps
 the active line and the rerun has zero occurrences. This is extension-host
 evidence, not native table/details/Preview UI acceptance.
 
-Type checking and the **338-test root suite** pass on macOS arm64: **335 pass,
+Type checking and the **341-test root suite** pass on macOS arm64: **338 pass,
 3 skipped** for the missing Poppler rasterizer. A real details PDF, a real
 page-numbered PDF, the 10-page Chrome theme check and the extracted packaged
 runtime (normal document with details, macro document, no `merror`, zero
 network API use) pass. The installed host suite is separate; none of these
 checks establishes native table/details/Preview or physical UI acceptance.
 
-Package: `dist/one-markdown-0.0.21.vsix`, **21,872,296 bytes** (20.86 MiB),
-SHA-256 `3834bb7274aff6cb689eaf2b8974b0c982c54c9bce92bf12800c9fb068bc181b`.
-All 30 ZIP entries are present, the manifest identifies 0.0.21, and every
+Package: `dist/one-markdown-0.0.22.vsix`, **21,874,362 bytes** (20.86 MiB),
+SHA-256 `7a302cc5f276ae9a1a9ae22a5c33f4c9a4d244191610bec6f813621b575ce8b7`.
+All 30 ZIP entries are present, the manifest identifies 0.0.22, and every
 rebuilt runtime bundle, `media/preview-theme.css` and README compares
 byte-for-byte with the payload. See the
+[custom theme review](acceptance/custom-theme-review.md),
 [PDF header/footer review](acceptance/pdf-header-footer-review.md),
 [theme overrides review](acceptance/theme-overrides-review.md),
 [format-on-save probe](acceptance/cold-save-review.md),
@@ -71,11 +78,21 @@ byte-for-byte with the payload. See the
 limits.
 
 `pnpm package` now keeps **only the current candidate** in `dist/`: after a
-successful package it writes `one-markdown-0.0.21.vsix.sha256` and removes older
+successful package it writes `one-markdown-0.0.22.vsix.sha256` and removes older
 `one-markdown-*.vsix` and checksum files. Historical package hashes in this
 document are provenance records, not retained files. Physical UI, installed-host,
 later VS Code releases and other platforms remain separate checks. No
 complete-plan claim is made.
+
+## Historical 0.0.21 baseline
+
+The preceding local candidate was **0.0.21**. It added optional PDF page
+headers/footers with page-number composition. Type checking and **338 root
+tests** passed on macOS arm64.
+
+Package identity: `dist/one-markdown-0.0.21.vsix`, **21,872,296 bytes**, SHA-256
+`3834bb7274aff6cb689eaf2b8974b0c982c54c9bce92bf12800c9fb068bc181b` (file removed
+by the 0.0.22 single-package policy).
 
 ## Historical 0.0.20 baseline
 

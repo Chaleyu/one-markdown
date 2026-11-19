@@ -38,6 +38,8 @@ active:
 - `one-markdown: Export Diagram as SVG` (`mde.exportDiagramSvg`)
 - `one-markdown: Export Markdown as PDF` (`mde.exportPdf`)
 - `one-markdown: Select Markdown Theme` (`mde.theme.select`)
+- `one-markdown: Import Markdown Theme` (`mde.theme.import`)
+- `one-markdown: Export Markdown Theme` (`mde.theme.export`)
 - `one-markdown: Apply Safe Markdownlint Fixes` (`mde.fixMarkdownlintSafe`)
 - `one-markdown: Check Markdown` (`mde.lintMarkdown`)
 - `one-markdown: Convert Selected Typst Formula to LaTeX`
@@ -94,6 +96,16 @@ selection. The native visual Markdown Editor does not expose a cursor to the
 public extension API. With no reliable active source cursor, the command does
 not guess a position: it offers VS Code's own workspace image command instead.
 The command does not read the system clipboard.
+
+## Changes in 0.0.22
+
+Add a single-file custom theme workflow. **Import Markdown Theme** validates a
+JSON file and sets `oneMarkdown.customThemePath` plus
+`oneMarkdown.theme: "custom"`; **Export Markdown Theme** writes any built-in
+theme or the loaded custom theme as JSON. The file must contain a name and
+complete light/dark palettes of six-digit hex colors. No JavaScript is read or
+executed. A missing or invalid custom file falls back to native Preview and
+causes PDF export to fail with a clear message.
 
 ## Changes in 0.0.21
 
@@ -512,7 +524,35 @@ Only known palette keys and six-digit hex colors are applied; invalid entries
 are ignored. `auto` Preview remains native and does not consume overrides.
 
 Use the Command Palette command **one-markdown: Select Markdown Theme** to pick
-a theme. With an open workspace the choice is written to workspace settings;
+a theme. **Import Markdown Theme** accepts a file like:
+
+```json
+{
+  "name": "My Theme",
+  "light": {
+    "background": "#ffffff",
+    "foreground": "#333333",
+    "heading": "#273849",
+    "muted": "#777777",
+    "border": "#dfe2e5",
+    "accent": "#e95f59",
+    "surface": "#f8f8f8",
+    "codeBackground": "#2b2b2b",
+    "codeForeground": "#a9b7c6",
+    "inlineCode": "#d63200",
+    "tableHeader": "#f8f8f8",
+    "blockquoteBackground": "#fdefee",
+    "diagramBackground": "#ffffff"
+  },
+  "dark": { "...": "same keys with dark colors" }
+}
+```
+
+All palette keys are required and must be six-digit hex colors. The file is
+read as data only. **Export Markdown Theme** writes the same shape for a
+built-in theme or the currently loaded custom theme. A missing/invalid custom
+file leaves Preview native and makes PDF export report an error instead of
+silently using another theme. With an open workspace the choice is written to workspace settings;
 otherwise it is written to user settings. The command asks the built-in
 Markdown extension to reload Preview plugins so an open Preview refreshes.
 
@@ -619,15 +659,15 @@ neutral waveform lines, preserved bus colors, and unexplained black glyph area,
 then writes PNGs under `out/visual/`.
 
 The packaged extension is written to
-`dist/one-markdown-0.0.21.vsix`. Install it with:
+`dist/one-markdown-0.0.22.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.0.21.vsix
+code --install-extension dist/one-markdown-0.0.22.vsix
 ```
 
 `pnpm package` keeps only the current candidate in `dist`: after a successful
 package it removes older `one-markdown-*.vsix` and checksum files and writes a
-fresh `<name>-<version>.vsix.sha256`. Current candidate: 0.0.21. Historical package hashes in project
+fresh `<name>-<version>.vsix.sha256`. Current candidate: 0.0.22. Historical package hashes in project
 reports remain as evidence, but old VSIX files are no longer retained.
 
 ## Scope
