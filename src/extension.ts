@@ -84,6 +84,9 @@ let diagramRuntime: DiagramRuntimeModule | undefined;
 let diagramRuntimeContext: vscode.ExtensionContext | undefined;
 let typstConverter: TypstMathConverter | undefined;
 let typstConverterContext: vscode.ExtensionContext | undefined;
+let themeFolderWatcher: vscode.FileSystemWatcher | undefined;
+let themeFolderReloadTimer: ReturnType<typeof setTimeout> | undefined;
+let themeFolderReloading = false;
 let customThemeCache: {
   readonly file: string;
   readonly mtimeMs: number;
@@ -256,6 +259,12 @@ export function activate(context: vscode.ExtensionContext): MdeExtensionApi {
 }
 
 export function deactivate(): void {
+  themeFolderWatcher?.dispose();
+  themeFolderWatcher = undefined;
+  if (themeFolderReloadTimer) {
+    clearTimeout(themeFolderReloadTimer);
+    themeFolderReloadTimer = undefined;
+  }
   markdownlintHost = undefined;
   exportHostContext = undefined;
   formattingServiceContext = undefined;
@@ -842,6 +851,75 @@ async function applyImportedThemes(
   await reloadPreviewPlugins();
 }
 
+function watchThemeFolder(
+  context: vscode.ExtensionContext,
+  folder: vscode.Uri
+): void {
+  themeFolderWatcher?.dispose();
+  const watcher = vscode.workspace.createFileSystemWatcher(
+    new vscode.RelativePattern(folder, "*.json")
+  );
+  const schedule = (): void => {
+    if (themeFolderReloadTimer) {
+      clearTimeout(themeFolderReloadTimer);
+    }
+    themeFolderReloadTimer = setTimeout(() => {
+      themeFolderReloadTimer = undefined;
+      void refreshThemeFolder(context, false);
+    }, 500);
+  };
+  watcher.onDidCreate(schedule);
+  watcher.onDidChange(schedule);
+  watcher.onDidDelete(schedule);
+  themeFolderWatcher = watcher;
+}
+
+async function refreshThemeFolder(
+  context: vscode.ExtensionContext,
+  notify: boolean
+): Promise<void> {
+  const folderPath = vscode.workspace
+    .getConfiguration("oneMarkdown")
+    .get<string>("customThemeFolder", "")
+    .trim();
+  if (!folderPath) {
+    if (notify) {
+      void vscode.window.showErrorMessage(
+        "one-markdown: no theme folder has been imported."
+      );
+    }
+    return;
+  }
+  if (themeFolderReloading) {
+    return;
+  }
+  themeFolderReloading = true;
+  try {
+    const folder = vscode.Uri.file(folderPath);
+    const themes = await readThemeFolder(folder);
+    const currentName = vscode.workspace
+      .getConfiguration("oneMarkdown")
+      .get<string>("customThemeName", "")
+      .trim();
+    await applyImportedThemes(context, folder, themes, currentName);
+    if (notify) {
+      void vscode.window.showInformationMessage(
+        `one-markdown: reloaded ${themes.length} custom theme(s) from the folder.`
+      );
+    }
+  } catch (error) {
+    if (notify) {
+      void vscode.window.showErrorMessage(
+        `one-markdown: could not reload theme folder: ${
+          error instanceof Error ? error.message : String(error)
+        }`
+      );
+    }
+  } finally {
+    themeFolderReloading = false;
+  }
+}
+
 async function importCustomThemeFolder(
   context: vscode.ExtensionContext
 ): Promise<void> {
@@ -868,6 +946,7 @@ async function importCustomThemeFolder(
       return;
     }
     await applyImportedThemes(context, folder, themes, choice.label);
+    watchThemeFolder(context, folder);
     void vscode.window.showInformationMessage(
       `one-markdown: imported ${themes.length} custom theme(s).`
     );
@@ -893,24 +972,8 @@ async function reloadCustomThemeFolder(
     );
     return;
   }
-  try {
-    const folder = vscode.Uri.file(folderPath);
-    const themes = await readThemeFolder(folder);
-    const currentName = vscode.workspace
-      .getConfiguration("oneMarkdown")
-      .get<string>("customThemeName", "")
-      .trim();
-    await applyImportedThemes(context, folder, themes, currentName);
-    void vscode.window.showInformationMessage(
-      `one-markdown: reloaded ${themes.length} custom theme(s) from the folder.`
-    );
-  } catch (error) {
-    void vscode.window.showErrorMessage(
-      `one-markdown: could not reload theme folder: ${
-        error instanceof Error ? error.message : String(error)
-      }`
-    );
-  }
+  await refreshThemeFolder(context, true);
+  watchThemeFolder(context, vscode.Uri.file(folderPath));
 }
 
 async function exportMarkdownTheme(): Promise<void> {

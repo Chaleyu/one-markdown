@@ -2,7 +2,7 @@
 
 Updated: 2026-11-19 (Asia/Shanghai)
 
-Candidate: `one-markdown 0.0.32` (local, not published).
+Candidate: `one-markdown 0.0.34` (local, not published).
 
 ## Workflow
 
@@ -21,6 +21,8 @@ Candidate: `one-markdown 0.0.32` (local, not published).
   source folder in `oneMarkdown.customThemeFolder`.
 - **Reload Markdown Theme Folder** rescans the remembered folder, rewrites the
   combined collection and keeps the current theme name when present.
+- After Import/Reload the folder is watched; `.json` changes are debounced
+  (500 ms), revalidated and regenerated, preserving the current name.
 - **Export Markdown Theme** offers the four built-in themes and the loaded
   custom theme, then writes `{ name, light, dark }` JSON to a selected path.
 - The built-in **Select Markdown Theme** list includes `Custom theme file`; if
@@ -54,13 +56,16 @@ path and file mtime, so editing the file is picked up on the next render/export.
 
 ## Tests
 
+- 1.147 installed-host test: a two-theme folder reloads successfully; modifying a
+  theme file changes the generated accent from `#aa0000` to `#cc0000` within
+  the watcher window.
 - `test/markdown-themes.test.ts`: complete custom file parsing, collection
   parsing/selection, light/dark resolution, Preview/PDF palette selection,
   missing dark palette and invalid color rejection.
 - `test/preview-theme.test.ts`: custom selection marker contains both palettes.
 - `test/extension.test.ts`: Import/Export commands and theme enum entries are
   declared in the manifest.
-- Full root suite: **345 tests, 342 pass, 3 Poppler raster skips**.
+- Full root suite: **346 tests, 343 pass, 3 Poppler raster skips**.
 - `tsc --noEmit` passes.
 - Packaged runtime remains network-blocked; normal/details and macro PDFs still
   export with no `merror`.
@@ -71,10 +76,10 @@ The 0.0.22 file was removed by the later single-package retention policy; the
 following identity remains as provenance.
 
 - Historical file: `dist/one-markdown-0.0.22.vsix`
-- Bytes: 21,878,185 (20.86 MiB)
-- SHA-256: `c0a2d9299a5b780b879541b829f59e72be29ad9e143baba6e83221e57e30ae0f`
+- Bytes: 21,878,836 (20.87 MiB)
+- SHA-256: `d33b7476dbd29834bdb4e474cea4f3e0b8d6af563e9ae5a01332d8e8dbbfbf40`
 - 30 ZIP entries; rebuilt bundles and README match the extracted payload.
-- `dist/` contains only this VSIX and its `.sha256`; 0.0.31 was removed by the
+- `dist/` contains only this VSIX and its `.sha256`; 0.0.33 was removed by the
   single-package policy.
 
 ## Chrome computed-color follow-up (0.0.28)
@@ -95,7 +100,8 @@ link, code and diagram colors.
 ## Boundaries
 
 - One custom theme file is selected at a time. Folder import builds a combined
-  collection snapshot; Reload is explicit and there is no filesystem watcher.
+  collection snapshot; after Import/Reload a watcher refreshes it, with Reload
+  still available manually.
 - Custom themes are color palettes only; fonts, layout and syntax-token colors
   are not imported from Typora CSS.
 - Import/Export dialog and QuickPick behavior were not physically exercised in

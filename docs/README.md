@@ -23,7 +23,7 @@
 - [0.0.24 host editor API review](acceptance/host-editor-api-1.147-review.md)
 - [0.0.23 native Markdown Editor host review](acceptance/native-editor-1.147-review.md)
 - [0.0.31 PDF metadata, outline, language, header/footer, page-number and multiline style](acceptance/pdf-metadata-review.md)
-- [0.0.32 custom theme collections, folder import and reload](acceptance/custom-theme-review.md)
+- [0.0.34 custom theme collections, folder import/reload and watcher](acceptance/custom-theme-review.md)
 - [0.0.21 PDF header and footer](acceptance/pdf-header-footer-review.md)
 - [0.0.20 theme color overrides](acceptance/theme-overrides-review.md)
 - [0.0.33 configurable table of contents](acceptance/toc-options-review.md)

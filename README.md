@@ -99,6 +99,13 @@ public extension API. With no reliable active source cursor, the command does
 not guess a position: it offers VS Code's own workspace image command instead.
 The command does not read the system clipboard.
 
+## Changes in 0.0.34
+
+The imported custom theme folder is now watched. After Import or Reload, changes
+to `.json` files in that folder are debounced (500 ms), revalidated and written to
+the generated collection; the current theme name is preserved. The watcher is
+disposed on deactivation. Reload remains available for manual refresh.
+
 ## Changes in 0.0.33
 
 The generated TOC accepts an optional `oneMarkdown.toc.title` plain-text line
@@ -645,7 +652,7 @@ a theme. **Import Markdown Theme** accepts a file like:
 
 All palette keys are required and must be six-digit hex colors. The file is
 read as data only. A file may instead contain a `themes` array; Import asks
-which theme to use and records it in `oneMarkdown.customThemeName`. **Import Markdown Theme Folder** combines all theme JSON files in a chosen folder into a generated collection; **Reload Markdown Theme Folder** rescans the remembered folder.
+which theme to use and records it in `oneMarkdown.customThemeName`. **Import Markdown Theme Folder** combines all theme JSON files in a chosen folder into a generated collection; **Reload Markdown Theme Folder** rescans the remembered folder; after Import/Reload the folder is also watched for `.json` changes.
 **Export Markdown Theme** writes a single-theme shape for a built-in theme or
 the currently loaded custom theme. A missing/invalid custom
 file leaves Preview native and makes PDF export report an error instead of
@@ -756,15 +763,15 @@ neutral waveform lines, preserved bus colors, and unexplained black glyph area,
 then writes PNGs under `out/visual/`.
 
 The packaged extension is written to
-`dist/one-markdown-0.0.33.vsix`. Install it with:
+`dist/one-markdown-0.0.34.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.0.33.vsix
+code --install-extension dist/one-markdown-0.0.34.vsix
 ```
 
 `pnpm package` keeps only the current candidate in `dist`: after a successful
 package it removes older `one-markdown-*.vsix` and checksum files and writes a
-fresh `<name>-<version>.vsix.sha256`. Current candidate: 0.0.33. Historical package hashes in project
+fresh `<name>-<version>.vsix.sha256`. Current candidate: 0.0.34. Historical package hashes in project
 reports remain as evidence, but old VSIX files are no longer retained.
 
 ## Scope
