@@ -26,7 +26,7 @@
 - [0.0.32 custom theme collections, folder import and reload](acceptance/custom-theme-review.md)
 - [0.0.21 PDF header and footer](acceptance/pdf-header-footer-review.md)
 - [0.0.20 theme color overrides](acceptance/theme-overrides-review.md)
-- [0.0.19 configurable table of contents](acceptance/toc-options-review.md)
+- [0.0.33 configurable table of contents](acceptance/toc-options-review.md)
 - [0.0.18 format-on-save probe](acceptance/cold-save-review.md)
 - [0.0.18 installed VS Code 1.147 host review](acceptance/host-1.147-review.md)
 - [0.0.17 PDF details/table/page-number polish](acceptance/pdf-polish-review.md)

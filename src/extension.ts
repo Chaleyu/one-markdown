@@ -1172,7 +1172,8 @@ async function createOrUpdateTableOfContents(
     );
     const result = createOrUpdateToc(document.getText(), {
       maxDepth: tocConfiguration.get<number>("toc.maxDepth", 6),
-      numbered: tocConfiguration.get<boolean>("toc.numbered", false)
+      numbered: tocConfiguration.get<boolean>("toc.numbered", false),
+      title: tocConfiguration.get<string>("toc.title", "")
     });
     if (!result.headings.length && !result.edit) {
       void vscode.window.showInformationMessage(

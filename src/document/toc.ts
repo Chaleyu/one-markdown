@@ -27,6 +27,8 @@ export interface TocOptions {
   readonly maxDepth?: number;
   /** Use hierarchical ordered-list labels instead of bullets. */
   readonly numbered?: boolean;
+  /** Optional plain-text title line above the generated list. */
+  readonly title?: string;
 }
 
 export interface TocInspection {
@@ -316,9 +318,12 @@ function buildTocBlock(
   options: Required<TocOptions>
 ): string {
   const minimumLevel = Math.min(...headings.map(heading => heading.level));
+  const title = options.title.trim();
+  const titleLines = title ? [title, ""] : [];
   if (!options.numbered) {
     return [
       TOC_START,
+      ...titleLines,
       ...headings.map(heading => {
         const indent = "  ".repeat(heading.level - minimumLevel);
         return `${indent}- [${escapeLinkText(heading.text)}](#${heading.slug})`;
@@ -331,6 +336,7 @@ function buildTocBlock(
   const counters: number[] = [];
   return [
     TOC_START,
+    ...titleLines,
     ...headings.map(heading => {
       while (levels.length && heading.level < levels[levels.length - 1]!) {
         levels.pop();
@@ -355,7 +361,8 @@ function normalizeTocOptions(options: TocOptions): Required<TocOptions> {
     : 6;
   return {
     maxDepth: Math.min(6, Math.max(1, requestedDepth)),
-    numbered: options.numbered === true
+    numbered: options.numbered === true,
+    title: typeof options.title === "string" ? options.title.trim() : ""
   };
 }
 

@@ -99,6 +99,12 @@ public extension API. With no reliable active source cursor, the command does
 not guess a position: it offers VS Code's own workspace image command instead.
 The command does not read the system clipboard.
 
+## Changes in 0.0.33
+
+The generated TOC accepts an optional `oneMarkdown.toc.title` plain-text line
+above the list. The stale-TOC CodeLens and update command compare the title as
+part of the block, so changing it marks the TOC out of date.
+
 ## Changes in 0.0.32
 
 Import Markdown Theme Folder now remembers the source folder in
@@ -343,7 +349,8 @@ stable GFM-style slugs, duplicate suffixes, and leaves fenced-code headings
 alone. A closed leading YAML front matter block is excluded without interpreting
 its values. `oneMarkdown.toc.maxDepth` (1-6, default 6) limits included
 heading levels and `oneMarkdown.toc.numbered` generates hierarchical ordered
-entries instead of bullets. When an existing TOC becomes stale, a source-editor CodeLens offers
+entries instead of bullets, and `oneMarkdown.toc.title` adds an optional
+plain-text heading line above the block. When an existing TOC becomes stale, a source-editor CodeLens offers
 an explicit refresh; opening or saving the file does not rewrite it.
 
 Footnote rendering uses the standard `[^label]` and `[^label]: definition`
@@ -749,15 +756,15 @@ neutral waveform lines, preserved bus colors, and unexplained black glyph area,
 then writes PNGs under `out/visual/`.
 
 The packaged extension is written to
-`dist/one-markdown-0.0.32.vsix`. Install it with:
+`dist/one-markdown-0.0.33.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.0.32.vsix
+code --install-extension dist/one-markdown-0.0.33.vsix
 ```
 
 `pnpm package` keeps only the current candidate in `dist`: after a successful
 package it removes older `one-markdown-*.vsix` and checksum files and writes a
-fresh `<name>-<version>.vsix.sha256`. Current candidate: 0.0.32. Historical package hashes in project
+fresh `<name>-<version>.vsix.sha256`. Current candidate: 0.0.33. Historical package hashes in project
 reports remain as evidence, but old VSIX files are no longer retained.
 
 ## Scope

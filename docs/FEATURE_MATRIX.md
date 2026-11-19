@@ -2,14 +2,14 @@
 
 Updated: 2026-11-19 (Asia/Shanghai)
 
-当前候选为 `one-markdown 0.0.32`，目标 VS Code 1.147（`engines.vscode:
+当前候选为 `one-markdown 0.0.33`，目标 VS Code 1.147（`engines.vscode:
 ^1.147.0`；类型定义为最新发布的 `@types/vscode` 1.146.0）。macOS arm64
-开发机上 345 项根测试为 342 通过、3 项因缺少 Poppler 显式跳过；类型检查、
+开发机上 346 项根测试为 343 通过、3 项因缺少 Poppler 显式跳过；类型检查、
 30 项 VSIX、Chrome 主题计算样式、`<details>`/页码真实 PDF、范围格式化测试、
 安装宿主 1.147 套件和断网打包运行时检查通过。这些结果不等同于全部功能、
 原生 UI 或物理 VS Code UI 完成。
 
-0.0.32 支持主题文件夹重新加载；0.0.31 支持 PDF 页眉/页脚多行；0.0.30 增加主题文件夹导入/合并；0.0.29 支持自定义主题文件中的多主题集合；0.0.28 增加 PDF 页码样式；0.0.27 增加 PDF 页眉/页脚对齐与字号；0.0.26 增加 PDF language/region；0.0.25 增加 PDF outline 深度配置；0.0.24 增加 PDF keywords 元数据。
+0.0.33 支持 TOC 标题；0.0.32 支持主题文件夹重新加载；0.0.31 支持 PDF 页眉/页脚多行；0.0.30 增加主题文件夹导入/合并；0.0.29 支持自定义主题文件中的多主题集合；0.0.28 增加 PDF 页码样式；0.0.27 增加 PDF 页眉/页脚对齐与字号；0.0.26 增加 PDF language/region；0.0.25 增加 PDF outline 深度配置；0.0.24 增加 PDF keywords 元数据。
 
 0.0.23 支持 PDF title/author 元数据，并验证 Typst 标题 outline。
 
@@ -72,7 +72,7 @@ br、无属性 span），表格使用主题表头和隔行底色，并增加可�
 | 范围格式化 | 0.0.16 注册 Markdown range provider；仅格式化选择完全覆盖的顶层 block（段落、列表、表格、引用、围栏/缩进代码、分隔线）；半截 block 不变；raw HTML/math 跳过；CRLF/LF 与 EOF 换行保留；取消/版本守卫通过；1.147 host `executeFormatRangeProvider` 验证表格 8 个 edits、标题/尾文不变 | 真实 VS Code Format Selection 物理键位、Prettier 共存和大型文档性能未验 |
 | 整篇格式化 | 离线 Prettier core、document provider、显式命令、取消/version guard 通过；0.0.7 预配置 profile 首次物理 Ctrl+S 成功；0.0.9 真实 picker 选择 one-markdown 后表格格式化及单次 undo 通过；0.0.18 isolated 1.147 dirty-buffer 首次打开+保存、显式格式化和保存命令均通过 | picker 实见 Prettier/one-markdown 两项；All in One 因 Restricted Mode 禁用，共存仍未验；0.0.5 首保存即使 Markdown 语言配置正确仍可漏格式化，预热样本也有后续失败；历史间歇性缺口未被本次受控 probe 复现，不作已修复宣称 |
 | 链接与锚点 | 固定包 public host 验证同文件名/跨文件 anchor definition、completion、references 和 heading rename 跨文件更新 | 普通相对文件 definition、resolved document-link target 和断链诊断基线未由公共 API 暴露；真实点击与 completion UI 未验 |
-| TOC 与 front matter | 闭合前置 YAML front matter 从目录和 PDF 正文排除；0.0.19 支持 `toc.maxDepth`（1-6）和 `toc.numbered` 层级编号，命令/CodeLens 共用选项，选项变化会标记过期；1.147 host API 找到并执行 stale CodeLens；正文、CRLF、BOM 和中文回归通过 | All in One 共存和 CodeLens 物理点击未验；任意 YAML 语义不是产品目标；编号样式/位置未配置 |
+| TOC 与 front matter | 闭合前置 YAML front matter 从目录和 PDF 正文排除；0.0.19 支持 `toc.maxDepth`（1-6）和 `toc.numbered` 层级编号；0.0.33 支持 `toc.title`，命令/CodeLens 共用选项，选项变化会标记过期；1.147 host API 找到并执行 stale CodeLens；正文、CRLF、BOM 和中文回归通过 | All in One 共存和 CodeLens 物理点击未验；任意 YAML 语义不是产品目标；编号样式/位置未配置 |
 | 图片插入 | 相对 assets、中文路径、同名增量、取消安全和资源保留已实现；0.0.23/0.0.24 原生 Markdown Editor 1.147 host 验证 picker 复制/同名递增/选择变化无写入/显式 source range/undo+redo 断言，原生 cursor 按预期不可用；Explorer 文件剪贴板路径此前通过 | undo 需要源码编辑器聚焦；位图剪贴板、visual 粘贴和真实拖放仍未验 |
 | 预览联动 | 原生 Preview 协议/资源及外部文件 `TextDocument` 刷新通过；0.0.7 实际 Preview 看见 AI 更新 Mermaid 节点、深色 WaveDrom 可读、缩放/重置、脚注往返跳转与数学通过 | 源码同步滚动、点击定位、主题切换、visual 外部更新和长文档交互未验 |
 | Typst 输入转 LaTeX | 0.0.7 修复空 metadata 事件打断输入；父真实源码宿主验证默认 off、首次显式转换、自动闭合转换和单次 undo；literal 与版本/选区守卫保留 | 原生 visual Editor 没有可靠的 cursor/selection/IME/completion 公共接口，因此 visual 自动转换与命令入口不宣称支持 |
@@ -84,7 +84,7 @@ br、无属性 span），表格使用主题表头和隔行底色，并增加可�
 | `markdown.math.macros` | 0.0.13 无参数/参数宏、真实 MathJax + Typst PDF、host→真实 worker 传递和包后运行时通过；坏名称、非字符串、超长、非法 `#`、重复和循环在编译前拒绝；实际 PDF 页面已在本机渲染查看 `ℝ` | 只覆盖 MathJax 可表达的展开子集；KaTeX 独有语法会明确失败；未与原生 Preview 做像素级等价验收，也未安装到实际 VS Code 验证设置读取 |
 | PDF 生命周期 | 公开 Node Host API 实测 cancel、timeout、fresh-worker retry、30 s idle release；错误保留 code/line；0.0.7 实际工具栏导出和 progress 已见 | 导出先于 Cancel 点击结束，不算取消通过；timeout、idle 后重载的物理 UI 未验 |
 | 图标工具栏 | 九个 Codicon ID 本机有效；真实 VS Code Dark/Light 默认宽度截图通过，五图标顺序正确 | hover tooltip、窄窗口和全部命令图标 UI 未验 |
-| 兼容与资源 | 0.0.9 六 profile empty、task public host/PDF 与已列物理 UI 通过；0.0.32 的 30 项 VSIX、21,878,185 字节、包后宏/详情导出、Chrome 主题、范围格式化测试和 isolated VS Code 1.147 宿主套件通过；`verify-writing-host` 已支持 macOS/Windows，0.0.24 activation probe 三 fresh profiles 通过（cold-eligible 10.3-15.3 ms）；VSIX 20.86 MiB；引擎按需加载；`dist` 只保留当前 VSIX | 0.0.32 根测试/Chrome/宿主套件在 macOS 运行，未做原生 1.147 表格/折叠 UI、物理键位或跨平台 UI；`@types/vscode` 1.146 是最新已发布类型；矩阵不含 cold-first-save；长期资源和其他平台未验 |
+| 兼容与资源 | 0.0.9 六 profile empty、task public host/PDF 与已列物理 UI 通过；0.0.33 的 30 项 VSIX、21,878,383 字节、包后宏/详情导出、Chrome 主题、范围格式化测试和 isolated VS Code 1.147 宿主套件通过；`verify-writing-host` 已支持 macOS/Windows，0.0.24 activation probe 三 fresh profiles 通过（cold-eligible 10.3-15.3 ms）；VSIX 20.86 MiB；引擎按需加载；`dist` 只保留当前 VSIX | 0.0.33 根测试/Chrome/宿主套件在 macOS 运行，未做原生 1.147 表格/折叠 UI、物理键位或跨平台 UI；`@types/vscode` 1.146 是最新已发布类型；矩阵不含 cold-first-save；长期资源和其他平台未验 |
 
 ## 当前优先级
 

@@ -2,7 +2,7 @@
   "name": "one-markdown",
   "displayName": "one-markdown",
   "description": "Offline Markdown editing, diagrams, linting, and PDF export for VS Code.",
-  "version": "0.0.32",
+  "version": "0.0.33",
   "publisher": "local-development",
   "license": "MIT",
   "packageManager": "pnpm@11.25.0",
@@ -623,6 +623,11 @@
           "type": "boolean",
           "default": false,
           "description": "Use hierarchical numbered entries instead of bullets in the generated table of contents."
+        },
+        "oneMarkdown.toc.title": {
+          "type": "string",
+          "default": "",
+          "description": "Optional plain-text title line above the generated table of contents."
         },
         "oneMarkdown.themeOverrides": {
           "type": "object",

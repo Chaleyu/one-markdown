@@ -57,7 +57,8 @@ export class TocCodeLensProvider implements vscode.CodeLensProvider, vscode.Disp
     );
     const inspection = inspectToc(source, {
       maxDepth: configuration.get<number>("toc.maxDepth", 6),
-      numbered: configuration.get<boolean>("toc.numbered", false)
+      numbered: configuration.get<boolean>("toc.numbered", false),
+      title: configuration.get<string>("toc.title", "")
     });
     if (
       !inspection.hasToc ||

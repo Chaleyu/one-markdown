@@ -300,3 +300,15 @@ test("builds a hierarchical numbered TOC", () => {
     false
   );
 });
+
+test("adds an optional plain-text TOC title and tracks it for staleness", () => {
+  const source = "# One\n\n## Two\n\nBody.\n";
+  const result = createOrUpdateToc(source, { title: "Contents" });
+  assert.match(result.text, /<!-- mde:toc -->\nContents\n\n- \[One\]/);
+  assert.equal(
+    inspectToc(result.text, { title: "Contents" }).outdated,
+    false
+  );
+  assert.equal(inspectToc(result.text, { title: "Index" }).outdated, true);
+  assert.equal(inspectToc(result.text).outdated, true);
+});
