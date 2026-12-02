@@ -53,8 +53,10 @@ Then open a Markdown file and use the command palette or Markdown Preview.
 
 ## Explicitly not verified
 
-- OS-level physical keyboard/mouse, Format Selection on a table selection, and
-  file-dialog interaction remain unverified. Native table-cell edit/save,
+- OS-level physical keyboard/mouse, Format Selection through the renderer's
+  two-group focus path, and file-dialog interaction remain unverified. A real
+  installed-host `editor.action.formatSelection` test with a programmatic
+  TextEditor selection now passes. Native table-cell edit/save,
   collapsible `<details>`, TOC CodeLens click, live Preview theme switching,
   Copy click/clipboard and Format Document were verified with CDP renderer
   input in the isolated 1.147 window; see

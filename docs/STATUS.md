@@ -95,8 +95,15 @@ collapsible `<details>` expand/collapse, live Preview theme switching
 (Drake -> Vue) through the real command palette, Preview Copy click with correct
 clipboard text, TOC CodeLens click/update/save, and Format Document. Input used
 CDP renderer events in the actual workbench, not OS-level physical keyboard/
-mouse. Format Selection on an exact table selection did not change the table
-and remains unverified.
+mouse. Format Selection on an exact table selection did not change the table in the
+two-group renderer window; a separate installed-host command test with a real
+TextEditor selection passes and formats the table. The physical focus/selection
+path remains unverified.
+
+The current 0.0.37 installed host suite also passes on **VS Code 1.147.0** and now
+includes a real `editor.action.formatSelection` command test with a programmatic
+`TextEditor` selection; the table formats to `| A   | B   |`. The pre-reset
+0.0.36 installed host suite evidence is retained below.
 
 The pre-reset 0.0.36 installed host suite also passes on **VS Code 1.147.0** in an
 isolated profile: 26 commands, quick edits, source lists, table formatting/

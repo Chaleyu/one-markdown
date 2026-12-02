@@ -69,10 +69,14 @@ performed with the editor's normal save command.
 
 ## Not verified
 
-- **Format Selection** was attempted with an exact table-line selection
-  (line 5 column 1 through line 7 end). The command appeared in the palette but
-  did not change the table; the extension-host range-provider check still
-  passes separately. Physical Format Selection remains open.
+- **Physical Format Selection** was attempted in the renderer with an exact
+  table-line selection (line 5 column 1 through line 7 end). The command
+  appeared in the palette but did not change the table in that two-group
+  window. A separate installed-host test now sets a real `TextEditor` selection
+  programmatically and executes `editor.action.formatSelection`; it formats the
+  table successfully (`| A   | B   |`). This isolates the product command as
+  working and leaves the CDP two-group physical focus/selection path as the
+  remaining UI uncertainty.
 - OS-level physical keyboard/mouse (CUA) was not used for this window; the
   evidence is actual workbench renderer input, not an external keyboard test.
 - Linux, other VS Code versions, fresh offline machines and a second machine
