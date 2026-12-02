@@ -442,6 +442,45 @@ async function run() {
       );
     }
 
+    const commandRangePath = path.join(workspacePath, "range-command-host.md");
+    await write(
+      commandRangePath,
+      [
+        "# Command range",
+        "",
+        "|A|B|",
+        "| --- | --- |",
+        "|1|2|",
+        "",
+        "After"
+      ].join("\n")
+    );
+    const commandRangeDocument = await vscode.workspace.openTextDocument(
+      vscode.Uri.file(commandRangePath)
+    );
+    const commandRangeEditor = await vscode.window.showTextDocument(
+      commandRangeDocument,
+      { preview: false }
+    );
+    await delay(250);
+    commandRangeEditor.selection = new vscode.Selection(
+      new vscode.Position(2, 0),
+      new vscode.Position(4, 6)
+    );
+    await vscode.commands.executeCommand("editor.action.formatSelection");
+    await delay(800);
+    const commandRangeText = commandRangeDocument
+      .getText()
+      .replace(/\r\n/g, "\n");
+    result.editorApi.formatSelectionCommandTable =
+      commandRangeText.includes("| A   | B   |");
+    result.editorApi.formatSelectionCommandText = commandRangeText;
+    if (!result.editorApi.formatSelectionCommandTable) {
+      throw new Error(
+        `Format Selection command did not format: ${JSON.stringify(commandRangeText)}`
+      );
+    }
+
     const palette = accent => ({
       background: "#ffffff",
       foreground: "#111111",
