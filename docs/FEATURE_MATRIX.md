@@ -1,8 +1,8 @@
 # one-markdown 功能完成度
 
-Updated: 2026-11-19 (Asia/Shanghai)
+Updated: 2026-12-02 (Asia/Shanghai)
 
-当前候选为 `one-markdown 0.0.36`，目标 VS Code 1.147（`engines.vscode:
+当前版本为 `one-markdown 0.0.37`（2026-12-02 重置；下列 0.0.36 及更早编号为重置前证据），目标 VS Code 1.147（`engines.vscode:
 ^1.147.0`；类型定义为最新发布的 `@types/vscode` 1.146.0）。macOS arm64
 开发机上 346 项根测试为 343 通过、3 项因缺少 Poppler 显式跳过；类型检查、
 30 项 VSIX、Chrome 主题计算样式、`<details>`/页码真实 PDF、范围格式化测试、

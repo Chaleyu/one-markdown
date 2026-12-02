@@ -1,12 +1,19 @@
 # one-markdown Development Status
 
-Updated: 2026-11-19 (Asia/Shanghai)
+Updated: 2026-12-02 (Asia/Shanghai)
 
 ## Current baseline
 
-The current local candidate is **0.0.36**, targeting **VS Code 1.147**
-(`engines.vscode: ^1.147.0`). Type definitions remain the latest published
-`@types/vscode` **1.146.0**; no 1.147-only public API is used.
+The current version is **0.0.37**, targeting **VS Code 1.147**
+(`engines.vscode: ^1.147.0`), after the 2026-12-02 version reset. Type
+definitions remain the latest published `@types/vscode` **1.146.0**; no
+1.147-only public API is used.
+
+The package, host and test evidence in this section was measured on the
+pre-reset **0.0.36** candidate. The 0.0.37 reset changes version metadata and the
+changelog only; runtime behavior is unchanged. Historical 0.0.36 and earlier
+baselines below are retained as evidence and do not continue the current
+version sequence.
 
 Markdown range formatting from 0.0.16 remains: **Format Selection** formats only
 complete top-level blocks fully covered by the selection; partial blocks and
@@ -91,7 +98,7 @@ CDP renderer events in the actual workbench, not OS-level physical keyboard/
 mouse. Format Selection on an exact table selection did not change the table
 and remains unverified.
 
-The current 0.0.36 installed host suite also passes on **VS Code 1.147.0** in an
+The pre-reset 0.0.36 installed host suite also passes on **VS Code 1.147.0** in an
 isolated profile: 26 commands, quick edits, source lists, table formatting/
 editing and footnote navigation, with no missing command. A further editor-API
 run found and executed the stale TOC CodeLens (`mde.toc.createOrUpdate`) and
@@ -117,13 +124,13 @@ above; OS-level physical keyboard/mouse and Format Selection remain open.
 
 Automated release audit `node scripts/verify-release.mjs` checks the single
 VSIX/checksum, hash, ZIP signature/size, STATUS version/hash and README install
-path; the 0.0.36 run passes.
+path; the 0.0.37 run passes.
 
-Package: `dist/one-markdown-0.0.36.vsix`, **21,879,783 bytes** (20.87 MiB),
-SHA-256 `c69da053e9c6c469076e5f63cab8dc422c66b988a4bb08835c0e8ea559897479`.
-All 30 ZIP entries are present, the manifest identifies 0.0.36, and every
-rebuilt runtime bundle, `media/preview-theme.css` and README compares
-byte-for-byte with the payload. See the
+Package after the 0.0.37 reset: `dist/one-markdown-0.0.37.vsix`, **21,754,887 bytes**
+(20.75 MiB), SHA-256
+`e8aee4b2fed4db1fcad0af629de65ecd80812b1d422b88d69a358f875ea81bbd`.
+All 31 ZIP entries are present, the manifest identifies 0.0.37, and the package
+includes `CHANGELOG.md`, the README and every rebuilt runtime bundle. See the
 [activation probe](acceptance/activation-0.0.36-review.md),
 [host editor API review](acceptance/host-editor-api-1.147-review.md),
 [native UI renderer review](acceptance/native-ui-renderer-1.147-review.md),
@@ -141,7 +148,7 @@ byte-for-byte with the payload. See the
 limits.
 
 `pnpm package` now keeps **only the current candidate** in `dist/`: after a
-successful package it writes `one-markdown-0.0.36.vsix.sha256` and removes older
+successful package it writes `one-markdown-0.0.37.vsix.sha256` and removes older
 `one-markdown-*.vsix` and checksum files. Historical package hashes in this
 document are provenance records, not retained files. Physical UI, installed-host,
 later VS Code releases and other platforms remain separate checks. No

@@ -1,11 +1,13 @@
 # VS Code compatibility acceptance
 
-## 0.0.36 target: VS Code 1.147
+## 0.0.37 target: VS Code 1.147
 
-`one-markdown 0.0.36` declares `engines.vscode: ^1.147.0`. The latest published
+`one-markdown 0.0.37` declares `engines.vscode: ^1.147.0`. The latest published
 type package at build time is `@types/vscode` 1.146.0; no 1.147-only public API
-is used. This candidate is verified by `tsc --noEmit`, 346 root tests (343 pass,
-3 Poppler raster skips), real details and page-numbered PDFs, range-formatting
+is used. The test and host evidence here was measured on the pre-reset 0.0.36
+candidate; the 0.0.37 reset changes version metadata only. It is verified by
+`tsc --noEmit`, 346 root tests (343 pass, 3 Poppler raster skips), real details
+and page-numbered PDFs, range-formatting
 service tests, the 10-page headless Chrome theme check, the extracted packaged
 runtime and an isolated installed VS Code **1.147.0** extension-host suite
 (26 commands, quick edits, source lists, tables and footnote navigation).

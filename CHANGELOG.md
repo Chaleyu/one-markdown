@@ -1,0 +1,63 @@
+# Changelog
+
+All notable changes to one-markdown are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/).
+
+## Unreleased
+
+## 0.0.37 - 2026-12-02
+
+### Added
+
+- Added offline Mermaid and WaveDrom diagram rendering to Markdown Preview and the
+  native Markdown Editor, with keyboard-accessible zoom, reset and refresh
+  controls.
+- Added footnotes in Preview plus source insertion, definition checking, and
+  source-only reference navigation and rename.
+- Added a source-preserving generated table of contents with configurable depth,
+  hierarchical numbering and an optional title, refreshed through a stale-TOC
+  CodeLens or command.
+- Added source-only GFM table formatting and row, column and alignment editing,
+  with escaped-pipe, code-span and East Asian width support.
+- Added markdownlint diagnostics with a conservative safe-fix command, including
+  footnote-aware reference checks.
+- Added offline Markdown-to-PDF export with bundled Typst and CJK fonts, covering
+  metadata (title, author, keywords, language), configurable headers and footers,
+  page numbering, outline depth, `<details>` sections, tables and math.
+- Added named Preview and PDF themes (auto, Drake, Vue, Claude-like and GitBook)
+  with light/dark variants, per-theme color overrides, and data-only custom theme
+  import/export including folder import, reload and watching.
+- Added source list editing (continuation, indent/outdent, ordered-item
+  renumbering and task reset), nine atomic Markdown editing commands, explicit
+  local image insertion, and a keyboard-focusable Copy button on non-diagram
+  Preview code blocks.
+
+### Changed
+
+- Reset version numbering to 0.0.37; earlier local candidate numbers are superseded
+  and are not recorded individually in this file.
+- Preview defaults to `auto` and matches native VS Code styling; named palettes
+  and PDF theming are opt-in.
+- Retargeted the extension to VS Code 1.147 (`engines.vscode: ^1.147.0`).
+- Kept source-only boundaries explicit: table cell editing in the native visual
+  Markdown Editor remains VS Code's, and Preview task checkboxes are static.
+
+### Fixed
+
+- Fixed footnote handling so valid labeled footnotes no longer produce native
+  reference false warnings, while missing footnote and ordinary reference
+  definitions remain checked.
+- Fixed PDF output for wide tables and inline formulas, and serialized PDF export
+  commands so dialogs cannot overlap and late cancellation cannot overwrite the
+  output file.
+- Fixed stale selection lines after documents shrank, cursor and table-column loss
+  after edits, Typst input loss on metadata-only events, and assorted findings in
+  the table of contents, footnotes and command feedback.
+
+### Security
+
+- Preserved offline operation: theme files are data-only and never executed, raw
+  HTML remains unsupported except the documented safe `<details>` handling, and
+  PDF math macros are expansion-only with no file or network access.

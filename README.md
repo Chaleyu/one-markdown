@@ -21,6 +21,15 @@ the native Markdown editor, preview, undo stack or IME. Source list editing is
 an explicit opt-out-able enhancement; the native visual Markdown Editor keeps
 its own list behavior.
 
+See [CHANGELOG.md](CHANGELOG.md) for the complete release history.
+
+## Versioning
+
+Versions follow [Semantic Versioning](https://semver.org/lang/zh-CN/). The
+0.y.z series is initial development: PATCH releases carry fixes, MINOR releases
+backwards-compatible features, and MAJOR releases breaking changes. 0.1.0 will
+mark the first stable release. The version was reset to 0.0.37 on 2026-12-02.
+
 ## Commands and native entry points
 
 Use the Command Palette while a source document or native Markdown Editor tab is
@@ -98,270 +107,6 @@ selection. The native visual Markdown Editor does not expose a cursor to the
 public extension API. With no reliable active source cursor, the command does
 not guess a position: it offers VS Code's own workspace image command instead.
 The command does not read the system clipboard.
-
-## Changes in 0.0.36
-
-Markdown Preview code blocks now get a **Copy** button in the top-right corner.
-It uses the clipboard API, falls back to selecting/copying the code block, shows
-`Copied`/`Copy failed`, restores the label after 1.2 s, and is keyboard-focusable.
-Diagram source blocks are skipped. The button uses VS Code button/focus theme
-variables and appears on hover/focus.
-
-## Changes in 0.0.35
-
-PDF header/footer vertical placement is configurable:
-`mde.export.headerAscentPt` and `mde.export.footerDescentPt` accept 0-72 points.
-Zero keeps Typst's default; positive values add `header-ascent`/`footer-descent`.
-Defaults preserve existing PDFs.
-
-## Changes in 0.0.34
-
-The imported custom theme folder is now watched. After Import or Reload, changes
-to `.json` files in that folder are debounced (500 ms), revalidated and written to
-the generated collection; the current theme name is preserved. The watcher is
-disposed on deactivation. Reload remains available for manual refresh.
-
-## Changes in 0.0.33
-
-The generated TOC accepts an optional `oneMarkdown.toc.title` plain-text line
-above the list. The stale-TOC CodeLens and update command compare the title as
-part of the block, so changing it marks the TOC out of date.
-
-## Changes in 0.0.32
-
-Import Markdown Theme Folder now remembers the source folder in
-`oneMarkdown.customThemeFolder`. **Reload Markdown Theme Folder** rescans that
-folder, validates all files, rejects duplicate names, rewrites the combined
-global-storage collection and keeps the current theme name when it still exists.
-This is explicit reload, not a filesystem watcher.
-
-## Changes in 0.0.31
-
-PDF `mde.export.header` and `mde.export.footer` now accept embedded newlines
-(`\n`); each line is escaped and joined with a Typst line break. The limit is
-400 characters for header/footer. Title, author and keywords stay single-line
-metadata.
-
-## Changes in 0.0.30
-
-**Import Markdown Theme Folder** scans a folder of JSON theme files, validates
-single-theme and `themes`-collection shapes, rejects duplicate names, writes a
-combined collection to extension global storage, and asks which theme to use.
-This provides folder/gallery-style import without executing theme code. The
-combined file is then referenced by `customThemePath`/`customThemeName`.
-
-## Changes in 0.0.29
-
-A custom theme file can now contain a `themes` array. Import shows a QuickPick
-when multiple themes are present and stores the selected name in
-`oneMarkdown.customThemeName`; an empty name uses the first theme or a
-single-theme file. The collection is still data-only, fully validated, and
-cached by path/mtime/name.
-
-```json
-{
-  "themes": [
-    { "name": "Warm", "light": { "...": "..." }, "dark": { "...": "..." } },
-    { "name": "Cool", "light": { "...": "..." }, "dark": { "...": "..." } }
-  ]
-}
-```
-
-## Changes in 0.0.28
-
-PDF page-number style is now configurable with `mde.export.pageNumberFormat`:
-`number` (default, plain counter), `page` (`Page N`) or `page-of-total`
-(`Page N of M`). The default output is unchanged. The formatted footer uses the
-configured footer alignment/font size and the same context-aware counters.
-
-## Changes in 0.0.27
-
-PDF page header/footer layout is now configurable: `mde.export.headerAlign` and
-`mde.export.footerAlign` accept `left`, `center` or `right`, and
-`mde.export.headerFontSizePt` / `mde.export.footerFontSizePt` accept 6-12 pt
-(default 8). Defaults preserve the previous centered 8pt output.
-
-## Changes in 0.0.26
-
-PDF text language is now configurable with `mde.export.language` (for example
-`zh` or `zh-CN`). The tag is split into Typst `lang`/`region` parameters, so the
-PDF info dictionary reports the requested language and line-breaking rules use
-it. The setting is empty by default (Typst's default English).
-
-## Changes in 0.0.25
-
-PDF outline depth is now configurable with `mde.export.outlineDepth` (1-6,
-default 6). Deeper headings are still rendered in the document but are excluded
-from PDF bookmarks via Typst `heading(bookmarked: false)` rules. Defaults keep
-the full heading outline.
-
-## Changes in 0.0.24
-
-PDF export now supports optional `mde.export.keywords`. A comma-separated setting
-is written as Typst document keywords metadata (`Keywords` in the PDF info
-dictionary); empty values remain omitted. Title/author keywords/outline are
-covered by the PDF metadata regression.
-
-## Changes in 0.0.23
-
-PDF export now writes optional `mde.export.title` and `mde.export.author`
-metadata using Typst's document metadata support. Both default empty. Heading
-outlines/bookmarks were already produced by Typst from Markdown headings and are
-now covered by a regression using PDF metadata/outline inspection.
-
-## Changes in 0.0.22
-
-Add a single-file custom theme workflow. **Import Markdown Theme** validates a
-JSON file and sets `oneMarkdown.customThemePath` plus
-`oneMarkdown.theme: "custom"`; **Export Markdown Theme** writes any built-in
-theme or the loaded custom theme as JSON. The file must contain a name and
-complete light/dark palettes of six-digit hex colors. No JavaScript is read or
-executed. A missing or invalid custom file falls back to native Preview and
-causes PDF export to fail with a clear message.
-
-## Changes in 0.0.21
-
-PDF export now supports opt-in single-line page headers and footers through
-`mde.export.header` and `mde.export.footer`. Text is escaped and rendered at 8pt
-in the paper's muted color. When `mde.export.pageNumbers` is enabled and a
-footer exists, the page number is appended to the footer with a context-aware
-counter; without a footer, Typst's default page numbering is used. Both default
-to empty, so existing PDFs are unchanged.
-
-## Changes in 0.0.20
-
-Named themes now accept optional light/dark color overrides through
-`oneMarkdown.themeOverrides`. Only six-digit hex colors and known palette keys
-are applied; invalid or unknown values are ignored. The same overrides are
-embedded in the Preview palette payload and used by PDF export. `auto` Preview
-continues to leave native VS Code styling untouched; auto PDF uses the overrides
-with its neutral light/dark palette.
-
-```json
-{
-  "oneMarkdown.themeOverrides": {
-    "light": { "accent": "#c15f3c" },
-    "dark": { "accent": "#e08a68" }
-  }
-}
-```
-
-## Changes in 0.0.19
-
-The generated table of contents is now configurable. `oneMarkdown.toc.maxDepth`
-limits the heading levels included (1-6, default 6), and
-`oneMarkdown.toc.numbered` switches from bullets to hierarchical numbered
-entries (`1.`, `1.1.`, `1.2.`). The command and the stale-TOC CodeLens use the
-same options, so changing either setting correctly reports an existing TOC as
-outdated. Generation remains source-only and uses the existing marker/undo
-behavior.
-
-## Changes in 0.0.18
-
-Fix a VS Code 1.147 host error in source list-editing context refresh. When a
-document shrank and the editor still reported an active line past the new end,
-the resolver called `TextDocument.lineAt` with an invalid line. The active line
-is now clamped before line lookup in both context resolution and the primary
-selection check. A regression covers a stale line after a document shrink. The
-installed-host suite also passed on VS Code 1.147.0, including commands, quick
-edits, source lists, tables and footnote navigation.
-
-## Changes in 0.0.17
-
-PDF details summaries now accept a safe inline HTML subset: `<strong>/<b>`,
-`<em>/<i>`, `<code>`, `<br>` and attribute-free `<span>` are converted to the
-corresponding Markdown/Typst styling without passing raw HTML through. Other
-tags, nested code HTML and unbalanced tags fail with `unsupported-details`.
-
-PDF tables and themes received finishing touches: header rows and alternating
-body rows use the active palette (`tableHeader`/`surface`), and
-`mde.export.pageNumbers` adds opt-in page numbers. The default remains off, so
-existing PDFs are unchanged unless requested.
-
-## Changes in 0.0.16
-
-Markdown **Format Selection** now works through a registered range formatting
-provider. It formats only complete top-level blocks fully covered by the
-selection — paragraphs, lists, tables, blockquotes, fenced/indented code and
-rules. A selection that cuts a block in half is left unchanged, raw HTML and
-math blocks are skipped, and text outside the selected blocks is never
-rewritten. The provider reuses the offline Prettier core and keeps CRLF/LF,
-EOF newline state, cancellation and document-version guards.
-
-`pnpm package` now keeps only the current VSIX and checksum in `dist/`: it
-writes `one-markdown-0.0.16.vsix.sha256`, then removes older
-`one-markdown-*.vsix` and checksum files. Cleanup runs only after the new
-package passes the size budget and checksum write.
-
-## Changes in 0.0.15
-
-The extension now targets **VS Code 1.147** (`engines.vscode: ^1.147.0`).
-Type definitions use the latest published `@types/vscode` 1.146.0; no
-1.147-specific public API is needed by this release.
-
-PDF export now supports `<details>` / `<summary>` sections. The content is
-always expanded in PDF, with the summary rendered as a bold accent line and the
-body inside a bordered surface block. Blank-line-separated Markdown bodies,
-compact single-block HTML, nested details, Markdown summaries, tables, lists,
-links and code are supported. Malformed or unclosed details fail with
-`unsupported-details`; other raw HTML remains rejected.
-
-VS Code 1.147 renders `<details>` as collapsible sections in the native
-Markdown Editor. Named Preview themes also color `details`/`summary`. The
-native table cell-by-cell editor is left untouched: one-markdown's table
-commands and formatter remain source-only.
-
-## Changes in 0.0.14
-
-Markdown rendering now has an explicit palette layer. Preview continues to
-follow VS Code exactly in the default `auto` mode. Setting
-`oneMarkdown.theme` or running **one-markdown: Select Markdown Theme** switches
-to embedded Drake, Vue, Claude-like, or GitBook palettes; each theme has a
-light and a dark variant selected from the active VS Code color theme. The same
-palette is applied to PDF export, including headings, links, inline and block
-code, borders and diagrams. Named themes are palette-level interpretations, not
-a wholesale import of Typora CSS or layout.
-
-## Changes in 0.0.13
-
-PDF export now honors VS Code's built-in `markdown.math.macros` setting. A
-formula that relies on a configured command such as `\RR` renders in Preview
-and PDF instead of failing as an undefined control sequence. Macros with
-`#1`–`#9` arguments are supported. The setting is validated before the PDF
-worker starts: malformed names, non-string or oversized expansions, invalid
-argument references, and direct or indirect macro cycles fail with
-`invalid-math-macros`; no PDF is written. Macros are expansion-only and cannot
-read files or the network. See
-[PDF math macros](docs/acceptance/math-macros-review.md).
-
-The same candidate resolves Windows-style document paths correctly on
-non-Windows hosts and makes the Poppler-dependent raster tests skip explicitly
-when the external tool is unavailable. These are development and test-host
-corrections, not a cross-platform UI claim.
-
-## Changes in 0.0.12
-
-PDF export now holds its single-operation guard from document selection through
-the destination dialog and file write. Repeated invocation cannot start a second
-export while the first dialog is open. A cancellation received after rendering
-finishes but before writing prevents the output file from being overwritten.
-Once a file write has started, the filesystem operation cannot be cancelled.
-These command-flow regressions do not establish physical Cancel-button or
-notification acceptance; those UI checks remain outstanding.
-
-## Changes in 0.0.11
-
-This candidate fixes six confirmed audit findings: TOC markers inside literal
-examples are protected; generated heading anchors remain unique; removing all
-headings clears the old generated TOC; a footnote inserted at the end of prose
-stays attached to that prose; unavailable or rejected source editing and footnote
-rename commands explain why; and commands from Preview offer explicit document
-selection when the public API cannot identify the target.
-
-These fixes do not expand source-only commands into the native visual editor.
-Preview task checkboxes remain static. Format on Save and automatic Typst input
-conversion remain opt-in. Passing automated tests does not establish that every
-physical interaction or platform has been verified.
 
 ## Table of contents and footnotes
 
@@ -778,15 +523,15 @@ neutral waveform lines, preserved bus colors, and unexplained black glyph area,
 then writes PNGs under `out/visual/`.
 
 The packaged extension is written to
-`dist/one-markdown-0.0.36.vsix`. Install it with:
+`dist/one-markdown-0.0.37.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.0.36.vsix
+code --install-extension dist/one-markdown-0.0.37.vsix
 ```
 
 `pnpm package` keeps only the current candidate in `dist`: after a successful
 package it removes older `one-markdown-*.vsix` and checksum files and writes a
-fresh `<name>-<version>.vsix.sha256`. Current candidate: 0.0.36. Historical package hashes in project
+fresh `<name>-<version>.vsix.sha256`. Current version: 0.0.37. Historical package hashes in project
 reports remain as evidence, but old VSIX files are no longer retained.
 
 ## Scope
