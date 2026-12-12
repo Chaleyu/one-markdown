@@ -4,10 +4,7 @@ import footnote from "markdown-it-footnote";
 import type Token from "markdown-it/lib/token.mjs";
 
 import { blankFrontMatterLines } from "../document/frontmatter";
-import {
-  renderDiagram,
-  type DiagramRenderResult
-} from "../renderers/diagram-renderer";
+import { renderWaveDrom } from "../renderers/wavedrom";
 import {
   installTaskListPlugin,
   isTaskCheckboxChecked,
@@ -126,7 +123,8 @@ export async function markdownToTypst(
     source,
     resources: options.resources,
     paper: resolvePaperTheme(options.paper),
-    diagramRenderer: options.diagramRenderer ?? renderDiagram,
+    diagramRenderer: options.diagramRenderer ??
+      ((_language, text, settings) => renderWaveDrom(text, settings)),
     mathRenderer: options.mathRenderer ?? renderMarkdownMathSvg,
     parser: markdown,
     mathMacros: options.mathMacros,
@@ -923,7 +921,7 @@ async function renderFence(
   context: BuilderContext
 ): Promise<string> {
   const language = token.info.trim().split(/\s+/, 1)[0]?.toLowerCase() ?? "";
-  if (language === "mermaid" || language === "wavedrom") {
+  if (language === "wavedrom") {
     const ordinal = ++context.diagramCounter.value;
     const result = context.diagramRenderer(language, token.content, {
       idPrefix: `pdf-${language}-${ordinal}`,

@@ -1,8 +1,7 @@
 import type {
-  DiagramLanguage,
   DiagramRenderOptions,
   DiagramRenderResult
-} from "../renderers/diagram-renderer";
+} from "../renderers/diagram-core";
 import type { TypstRuntime } from "../typst/runtime";
 import type { MathMacroConfig } from "./math-macros";
 
@@ -78,7 +77,7 @@ export interface ExportLimits {
 }
 
 export type ExportDiagramRenderer = (
-  language: DiagramLanguage,
+  language: "wavedrom",
   source: string,
   options: DiagramRenderOptions
 ) => DiagramRenderResult;

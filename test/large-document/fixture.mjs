@@ -34,7 +34,7 @@ export function createLargeDocument() {
       lines.push("```mermaid", "flowchart LR", `A[DIAGRAMSEC${id}] --> B[OFFLINEPDF]`, "```", "",
         "```wavedrom", "{ signal: [{ name: 'clk', wave: 'p.....' }, { name: 'data', wave: 'x.345x', data: ['A','B','C'] }] }", "```", "",
         "```javascript", `const section = ${section}; // CODESEC${id}`, "// $literal_math_in_code$", "```", "");
-      diagramAssets += 2;
+      diagramAssets += 1; // Only WaveDrom creates a PDF asset.
       markers.push(`CODESEC${id}`);
     }
     if (section === 48) {

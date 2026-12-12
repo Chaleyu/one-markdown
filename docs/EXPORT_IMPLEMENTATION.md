@@ -5,7 +5,7 @@
 ## 已实现 API
 
 - `src/typst/runtime.ts`：`TypstRuntime` 惰性初始化官方 web compiler，串行编译 PDF，限制输入/输出大小，使用虚拟资产和本地字体；不加载 SVG renderer。
-- `src/export/markdown-to-typst.ts`：先把 Markdown 解析成 token，再生成保留语义的 Typst 源与虚拟资产。支持标题、段落、强调、代码、链接、列表、引用、GFM 表格、图片、脚注、标准 LaTeX 数学、Mermaid 和 WaveDrom；`typst` 围栏作为普通代码保留。
+- `src/export/markdown-to-typst.ts`：先把 Markdown 解析成 token，再生成保留语义的 Typst 源与虚拟资产。支持标题、段落、强调、代码、链接、列表、引用、GFM 表格、图片、脚注、标准 LaTeX 数学和 WaveDrom。`mermaid`、`typst` 围栏作为普通代码保留。Mermaid 可单独导出 SVG 后作为图片引用。
 - `src/export/pdf-exporter.ts`：执行 Markdown → Typst → PDF；返回 PDF 字节、Typst 源、资源清单、源文 hash 和文档版本。
 - `src/export/paper.ts`：独立纸面主题。PDF 不继承 Preview 主题，允许纸张、颜色、字号和分页不同。
 - `src/export/svg-assets.ts`：把图表/SVG 改成独立纸面色并拒绝脚本、事件属性、外部资源和不受支持的 `foreignObject`。
@@ -209,7 +209,7 @@ const result = await markdownToPdf({
 - 同一 footnote 被多次引用时会生成多个含相同内容的 Typst 脚注；语义内容完整，但回链合并仍可优化。
 - 标准 Markdown 数学仅按 LaTeX 解释并用 MathJax SVG 嵌入。PDF 的正文、表格、代码和链接文本可选择；公式和图表作为自包含视觉资产，不保证可选中其符号。
 - 长表中的表头使用 `table.header(repeat: true)`，跨页时重复；单元格使用 `1fr` 列，超长正文会换行，不裁切。
-- 图表复用 `renderDiagram(..., { theme: "light" })`，再由 `materializeDiagramSvg()` 映射到当前纸面主题。B 后续新增主题能力时，应保持该工厂与纸面色映射接口。
+- WaveDrom 使用 `renderWaveDrom(..., { theme: "light" })`，再由 `materializeDiagramSvg()` 映射到当前纸面主题。B 后续新增主题能力时，应保持该工厂与纸面色映射接口。
 - PDF 编译器只看到主 Typst 源和显式加入的 `/assets/*` shadow files；不开放系统文件系统、包注册表或网络。
 
 ## 测试与实测结果
@@ -224,6 +224,6 @@ const result = await markdownToPdf({
 
 公式显示尺寸按 MathJax SVG 的自然 `width`/`height` 与正文 `fontSizePt` 换算为 pt；`ex` 按 `0.5em` 估算。宽度最多为当前纸张扣除左右边距后的内容宽度，超出时仅按比例缩窄。实测小分式自然宽约 63.86 pt，没有铺满 A4；80 项长公式仅被压到 A4 内容宽度。
 
-隔离环境实测使用真实 PNG/SVG 样本、Mermaid、WaveDrom、标准 LaTeX、作为普通代码保留的 `typst` 围栏、28 行长表和中文脚注，输出 54,885 字节、2 页 PDF 1.7。另用 PDF.js 从成品提取正文，确认 `MDE PDF export core`、`中文完整正文`、`TABLE_CONTENT_27`、`CODE_CONTENT`、`FOOTNOTE_CONTENT` 及两个非法 `$$` 尾随哨兵均存在；长表表头跨页重复，链接注解保留 `https://openai.com/`。公式与图表以 SVG 图形存在，不在文本抽取结果中。
+历史验证（移除 PDF 内 Mermaid 渲染前）：隔离环境实测使用真实 PNG/SVG 样本、Mermaid、WaveDrom、标准 LaTeX、作为普通代码保留的 `typst` 围栏、28 行长表和中文脚注，输出 54,885 字节、2 页 PDF 1.7。另用 PDF.js 从成品提取正文，确认 `MDE PDF export core`、`中文完整正文`、`TABLE_CONTENT_27`、`CODE_CONTENT`、`FOOTNOTE_CONTENT` 及两个非法 `$$` 尾随哨兵均存在；长表表头跨页重复，链接注解保留 `https://openai.com/`。公式与图表以 SVG 图形存在，不在文本抽取结果中。
 
 根 `package.json`、锁文件、build/test 和打包 allowlist 已完成集成；`pnpm check`、`pnpm test` 与真实 VSIX 验证结果以最终交付报告为准。

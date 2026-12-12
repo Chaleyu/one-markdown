@@ -258,7 +258,7 @@ test("uses an explicit VSIX allowlist with no acceptance or research paths", asy
 
 test("static Editor resources allow host inline bootstrap and Webview origins", async () => {
   const html = await readFile(
-    "media/block-editor/mermaid.html",
+    "media/block-editor/wavedrom.html",
     "utf8"
   );
   const bundle = await readFile("out/block-editor.js", "utf8");

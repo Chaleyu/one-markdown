@@ -109,6 +109,10 @@ test("exports a real dark PDF with themed code and diagram colors", {
     "flowchart LR",
     "  DARK_NODE --> END_NODE",
     "```",
+    "",
+    "```wavedrom",
+    "{ signal: [{ name: 'clk', wave: 'p....' }] }",
+    "```",
     ""
   ].join("\n");
   try {
@@ -140,6 +144,7 @@ test("exports a real dark PDF with themed code and diagram colors", {
     const text = await extractPdfText(result.pdf);
     assert.match(text, /DARK_HEADING/);
     assert.match(text, /DARK_TABLE/);
+    assert.match(text, /DARK_NODE/);
     const acceptanceDirectory = path.resolve(
       ".acceptance/theme-preview"
     );

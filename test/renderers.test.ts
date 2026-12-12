@@ -116,7 +116,7 @@ test("renders multiple diagrams with distinct preview IDs and preserves normal f
   assert.equal((html.match(/class="mde-diagram /g) ?? []).length, 2);
 });
 
-test("ships the 1.144 static code block editor contract and browser asset", async () => {
+test("leaves native Mermaid to VS Code and ships the WaveDrom editor", async () => {
   const packageJson = JSON.parse(await readFile("package.json", "utf8")) as {
     contributes: {
       "markdown.codeBlockEditorProviders": Array<{
@@ -134,10 +134,9 @@ test("ships the 1.144 static code block editor contract and browser asset", asyn
 
   assert.deepEqual(
     providers.map(provider => provider.selector.language),
-    ["mermaid", "wavedrom"]
+    ["wavedrom"]
   );
   assert.equal(providers[0]?.source.kind, "static");
-  assert.equal(providers[1]?.source.kind, "static");
 
   for (const provider of providers) {
     assert.equal(typeof provider.source.entrypoint, "string");

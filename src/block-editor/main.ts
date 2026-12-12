@@ -1,11 +1,6 @@
 import { WebEditorClient } from "@vscode/web-editors";
 
-import {
-  escapeHtml,
-  isDiagramLanguage,
-  renderDiagram,
-  type DiagramLanguage
-} from "../renderers/diagram-renderer";
+import { renderWaveDrom } from "../renderers/wavedrom";
 import {
   bindDiagramControls,
   resetDiagramZoom
@@ -16,7 +11,6 @@ const sourceElement = requireElement<HTMLElement>("source");
 const statusElement = requireElement<HTMLElement>("status");
 const shellElement = requireElement<HTMLElement>("diagram-shell");
 const htmlElement = document.documentElement;
-const language = htmlElement.dataset.diagramKind ?? "";
 let latestSource = "";
 statusElement.textContent = "Connecting to the Markdown Editor...";
 window.addEventListener("error", event => {
@@ -27,13 +21,9 @@ window.addEventListener("unhandledrejection", event => {
 });
 bindDiagramControls(shellElement, () => render(latestSource));
 
-if (!isDiagramLanguage(language)) {
-  showFatalError("This diagram editor received an unsupported language.");
-} else {
-  void connect(language);
-}
+void connect();
 
-async function connect(kind: DiagramLanguage): Promise<void> {
+async function connect(): Promise<void> {
   let client: Awaited<ReturnType<typeof WebEditorClient.connect>>;
   const timeout = window.setTimeout(() => {
     showFatalError(
@@ -82,13 +72,9 @@ async function connect(kind: DiagramLanguage): Promise<void> {
 }
 
 function render(source: string): void {
-  if (!isDiagramLanguage(language)) {
-    return;
-  }
-
-  sourceElement.innerHTML = escapeHtml(source);
-  const result = renderDiagram(language, source, {
-    idPrefix: `editor-${language}`,
+  sourceElement.textContent = source;
+  const result = renderWaveDrom(source, {
+    idPrefix: "editor-wavedrom",
     ordinal: 1
   });
 

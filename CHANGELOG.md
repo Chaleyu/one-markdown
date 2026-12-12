@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+### Changed
+
+- The native Markdown Editor uses VS Code's Mermaid provider. Preview and
+  standalone SVG export retain Pele. PDF exports preserve Mermaid source as
+  code and continue to render WaveDrom.
+
 ### Fixed
 
 - Source **Format Selection** preserves `$$` display math, including formulas

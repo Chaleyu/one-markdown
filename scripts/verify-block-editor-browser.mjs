@@ -9,8 +9,8 @@ const chrome = process.env.CHROME_PATH ??
   "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
 const projectDirectory = path.resolve(scriptDirectory, "..");
-const mermaidHtml = await readFile(
-  path.join(projectDirectory, "media", "block-editor", "mermaid.html"),
+const wavedromHtml = await readFile(
+  path.join(projectDirectory, "media", "block-editor", "wavedrom.html"),
   "utf8"
 );
 const editorScript = await readFile(
@@ -72,7 +72,7 @@ try {
 
   const port = await waitForDevToolsPort(chromeProfile);
   const target = await fetch(
-    `http://127.0.0.1:${port}/json/new?${encodeURIComponent(`${origin(pageServer)}/mermaid`)}`,
+    `http://127.0.0.1:${port}/json/new?${encodeURIComponent(`${origin(pageServer)}/wavedrom`)}`,
     { method: "PUT" }
   ).then(response => response.json());
   socket = await connectWebSocket(target.webSocketDebuggerUrl);
@@ -97,7 +97,7 @@ try {
   const value = evaluation.result.value;
 
   if (value?.bootstrap !== "ok") {
-    throw new Error("mermaid: the inline bootstrap was blocked.");
+    throw new Error("wavedrom: the inline bootstrap was blocked.");
   }
   if (
     value?.status !== "Connecting to the Markdown Editor..." &&
@@ -108,24 +108,24 @@ try {
       "Could not connect to the Markdown editor:"
     )
   ) {
-    throw new Error(`mermaid: editor script did not start: ${value?.status}`);
+    throw new Error(`wavedrom: editor script did not start: ${value?.status}`);
   }
   if (value?.bodyPadding !== "10px") {
-    throw new Error("mermaid: stylesheet did not load.");
+    throw new Error("wavedrom: stylesheet did not load.");
   }
   if (!value?.waveBackground) {
-    throw new Error("mermaid: shared theme stylesheet did not load.");
+    throw new Error("wavedrom: shared theme stylesheet did not load.");
   }
   if (value?.zoom !== "1.2" || value?.zoomValue !== "120%") {
-    throw new Error("mermaid: zoom controls did not update.");
+    throw new Error("wavedrom: zoom controls did not update.");
   }
   if (!String(value?.script).startsWith(origin(resourceServer))) {
-    throw new Error("mermaid: unexpected script URL.");
+    throw new Error("wavedrom: unexpected script URL.");
   }
   socket.close();
   socket = undefined;
   request = undefined;
-  console.log("browser host bootstrap and Mermaid editor script passed");
+  console.log("browser host bootstrap and WaveDrom editor script passed");
 } finally {
   if (request && socket?.readyState === WebSocket.OPEN) {
     await request("Browser.close").catch(() => undefined);
@@ -140,7 +140,7 @@ try {
 
 function renderHostPage() {
   const resourceOrigin = origin(resourceServer);
-  return mermaidHtml
+  return wavedromHtml
     .replaceAll(
       "https://*.vscode-resource.vscode-cdn.net",
       resourceOrigin

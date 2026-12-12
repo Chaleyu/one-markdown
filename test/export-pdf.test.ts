@@ -117,7 +117,8 @@ test("exports a real offline PDF containing Markdown, math, tables, diagrams, im
   assert.match(result.typstSource, /SAME\\_LINE\\_TAIL\\_TEXT/);
   assert.match(result.typstSource, /BLOCK\\_BODY\\_TEXT/);
   assert.match(result.typstSource, /MULTILINE\\_TAIL\\_TEXT/);
-  assert.ok(result.assets.length >= 6);
+  assert.ok(result.assets.some(asset => asset.source === "wavedrom diagram"));
+  assert.ok(!result.assets.some(asset => asset.source === "mermaid diagram"));
   assert.equal(
     result.assets.filter(asset => asset.source === "Typst fragment").length,
     0
@@ -136,6 +137,7 @@ test("exports a real offline PDF containing Markdown, math, tables, diagrams, im
       `TABLE_CONTENT_${index}`
     );
   }
+  assert.match(compactPdfText, /A\[Markdown\]-->B\[Typst\]/);
   assert.match(pdfText, /SAME_LINE_TAIL_TEXT/);
   assert.match(pdfText, /BLOCK_BODY_TEXT/);
   assert.match(pdfText, /MULTILINE_TAIL_TEXT/);

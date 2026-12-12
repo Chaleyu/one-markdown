@@ -814,24 +814,6 @@
     },
     "markdown.codeBlockEditorProviders": [
       {
-        "id": "mde.mermaid",
-        "selector": {
-          "language": "mermaid"
-        },
-        "source": {
-          "kind": "static",
-          "entrypoint": "./media/block-editor/mermaid.html"
-        },
-        "runtimeKey": "mde.mermaid-v1",
-        "contentType": "text",
-        "initialHeight": 220,
-        "presentation": {
-          "resizable": true,
-          "fullWidth": true,
-          "minHeight": 160
-        }
-      },
-      {
         "id": "mde.wavedrom",
         "selector": {
           "language": "wavedrom"

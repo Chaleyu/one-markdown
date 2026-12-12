@@ -2,7 +2,7 @@
 
 Native VS Code Markdown enhancements for VS Code 1.147:
 
-- Offline Pele Mermaid and WaveDrom rendering in Preview and the native Markdown Editor.
+- Offline Mermaid and WaveDrom in Preview, with built-in Mermaid and bundled WaveDrom in the native Markdown Editor.
 - Native Preview footnotes, source-editor insertion, source navigation,
   explicit definition checks and atomic label rename.
 - Source-preserving table of contents creation and refresh.
@@ -145,7 +145,7 @@ rule overrides still take precedence; no settings files are rewritten.
 
 ## Diagram controls
 
-Each rendered diagram provides keyboard-accessible zoom out, reset, zoom in,
+Diagrams rendered by one-markdown provide keyboard-accessible zoom out, reset, zoom in,
 and refresh controls. In Preview, `Alt` plus the mouse wheel also zooms the
 diagram under the pointer. Refresh restores the latest Markdown source.
 
@@ -228,7 +228,14 @@ flowchart LR
 { signal: [{ name: 'clk', wave: 'p......' }] }
 ```
 
-Pele 1.13.0 and WaveDrom 3.5.0 are bundled and render offline. Code-block
+In the native Markdown Editor, standard `mermaid` fences use VS Code's
+built-in Mermaid extension and its controls. If it is disabled, one-markdown
+does not register a fallback editor. Preview and **Export Diagram as SVG**
+retain the bundled offline Pele 1.13.0 renderer. PDF exports show Mermaid
+as source code. To include a rendered diagram in a PDF, export it as SVG
+and reference that file as a Markdown image.
+
+WaveDrom 3.5.0 renders offline in Preview, the native editor and PDF. Code-block
 content remains canonical Markdown. Diagram code is parsed as data and is never
 executed as JavaScript. Native Editor code-block editors require a trusted
 workspace.
@@ -459,7 +466,7 @@ export.
 
 | Feature | Native Preview | Native Markdown Editor |
 | --- | --- | --- |
-| Pele Mermaid | Yes, markdown-it plugin | Yes, static code-block provider |
+| Mermaid | Bundled Pele markdown-it plugin | VS Code built-in Mermaid |
 | WaveDrom | Yes, themed inline SVG | Yes, themed static iframe |
 | `typst` fence | Ordinary code block | Ordinary code block |
 | LaTeX math (`$`/`$$`) | VS Code Preview behavior | VS Code native Editor behavior; one-markdown adds no renderer |
@@ -470,7 +477,7 @@ export.
 | Typst automatic conversion | Source Editor only when enabled | Not claimed; no public completion/IME event |
 | Footnote syntax | Yes, `markdown-it-footnote` | Only when VS Code itself renders it; insertion requires source cursor |
 | TOC command | Yes, source `WorkspaceEdit` | Yes, source `WorkspaceEdit` |
-| Zoom/reset/refresh | Yes | Yes, inside block editor |
+| Zoom/reset/refresh | Yes | WaveDrom controls. Mermaid follows VS Code |
 | PDF export | Source-based command | Source-based command |
 | Diagram SVG export | Source-based command | Source-based command |
 

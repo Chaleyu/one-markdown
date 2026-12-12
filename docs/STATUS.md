@@ -2,6 +2,13 @@
 
 Updated: 2026-12-12 (Asia/Shanghai)
 
+## Unreleased diagram changes
+
+VS Code owns native Mermaid fences. Only WaveDrom contributes a static block
+editor. Preview and standalone SVG export still support both languages. PDF
+renders WaveDrom and preserves Mermaid as a literal code block. The historical
+two-provider acceptance results below describe earlier packages.
+
 ## Unreleased source formatting fix
 
 **Format Selection** now shares the PDF parser's `$$` block rule. Previously,
