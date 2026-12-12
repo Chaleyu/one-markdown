@@ -2,7 +2,7 @@
   "name": "one-markdown",
   "displayName": "one-markdown",
   "description": "Offline Markdown editing, diagrams, linting, and PDF export for VS Code.",
-  "version": "0.0.40",
+  "version": "0.0.41",
   "publisher": "local-development",
   "license": "MIT",
   "packageManager": "pnpm@11.25.0",
@@ -42,6 +42,7 @@
     "onCommand:mde.images.review",
     "onCommand:mde.images.organize",
     "onCommand:mde.exportHtml",
+    "onCommand:mde.wavedrom.insert",
     "onCommand:mde.formatTable",
     "onCommand:mde.footnote.check",
     "onCommand:mde.footnote.insert",
@@ -82,6 +83,12 @@
       "./out/preview.js"
     ],
     "commands": [
+      {
+        "command": "mde.wavedrom.insert",
+        "enablement": "editorLangId == markdown && !editorReadonly && activeEditor == workbench.editors.files.textFileEditor",
+        "title": "Insert WaveDrom Template",
+        "category": "one-markdown"
+      },
       {
         "command": "mde.exportHtml",
         "title": "Export Standalone HTML",
@@ -318,6 +325,10 @@
     ],
     "menus": {
       "commandPalette": [
+        {
+          "command": "mde.wavedrom.insert",
+          "when": "resourceLangId == markdown || editorLangId == markdown || resourceExtname == .md || resourceExtname == .markdown"
+        },
         {
           "command": "mde.exportHtml",
           "when": "resourceLangId == markdown || editorLangId == markdown || resourceExtname == .md || resourceExtname == .markdown"
@@ -871,6 +882,90 @@
               "    { name: 'clk',   wave: 'p.......' },",
               "    { name: 'valid', wave: '0.1...0.' },",
               "    { name: 'data',  wave: 'x.3.4.x.', data: ['A', 'B'] }",
+              "  ]",
+              "}"
+            ]
+          },
+          {
+            "label": "WaveDrom · Register",
+            "content": [
+              "{",
+              "  reg: [",
+              "    { bits: 8, name: 'DATA' },",
+              "    { bits: 4, name: 'MODE' },",
+              "    { bits: 3, name: 'RESERVED' },",
+              "    { bits: 1, name: 'ENABLE' }",
+              "  ],",
+              "  config: { bits: 16 }",
+              "}"
+            ]
+          },
+          {
+            "label": "WaveDrom · Valid / Ready",
+            "content": [
+              "{",
+              "  signal: [",
+              "    { name: 'clk', wave: 'p.......' },",
+              "    { name: 'valid', wave: '01...0..' },",
+              "    { name: 'ready', wave: '0..1.0..' },",
+              "    { name: 'data', wave: 'x3..4x..', data: ['A', 'B'] }",
+              "  ]",
+              "}"
+            ]
+          },
+          {
+            "label": "WaveDrom · SPI",
+            "content": [
+              "{",
+              "  signal: [",
+              "    { name: 'CS_n', wave: '10....1.' },",
+              "    { name: 'SCLK', wave: '0p....0.' },",
+              "    { name: 'MOSI', wave: 'x34567x.', data: ['D4', 'D3', 'D2', 'D1', 'D0'] },",
+              "    { name: 'MISO', wave: 'x01011x.' }",
+              "  ]",
+              "}"
+            ]
+          },
+          {
+            "label": "WaveDrom · I²C",
+            "content": [
+              "{",
+              "  signal: [",
+              "    { name: 'SCL', wave: '1.n........01.' },",
+              "    { name: 'SDA', wave: '10=3=4=5=6=0.1', data: ['A6','A5','A4','A3','A2','A1','A0','W'] }",
+              "  ]",
+              "}"
+            ]
+          },
+          {
+            "label": "WaveDrom · APB",
+            "content": [
+              "{",
+              "  signal: [",
+              "    { name: 'PCLK', wave: 'p.......' },",
+              "    { name: 'PSEL', wave: '01..0...' },",
+              "    { name: 'PENABLE', wave: '0.1.0...' },",
+              "    { name: 'PREADY', wave: '0..10...' },",
+              "    { name: 'PWRITE', wave: '01..0...' },",
+              "    { name: 'PADDR', wave: 'x3..x...', data: ['0x10'] },",
+              "    { name: 'PWDATA', wave: 'x4..x...', data: ['0x42'] }",
+              "  ]",
+              "}"
+            ]
+          },
+          {
+            "label": "WaveDrom · AXI read",
+            "content": [
+              "{",
+              "  signal: [",
+              "    { name: 'ACLK', wave: 'p.......' },",
+              "    { name: 'ARVALID', wave: '01.0....' },",
+              "    { name: 'ARREADY', wave: '0.10....' },",
+              "    { name: 'ARADDR', wave: 'x3.x....', data: ['0x40'] },",
+              "    { name: 'RVALID', wave: '0...1.0.' },",
+              "    { name: 'RREADY', wave: '0....10.' },",
+              "    { name: 'RDATA', wave: 'x...4.x.', data: ['D0'] },",
+              "    { name: 'RLAST', wave: '0...1.0.' }",
               "  ]",
               "}"
             ]

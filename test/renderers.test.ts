@@ -4,6 +4,7 @@ import path from "node:path";
 import test from "node:test";
 import MarkdownIt from "markdown-it";
 
+import { waveContext, waveFence, type WaveTemplate } from "../src/document/wave-input";
 import { renderDiagram } from "../src/renderers/diagram-renderer";
 import { installDiagramPreviewPlugin } from "../src/renderers/markdown-it-plugin";
 
@@ -368,4 +369,32 @@ test("assigns a root id and themes id-less WaveDrom register diagrams", () => {
     result.svg,
     /#reg-review-wavedrom-root\s+text\{[^}]*fill:\s*var\(--mde-wavedrom-foreground\)/i
   );
+});
+
+test("every WaveDrom menu template renders in a CRLF source fence", async () => {
+  const manifest = JSON.parse(await readFile("package.json", "utf8"));
+  const templates: WaveTemplate[] = manifest.contributes["markdown.codeBlockEditorProviders"][0].insertActions;
+  assert.equal(new Set(templates.map(item => item.label)).size, templates.length);
+  for (const template of templates) {
+    const text = waveFence(template, "hello\r\n");
+    assert.doesNotMatch(text, /(?<!\r)\n/);
+    const [token] = new MarkdownIt().parse(text, {});
+    assert.equal(token?.info, "wavedrom");
+    const diagram = renderDiagram("wavedrom", token!.content, { idPrefix: "template" });
+    assert.ok(diagram.ok, template.label);
+    assert.match(diagram.svg, /<svg/);
+  }
+});
+
+test("limits wave completions to fence interiors and protects literals on insertion", () => {
+  const source = "---\n\n---\n\n~~~~wavedrom\n{\n\n}\n~~~~\n\n```js\n\n```\n";
+  assert.equal(waveContext(source, 1), undefined);
+  assert.equal(waveContext(source, 3), "blank");
+  assert.equal(waveContext(source, 4), undefined);
+  assert.equal(waveContext(source, 6), "wave");
+  assert.equal(waveContext(source, 8), undefined);
+  assert.equal(waveContext(source, 9), "blank");
+  assert.equal(waveContext(source, 11), undefined);
+  assert.equal(waveContext("```wavedrom\n", 1), "wave");
+  assert.equal(waveContext("```\n", 1), undefined);
 });

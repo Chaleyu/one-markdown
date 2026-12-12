@@ -5,6 +5,7 @@ const path = require("node:path");
 const vscode = require("vscode");
 
 const commandIds = [
+  "mde.wavedrom.insert",
   "mde.exportHtml",
   "mde.images.organize",
   "mde.images.review",
@@ -94,6 +95,25 @@ async function run() {
       throw new Error(
         `Missing commands: ${missing.map(item => item.command).join(", ")}`
       );
+    }
+
+    const waveEditor = await openText(workspacePath, "wave.md", "# Timing\n\nEnd");
+    waveEditor.selection = new vscode.Selection(1, 0, 1, 0);
+    await vscode.commands.executeCommand("mde.wavedrom.insert", "WaveDrom · Register");
+    const inserted = waveEditor.document.getText().replace(/\r\n/g, "\n");
+    result.editorApi.waveTemplate = inserted.startsWith("# Timing\n```wavedrom\n") &&
+      inserted.includes("bits: 8") && inserted.endsWith("```\nEnd");
+    const completion = await vscode.commands.executeCommand(
+      "vscode.executeCompletionItemProvider", waveEditor.document.uri, new vscode.Position(3, 2)
+    );
+    result.editorApi.waveCompletion = completion?.items.some(item =>
+      item.label === "reg" && item.detail === "WaveDrom");
+    if (!result.editorApi.waveTemplate || !result.editorApi.waveCompletion) {
+      throw new Error("WaveDrom insertion or source completion failed: " + JSON.stringify(result.editorApi));
+    }
+    await vscode.commands.executeCommand("undo");
+    if (waveEditor.document.getText().replace(/\r\n/g, "\n") !== "# Timing\n\nEnd") {
+      throw new Error("WaveDrom insertion was not undone as one edit.");
     }
 
     result.quickEditing.bold = await runEditingCommand(

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.0.41 - 2026-12-12
+
+### Added
+
+- Share seven WaveDrom templates between the native insert menu and a source command, with property completions inside WaveDrom fences.
+
 ## 0.0.40 - 2026-12-12
 
 ### Added

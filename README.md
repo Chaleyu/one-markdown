@@ -278,7 +278,12 @@ In a trusted workspace on builds that support `insertActions`, use **+ → Block
 → WaveDrom** on a blank line in the native Markdown Editor with
 `markdown.editor.insertActions.enabled` enabled. Edit the inserted
 `clk`, `valid` and `data` signals directly in the Markdown fence. VS Code
-1.150 and earlier can use the fenced example above.
+1.150 and earlier support the source command **Insert WaveDrom Template**
+on a blank line. Both entry points share templates for timing, register
+layout, valid/ready, SPI, I²C, APB and AXI reads. These are editable examples,
+not protocol validators. Use **Trigger Suggest** inside a WaveDrom fence at a
+property position for JSON5 snippets. Source completion skips documents larger
+than 512 Ki characters or 10,000 lines.
 
 Code-block content remains canonical Markdown. Diagram code is parsed as data and is never
 executed as JavaScript. Native Editor code-block editors require a trusted
@@ -574,15 +579,15 @@ neutral waveform lines, preserved bus colors, and unexplained black glyph area,
 then writes PNGs under `out/visual/`.
 
 The packaged extension is written to
-`dist/one-markdown-0.0.40.vsix`. Install it with:
+`dist/one-markdown-0.0.41.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.0.40.vsix
+code --install-extension dist/one-markdown-0.0.41.vsix
 ```
 
 `pnpm package` keeps only the current candidate in `dist`: after a successful
 package it removes older `one-markdown-*.vsix` and checksum files and writes a
-fresh `<name>-<version>.vsix.sha256`. Current version: 0.0.40. Historical package hashes in project
+fresh `<name>-<version>.vsix.sha256`. Current version: 0.0.41. Historical package hashes in project
 reports remain as evidence, but old VSIX files are no longer retained.
 
 ## Scope
