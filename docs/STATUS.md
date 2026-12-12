@@ -1,10 +1,12 @@
 # one-markdown Development Status
 
-Updated: 2026-12-12 (Asia/Shanghai)
+Updated: 2026-12-13 (Asia/Shanghai)
 
 See [0.1.0 verification](acceptance/release-0.1.0.md) for the offline Linux host results, macOS focus issue and remaining desktop checks.
 
 ## Local package evidence
+
+- **0.1.1** · One Markdown (`chale.one-markdown`) · 369 tests passed · SHA-256 `29042897a940cc4976e4cc82e58501ca07c458167d8175cf4fab32aa0702735f`
 
 - **0.1.0** · One Markdown (`chale.one-markdown`) · 369 tests passed · SHA-256 `e7444a71b91277a3e26722e771f277a750dc6f42e66ff1a1c48ee1a3ee023815`
 - **0.1.0** · previous build (`local-development.one-markdown`) · 369 tests passed · SHA-256 `bb6eb4df76bbe04c70037aa15d7881f58bce02e5fa212cdd0f2026c425da02cc`
@@ -46,7 +48,7 @@ same selection. This covers the source editor only.
 
 ## Current baseline
 
-The current version is **0.1.0**, targeting **VS Code 1.147** and later.
+The current version is **0.1.1**, targeting **VS Code 1.147** and later.
 The project keeps `@types/vscode` **1.146.0** as a conservative API check.
 The registry skipped 1.147 through 1.149. The 1.150 types can expose newer
 APIs that are unavailable on the minimum host.
