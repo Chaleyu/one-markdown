@@ -2,8 +2,11 @@
 
 Updated: 2026-12-12 (Asia/Shanghai)
 
+See [0.1.0 verification](acceptance/release-0.1.0.md) for the offline Linux host results, macOS focus issue and remaining desktop checks.
+
 ## Local package evidence
 
+- **0.1.0** · 369 tests passed · SHA-256 `bb6eb4df76bbe04c70037aa15d7881f58bce02e5fa212cdd0f2026c425da02cc`
 - **0.0.43** · 368 tests passed · SHA-256 `0cd5040d641001beaa07f9c854b533685b4518ab47d71b14b7fb5ebada9aa073`
 - **0.0.42** · 366 tests passed · SHA-256 `68dcde04d2bfadafa5c01ce5d7d6821c76d3bbb340d47814de90f5363be89a23`
 - **0.0.41** · 359 tests passed · SHA-256 `c559f13359319e545b1d7b19353ca698b01893c4f64251686004cc515dc52f43`
@@ -18,7 +21,7 @@ editor. Preview and standalone SVG export still support both languages. PDF
 renders WaveDrom and preserves Mermaid as a literal code block. The historical
 two-provider acceptance results below describe earlier packages.
 
-The WaveDrom provider supplies one `insertActions` template. A standalone
+In 0.0.38 the WaveDrom provider supplied one `insertActions` template. A standalone
 Chromium check using VS Code main `469102559f10`'s contribution parser,
 action collector and `@vscode/markdown-editor` 0.0.2-198 clicked **+** and
 **WaveDrom**, confirming one fenced block and the caret on the following
@@ -42,10 +45,12 @@ same selection. This covers the source editor only.
 
 ## Current baseline
 
-The current version is **0.0.43**, targeting **VS Code 1.147** and later.
+The current version is **0.1.0**, targeting **VS Code 1.147** and later.
 The project keeps `@types/vscode` **1.146.0** as a conservative API check.
 The registry skipped 1.147 through 1.149. The 1.150 types can expose newer
 APIs that are unavailable on the minimum host.
+
+## Historical baseline
 
 The package, host and test evidence in this section was measured on the
 pre-reset **0.0.36** candidate. The 0.0.37 reset changes version metadata and the

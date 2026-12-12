@@ -1,3 +1,4 @@
+import { checkExportTarget } from "../document/local-files";
 import path from "node:path";
 import { realpath } from "node:fs/promises";
 import { Worker } from "node:worker_threads";
@@ -43,6 +44,7 @@ export async function exportHtml(
       const bytes = await runWorker(workerPath, request, token);
       if (token.isCancellationRequested) return;
       if (document.isClosed || document.version !== version) throw new Error("Markdown changed during export.");
+      await checkExportTarget(target.fsPath, "html");
       await vscode.workspace.fs.writeFile(target, bytes);
       void vscode.window.showInformationMessage("Exported " + path.basename(target.fsPath));
     });

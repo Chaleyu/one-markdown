@@ -1,3 +1,5 @@
+import { inside } from "./local-files";
+export { inside };
 import path from "node:path";
 import MarkdownIt from "markdown-it";
 import footnote from "markdown-it-footnote";
@@ -57,11 +59,6 @@ export function localTarget(document: string, root: string, link: LocalLink): st
     ? path.resolve(root, "." + link.file)
     : path.resolve(path.dirname(document), link.file);
   return inside(root, target) ? target : undefined;
-}
-
-export function inside(root: string, file: string): boolean {
-  const relative = path.relative(root, file);
-  return !path.isAbsolute(relative) && relative !== ".." && !relative.startsWith(".." + path.sep);
 }
 
 export function linkPath(document: string, target: string): string {

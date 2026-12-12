@@ -130,9 +130,18 @@ async function run() {
     if (!result.editorApi.waveTemplate || !result.editorApi.waveCompletion) {
       throw new Error("WaveDrom insertion or source completion failed: " + JSON.stringify(result.editorApi));
     }
+    await vscode.commands.executeCommand("workbench.action.focusActiveEditorGroup");
+    await delay(100);
+    result.undoContext = { focused: vscode.window.state.focused, active: vscode.window.activeTextEditor?.document.fileName, dirty: waveEditor.document.isDirty };
+    const insertedVersion = waveEditor.document.version;
     await vscode.commands.executeCommand("undo");
+    // The extension host may receive the document delta after the command resolves.
+    const deadline = Date.now() + 2000;
+    while (waveEditor.document.version === insertedVersion && Date.now() < deadline) {
+      await new Promise(resolve => setTimeout(resolve, 20));
+    }
     if (waveEditor.document.getText().replace(/\r\n/g, "\n") !== "# Timing\n\nEnd") {
-      throw new Error("WaveDrom insertion was not undone as one edit.");
+      throw new Error("WaveDrom insertion was not undone as one edit. Content " + JSON.stringify(waveEditor.document.getText()));
     }
 
     result.quickEditing.bold = await runEditingCommand(

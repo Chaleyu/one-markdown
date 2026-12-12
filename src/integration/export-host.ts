@@ -1,3 +1,5 @@
+import { realpath } from "node:fs/promises";
+import { boundedFile } from "../document/local-files";
 import { Worker } from "node:worker_threads";
 import * as vscode from "vscode";
 
@@ -477,7 +479,9 @@ export class ExportHost {
       throw new Error("The image resolves outside the allowed document root.");
     }
 
-    const data = await vscode.workspace.fs.readFile(imageUri);
+    const data = imageUri.scheme === "file"
+      ? await boundedFile(await realpath(root.fsPath), imageUri.fsPath, 20 * 1024 * 1024)
+      : await vscode.workspace.fs.readFile(imageUri);
     return {
       data,
       mediaType: mediaTypeForPath(imageUri.path),
@@ -531,7 +535,7 @@ function isWithin(candidate: vscode.Uri, root: vscode.Uri): boolean {
   ) {
     return false;
   }
-  const caseInsensitive = candidate.scheme === "file";
+  const caseInsensitive = candidate.scheme === "file" && process.platform === "win32";
   const candidatePath = caseInsensitive
     ? candidate.path.toLowerCase()
     : candidate.path;

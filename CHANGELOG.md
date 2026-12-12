@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.1.0 - 2026-12-12
+
+### Added
+
+- Stable local package with offline export, writing tools and safeguards against linked export targets and out-of-folder PDF images.
+
 ## 0.0.43 - 2026-12-12
 
 ### Added

@@ -1,5 +1,7 @@
+import { boundedFile } from "./local-files";
+export { boundedFile } from "./local-files";
 import { createHash } from "node:crypto";
-import { lstat, readFile, realpath, stat } from "node:fs/promises";
+import { lstat, realpath, stat } from "node:fs/promises";
 import path from "node:path";
 
 import { numberedEquations } from "./equations";
@@ -9,16 +11,6 @@ import { collectHeadings, type TocHeading } from "./toc";
 export const markdownFile = /\.(?:md|markdown|markdn|mdtext|mdtxt|mdwn|mkd|mkdn|mdown|workbook)$/i;
 export const maxDocumentBytes = 2 * 1024 * 1024;
 export const maxMediaBytes = 16 * 1024 * 1024;
-
-export async function boundedFile(root: string, file: string, limit: number): Promise<Buffer> {
-  const actual = await realpath(file);
-  if (!inside(root, actual)) throw new Error("File outside the selected folder: " + file);
-  const info = await stat(actual);
-  if (!info.isFile() || info.size > limit) throw new Error("Not a regular file within the size limit: " + file);
-  const bytes = await readFile(actual);
-  if (bytes.length > limit) throw new Error("File grew while scanning: " + file);
-  return bytes;
-}
 
 export interface LinkFinding {
   link: LocalLink;

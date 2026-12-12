@@ -450,3 +450,27 @@ test("combined PDF isolates chapter metadata, footnotes, equation anchors and im
     await host.dispose();
   }
 });
+
+test("local exports reject aliased destinations and images escaping the chapter root", async t => {
+  const { mkdtemp, mkdir, writeFile, link, symlink, rm, realpath } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const { checkExportTarget, boundedFile } = await import("../src/document/local-files");
+  const folder = await realpath(await mkdtemp(path.join(tmpdir(), "one-md-")));
+  t.after(() => rm(folder, { recursive: true, force: true }));
+  const root = path.join(folder, "docs");
+  await mkdir(root);
+  const source = path.join(folder, "original.md");
+  await writeFile(source, "original");
+  await assert.rejects(checkExportTarget(source, "pdf"), /separate/);
+  const pdf = path.join(root, "book.PDF");
+  await checkExportTarget(pdf, "pdf");
+  await link(source, pdf);
+  await assert.rejects(checkExportTarget(pdf, "pdf"), /hard links/);
+  const alias = path.join(root, "images");
+  await symlink(folder, alias, "junction");
+  await assert.rejects(boundedFile(root, path.join(alias, "original.md"), 512), /outside/);
+  const html = path.join(root, "file.htm");
+  await checkExportTarget(html, "html");
+  await link(source, html);
+  await assert.rejects(checkExportTarget(html, "html"), /hard links/);
+});

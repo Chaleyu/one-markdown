@@ -1,6 +1,6 @@
 # one-markdown
 
-Native VS Code Markdown enhancements for VS Code 1.147:
+Native VS Code Markdown enhancements for VS Code 1.147 and later:
 
 - Offline Mermaid and WaveDrom in Preview, with built-in Mermaid and bundled WaveDrom in the native Markdown Editor.
 - Native Preview footnotes, source-editor insertion, source navigation,
@@ -10,7 +10,10 @@ Native VS Code Markdown enhancements for VS Code 1.147:
   code-span, and East Asian width support.
 - markdownlint diagnostics with a conservative safe-fix command.
 - Accessible diagram zoom, reset, and refresh controls in both render surfaces.
-- Offline, content-complete PDF export with bundled PDF tooling and CJK fonts.
+- Single-document and multi-chapter PDF with bundled CJK fonts. Mermaid
+  stays as source in PDF. Standalone HTML embeds diagrams and local images.
+- Local link repair, image organization, CSV and Excel-compatible TSV table
+  conversion, equation references and WaveDrom templates.
 - Source Editor list continuation, task-list reset, indentation and ordered-item
   renumbering in Markdown files.
 - Source-only quick Markdown edits and explicit local image insertion.
@@ -25,10 +28,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the complete release history.
 
 ## Versioning
 
-Versions follow [Semantic Versioning](https://semver.org/lang/zh-CN/). The
-0.y.z series is initial development: PATCH releases carry fixes, MINOR releases
-backwards-compatible features, and MAJOR releases breaking changes. 0.1.0 will
-mark the first stable release. The version was reset to 0.0.37 on 2026-12-02.
+One Markdown follows [Semantic Versioning](https://semver.org/lang/zh-CN/).
 
 ## Commands and native entry points
 
@@ -610,15 +610,15 @@ neutral waveform lines, preserved bus colors, and unexplained black glyph area,
 then writes PNGs under `out/visual/`.
 
 The packaged extension is written to
-`dist/one-markdown-0.0.43.vsix`. Install it with:
+`dist/one-markdown-0.1.0.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.0.43.vsix
+code --install-extension dist/one-markdown-0.1.0.vsix
 ```
 
 `pnpm package` keeps only the current candidate in `dist`: after a successful
 package it removes older `one-markdown-*.vsix` and checksum files and writes a
-fresh `<name>-<version>.vsix.sha256`. Current version: 0.0.43. Historical package hashes in project
+fresh `<name>-<version>.vsix.sha256`. Current version: 0.1.0. Historical package hashes in project
 reports remain as evidence, but old VSIX files are no longer retained.
 
 ## Scope

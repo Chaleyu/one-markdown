@@ -1,3 +1,4 @@
+import { checkExportTarget } from "./document/local-files";
 import { readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
@@ -107,6 +108,7 @@ const pdfExportService = new PdfExportService({
   runWithProgress: runPdfExportProgress,
   exportPdf: exportPdfWithHost,
   writeFile: async (destination, data) => {
+    if (destination.scheme === "file") await checkExportTarget(destination.fsPath, "pdf");
     await vscode.workspace.fs.writeFile(destination, data);
   },
   showInformationMessage: message => {

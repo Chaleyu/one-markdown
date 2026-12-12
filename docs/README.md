@@ -19,6 +19,8 @@
 
 ## Verification
 
+- [0.1.0 local package verification](acceptance/release-0.1.0.md)
+
 - [0.0.24 activation probe](acceptance/activation-0.0.24-review.md)
 - [0.0.36 native UI renderer review](acceptance/native-ui-renderer-1.147-review.md)
 - [0.0.36 activation probe](acceptance/activation-0.0.36-review.md)
