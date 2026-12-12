@@ -822,6 +822,20 @@
           "kind": "static",
           "entrypoint": "./media/block-editor/wavedrom.html"
         },
+        "insertActions": [
+          {
+            "label": "WaveDrom",
+            "content": [
+              "{",
+              "  signal: [",
+              "    { name: 'clk',   wave: 'p.......' },",
+              "    { name: 'valid', wave: '0.1...0.' },",
+              "    { name: 'data',  wave: 'x.3.4.x.', data: ['A', 'B'] }",
+              "  ]",
+              "}"
+            ]
+          }
+        ],
         "runtimeKey": "mde.wavedrom-v1",
         "contentType": "text",
         "initialHeight": 240,

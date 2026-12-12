@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+### Added
+
+- Added an editable WaveDrom timing diagram to the native Markdown Editor's
+  **+** menu on builds supporting `insertActions`.
+
 ### Changed
 
 - The native Markdown Editor uses VS Code's Mermaid provider. Preview and

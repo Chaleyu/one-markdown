@@ -9,6 +9,16 @@ editor. Preview and standalone SVG export still support both languages. PDF
 renders WaveDrom and preserves Mermaid as a literal code block. The historical
 two-provider acceptance results below describe earlier packages.
 
+The WaveDrom provider supplies one `insertActions` template. A standalone
+Chromium check using VS Code main `469102559f10`'s contribution parser,
+action collector and `@vscode/markdown-editor` 0.0.2-198 clicked **+** and
+**WaveDrom**, confirming one fenced block and the caret on the following
+line. The installed 1.150.0 host lacks this menu. Its isolated suite passed,
+including independent file paste and drop settings. The integrated suite
+passed all 349 tests. The installed host's Mermaid selector and the packaged
+WaveDrom selector each matched uniquely in the 1.150 editor's selection
+function. Full native UI interaction on an Insiders build remains unverified.
+
 ## Unreleased source formatting fix
 
 **Format Selection** now shares the PDF parser's `$$` block rule. Previously,

@@ -235,8 +235,14 @@ retain the bundled offline Pele 1.13.0 renderer. PDF exports show Mermaid
 as source code. To include a rendered diagram in a PDF, export it as SVG
 and reference that file as a Markdown image.
 
-WaveDrom 3.5.0 renders offline in Preview, the native editor and PDF. Code-block
-content remains canonical Markdown. Diagram code is parsed as data and is never
+WaveDrom 3.5.0 renders offline in Preview, the native editor and PDF.
+In a trusted workspace on builds that support `insertActions`, use **+ → Blocks
+→ WaveDrom** on a blank line in the native Markdown Editor with
+`markdown.editor.insertActions.enabled` enabled. Edit the inserted
+`clk`, `valid` and `data` signals directly in the Markdown fence. VS Code
+1.150 and earlier can use the fenced example above.
+
+Code-block content remains canonical Markdown. Diagram code is parsed as data and is never
 executed as JavaScript. Native Editor code-block editors require a trusted
 workspace.
 

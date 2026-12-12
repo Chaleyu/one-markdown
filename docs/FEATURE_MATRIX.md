@@ -67,7 +67,7 @@ br、无属性 span），表格使用主题表头和隔行底色，并增加可�
 | 能力 | 当前已验证 | 仍未完成或不可宣称 |
 | --- | --- | --- |
 | 标准 `.md` 与人／AI 轮流编辑 | 干净文档随外部写入刷新；dirty 人类内存与 AI 磁盘内容同时保留、无静默保存覆盖；两方独立快照可比较 | 比较界面、Preview/visual 外部更新像素与滚动，以及真实交互没有完整验收 |
-| Mermaid／WaveDrom | 原生编辑器使用内置 Mermaid 和插件 WaveDrom。Preview 和独立 SVG 导出保留两种渲染器，PDF 仅渲染 WaveDrom，Mermaid 保留源码 | 原生 VS Code visual iframe 池、可见视图内存、原生 Preview 局部刷新和真实 UI 延迟未验 |
+| Mermaid／WaveDrom | 原生编辑器使用内置 Mermaid 和插件 WaveDrom。支持 `insertActions` 的构建可从空行 + 菜单插入波形模板（1.150 尚无该入口）。Preview 和独立 SVG 导出保留两种渲染器，PDF 仅渲染 WaveDrom，Mermaid 保留源码 | 原生 VS Code visual iframe 池、可见视图内存、原生 Preview 局部刷新和真实 UI 延迟未验 |
 | 表格格式化 | 语义保真、幂等、CRLF、转义管道及代码上下文回归通过 | 专用命令的真实 UI 点击和各主题视觉没有完整回归 |
 | 源码列表编辑 | Enter、空项结束、task 重置、Tab/Shift+Tab、有序续号通过；真实 source UI 已验证 bullet/task/ordered/Tab/Shift+Tab | fenced-code 完整物理键盘序列、All in One 共存下的物理按键仍待测 |
 | 任务列表渲染 | 0.0.9 共享解析、261 根测试、实际包 public API 与 PDF 通过；父独立五页 PDF 验证 96 项跨页完整、公式脚注与 literal 保真；物理 Dark/Light 2026 Preview 显示空/勾选/大写/嵌套项 | checkbox 为静态显示，不替换原生 visual 控件；任意主题和 live theme event 未全验 |

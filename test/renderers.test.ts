@@ -148,6 +148,29 @@ test("leaves native Mermaid to VS Code and ships the WaveDrom editor", async () 
   }
 });
 
+test("WaveDrom insert action supplies editable content for one native fence", async () => {
+  const manifest = JSON.parse(await readFile("package.json", "utf8"));
+  const provider = manifest.contributes["markdown.codeBlockEditorProviders"]
+    .find((entry: { selector: { language?: string } }) =>
+      entry.selector.language === "wavedrom");
+  const action = provider.insertActions.find((item: { label: string }) =>
+    item.label === "WaveDrom");
+  assert.ok(action);
+  const body = Array.isArray(action.content) ? action.content.join("\n") : action.content;
+  const markdown = new MarkdownIt();
+  const tokens = markdown.parse("```wavedrom\n" + body + "\n```\n", {});
+  assert.equal(tokens.length, 1);
+  const token = tokens[0]!;
+  assert.equal(token.type, "fence");
+  assert.equal(token.content, body + "\n");
+  const edited = token.content.replace("clk", "user_clock");
+  for (const [source, label] of [[token.content, "clk"], [edited, "user_clock"]] as const) {
+    const result = renderDiagram("wavedrom", source, { idPrefix: "insert-action" });
+    assert.ok(result.ok);
+    assert.ok(result.svg.includes(label));
+  }
+});
+
 test("renders the mixed acceptance document without touching unsupported fences", async () => {
   const markdown = new MarkdownIt();
   installDiagramPreviewPlugin(markdown);
