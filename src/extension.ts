@@ -24,6 +24,7 @@ import type {
 import type { MarkdownlintService } from "./extension/markdownlint-service";
 import { ListEditingHost } from "./extension/list-editing-host";
 import { MarkdownEditingHost } from "./extension/markdown-editing-service";
+import { editEquations } from "./extension/equations";
 import { registerSpreadsheet } from "./extension/spreadsheet";
 import { registerWaveInput } from "./extension/wave-input";
 import { exportHtml } from "./extension/html-export";
@@ -125,6 +126,8 @@ export function activate(context: vscode.ExtensionContext): MdeExtensionApi {
     markdownlintHost,
     registerWaveInput(context),
     registerSpreadsheet(),
+    vscode.commands.registerCommand("mde.equations.number", () => editEquations(false)),
+    vscode.commands.registerCommand("mde.equations.reference", (id?: unknown) => editEquations(true, id)),
     vscode.commands.registerCommand("mde.exportHtml", async (argument?: unknown) => {
       const document = await resolveMarkdownDocument(argument);
       if (document) await exportHtml(context, document, () => ({

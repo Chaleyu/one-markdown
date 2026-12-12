@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.0.42 - 2026-12-12
+
+### Added
+
+- Convert CSV and Excel TSV to and from Markdown tables. Number display equations and insert stable equation links in the source editor.
+
 ## 0.0.41 - 2026-12-12
 
 ### Added

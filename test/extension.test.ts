@@ -26,6 +26,8 @@ test("contributes the expected commands and Markdown Editor menus", async () => 
   assert.deepEqual(
     manifest.contributes.commands.map(item => item.command),
     [
+      "mde.equations.reference",
+      "mde.equations.number",
       "mde.table.copyTsv",
       "mde.table.copyCsv",
       "mde.table.fromTsv",

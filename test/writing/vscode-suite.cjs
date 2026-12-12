@@ -5,6 +5,8 @@ const path = require("node:path");
 const vscode = require("vscode");
 
 const commandIds = [
+  "mde.equations.reference",
+  "mde.equations.number",
   "mde.table.copyTsv",
   "mde.table.copyCsv",
   "mde.table.fromTsv",
@@ -100,6 +102,14 @@ async function run() {
         `Missing commands: ${missing.map(item => item.command).join(", ")}`
       );
     }
+
+    const equationEditor = await openText(workspacePath, "formula.md", "$$x=1$$\n\nSee ");
+    await vscode.commands.executeCommand("mde.equations.number");
+    const equationEnd = equationEditor.document.positionAt(equationEditor.document.getText().length);
+    equationEditor.selection = new vscode.Selection(equationEnd, equationEnd);
+    await vscode.commands.executeCommand("mde.equations.reference", "eq-1");
+    result.editorApi.equationReference = equationEditor.document.getText().endsWith("See [(1)](#eq-1)");
+    if (!result.editorApi.equationReference) throw new Error("Equation reference insertion failed.");
 
     result.editorApi.convertTsv = await runEditingCommand(
       workspacePath, "convert-tsv.md", "Name\tValue\n甲\tA|B",

@@ -2,7 +2,7 @@
   "name": "one-markdown",
   "displayName": "one-markdown",
   "description": "Offline Markdown editing, diagrams, linting, and PDF export for VS Code.",
-  "version": "0.0.41",
+  "version": "0.0.42",
   "publisher": "local-development",
   "license": "MIT",
   "packageManager": "pnpm@11.25.0",
@@ -47,6 +47,8 @@
     "onCommand:mde.table.fromTsv",
     "onCommand:mde.table.copyCsv",
     "onCommand:mde.table.copyTsv",
+    "onCommand:mde.equations.number",
+    "onCommand:mde.equations.reference",
     "onCommand:mde.formatTable",
     "onCommand:mde.footnote.check",
     "onCommand:mde.footnote.insert",
@@ -87,6 +89,18 @@
       "./out/preview.js"
     ],
     "commands": [
+      {
+        "command": "mde.equations.reference",
+        "enablement": "editorLangId == markdown && !editorReadonly && activeEditor == workbench.editors.files.textFileEditor",
+        "title": "Insert Equation Reference",
+        "category": "one-markdown"
+      },
+      {
+        "command": "mde.equations.number",
+        "enablement": "editorLangId == markdown && !editorReadonly && activeEditor == workbench.editors.files.textFileEditor",
+        "title": "Number Display Equations",
+        "category": "one-markdown"
+      },
       {
         "command": "mde.table.copyTsv",
         "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor",
@@ -353,6 +367,14 @@
     ],
     "menus": {
       "commandPalette": [
+        {
+          "command": "mde.equations.reference",
+          "when": "resourceLangId == markdown || editorLangId == markdown || resourceExtname == .md || resourceExtname == .markdown"
+        },
+        {
+          "command": "mde.equations.number",
+          "when": "resourceLangId == markdown || editorLangId == markdown || resourceExtname == .md || resourceExtname == .markdown"
+        },
         {
           "command": "mde.table.copyTsv",
           "when": "resourceLangId == markdown || editorLangId == markdown || resourceExtname == .md || resourceExtname == .markdown"
@@ -1030,7 +1052,7 @@
     "clean": "node scripts/build.mjs --clean",
     "check": "tsc --noEmit",
     "build": "node scripts/build.mjs",
-    "test": "node scripts/build.mjs && node --test out/test/spreadsheet.test.cjs out/test/html.test.cjs out/test/local-links.test.cjs out/test/pdf-export-command.test.cjs out/test/footnote-insertion.test.cjs out/test/tab-document.test.cjs out/test/renderers.test.cjs out/test/task-list-rendering.test.cjs out/test/table-formatter.test.cjs out/test/table-editing.test.cjs out/test/table-editing-service.test.cjs out/test/table-editing-host.test.cjs out/test/list-editing.test.cjs out/test/list-editing-host.test.cjs out/test/markdown-editing.test.cjs out/test/markdown-editing-service.test.cjs out/test/markdown-formatter.test.cjs out/test/formatting-service.test.cjs out/test/image-insertion.test.cjs out/test/footnote-navigation.test.cjs out/test/footnote-navigation-service.test.cjs out/test/markdownlint.test.cjs out/test/navigation.test.cjs out/test/extension.test.cjs out/test/lazy-runtime.test.cjs out/test/typst-converter.test.cjs out/test/typst-formula-edit.test.cjs out/test/typst-formula-service.test.cjs out/test/typst-input-session.test.cjs out/test/export-host.test.cjs out/test/typst-runtime.test.cjs out/test/export-details.test.cjs out/test/export-markdown.test.cjs out/test/export-table-layout.test.cjs out/test/markdown-themes.test.cjs out/test/preview-theme.test.cjs out/test/math-macros.test.cjs out/test/export-math-engine.test.cjs out/test/export-math-readability.test.cjs out/test/export-math-container.test.cjs out/test/export-math-rendering.test.cjs out/test/export-frontmatter.test.cjs out/test/export-svg-assets.test.cjs out/test/export-pdf.test.cjs",
+    "test": "node scripts/build.mjs && node --test out/test/equations.test.cjs out/test/spreadsheet.test.cjs out/test/html.test.cjs out/test/local-links.test.cjs out/test/pdf-export-command.test.cjs out/test/footnote-insertion.test.cjs out/test/tab-document.test.cjs out/test/renderers.test.cjs out/test/task-list-rendering.test.cjs out/test/table-formatter.test.cjs out/test/table-editing.test.cjs out/test/table-editing-service.test.cjs out/test/table-editing-host.test.cjs out/test/list-editing.test.cjs out/test/list-editing-host.test.cjs out/test/markdown-editing.test.cjs out/test/markdown-editing-service.test.cjs out/test/markdown-formatter.test.cjs out/test/formatting-service.test.cjs out/test/image-insertion.test.cjs out/test/footnote-navigation.test.cjs out/test/footnote-navigation-service.test.cjs out/test/markdownlint.test.cjs out/test/navigation.test.cjs out/test/extension.test.cjs out/test/lazy-runtime.test.cjs out/test/typst-converter.test.cjs out/test/typst-formula-edit.test.cjs out/test/typst-formula-service.test.cjs out/test/typst-input-session.test.cjs out/test/export-host.test.cjs out/test/typst-runtime.test.cjs out/test/export-details.test.cjs out/test/export-markdown.test.cjs out/test/export-table-layout.test.cjs out/test/markdown-themes.test.cjs out/test/preview-theme.test.cjs out/test/math-macros.test.cjs out/test/export-math-engine.test.cjs out/test/export-math-readability.test.cjs out/test/export-math-container.test.cjs out/test/export-math-rendering.test.cjs out/test/export-frontmatter.test.cjs out/test/export-svg-assets.test.cjs out/test/export-pdf.test.cjs",
     "verify:editor-browser": "node scripts/build.mjs && node scripts/verify-block-editor-browser.mjs",
     "verify:writing-host": "pnpm package && node scripts/verify-writing-host.mjs",
     "verify:visual": "node scripts/build.mjs && node scripts/verify-wavedrom-pixels.mjs",

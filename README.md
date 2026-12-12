@@ -296,6 +296,18 @@ Code-block content remains canonical Markdown. Diagram code is parsed as data an
 executed as JavaScript. Native Editor code-block editors require a trusted
 workspace.
 
+## Equation numbers and references
+
+In the source editor, run **Number Display Equations** to add numbered
+captions immediately before top-level `$$` blocks. The command leaves LaTeX
+unchanged and skips manual `\tag{…}` displays. Use **Insert Equation Reference**
+in prose to insert a link such as `[(1)](#eq-1)`. Move a caption with its
+equation and rerun numbering to update the displayed numbers and generated
+link labels. Keep the anchor ID unique. A caption uses ordinary Markdown and
+an HTML anchor, for example `<a id="eq-1"></a> **(1)**`. The exporter recognizes
+this exact standalone form. Numbering is explicit and limited to 512 Ki
+characters. Both standalone HTML and PDF support these local links.
+
 ## Math and PDF export
 
 Inline and display formulas continue to use ordinary `$...$` and `$$...$$`
@@ -586,15 +598,15 @@ neutral waveform lines, preserved bus colors, and unexplained black glyph area,
 then writes PNGs under `out/visual/`.
 
 The packaged extension is written to
-`dist/one-markdown-0.0.41.vsix`. Install it with:
+`dist/one-markdown-0.0.42.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.0.41.vsix
+code --install-extension dist/one-markdown-0.0.42.vsix
 ```
 
 `pnpm package` keeps only the current candidate in `dist`: after a successful
 package it removes older `one-markdown-*.vsix` and checksum files and writes a
-fresh `<name>-<version>.vsix.sha256`. Current version: 0.0.41. Historical package hashes in project
+fresh `<name>-<version>.vsix.sha256`. Current version: 0.0.42. Historical package hashes in project
 reports remain as evidence, but old VSIX files are no longer retained.
 
 ## Scope

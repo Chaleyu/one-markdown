@@ -10,6 +10,7 @@ import json from "highlight.js/lib/languages/json";
 import verilog from "highlight.js/lib/languages/verilog";
 import bash from "highlight.js/lib/languages/bash";
 
+import { equationCaptions } from "../document/equations";
 import { installTableBreaks } from "../document/table-break";
 import { blankFrontMatterLines } from "../document/frontmatter";
 import { collectHeadings } from "../document/toc";
@@ -108,6 +109,14 @@ export async function standaloneHtml(request: HtmlRequest, diagram: typeof rende
   };
   const env = {};
   const tokens = md.parse(blankFrontMatterLines(request.source), env);
+  for (const item of equationCaptions(tokens).values()) {
+    const open = item.token.children?.[0];
+    if (!open) continue;
+    open.type = "mde_equation_number";
+    open.content = `<strong id="${item.id}">(${item.number})</strong>`;
+    item.token.children = [open];
+    md.renderer.rules.mde_equation_number = (items, index) => items[index]!.content;
+  }
   const images = new Map<string, string>();
   for (const block of tokens) {
     if (block.type === "heading_open" && !block.level && block.map) {

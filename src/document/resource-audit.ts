@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { lstat, readFile, realpath, stat } from "node:fs/promises";
 import path from "node:path";
 
+import { numberedEquations } from "./equations";
 import { inside, localLinks, localTarget, type LocalLink } from "./local-links";
 import { collectHeadings, type TocHeading } from "./toc";
 
@@ -57,7 +58,9 @@ export async function auditLinks(
             (await boundedFile(root, file, Math.min(remaining, maxDocumentBytes))).toString("utf8");
           remaining -= Buffer.byteLength(text);
           if (remaining < 0) throw new Error("Heading scan budget exceeded");
-          targets = collectHeadings(text);
+          targets = collectHeadings(text).concat(numberedEquations(text).map(item => ({
+            line: item.line, level: 0, text: "Equation " + item.number, slug: item.id
+          })));
           headings.set(file, targets);
         }
         if (!targets.some(item => item.slug === link.fragment.toLowerCase())) {

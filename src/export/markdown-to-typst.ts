@@ -3,6 +3,7 @@ import MarkdownIt from "markdown-it";
 import footnote from "markdown-it-footnote";
 import type Token from "markdown-it/lib/token.mjs";
 
+import { equationCaptions } from "../document/equations";
 import { installTableBreaks } from "../document/table-break";
 import { blankFrontMatterLines } from "../document/frontmatter";
 import { renderWaveDrom } from "../renderers/wavedrom";
@@ -71,6 +72,8 @@ interface BuilderContext {
   readonly diagramRenderer: ExportDiagramRenderer;
   readonly mathRenderer: ExportMathRenderer;
   readonly parser: MarkdownIt;
+  readonly equations: ReadonlyMap<Token, { id: string; number: number }>;
+  readonly equationIds: ReadonlySet<string>;
   readonly footnotes: Map<string, FootnoteDefinition>;
   readonly mathMacros?: MathMacroConfig;
   readonly maxAssetCount: number;
@@ -120,8 +123,11 @@ export async function markdownToTypst(
   // Keep source line numbers for diagnostics while excluding leading metadata.
   const tokens = markdown.parse(blankFrontMatterLines(source.markdown), {});
   const footnotes = new Map(collectFootnotes(tokens));
+  const captions = [...equationCaptions(tokens).values()];
   const context: BuilderContext = {
     source,
+    equations: new Map(captions.map(item => [item.token, item])),
+    equationIds: new Set(captions.map(item => item.id)),
     resources: options.resources,
     paper: resolvePaperTheme(options.paper),
     diagramRenderer: options.diagramRenderer ??
@@ -181,6 +187,12 @@ async function renderBlocks(
       const inline = tokens[index + 1];
       if (inline?.type !== "inline") {
         throw new UnsupportedMarkdownStructureError("empty paragraph", line);
+      }
+      const equation = context.equations.get(inline);
+      if (equation) {
+        blocks.push(`#strong[(${equation.number})] <${equation.id}>`);
+        index += 3;
+        continue;
       }
       const children = inline.children ?? [];
       const mathArea = containsInlineMath(children)
@@ -1015,7 +1027,9 @@ async function renderInline(
         break;
       case "link_open": {
         const href = token.attrGet("href") ?? "";
-        output.push(`#link(${quoteTypst(validateLink(href))})[`);
+        const destination = href.startsWith("#") && context.equationIds.has(href.slice(1))
+          ? `<${href.slice(1)}>` : quoteTypst(validateLink(href));
+        output.push(`#link(${destination})[`);
         break;
       }
       case "link_close":
