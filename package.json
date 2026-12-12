@@ -3,7 +3,7 @@
   "displayName": "One Markdown",
   "icon": "media/icon.png",
   "description": "Offline Markdown editing, diagrams, linting, and PDF export for VS Code.",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "publisher": "chale",
   "license": "MIT",
   "packageManager": "pnpm@11.25.0",

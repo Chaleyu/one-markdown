@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.1.2 - 2026-12-13
+
+### Changed
+
+- Replaced the dark icon tile with a transparent blue and teal Markdown symbol for light and dark VS Code themes.
+
 ## 0.1.1 - 2026-12-13
 
 ### Added
