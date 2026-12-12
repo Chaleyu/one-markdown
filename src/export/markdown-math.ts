@@ -1,7 +1,7 @@
 import MarkdownIt from "markdown-it";
 import type Token from "markdown-it/lib/token.mjs";
 
-import { installMathBlockRule, isEscaped } from "../document/markdown-math-block";
+import { installMathBlockRule, createMathInlineRule } from "../document/markdown-math-block";
 import { withMarkdownExportLine } from "./math-diagnostics";
 import { normalizeMathMacros, type MathMacroConfig } from "./math-macros";
 import { renderTexToSvg } from "./mathjax";
@@ -199,76 +199,6 @@ function renderMathPlaceholder(
   }
   const info = readMarkdownMathToken(token);
   return `<span class="mde-math mde-math__status" data-math-engine="latex" data-math-display="${display}" data-math-source="${escapeAttribute(info.source)}">Rendering latex math…</span>`;
-}
-
-function createMathInlineRule() {
-  return function mathInlineRule(state: any, silent: boolean): boolean {
-    const start = state.pos;
-    if (state.src[start] !== "$") {
-      return false;
-    }
-    const display = state.src[start + 1] === "$";
-    const markerLength = display ? 2 : 1;
-    const contentStart = start + markerLength;
-    if (
-      contentStart >= state.posMax ||
-      state.src[contentStart] === "$" ||
-      (!display && /\s/.test(state.src[contentStart] ?? ""))
-    ) {
-      return false;
-    }
-
-    let index = contentStart;
-    while (index < state.posMax) {
-      const character = state.src[index];
-      if (character === "\\") {
-        index += 2;
-        continue;
-      }
-      if (character === "\n" || character === "\r") {
-        return false;
-      }
-      if (character === "$" && !isEscaped(state.src, index)) {
-        if (display) {
-          if (state.src[index + 1] !== "$") {
-            index++;
-            continue;
-          }
-          const content = state.src.slice(contentStart, index);
-          if (!content.trim()) {
-            return false;
-          }
-          if (!silent) {
-            const token = state.push("math_display", "math", 0);
-            token.content = content;
-            token.markup = "$$";
-          }
-          state.pos = index + 2;
-          return true;
-        }
-
-        const previous = state.src[index - 1] ?? "";
-        const following = state.src[index + 1] ?? "";
-        const content = state.src.slice(contentStart, index);
-        if (
-          !content ||
-          /\s/.test(previous) ||
-          /\d/.test(following)
-        ) {
-          return false;
-        }
-        if (!silent) {
-          const token = state.push("math_inline", "math", 0);
-          token.content = content;
-          token.markup = "$";
-        }
-        state.pos = index + 1;
-        return true;
-      }
-      index++;
-    }
-    return false;
-  };
 }
 
 function readViewBox(svg: string): { readonly width: number; readonly height: number } | undefined {

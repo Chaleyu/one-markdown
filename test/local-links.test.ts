@@ -10,7 +10,7 @@ import { linkPath, localLinks, localTarget, replaceDestination } from "../src/do
 
 test("collects local links and reference images while ignoring literal and remote content", () => {
   const source = [
-    "---", "url: '[ignore](old.md)'", "---", "`[literal](old.md)`",
+    "---", "url: '[ignore](old.md)'", "---", "`[literal](old.md)` $[math](old.md)$",
     "~~~", "[code](old.md)", "~~~", "$$", "[math](old.md)", "$$",
     "[web](https://example.org) [mail](mailto:a@b.co) ![pixel](//example.org/x)",
     "[go](../Guide.md?view=full#%E8%AE%BE%E7%BD%AE) ![pic][p] [here](#test)",

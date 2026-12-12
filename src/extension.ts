@@ -24,6 +24,7 @@ import type {
 import type { MarkdownlintService } from "./extension/markdownlint-service";
 import { ListEditingHost } from "./extension/list-editing-host";
 import { MarkdownEditingHost } from "./extension/markdown-editing-service";
+import { exportHtml } from "./extension/html-export";
 import { runResourceCommand } from "./extension/resource-commands";
 import { ImageService } from "./extension/image-service";
 import { FootnoteNavigationHost } from "./extension/footnote-navigation-service";
@@ -120,6 +121,12 @@ export function activate(context: vscode.ExtensionContext): MdeExtensionApi {
 
   context.subscriptions.push(
     markdownlintHost,
+    vscode.commands.registerCommand("mde.exportHtml", async (argument?: unknown) => {
+      const document = await resolveMarkdownDocument(argument);
+      if (document) await exportHtml(context, document, () => ({
+        paper: exportPaperOverrides(), macros: exportMathMacros(document)
+      }));
+    }),
     vscode.commands.registerCommand("mde.links.check", async (argument?: unknown) => {
       const document = await resolveMarkdownDocument(argument);
       if (document) await runResourceCommand(document, "links");

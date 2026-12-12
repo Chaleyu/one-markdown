@@ -27,3 +27,5 @@
 !assets/fonts/OFL-NotoSansSC.txt
 !assets/fonts/OFL-NotoSansMath.txt
 !assets/fonts/OFL-JetBrainsMono.txt
+!out/html-worker.cjs
+!assets/licenses/highlight-js-LICENSE.txt

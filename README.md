@@ -143,6 +143,21 @@ and ordinary reference definitions remain checked. Native file and heading-link
 validation remains enabled. Explicit user/workspace settings and markdownlint
 rule overrides still take precedence; no settings files are rewritten.
 
+## Standalone HTML
+
+Run **one-markdown: Export Standalone HTML** from a saved file in a trusted
+local workspace. The export embeds local images, static Mermaid and WaveDrom
+SVGs, math as MathML, and a snapshot of the selected theme. It includes a
+linked contents panel, collapsible heading sections, footnotes and offline
+highlighting for JS, TS, JSON, Python, Bash and Verilog. Other fences remain
+plain code. HTML markup in the Markdown is shown literally. The generated
+page needs no scripts, fonts from a CDN, or development server.
+
+Use a MathML-capable browser. Missing, remote or out-of-folder images stop the
+export. Ordinary links remain links. The worker accepts up to 2 MiB of Markdown,
+16 MiB per image and 48 MiB of encoded assets, and stops after 60 seconds.
+Use `node scripts/verify-html.mjs` after building for an offline Chrome check.
+
 ## Local links and images
 
 Open a saved file in a trusted local folder. Run these **one-markdown** commands
@@ -559,15 +574,15 @@ neutral waveform lines, preserved bus colors, and unexplained black glyph area,
 then writes PNGs under `out/visual/`.
 
 The packaged extension is written to
-`dist/one-markdown-0.0.39.vsix`. Install it with:
+`dist/one-markdown-0.0.40.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.0.39.vsix
+code --install-extension dist/one-markdown-0.0.40.vsix
 ```
 
 `pnpm package` keeps only the current candidate in `dist`: after a successful
 package it removes older `one-markdown-*.vsix` and checksum files and writes a
-fresh `<name>-<version>.vsix.sha256`. Current version: 0.0.39. Historical package hashes in project
+fresh `<name>-<version>.vsix.sha256`. Current version: 0.0.40. Historical package hashes in project
 reports remain as evidence, but old VSIX files are no longer retained.
 
 ## Scope

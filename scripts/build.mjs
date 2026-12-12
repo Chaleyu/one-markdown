@@ -73,6 +73,13 @@ const buildResults = await Promise.all([
   }),
   build({
     ...sharedOptions,
+    entryPoints: ["src/export/html-worker.ts"],
+    format: "cjs",
+    outfile: path.join(outputDirectory, "html-worker.cjs"),
+    platform: "node"
+  }),
+  build({
+    ...sharedOptions,
     entryPoints: ["src/typst/pdf-worker.ts"],
     format: "cjs",
     outfile: path.join(outputDirectory, "export-worker.cjs"),
@@ -114,6 +121,13 @@ const buildResults = await Promise.all([
     entryPoints: ["test/local-links.test.ts"],
     format: "cjs",
     outfile: path.join(outputDirectory, "test", "local-links.test.cjs"),
+    platform: "node"
+  }),
+  build({
+    ...sharedOptions,
+    entryPoints: ["test/html.test.ts"],
+    format: "cjs",
+    outfile: path.join(outputDirectory, "test", "html.test.cjs"),
     platform: "node"
   }),
   build({

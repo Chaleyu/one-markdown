@@ -1,4 +1,5 @@
 import type MarkdownIt from "markdown-it";
+import type StateInline from "markdown-it/lib/rules_inline/state_inline.mjs";
 import type StateBlock from "markdown-it/lib/rules_block/state_block.mjs";
 
 // Share display math boundaries without loading the PDF renderer in the editor.
@@ -110,4 +111,74 @@ export function isEscaped(value: string, index: number): boolean {
     slashes++;
   }
   return slashes % 2 === 1;
+}
+
+export function createMathInlineRule() {
+  return function mathInlineRule(state: StateInline, silent: boolean): boolean {
+    const start = state.pos;
+    if (state.src[start] !== "$") {
+      return false;
+    }
+    const display = state.src[start + 1] === "$";
+    const markerLength = display ? 2 : 1;
+    const contentStart = start + markerLength;
+    if (
+      contentStart >= state.posMax ||
+      state.src[contentStart] === "$" ||
+      (!display && /\s/.test(state.src[contentStart] ?? ""))
+    ) {
+      return false;
+    }
+
+    let index = contentStart;
+    while (index < state.posMax) {
+      const character = state.src[index];
+      if (character === "\\") {
+        index += 2;
+        continue;
+      }
+      if (character === "\n" || character === "\r") {
+        return false;
+      }
+      if (character === "$" && !isEscaped(state.src, index)) {
+        if (display) {
+          if (state.src[index + 1] !== "$") {
+            index++;
+            continue;
+          }
+          const content = state.src.slice(contentStart, index);
+          if (!content.trim()) {
+            return false;
+          }
+          if (!silent) {
+            const token = state.push("math_display", "math", 0);
+            token.content = content;
+            token.markup = "$$";
+          }
+          state.pos = index + 2;
+          return true;
+        }
+
+        const previous = state.src[index - 1] ?? "";
+        const following = state.src[index + 1] ?? "";
+        const content = state.src.slice(contentStart, index);
+        if (
+          !content ||
+          /\s/.test(previous) ||
+          /\d/.test(following)
+        ) {
+          return false;
+        }
+        if (!silent) {
+          const token = state.push("math_inline", "math", 0);
+          token.content = content;
+          token.markup = "$";
+        }
+        state.pos = index + 1;
+        return true;
+      }
+      index++;
+    }
+    return false;
+  };
 }

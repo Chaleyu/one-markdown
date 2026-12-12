@@ -3,11 +3,12 @@ import MarkdownIt from "markdown-it";
 import footnote from "markdown-it-footnote";
 
 import { blankFrontMatterLines } from "./frontmatter";
-import { installMathBlockRule } from "./markdown-math-block";
+import { installMathBlockRule, createMathInlineRule } from "./markdown-math-block";
 import { splitTextLines, type ReplacementEdit } from "./text-lines";
 
 const parser = new MarkdownIt({ html: true }).use(footnote);
 installMathBlockRule(parser);
+parser.inline.ruler.before("escape", "mde_math_inline", createMathInlineRule());
 
 export interface LocalLink {
   readonly href: string;

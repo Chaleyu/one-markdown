@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.0.40 - 2026-12-12
+
+### Added
+
+- Export a self-contained HTML document with local media, diagrams, MathML, syntax highlighting, navigation and collapsible sections.
+
 ## 0.0.39 - 2026-12-12
 
 ### Added
