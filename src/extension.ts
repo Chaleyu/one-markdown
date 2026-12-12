@@ -24,6 +24,7 @@ import type {
 import type { MarkdownlintService } from "./extension/markdownlint-service";
 import { ListEditingHost } from "./extension/list-editing-host";
 import { MarkdownEditingHost } from "./extension/markdown-editing-service";
+import { chooseChapters } from "./extension/chapters";
 import { editEquations } from "./extension/equations";
 import { registerSpreadsheet } from "./extension/spreadsheet";
 import { registerWaveInput } from "./extension/wave-input";
@@ -126,6 +127,14 @@ export function activate(context: vscode.ExtensionContext): MdeExtensionApi {
     markdownlintHost,
     registerWaveInput(context),
     registerSpreadsheet(),
+    vscode.commands.registerCommand("mde.exportBook", async () => {
+      try {
+        const chapters = await chooseChapters();
+        if (chapters?.length) await pdfExportService.run(chapters[0]!.uri, chapters.slice(1));
+      } catch (error) {
+        void vscode.window.showErrorMessage("Combined PDF: " + (error instanceof Error ? error.message : String(error)));
+      }
+    }),
     vscode.commands.registerCommand("mde.equations.number", () => editEquations(false)),
     vscode.commands.registerCommand("mde.equations.reference", (id?: unknown) => editEquations(true, id)),
     vscode.commands.registerCommand("mde.exportHtml", async (argument?: unknown) => {
@@ -537,13 +546,14 @@ async function exportPdf(argument?: unknown): Promise<void> {
 }
 
 async function choosePdfDestination(
-  document: vscode.TextDocument
+  document: vscode.TextDocument,
+  combined = false
 ): Promise<vscode.Uri | undefined> {
   const defaultUri = document.uri.scheme === "file"
     ? vscode.Uri.joinPath(
         document.uri,
         "..",
-        `${baseName(document.uri.path)}.pdf`
+        `${baseName(document.uri.path)}${combined ? "-combined" : ""}.pdf`
       )
     : undefined;
   return vscode.window.showSaveDialog({
@@ -569,7 +579,8 @@ async function runPdfExportProgress<T>(
 
 function exportPdfWithHost(
   document: vscode.TextDocument,
-  token: vscode.CancellationToken
+  token: vscode.CancellationToken,
+  chapters?: readonly vscode.TextDocument[]
 ): Promise<PdfExportResult> {
   const host = getExportHost(exportHostContext ?? currentContext());
   return host.exportPdf(
@@ -577,6 +588,8 @@ function exportPdfWithHost(
     exportPaperOverrides(),
     {
       token,
+      chapters,
+      pdfOnly: true,
       mathMacros: exportMathMacros(document)
     }
   );

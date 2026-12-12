@@ -11,7 +11,8 @@ export interface PdfExportServiceDependencies {
     argument: unknown
   ): Promise<vscode.TextDocument | undefined>;
   chooseDestination(
-    document: vscode.TextDocument
+    document: vscode.TextDocument,
+    combined?: boolean
   ): Promise<vscode.Uri | undefined>;
   runWithProgress<T>(
     task: (
@@ -21,7 +22,8 @@ export interface PdfExportServiceDependencies {
   ): Promise<T>;
   exportPdf(
     document: vscode.TextDocument,
-    token: vscode.CancellationToken
+    token: vscode.CancellationToken,
+    chapters?: readonly vscode.TextDocument[]
   ): Promise<PdfExportResult>;
   writeFile(uri: vscode.Uri, data: Uint8Array): Promise<void>;
   showInformationMessage(message: string): void;
@@ -39,7 +41,7 @@ export class PdfExportService {
     this.#dependencies = dependencies;
   }
 
-  async run(argument?: unknown): Promise<void> {
+  async run(argument?: unknown, chapters?: readonly vscode.TextDocument[]): Promise<void> {
     if (this.#inProgress) {
       this.#dependencies.showInformationMessage(
         "one-markdown: a PDF export is already running."
@@ -55,7 +57,7 @@ export class PdfExportService {
         return;
       }
       const destination =
-        await this.#dependencies.chooseDestination(document);
+        await this.#dependencies.chooseDestination(document, Boolean(chapters?.length));
       if (!destination) {
         return;
       }
@@ -63,12 +65,16 @@ export class PdfExportService {
       try {
         const result = await this.#dependencies.runWithProgress(
           async (progress, token) => {
+            if (chapters?.some(chapter => chapter.isClosed)) {
+              throw new Error("One of the selected chapters was closed. Select the files again.");
+            }
             progress.report({
               message: "converting Markdown and diagrams..."
             });
             const output = await this.#dependencies.exportPdf(
               document,
-              token
+              token,
+              chapters
             );
             if (token.isCancellationRequested) {
               throw new PdfCommandCancelledError();
@@ -94,7 +100,9 @@ export class PdfExportService {
           );
           return;
         }
-        await this.#dependencies.showFailure(document, error);
+        const match = error instanceof Error && /^Chapter (\d+) \(/.exec(error.message);
+        const failed = match && chapters ? chapters[Number(match[1]) - 2] : undefined;
+        await this.#dependencies.showFailure(failed ?? document, error);
       }
     } finally {
       this.#inProgress = false;

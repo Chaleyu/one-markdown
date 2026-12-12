@@ -417,3 +417,36 @@ async function waitUntil(
 async function delay(milliseconds: number): Promise<void> {
   await new Promise(resolve => setTimeout(resolve, milliseconds));
 }
+
+test("combined PDF isolates chapter metadata, footnotes, equation anchors and image bases", async () => {
+  const chapter = (title: string, image: string) => [
+    "---", "hidden: OMIT_ME", "---", "# " + title, "", "See [(1)](#eq-1) and note[^same].",
+    "", '<a id="eq-1"></a> **(1)**', "", "$$x+y$$", "", "![fixture](" + image + ")",
+    "", "[^same]: " + title + "NOTE"
+  ].join("\n");
+  const first = resetExportMock(chapter("First", "../../assets/typst/sample.png"));
+  const second = new MockTextDocument(Uri.file(path.resolve("assets/typst/two.md")), chapter("Second", "sample.svg"));
+  workspace.textDocuments.push(second);
+  const host = new ExportHost(context(), undefined, { idleTimeoutMs: 60_000 });
+  try {
+    const options = { chapters: [toVscodeDocument(second)] };
+    const result = await host.exportPdf(toVscodeDocument(first), {}, options);
+    assert.equal(pdfMagic(result.pdf), "%PDF-");
+    assert.match(result.typstSource, /FirstNOTE[\s\S]*#pagebreak\(weak: true\)[\s\S]*SecondNOTE/);
+    assert.doesNotMatch(result.typstSource, /OMIT_ME/);
+    assert.ok(result.typstSource.includes("#link(<chapter-1-eq-1>)"));
+    assert.ok(result.typstSource.includes("#link(<chapter-2-eq-1>)"));
+    assert.ok(result.assets.some(item => item.source === "sample.svg"));
+    assert.ok(result.assets.some(item => item.source.endsWith("sample.png")));
+    const slim = await host.exportPdf(toVscodeDocument(first), {}, { ...options, pdfOnly: true });
+    assert.equal(pdfMagic(slim.pdf), "%PDF-");
+    assert.equal(slim.typstSource, "");
+    assert.deepEqual(slim.assets, []);
+    assert.equal(slim.sourceHash, result.sourceHash);
+    const stale = host.exportPdf(toVscodeDocument(first), {}, options);
+    workspace.textDocuments.pop();
+    await assert.rejects(stale, /changed during export/);
+  } finally {
+    await host.dispose();
+  }
+});

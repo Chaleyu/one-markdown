@@ -34,6 +34,9 @@ export interface ExportHostRuntimeOptions {
 }
 
 export interface PdfExportRunOptions {
+  readonly chapters?: readonly vscode.TextDocument[];
+  /** File-writing commands need only the PDF, not a second copy of every asset. */
+  readonly pdfOnly?: boolean;
   readonly token?: vscode.CancellationToken;
   readonly timeoutMs?: number;
   /** Definitions copied from VS Code's `markdown.math.macros` setting. */
@@ -110,12 +113,19 @@ export class ExportHost {
     if (options.token?.isCancellationRequested) {
       throw new PdfExportCancelledError();
     }
+    const chapters = options.chapters?.map(chapter => ({
+      markdown: chapter.getText(),
+      documentUri: chapter.uri.toString(),
+      documentVersion: chapter.version
+    }));
     const request: Omit<WorkerExportRequest, "type" | "id"> = {
       source: {
         markdown: document.getText(),
         documentUri: document.uri.toString(),
         documentVersion: document.version
       },
+      ...(chapters?.length ? { chapters } : {}),
+      ...(options.pdfOnly ? { pdfOnly: true } : {}),
       paper: {
         ...DEFAULT_EXPORT_PAPER,
         ...paperOverrides
@@ -143,7 +153,8 @@ export class ExportHost {
         timeoutMs,
         options.token
       );
-      if (this.#currentVersion(documentUri) !== version) {
+      if (this.#currentVersion(documentUri) !== version ||
+          chapters?.some(chapter => this.#currentVersion(vscode.Uri.parse(chapter.documentUri)) !== chapter.documentVersion)) {
         this.#armIdleRelease(worker);
         throw new ExportDocumentChangedError();
       }

@@ -308,6 +308,18 @@ an HTML anchor, for example `<a id="eq-1"></a> **(1)**`. The exporter recognizes
 this exact standalone form. Numbering is explicit and limited to 512 Ki
 characters. Both standalone HTML and PDF support these local links.
 
+## Combined PDF
+
+Run **Export Multiple Markdown Files as PDF** in a trusted workspace. Select
+2–64 local Markdown documents. Pick chapters in sequence or accept the
+remaining paths in the displayed natural order. Each chapter starts on a
+new page. The exporter uses the current in-memory text, skips each file's
+front matter, resolves images relative to their own chapter, and keeps
+footnotes and equation targets separate. The first document supplies the
+math macro configuration. The combined source has a 2 MiB limit and shares
+the normal PDF asset limits. Changing or closing a chapter while rendering
+cancels the write. Source files are never concatenated on disk.
+
 ## Math and PDF export
 
 Inline and display formulas continue to use ordinary `$...$` and `$$...$$`
@@ -598,15 +610,15 @@ neutral waveform lines, preserved bus colors, and unexplained black glyph area,
 then writes PNGs under `out/visual/`.
 
 The packaged extension is written to
-`dist/one-markdown-0.0.42.vsix`. Install it with:
+`dist/one-markdown-0.0.43.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.0.42.vsix
+code --install-extension dist/one-markdown-0.0.43.vsix
 ```
 
 `pnpm package` keeps only the current candidate in `dist`: after a successful
 package it removes older `one-markdown-*.vsix` and checksum files and writes a
-fresh `<name>-<version>.vsix.sha256`. Current version: 0.0.42. Historical package hashes in project
+fresh `<name>-<version>.vsix.sha256`. Current version: 0.0.43. Historical package hashes in project
 reports remain as evidence, but old VSIX files are no longer retained.
 
 ## Scope

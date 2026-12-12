@@ -127,6 +127,13 @@ try {
     report.memory[`after${label}`] = memorySnapshot();
     await checkpoint(label);
   }
+  const lean = await measureAsync(() => host.exportPdf(document, {}, { pdfOnly: true }));
+  report.phases.pdfOnly = exportSummary(lean);
+  check("file export avoids returning intermediate data",
+    lean.value.assets.length === 0 && lean.value.typstSource === "" &&
+    lean.value.sourceHash === report.fixture.sourceHash &&
+    Buffer.from(lean.value.pdf.subarray(0, 5)).toString() === "%PDF-");
+  lean.value = undefined;
   check("cold and hot reuse one worker", report.workers.length === 1);
   const idleStart = performance.now();
   console.log(JSON.stringify({ stage: "waiting-default-idle", idleTimeoutMs: hostModule.PDF_WORKER_DEFAULT_IDLE_MS }));

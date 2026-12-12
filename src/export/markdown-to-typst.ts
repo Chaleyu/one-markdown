@@ -73,6 +73,7 @@ interface BuilderContext {
   readonly mathRenderer: ExportMathRenderer;
   readonly parser: MarkdownIt;
   readonly equations: ReadonlyMap<Token, { id: string; number: number }>;
+  readonly labelPrefix: string;
   readonly equationIds: ReadonlySet<string>;
   readonly footnotes: Map<string, FootnoteDefinition>;
   readonly mathMacros?: MathMacroConfig;
@@ -99,7 +100,8 @@ export async function markdownToTypst(
   options: MarkdownToTypstOptions
 ): Promise<MarkdownToTypstResult> {
   const { source } = options;
-  const markdownBytes = new TextEncoder().encode(source.markdown).byteLength;
+  const chapters = [source, ...options.chapters ?? []];
+  const markdownBytes = chapters.reduce((sum, chapter) => sum + Buffer.byteLength(chapter.markdown), 0);
   const maxMarkdownBytes =
     options.limits?.maxMarkdownBytes ?? MAX_MARKDOWN_BYTES;
   if (markdownBytes > maxMarkdownBytes) {
@@ -109,7 +111,7 @@ export async function markdownToTypst(
     );
   }
 
-  await assertDocumentCurrent(source);
+  for (const chapter of chapters) await assertDocumentCurrent(chapter);
   // Fail before parsing or starting the PDF worker when the setting is invalid.
   normalizeMathMacros(options.mathMacros);
   const markdown = new MarkdownIt({
@@ -120,18 +122,12 @@ export async function markdownToTypst(
     .use(installTableBreaks).use(footnote)
     .use(installTaskListPlugin)
     .use(installMarkdownMathPlugin);
-  // Keep source line numbers for diagnostics while excluding leading metadata.
-  const tokens = markdown.parse(blankFrontMatterLines(source.markdown), {});
-  const footnotes = new Map(collectFootnotes(tokens));
-  const captions = [...equationCaptions(tokens).values()];
-  const context: BuilderContext = {
-    source,
-    equations: new Map(captions.map(item => [item.token, item])),
-    equationIds: new Set(captions.map(item => item.id)),
+  const diagramRenderer: ExportDiagramRenderer = options.diagramRenderer ??
+    ((_language, text, settings) => renderWaveDrom(text, settings));
+  const shared = {
     resources: options.resources,
     paper: resolvePaperTheme(options.paper),
-    diagramRenderer: options.diagramRenderer ??
-      ((_language, text, settings) => renderWaveDrom(text, settings)),
+    diagramRenderer,
     mathRenderer: options.mathRenderer ?? renderMarkdownMathSvg,
     parser: markdown,
     mathMacros: options.mathMacros,
@@ -139,31 +135,47 @@ export async function markdownToTypst(
     maxImageBytes: options.limits?.maxImageBytes ?? MAX_IMAGE_BYTES,
     maxTotalAssetBytes:
       options.limits?.maxTotalAssetBytes ?? MAX_TOTAL_ASSET_BYTES,
-    footnotes,
-    assets: [],
+    assets: [] as ExportVirtualAsset[],
     assetBytes: { value: 0 },
     diagramCounter: { value: 0 },
-    mathCounter: { value: 0 },
-    imageCache: new Map()
+    mathCounter: { value: 0 }
   };
-
-  const body = await renderBlocks(
-    tokens,
-    0,
-    tokens.length,
-    context,
-    {
-      availableWidthPt: markdownMathPageContentWidthPt(context.paper)
+  const bodies: string[] = [];
+  const hash = createHash("sha256");
+  for (const [index, chapter] of chapters.entries()) {
+    // Chapter-local parsers keep duplicate footnote names, anchors and relative
+    // image paths independent. The entire volume shares one resource budget.
+    if (chapters.length > 1) hash.update(JSON.stringify([chapter.documentUri, chapter.markdown.length]));
+    hash.update(chapter.markdown);
+    const tokens = markdown.parse(blankFrontMatterLines(chapter.markdown), {});
+    const captions = [...equationCaptions(tokens).values()];
+    const context: BuilderContext = {
+      ...shared,
+      source: chapter,
+      labelPrefix: chapters.length > 1 ? `chapter-${index + 1}-` : "",
+      equations: new Map(captions.map(item => [item.token, item])),
+      equationIds: new Set(captions.map(item => item.id)),
+      footnotes: new Map(collectFootnotes(tokens)),
+      imageCache: new Map()
+    };
+    try {
+      bodies.push(await renderBlocks(tokens, 0, tokens.length, context, {
+        availableWidthPt: markdownMathPageContentWidthPt(context.paper)
+      }));
+    } catch (error) {
+      if (chapters.length === 1 || !(error instanceof Error)) throw error;
+      error.message = `Chapter ${index + 1} (${chapter.documentUri}): ${error.message}`;
+      throw error;
     }
-  );
-  await assertDocumentCurrent(source);
-  const typstSource = buildDocument(body, context.paper);
+  }
+  for (const chapter of chapters) await assertDocumentCurrent(chapter);
+  const typstSource = buildDocument(bodies.join("\n\n#pagebreak(weak: true)\n\n"), shared.paper);
   return {
     typstSource,
-    assets: context.assets,
-    paper: context.paper,
+    assets: shared.assets,
+    paper: shared.paper,
     documentVersion: source.documentVersion,
-    sourceHash: createHash("sha256").update(source.markdown).digest("hex")
+    sourceHash: hash.digest("hex")
   };
 }
 
@@ -190,7 +202,7 @@ async function renderBlocks(
       }
       const equation = context.equations.get(inline);
       if (equation) {
-        blocks.push(`#strong[(${equation.number})] <${equation.id}>`);
+        blocks.push(`#strong[(${equation.number})] <${context.labelPrefix}${equation.id}>`);
         index += 3;
         continue;
       }
@@ -1028,7 +1040,7 @@ async function renderInline(
       case "link_open": {
         const href = token.attrGet("href") ?? "";
         const destination = href.startsWith("#") && context.equationIds.has(href.slice(1))
-          ? `<${href.slice(1)}>` : quoteTypst(validateLink(href));
+          ? `<${context.labelPrefix}${href.slice(1)}>` : quoteTypst(validateLink(href));
         output.push(`#link(${destination})[`);
         break;
       }

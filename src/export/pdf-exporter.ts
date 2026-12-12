@@ -24,12 +24,11 @@ export async function markdownToPdf(
       readMathLayoutError(error) ??
       error;
   });
-  if (
-    options.source.getCurrentVersion &&
-    options.source.documentVersion !== undefined &&
-    await options.source.getCurrentVersion() !== options.source.documentVersion
-  ) {
-    throw new ExportDocumentChangedError();
+  for (const source of [options.source, ...options.chapters ?? []]) {
+    if (source.getCurrentVersion && source.documentVersion !== undefined &&
+        await source.getCurrentVersion() !== source.documentVersion) {
+      throw new ExportDocumentChangedError();
+    }
   }
   return {
     ...converted,

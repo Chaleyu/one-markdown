@@ -92,6 +92,7 @@ export type ExportMathRenderer = (
 
 export interface MarkdownToTypstOptions {
   readonly source: MarkdownExportSource;
+  readonly chapters?: readonly MarkdownExportSource[];
   readonly resources: ExportResourceProvider;
   readonly typst: TypstRuntime;
   readonly paper?: Partial<ExportPaperTheme>;

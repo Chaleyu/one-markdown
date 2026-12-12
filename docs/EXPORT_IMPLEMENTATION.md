@@ -2,6 +2,13 @@
 
 状态：PDF 导出核心已实现。Typst 仅作为内部 PDF 排版引擎保留，不是用户可编辑或 Markdown 可调用的 Typst 功能。原生 Editor 没有数学渲染前 hook，因此公开 Typst 数学和 `typst` 围栏渲染已暂停；集成方负责清理 provider/UI/Preview 接线。核心全程使用 Node 扩展进程内的 WebAssembly 与本地资源，不调用 Typst CLI、Pandoc、Chrome 或云端服务。
 
+## 合并 PDF 与传输开销
+
+`mde.exportBook` 按选定顺序把每份文档的文本、URI 与版本传入同一个 worker。
+章节独立解析并使用独立的脚注表、公式 ID 前缀与图片缓存，共用总大小和资源数量限制。
+写文件的单文档和多文档命令均使用 `pdfOnly`，无需把 Typst 源和图片传回宿主。
+测试和诊断调用仍可取得完整中间结果。
+
 ## 已实现 API
 
 - `src/typst/runtime.ts`：`TypstRuntime` 惰性初始化官方 web compiler，串行编译 PDF，限制输入/输出大小，使用虚拟资产和本地字体；不加载 SVG renderer。

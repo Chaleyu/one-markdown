@@ -16,6 +16,8 @@ export interface WorkerExportRequest {
   readonly type: "export";
   readonly id: number;
   readonly source: WorkerExportSource;
+  readonly chapters?: readonly WorkerExportSource[];
+  readonly pdfOnly?: boolean;
   readonly paper: ExportPaperTheme;
   readonly mathMacros?: MathMacroConfig;
 }

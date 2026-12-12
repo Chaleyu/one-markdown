@@ -226,3 +226,21 @@ test("adds page numbers only when requested", async () => {
   });
   assert.match(withNumbers.typstSource, /#set page\(paper: "a4".*numbering: "1"/);
 });
+
+test("keeps chapter-local image caches and enforces the combined asset budget", async () => {
+  const markdown = "![same](logo.png)";
+  const source = { documentUri: "file:///first/a.md", markdown };
+  const chapters = [{ documentUri: "file:///second/b.md", markdown }];
+  const requests: string[] = [];
+  const resources = {
+    async readImage({ documentUri }: { documentUri: string }) {
+      requests.push(documentUri);
+      return { data: await readFile("assets/typst/sample.png"), mediaType: "image/png", displayName: "logo.png" };
+    }
+  };
+  const typst = createTypstRuntime({ readAsset: file => readFile(file) });
+  const options = { source, chapters, typst, resources };
+  await assert.rejects(markdownToTypst({ ...options, limits: { maxAssetCount: 1 } }), /Chapter 2.*more than 1 assets/);
+  assert.deepEqual(requests, [source.documentUri, chapters[0]!.documentUri]);
+  await assert.rejects(markdownToTypst({ ...options, limits: { maxMarkdownBytes: markdown.length } }), /byte limit/);
+});

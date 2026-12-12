@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.0.43 - 2026-12-12
+
+### Added
+
+- Export ordered Markdown chapters to one PDF. File exports avoid transferring intermediate assets and Typst source back to the extension host.
+
 ## 0.0.42 - 2026-12-12
 
 ### Added

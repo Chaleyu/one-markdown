@@ -48,6 +48,7 @@ async function compile(request: WorkerExportRequest): Promise<void> {
         documentUri: request.source.documentUri,
         documentVersion: request.source.documentVersion
       },
+      chapters: request.chapters,
       resources: {
         readImage: image => readImage(image)
       },
@@ -56,7 +57,7 @@ async function compile(request: WorkerExportRequest): Promise<void> {
       mathMacros: request.mathMacros
     });
     const pdf = new Uint8Array(result.pdf);
-    const assets = result.assets.map(asset => ({
+    const assets = request.pdfOnly ? [] : result.assets.map(asset => ({
       ...asset,
       data: new Uint8Array(asset.data)
     }));
@@ -66,6 +67,7 @@ async function compile(request: WorkerExportRequest): Promise<void> {
       ok: true,
       result: {
         ...result,
+        typstSource: request.pdfOnly ? "" : result.typstSource,
         assets,
         pdf
       }

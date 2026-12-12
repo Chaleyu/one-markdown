@@ -5,6 +5,7 @@ const path = require("node:path");
 const vscode = require("vscode");
 
 const commandIds = [
+  "mde.exportBook",
   "mde.equations.reference",
   "mde.equations.number",
   "mde.table.copyTsv",
