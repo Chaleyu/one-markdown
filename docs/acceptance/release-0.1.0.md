@@ -1,8 +1,21 @@
-# one-markdown 0.1.0 本地验收
+# One Markdown 0.1.0 本地验收
 
 2026-12-12 · 仅本地打包，未发布。
 
-`dist/one-markdown-0.1.0.vsix` 共 21,082,090 字节。SHA-256 为
+## 更改发布者后的安装包
+
+`dist/one-markdown-0.1.0.vsix` 共 21,082,158 字节，SHA-256 为
+`e7444a71b91277a3e26722e771f277a750dc6f42e66ff1a1c48ee1a3ee023815`。macOS 的三个 VS Code 1.150.0
+隔离配置都读到了显示名称 `One Markdown` 和扩展 ID `chale.one-markdown`。
+内部名称仍为 `one-markdown`。若已安装旧包，请先禁用或卸载旧 ID，
+并将指向旧 ID 的 `editor.defaultFormatter` 设置更新为 `chale.one-markdown`。
+
+新包通过 369 项项目测试、10 项兼容性测试、Linux 断网安装宿主套件
+（1.147.0 与 1.150.0）和 115 页 PDF 回归检查。
+
+## 原始安装包记录
+
+原 `local-development.one-markdown` 包共 21,082,090 字节。SHA-256 为
 `bb6eb4df76bbe04c70037aa15d7881f58bce02e5fa212cdd0f2026c425da02cc`。
 以下安装测试使用同一份 VSIX。
 
@@ -34,7 +47,7 @@ macOS 解锁后的完整宿主回归仍待复验。未运行 Windows 桌面，�
 Excel 兼容的 TSV 文本，不解析 xlsx 工作簿。PDF 中 Mermaid 保留源码，
 需要图形时先导出 SVG 并在 Markdown 中引用。
 
-## 复验
+## 当前包复验
 
 在项目根目录准备好依赖和本地 VSIX。构建测试镜像时需要获取系统依赖，
 验收容器在断网状态下只读挂载已解压的 Linux VS Code 和测试输入。
@@ -51,5 +64,5 @@ CODE_LINUX_ROOT=/absolute/path/to/VSCode-linux-arm64 bash scripts/linux/verify.s
 node scripts/verify-writing-host.mjs
 node scripts/verify-large-document.mjs --expected-version 0.1.0 \
   --vsix dist/one-markdown-0.1.0.vsix \
-  --sha256 bb6eb4df76bbe04c70037aa15d7881f58bce02e5fa212cdd0f2026c425da02cc
+  --sha256 e7444a71b91277a3e26722e771f277a750dc6f42e66ff1a1c48ee1a3ee023815
 ```

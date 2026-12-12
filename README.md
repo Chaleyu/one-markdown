@@ -1,4 +1,4 @@
-# one-markdown
+# One Markdown
 
 Native VS Code Markdown enhancements for VS Code 1.147 and later:
 
@@ -35,27 +35,27 @@ One Markdown follows [Semantic Versioning](https://semver.org/lang/zh-CN/).
 Use the Command Palette while a source document or native Markdown Editor tab is
 active:
 
-- `one-markdown: Format Markdown Tables` (`mde.formatTable`)
-- `one-markdown: Format Document` (`mde.formatDocument`)
-- `one-markdown: Insert Image from File` (`mde.insertImage`)
-- `one-markdown: Edit Table` source context submenu with insert/delete row,
+- `One Markdown: Format Markdown Tables` (`mde.formatTable`)
+- `One Markdown: Format Document` (`mde.formatDocument`)
+- `One Markdown: Insert Image from File` (`mde.insertImage`)
+- `One Markdown: Edit Table` source context submenu with insert/delete row,
   insert/delete column, and left/center/right column alignment
-- `one-markdown: Create or Update Table of Contents` (`mde.toc.createOrUpdate`)
-- `one-markdown: Insert Footnote` (`mde.footnote.insert`)
-- `one-markdown: Check Footnote Definitions` (`mde.footnote.check`)
-- `one-markdown: Rename Footnote` (`mde.footnote.rename`)
-- `one-markdown: Export Diagram as SVG` (`mde.exportDiagramSvg`)
-- `one-markdown: Export Markdown as PDF` (`mde.exportPdf`)
-- `one-markdown: Select Markdown Theme` (`mde.theme.select`)
-- `one-markdown: Import Markdown Theme` (`mde.theme.import`)
-- `one-markdown: Export Markdown Theme` (`mde.theme.export`)
-- `one-markdown: Import Markdown Theme Folder` (`mde.theme.importFolder`)
-- `one-markdown: Reload Markdown Theme Folder` (`mde.theme.reloadFolder`)
-- `one-markdown: Apply Safe Markdownlint Fixes` (`mde.fixMarkdownlintSafe`)
-- `one-markdown: Check Markdown` (`mde.lintMarkdown`)
-- `one-markdown: Convert Selected Typst Formula to LaTeX`
+- `One Markdown: Create or Update Table of Contents` (`mde.toc.createOrUpdate`)
+- `One Markdown: Insert Footnote` (`mde.footnote.insert`)
+- `One Markdown: Check Footnote Definitions` (`mde.footnote.check`)
+- `One Markdown: Rename Footnote` (`mde.footnote.rename`)
+- `One Markdown: Export Diagram as SVG` (`mde.exportDiagramSvg`)
+- `One Markdown: Export Markdown as PDF` (`mde.exportPdf`)
+- `One Markdown: Select Markdown Theme` (`mde.theme.select`)
+- `One Markdown: Import Markdown Theme` (`mde.theme.import`)
+- `One Markdown: Export Markdown Theme` (`mde.theme.export`)
+- `One Markdown: Import Markdown Theme Folder` (`mde.theme.importFolder`)
+- `One Markdown: Reload Markdown Theme Folder` (`mde.theme.reloadFolder`)
+- `One Markdown: Apply Safe Markdownlint Fixes` (`mde.fixMarkdownlintSafe`)
+- `One Markdown: Check Markdown` (`mde.lintMarkdown`)
+- `One Markdown: Convert Selected Typst Formula to LaTeX`
   (`mde.typst.convertSelection`)
-- `one-markdown: Paste Typst Formula as LaTeX` (`mde.typst.pasteAsLatex`)
+- `One Markdown: Paste Typst Formula as LaTeX` (`mde.typst.pasteAsLatex`)
 
 Source Markdown also provides nine atomic editing commands: Toggle Bold,
 Toggle Italic, Toggle Strikethrough, Toggle Inline Code, Toggle Code Block,
@@ -145,7 +145,7 @@ rule overrides still take precedence; no settings files are rewritten.
 
 ## Standalone HTML
 
-Run **one-markdown: Export Standalone HTML** from a saved file in a trusted
+Run **One Markdown: Export Standalone HTML** from a saved file in a trusted
 local workspace. The export embeds local images, static Mermaid and WaveDrom
 SVGs, math as MathML, and a snapshot of the selected theme. It includes a
 linked contents panel, collapsible heading sections, footnotes and offline
@@ -211,7 +211,7 @@ command again is idempotent. Malformed tables are left unchanged and reported
 in the result message.
 
 When one selection is inside a source Markdown table cell, the editor context
-menu exposes **one-markdown: Edit Table**. It can insert a row before or after,
+menu exposes **One Markdown: Edit Table**. It can insert a row before or after,
 delete a body row, insert a column before or after, delete a column, or set the
 active column to left, center, or right alignment. Each operation is one
 version-guarded, single-undo source edit and never rewrites content outside the
@@ -355,8 +355,8 @@ Automatic conversion and the selection/paste commands are therefore limited to
 the source Editor and are not claimed as verified there. The commands are
 available from the Command Palette and source Editor context menu:
 
-- **one-markdown: Convert Selected Typst Formula to LaTeX**
-- **one-markdown: Paste Typst Formula as LaTeX**
+- **One Markdown: Convert Selected Typst Formula to LaTeX**
+- **One Markdown: Paste Typst Formula as LaTeX**
 
 Ordinary Preview paste remains unchanged. The extension does not patch private
 Editor DOM or inject a Typst renderer.
@@ -472,7 +472,7 @@ Use `oneMarkdown.themeOverrides` to tune individual colors of a named theme:
 Only known palette keys and six-digit hex colors are applied; invalid entries
 are ignored. `auto` Preview remains native and does not consume overrides.
 
-Use the Command Palette command **one-markdown: Select Markdown Theme** to pick
+Use the Command Palette command **One Markdown: Select Markdown Theme** to pick
 a theme. **Import Markdown Theme** accepts a file like:
 
 ```json
@@ -588,7 +588,7 @@ Markdown files expose an offline Prettier-based document formatter. Choose
 **one-markdown** in VS Code's **Format Document With...** picker if you want to
 use it for normal Format Document or format-on-save. The extension does not
 change `editor.defaultFormatter` or `editor.formatOnSave`; an existing Prettier
-selection remains authoritative. The explicit `one-markdown: Format Document`
+selection remains authoritative. The explicit `One Markdown: Format Document`
 command always invokes this formatter without changing those settings.
 
 A Markdown range formatting provider is also registered. **Format Selection**
@@ -608,6 +608,10 @@ path is reached.
 Dark, Light, and High Contrast host palettes. It checks background coverage,
 neutral waveform lines, preserved bus colors, and unexplained black glyph area,
 then writes PNGs under `out/visual/`.
+
+The extension ID is `chale.one-markdown`. If you installed the earlier
+`local-development.one-markdown` package, disable or uninstall it to avoid
+duplicate commands. Update any `editor.defaultFormatter` entries using the old ID.
 
 The packaged extension is written to
 `dist/one-markdown-0.1.0.vsix`. Install it with:

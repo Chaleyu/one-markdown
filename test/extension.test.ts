@@ -7,6 +7,7 @@ test("contributes the expected commands and Markdown Editor menus", async () => 
   const manifest = JSON.parse(await readFile("package.json", "utf8")) as {
     name: string;
     displayName: string;
+    publisher: string;
     version: string;
     activationEvents: string[];
     contributes: {
@@ -21,7 +22,8 @@ test("contributes the expected commands and Markdown Editor menus", async () => 
   };
 
   assert.equal(manifest.name, "one-markdown");
-  assert.equal(manifest.displayName, "one-markdown");
+  assert.equal(manifest.displayName, "One Markdown");
+  assert.equal(manifest.publisher, "chale");
   assert.match(manifest.version, /^\d+\.\d+\.\d+$/);
   assert.deepEqual(
     manifest.contributes.commands.map(item => item.command),
@@ -457,7 +459,7 @@ test("uses the one-markdown brand while retaining mde protocol IDs", async () =>
 
   assert.ok(
     manifest.contributes.commands.every(
-      command => command.category === "one-markdown"
+      command => command.category === "One Markdown"
     )
   );
   assert.ok(

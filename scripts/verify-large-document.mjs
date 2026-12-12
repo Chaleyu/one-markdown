@@ -50,7 +50,7 @@ await command("tar", ["-xf", packagePath, "-C", extracted]);
 const extension = path.join(extracted, "extension");
 const manifest = JSON.parse(await readFile(path.join(extension, "package.json"), "utf8"));
 assert.equal(manifest.version, args["expected-version"]);
-assert.equal(`${manifest.publisher}.${manifest.name}`, "local-development.one-markdown");
+assert.equal(`${manifest.publisher}.${manifest.name}`, "chale.one-markdown");
 const report = {
   status: "running", generatedAt: new Date().toISOString(), runDirectory,
   scope: "Node packaged ExportHost and actual worker; VS Code API mock, not native button UI",

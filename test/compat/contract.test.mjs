@@ -30,12 +30,12 @@ test("compatibility matrix covers every isolated and combined profile", () => {
   );
   const identity = resolveManifestIdentity({
     name: "one-markdown",
-    displayName: "one-markdown",
-    publisher: "local-development",
+    displayName: "One Markdown",
+    publisher: "chale",
     version: "0.5.0"
   });
   assert.deepEqual(extensionIdsFor(scenarioByName("all-four"), identity), [
-    "local-development.one-markdown",
+    "chale.one-markdown",
     "yzhang.markdown-all-in-one",
     "DavidAnson.vscode-markdownlint",
     "esbenp.prettier-vscode",
@@ -172,8 +172,8 @@ test("final manifest selects only its dynamic one-markdown candidate", () => {
   const candidate = selectVsixForManifest({
     manifest: {
       name: "one-markdown",
-      displayName: "one-markdown",
-      publisher: "local-development",
+      displayName: "One Markdown",
+      publisher: "chale",
       version: "1.2.3"
     },
     fileNames: [
@@ -182,7 +182,7 @@ test("final manifest selects only its dynamic one-markdown candidate", () => {
       "one-markdown-1.2.2.vsix"
     ]
   });
-  assert.equal(candidate.extensionId, "local-development.one-markdown");
+  assert.equal(candidate.extensionId, "chale.one-markdown");
   assert.equal(candidate.fileName, "one-markdown-1.2.3.vsix");
   assert.equal(candidate.brandStatus, "final");
   assert.equal(candidate.candidateStatus, "final-brand");
@@ -209,8 +209,8 @@ test("legacy brand remains evidence-only and final brand rejects legacy VSIX", (
       selectVsixForManifest({
         manifest: {
           name: "one-markdown",
-          displayName: "one-markdown",
-          publisher: "local-development",
+          displayName: "One Markdown",
+          publisher: "chale",
           version: "1.2.3"
         },
         fileNames: ["oen.md-1.2.3.vsix"],
@@ -256,8 +256,8 @@ test("explicit candidate with a mismatched manifest version is rejected", () => 
       selectVsixForManifest({
         manifest: {
           name: "one-markdown",
-          displayName: "one-markdown",
-          publisher: "local-development",
+          displayName: "One Markdown",
+          publisher: "chale",
           version: "0.0.1"
         },
         fileNames: ["one-markdown-0.0.2.vsix"],

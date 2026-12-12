@@ -94,14 +94,14 @@ export function resolveManifestIdentity(manifest) {
   const publisher = manifest.publisher.trim();
   const version = manifest.version.trim();
   const finalBrand =
-    name === FINAL_PACKAGE_NAME && displayName === FINAL_PACKAGE_NAME;
+    name === FINAL_PACKAGE_NAME && displayName === "One Markdown" && publisher === "chale";
   return {
     name,
     displayName,
     publisher,
     version,
     extensionId: `${publisher}.${name}`,
-    lintSource: `${displayName} markdownlint`,
+    lintSource: `${name} markdownlint`,
     brandStatus: finalBrand ? "final" : "legacy",
     finalAcceptanceEligible: finalBrand
   };

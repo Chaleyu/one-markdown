@@ -110,7 +110,7 @@ async function run() {
     vscodeVersion: vscode.version,
     workspaceTrusted: vscode.workspace.isTrusted,
     extensionVersion:
-      vscode.extensions.getExtension("local-development.one-markdown")
+      vscode.extensions.getExtension("chale.one-markdown")
         ?.packageJSON.version ?? null,
     validation: {
       enabled: vscode.workspace

@@ -6,7 +6,8 @@ See [0.1.0 verification](acceptance/release-0.1.0.md) for the offline Linux host
 
 ## Local package evidence
 
-- **0.1.0** · 369 tests passed · SHA-256 `bb6eb4df76bbe04c70037aa15d7881f58bce02e5fa212cdd0f2026c425da02cc`
+- **0.1.0** · One Markdown (`chale.one-markdown`) · 369 tests passed · SHA-256 `e7444a71b91277a3e26722e771f277a750dc6f42e66ff1a1c48ee1a3ee023815`
+- **0.1.0** · previous build (`local-development.one-markdown`) · 369 tests passed · SHA-256 `bb6eb4df76bbe04c70037aa15d7881f58bce02e5fa212cdd0f2026c425da02cc`
 - **0.0.43** · 368 tests passed · SHA-256 `0cd5040d641001beaa07f9c854b533685b4518ab47d71b14b7fb5ebada9aa073`
 - **0.0.42** · 366 tests passed · SHA-256 `68dcde04d2bfadafa5c01ce5d7d6821c76d3bbb340d47814de90f5363be89a23`
 - **0.0.41** · 359 tests passed · SHA-256 `c559f13359319e545b1d7b19353ca698b01893c4f64251686004cc515dc52f43`

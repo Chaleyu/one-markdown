@@ -77,7 +77,7 @@ async function run() {
 
   try {
     const extension = vscode.extensions.getExtension(
-      "local-development.one-markdown"
+      "chale.one-markdown"
     );
     if (!extension) {
       throw new Error("one-markdown extension is not installed.");

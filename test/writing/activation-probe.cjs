@@ -4,7 +4,7 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const vscode = require("vscode");
 
-const EXTENSION_ID = "local-development.one-markdown";
+const EXTENSION_ID = "chale.one-markdown";
 const EDIT_COUNT = 60;
 const OPTIONAL_MODULE_PATTERN =
   /(?:diagram-runtime|typst-converter|markdownlint-service|export-host|export-worker|formatting-service|typst-compiler\.wasm)/i;
@@ -41,6 +41,7 @@ async function run() {
     }
     result.extension = {
       id: extension.id,
+      displayName: extension.packageJSON.displayName,
       version: extension.packageJSON.version,
       extensionPath: extension.extensionPath,
       isActiveBefore: extension.isActive

@@ -100,7 +100,7 @@ const listed = spawnSync(
 if (
   listed.status !== 0 ||
   !listed.stdout.toLowerCase().includes(
-    `local-development.one-markdown@${manifest.version}`.toLowerCase()
+    `${manifest.publisher}.${manifest.name}@${manifest.version}`.toLowerCase()
   )
 ) {
   throw new Error(

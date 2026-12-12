@@ -1,9 +1,9 @@
 {
   "name": "one-markdown",
-  "displayName": "one-markdown",
+  "displayName": "One Markdown",
   "description": "Offline Markdown editing, diagrams, linting, and PDF export for VS Code.",
   "version": "0.1.0",
-  "publisher": "local-development",
+  "publisher": "chale",
   "license": "MIT",
   "packageManager": "pnpm@11.25.0",
   "engines": {
@@ -93,282 +93,282 @@
       {
         "command": "mde.exportBook",
         "title": "Export Multiple Markdown Files as PDF",
-        "category": "one-markdown"
+        "category": "One Markdown"
       },
       {
         "command": "mde.equations.reference",
         "enablement": "editorLangId == markdown && !editorReadonly && activeEditor == workbench.editors.files.textFileEditor",
         "title": "Insert Equation Reference",
-        "category": "one-markdown"
+        "category": "One Markdown"
       },
       {
         "command": "mde.equations.number",
         "enablement": "editorLangId == markdown && !editorReadonly && activeEditor == workbench.editors.files.textFileEditor",
         "title": "Number Display Equations",
-        "category": "one-markdown"
+        "category": "One Markdown"
       },
       {
         "command": "mde.table.copyTsv",
         "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor",
         "title": "Copy Table for Excel (TSV)",
-        "category": "one-markdown"
+        "category": "One Markdown"
       },
       {
         "command": "mde.table.copyCsv",
         "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor",
         "title": "Copy Table as CSV",
-        "category": "one-markdown"
+        "category": "One Markdown"
       },
       {
         "command": "mde.table.fromTsv",
         "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly",
         "title": "Convert Excel TSV Selection or Clipboard to Table",
-        "category": "one-markdown"
+        "category": "One Markdown"
       },
       {
         "command": "mde.table.fromCsv",
         "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly",
         "title": "Convert CSV Selection or Clipboard to Table",
-        "category": "one-markdown"
+        "category": "One Markdown"
       },
       {
         "command": "mde.wavedrom.insert",
         "enablement": "editorLangId == markdown && !editorReadonly && activeEditor == workbench.editors.files.textFileEditor",
         "title": "Insert WaveDrom Template",
-        "category": "one-markdown"
+        "category": "One Markdown"
       },
       {
         "command": "mde.exportHtml",
         "title": "Export Standalone HTML",
-        "category": "one-markdown"
+        "category": "One Markdown"
       },
       {
         "command": "mde.images.organize",
         "title": "Organize Images in Current Document",
-        "category": "one-markdown"
+        "category": "One Markdown"
       },
       {
         "command": "mde.images.review",
         "title": "Review Unused and Duplicate Images",
-        "category": "one-markdown"
+        "category": "One Markdown"
       },
       {
         "command": "mde.links.check",
         "title": "Check and Repair Local Links",
-        "category": "one-markdown"
+        "category": "One Markdown"
       },
       {
         "command": "mde.formatTable",
         "title": "Format Markdown Tables",
-        "category": "one-markdown",
+        "category": "One Markdown",
         "icon": "$(table)"
       },
       {
         "command": "mde.formatDocument",
         "title": "Format Document",
-        "category": "one-markdown",
+        "category": "One Markdown",
         "icon": "$(file-code)"
       },
       {
         "command": "mde.insertImage",
         "title": "Insert Image from File",
-        "category": "one-markdown",
+        "category": "One Markdown",
         "icon": "$(file-media)"
       },
       {
         "command": "mde.table.insertRowBefore",
         "title": "Insert Table Row Before",
-        "category": "one-markdown"
+        "category": "One Markdown"
       },
       {
         "command": "mde.table.insertRowAfter",
         "title": "Insert Table Row After",
-        "category": "one-markdown"
+        "category": "One Markdown"
       },
       {
         "command": "mde.table.deleteRow",
         "title": "Delete Table Row",
-        "category": "one-markdown"
+        "category": "One Markdown"
       },
       {
         "command": "mde.table.insertColumnBefore",
         "title": "Insert Table Column Before",
-        "category": "one-markdown"
+        "category": "One Markdown"
       },
       {
         "command": "mde.table.insertColumnAfter",
         "title": "Insert Table Column After",
-        "category": "one-markdown"
+        "category": "One Markdown"
       },
       {
         "command": "mde.table.deleteColumn",
         "title": "Delete Table Column",
-        "category": "one-markdown"
+        "category": "One Markdown"
       },
       {
         "command": "mde.table.alignLeft",
         "title": "Align Table Column Left",
-        "category": "one-markdown"
+        "category": "One Markdown"
       },
       {
         "command": "mde.table.alignCenter",
         "title": "Align Table Column Center",
-        "category": "one-markdown"
+        "category": "One Markdown"
       },
       {
         "command": "mde.table.alignRight",
         "title": "Align Table Column Right",
-        "category": "one-markdown"
+        "category": "One Markdown"
       },
       {
         "command": "mde.editing.toggleBold",
         "title": "Toggle Bold",
-        "category": "one-markdown",
+        "category": "One Markdown",
         "enablement": "editorTextFocus && !editorReadonly && editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
       },
       {
         "command": "mde.editing.toggleItalic",
         "title": "Toggle Italic",
-        "category": "one-markdown",
+        "category": "One Markdown",
         "enablement": "editorTextFocus && !editorReadonly && editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
       },
       {
         "command": "mde.editing.toggleStrikethrough",
         "title": "Toggle Strikethrough",
-        "category": "one-markdown",
+        "category": "One Markdown",
         "enablement": "editorTextFocus && !editorReadonly && editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
       },
       {
         "command": "mde.editing.toggleCodeSpan",
         "title": "Toggle Inline Code",
-        "category": "one-markdown",
+        "category": "One Markdown",
         "enablement": "editorTextFocus && !editorReadonly && editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
       },
       {
         "command": "mde.editing.toggleCodeBlock",
         "title": "Toggle Code Block",
-        "category": "one-markdown",
+        "category": "One Markdown",
         "enablement": "editorTextFocus && !editorReadonly && editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
       },
       {
         "command": "mde.editing.toggleHeadingUp",
         "title": "Increase Heading Level",
-        "category": "one-markdown",
+        "category": "One Markdown",
         "enablement": "editorTextFocus && !editorReadonly && editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
       },
       {
         "command": "mde.editing.toggleHeadingDown",
         "title": "Decrease Heading Level",
-        "category": "one-markdown",
+        "category": "One Markdown",
         "enablement": "editorTextFocus && !editorReadonly && editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
       },
       {
         "command": "mde.editing.toggleLink",
         "title": "Toggle Inline Link",
-        "category": "one-markdown",
+        "category": "One Markdown",
         "enablement": "editorTextFocus && !editorReadonly && editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
       },
       {
         "command": "mde.editing.toggleTask",
         "title": "Toggle Task List",
-        "category": "one-markdown",
+        "category": "One Markdown",
         "enablement": "editorTextFocus && !editorReadonly && editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
       },
       {
         "command": "mde.toc.createOrUpdate",
         "title": "Create or Update Table of Contents",
-        "category": "one-markdown",
+        "category": "One Markdown",
         "icon": "$(list-tree)"
       },
       {
         "command": "mde.exportDiagramSvg",
         "title": "Export Diagram as SVG",
-        "category": "one-markdown",
+        "category": "One Markdown",
         "icon": "$(file-media)"
       },
       {
         "command": "mde.exportPdf",
         "title": "Export Markdown as PDF",
-        "category": "one-markdown",
+        "category": "One Markdown",
         "icon": "$(file-pdf)"
       },
       {
         "command": "mde.theme.select",
         "title": "Select Markdown Theme",
-        "category": "one-markdown",
+        "category": "One Markdown",
         "icon": "$(symbol-color)"
       },
       {
         "command": "mde.theme.import",
         "title": "Import Markdown Theme",
-        "category": "one-markdown",
+        "category": "One Markdown",
         "icon": "$(cloud-download)"
       },
       {
         "command": "mde.theme.export",
         "title": "Export Markdown Theme",
-        "category": "one-markdown",
+        "category": "One Markdown",
         "icon": "$(cloud-upload)"
       },
       {
         "command": "mde.theme.importFolder",
         "title": "Import Markdown Theme Folder",
-        "category": "one-markdown",
+        "category": "One Markdown",
         "icon": "$(cloud-download)"
       },
       {
         "command": "mde.theme.reloadFolder",
         "title": "Reload Markdown Theme Folder",
-        "category": "one-markdown",
+        "category": "One Markdown",
         "icon": "$(refresh)"
       },
       {
         "command": "mde.footnote.insert",
         "title": "Insert Footnote",
-        "category": "one-markdown",
+        "category": "One Markdown",
         "icon": "$(references)"
       },
       {
         "command": "mde.footnote.check",
         "title": "Check Footnote Definitions",
-        "category": "one-markdown",
+        "category": "One Markdown",
         "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
       },
       {
         "command": "mde.footnote.rename",
         "title": "Rename Footnote",
-        "category": "one-markdown",
+        "category": "One Markdown",
         "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
       },
       {
         "command": "mde.fixMarkdownlintSafe",
         "title": "Apply Safe Markdownlint Fixes",
-        "category": "one-markdown",
+        "category": "One Markdown",
         "icon": "$(lightbulb-autofix)"
       },
       {
         "command": "mde.lintMarkdown",
         "title": "Check Markdown",
-        "category": "one-markdown",
+        "category": "One Markdown",
         "icon": "$(checklist)"
       },
       {
         "command": "mde.typst.convertSelection",
         "title": "Convert Selected Typst Formula to LaTeX",
-        "category": "one-markdown",
+        "category": "One Markdown",
         "icon": "$(symbol-operator)"
       },
       {
         "command": "mde.typst.pasteAsLatex",
         "title": "Paste Typst Formula as LaTeX",
-        "category": "one-markdown",
+        "category": "One Markdown",
         "icon": "$(copy)"
       }
     ],
     "submenus": [
       {
         "id": "mde.table.edit",
-        "label": "one-markdown: Edit Table"
+        "label": "One Markdown: Edit Table"
       }
     ],
     "menus": {
@@ -697,7 +697,7 @@
       }
     ],
     "configuration": {
-      "title": "one-markdown",
+      "title": "One Markdown",
       "properties": {
         "mde.markdownlint.diagnosticsMode": {
           "type": "string",
