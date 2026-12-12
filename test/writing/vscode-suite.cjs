@@ -79,6 +79,7 @@ async function run() {
     }
     result.markdownLanguageExtensionActive =
       markdownExtension?.isActive === true;
+    result.nativeImageSettings = await checkNativeImageSettings();
     const commands = new Set(await vscode.commands.getCommands(true));
     result.commandIds = commandIds.map(command => ({
       command,
@@ -581,6 +582,42 @@ async function run() {
 
   if (!result.success) {
     throw new Error(result.failures.join("\n"));
+  }
+}
+
+// Exercise the installed host's configuration without reading the clipboard.
+async function checkNativeImageSettings() {
+  const defaults = {
+    "editor.filePaste.enabled": "smart",
+    "editor.filePaste.copyIntoWorkspace": "mediaFiles",
+    "editor.drop.enabled": "smart",
+    "editor.drop.copyIntoWorkspace": "mediaFiles"
+  };
+  const config = () => vscode.workspace.getConfiguration("markdown");
+  for (const [key, expected] of Object.entries(defaults)) {
+    if (config().inspect(key)?.defaultValue !== expected) {
+      throw new Error(`Missing or changed native default for markdown.${key}`);
+    }
+  }
+  const pasteKeys = ["editor.filePaste.enabled", "editor.filePaste.copyIntoWorkspace"];
+  const original = pasteKeys.map(key => config().inspect(key).workspaceValue);
+  const values = () => Object.fromEntries(Object.keys(defaults).map(key => [key, config().get(key)]));
+  const before = values();
+  try {
+    for (const key of pasteKeys) {
+      await setWorkspaceSetting("markdown", key, "never");
+    }
+    const disabled = values();
+    if (pasteKeys.some(key => disabled[key] !== "never") ||
+        disabled["editor.drop.enabled"] !== before["editor.drop.enabled"] ||
+        disabled["editor.drop.copyIntoWorkspace"] !== before["editor.drop.copyIntoWorkspace"]) {
+      throw new Error(`Paste and drop settings are not independent: ${JSON.stringify(disabled)}`);
+    }
+    return { before, disabled };
+  } finally {
+    for (const [index, key] of pasteKeys.entries()) {
+      await setWorkspaceSetting("markdown", key, original[index]);
+    }
   }
 }
 

@@ -1,8 +1,8 @@
 # Image insertion and native paste/drop behavior
 
-Updated: 2026-11-03 (Asia/Shanghai)
+Updated: 2026-12-12 (Asia/Shanghai)
 
-## Existing VS Code 1.144 behavior
+## Native settings in VS Code 1.150
 
 The installed `vscode.markdown-language-features` extension was inspected
 directly. It already registers both a document paste edit provider and a
@@ -10,12 +10,30 @@ document drop edit provider for Markdown. The native visual Markdown editor
 also has its own `ImagePasteController`, which reads media supplied by the
 clipboard event and forwards it through the Markdown editor host.
 
+VS Code 1.150 reads `markdown.editor.filePaste.enabled` and
+`markdown.editor.filePaste.copyIntoWorkspace` in both the source and visual
+editors. The former defaults to `smart` and also accepts `always` or `never`.
+The visual editor requires `editor.pasteAs.enabled`, file paste enabled, a
+saved document and `mediaFiles` for copying. Source drag/drop has separate
+`markdown.editor.drop.enabled` and `markdown.editor.drop.copyIntoWorkspace`
+settings. VS Code 1.147 declared the filePaste settings but its providers
+read older keys. Do not rely on those overrides in 1.147.
+
+`pnpm verify:writing-host` checks the four native Markdown defaults, sets
+both file paste options to `never` in an isolated workspace, verifies that
+drop settings stay unchanged and restores the overrides. This checks
+configuration only. For physical acceptance, paste a PNG from the clipboard
+in a saved file with copying enabled, verify the image and undo the reference,
+then repeat with file paste disabled and check that no new media file is
+created. Test source and visual modes separately and check source drag/drop
+independently.
+
 The source-side media path has these behaviors:
 
 - A selected image already inside a workspace folder is referenced directly
   and is not copied.
 - External or non-workspace media can be copied into the workspace. The default
-  `markdown.editor.paste.copyIntoWorkspace` and
+  `markdown.editor.filePaste.copyIntoWorkspace` and
   `markdown.editor.drop.copyIntoWorkspace` value is `mediaFiles`.
 - `markdown.copyFiles.destination` selects a destination using workspace path
   patterns and the documented filename/document placeholders.
