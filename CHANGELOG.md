@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.0.38 - 2026-12-12
+
 ### Added
 
 - Added an editable WaveDrom timing diagram to the native Markdown Editor's
@@ -19,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
   code and continue to render WaveDrom.
 
 ### Fixed
+
+- Corrected the native image paste guide and validated file paste and drop settings independently.
 
 - Source **Format Selection** preserves `$$` display math, including formulas
   with blank lines. Lists and blockquotes containing display math or raw HTML
@@ -62,6 +66,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
   Markdown Editor remains VS Code's, and Preview task checkboxes are static.
 
 ### Fixed
+
+- Corrected the native image paste guide and validated file paste and drop settings independently.
 
 - Fixed footnote handling so valid labeled footnotes no longer produce native
   reference false warnings, while missing footnote and ordinary reference

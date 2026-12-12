@@ -536,15 +536,15 @@ neutral waveform lines, preserved bus colors, and unexplained black glyph area,
 then writes PNGs under `out/visual/`.
 
 The packaged extension is written to
-`dist/one-markdown-0.0.37.vsix`. Install it with:
+`dist/one-markdown-0.0.38.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.0.37.vsix
+code --install-extension dist/one-markdown-0.0.38.vsix
 ```
 
 `pnpm package` keeps only the current candidate in `dist`: after a successful
 package it removes older `one-markdown-*.vsix` and checksum files and writes a
-fresh `<name>-<version>.vsix.sha256`. Current version: 0.0.37. Historical package hashes in project
+fresh `<name>-<version>.vsix.sha256`. Current version: 0.0.38. Historical package hashes in project
 reports remain as evidence, but old VSIX files are no longer retained.
 
 ## Scope

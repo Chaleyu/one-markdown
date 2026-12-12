@@ -2,7 +2,7 @@
   "name": "one-markdown",
   "displayName": "one-markdown",
   "description": "Offline Markdown editing, diagrams, linting, and PDF export for VS Code.",
-  "version": "0.0.37",
+  "version": "0.0.38",
   "publisher": "local-development",
   "license": "MIT",
   "packageManager": "pnpm@11.25.0",

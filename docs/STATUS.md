@@ -2,7 +2,11 @@
 
 Updated: 2026-12-12 (Asia/Shanghai)
 
-## Unreleased diagram changes
+## Local package evidence
+
+- **0.0.38** · 349 tests passed · SHA-256 `1377ea7e96352c39734d2b88e927c2f13a7facd80fd89eb1047965048d7e16ff`
+
+## 0.0.38 diagram changes
 
 VS Code owns native Mermaid fences. Only WaveDrom contributes a static block
 editor. Preview and standalone SVG export still support both languages. PDF
@@ -19,7 +23,7 @@ passed all 349 tests. The installed host's Mermaid selector and the packaged
 WaveDrom selector each matched uniquely in the 1.150 editor's selection
 function. Full native UI interaction on an Insiders build remains unverified.
 
-## Unreleased source formatting fix
+## 0.0.38 source formatting fix
 
 **Format Selection** now shares the PDF parser's `$$` block rule. Previously,
 a blank line in display math could split the formula into separate Markdown
@@ -33,10 +37,10 @@ same selection. This covers the source editor only.
 
 ## Current baseline
 
-The current version is **0.0.37**, targeting **VS Code 1.147**
-(`engines.vscode: ^1.147.0`), after the 2026-12-02 version reset. Type
-definitions remain the latest published `@types/vscode` **1.146.0**; no
-1.147-only public API is used.
+The current version is **0.0.38**, targeting **VS Code 1.147** and later.
+The project keeps `@types/vscode` **1.146.0** as a conservative API check.
+The registry skipped 1.147 through 1.149. The 1.150 types can expose newer
+APIs that are unavailable on the minimum host.
 
 The package, host and test evidence in this section was measured on the
 pre-reset **0.0.36** candidate. The 0.0.37 reset changes version metadata and the
@@ -129,7 +133,7 @@ two-group renderer window; a separate installed-host command test with a real
 TextEditor selection passes and formats the table. The physical focus/selection
 path remains unverified.
 
-The current 0.0.37 installed host suite also passes on **VS Code 1.147.0** and now
+The 0.0.37 installed host suite also passes on **VS Code 1.147.0** and now
 includes a real `editor.action.formatSelection` command test with a programmatic
 `TextEditor` selection; the table formats to `| A   | B   |`. The pre-reset
 0.0.36 installed host suite evidence is retained below.
