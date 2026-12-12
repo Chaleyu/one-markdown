@@ -5,6 +5,9 @@ const path = require("node:path");
 const vscode = require("vscode");
 
 const commandIds = [
+  "mde.images.organize",
+  "mde.images.review",
+  "mde.links.check",
   "mde.editing.toggleBold",
   "mde.editing.toggleItalic",
   "mde.editing.toggleStrikethrough",

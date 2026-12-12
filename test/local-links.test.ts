@@ -1,0 +1,98 @@
+import { copyImages, planImages } from "../src/document/organize-images";
+import { mkdtemp, mkdir, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises";
+import os from "node:os";
+import { auditLinks, imageInventory } from "../src/document/resource-audit";
+
+import assert from "node:assert/strict";
+import test from "node:test";
+import path from "node:path";
+import { linkPath, localLinks, localTarget, replaceDestination } from "../src/document/local-links";
+
+test("collects local links and reference images while ignoring literal and remote content", () => {
+  const source = [
+    "---", "url: '[ignore](old.md)'", "---", "`[literal](old.md)`",
+    "~~~", "[code](old.md)", "~~~", "$$", "[math](old.md)", "$$",
+    "[web](https://example.org) [mail](mailto:a@b.co) ![pixel](//example.org/x)",
+    "[go](../Guide.md?view=full#%E8%AE%BE%E7%BD%AE) ![pic][p] [here](#test)",
+    "", "[p]: <images/a b.png>"
+  ].join("\r\n");
+  const links = localLinks(source);
+  assert.deepEqual(links.map(item => [item.file, item.fragment, item.image]), [
+    ["../Guide.md", "设置", false], ["images/a b.png", "", true], ["", "test", false]
+  ]);
+  assert.equal(links[0]?.suffix, "?view=full#%E8%AE%BE%E7%BD%AE");
+  assert.equal(replaceDestination(source, 1, "fixed.png"), undefined);
+});
+
+test("repairs only the selected destination, preserving adjacent code, title and CRLF", () => {
+  const source = '> `![a](old.png)` ![a](old.png) ![b](<old.png> "B")\r\n';
+  const edit = replaceDestination(source, 1, "new%20file.png")!;
+  assert.equal(source.slice(0, edit.start) + edit.newText + source.slice(edit.end),
+    '> `![a](old.png)` ![a](old.png) ![b](<new%20file.png> "B")\r\n');
+  assert.equal(replaceDestination(source, 0, "bad) [x](else"), undefined);
+});
+
+test("resolves workspace paths, rejects escapes and encodes filenames for Markdown", () => {
+  const root = path.resolve("project");
+  const doc = path.join(root, "docs", "file.md");
+  const file = path.join(root, "images", "a (1)#%.png");
+  const href = linkPath(doc, file);
+  assert.equal(href, "../images/a%20%281%29%23%25.png");
+  const links = localLinks("[a](" + href + ") [b](/page.md) [c](%2E%2E/../outside.md)");
+  assert.equal(localTarget(doc, root, links[0]!), file);
+  assert.equal(localTarget(doc, root, links[1]!), path.join(root, "page.md"));
+  assert.equal(localTarget(doc, root, links[2]!), undefined);
+});
+
+test("checks unsaved headings and anchors, distinguishes unreadable and escaped targets", async t => {
+  const root = await realpath(await mkdtemp(path.join(os.tmpdir(), "mde-links-")));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const doc = path.join(root, "index.md");
+  const page = path.join(root, "page.md");
+  await writeFile(doc, "");
+  await writeFile(page, "# Old");
+  await symlink(path.dirname(root), path.join(root, "escape"), "junction");
+  const source = "# Top\n[ok](#top) [a](page.md#new-1) [b](page.md#old) " +
+    "![c](absent.png) [d](escape) [e](../other.md)";
+  const { findings } = await auditLinks(root, doc, source, new Map([[page, "# New\n# New"]]), () => {});
+  assert.deepEqual(findings.map(item => [item.index, item.reason]), [
+    [2, "Missing heading"], [3, "Missing file"], [4, "Outside folder"], [5, "Outside folder"]
+  ]);
+  assert.equal(findings[0]?.headings?.[1]?.slug, "new-1");
+});
+
+test("counts disk, dirty buffer and ordinary links before offering unused images", async t => {
+  const root = await realpath(await mkdtemp(path.join(os.tmpdir(), "mde-inventory-")));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const doc = path.join(root, "index.md");
+  await mkdir(path.join(root, "assets"));
+  const files = ["saved", "dirty", "linked", "extra"].map(name => path.join(root, "assets", name + ".png"));
+  for (const [i, file] of files.entries()) await writeFile(file, String(i % 3));
+  await writeFile(doc, "![a](assets/saved.png) [other](assets/linked.png)");
+  const open = new Map([[doc, "![b](assets/dirty.png)"]]);
+  const inventory = await imageInventory(root, [doc], files, open, () => {});
+  assert.deepEqual(inventory.candidates, [files[3]]);
+  assert.deepEqual(inventory.duplicates, [[files[0], files[3]]]);
+  await assert.rejects(imageInventory(root, [doc], files, open, () => { throw Error("cancel"); }), /cancel/);
+});
+
+test("organizes repeated local images without changing source literals or overwriting files", async t => {
+  const root = await realpath(await mkdtemp(path.join(os.tmpdir(), "mde-copy-")));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const doc = path.join(root, "index.md");
+  const file = path.join(root, "a b.png");
+  await writeFile(file, "image bytes");
+  const source = "`![literal](a%20b.png)` ![a](<a b.png>) ![b](a%20b.png#part)\r\n";
+  const plan = await planImages(root, doc, source, () => {});
+  assert.equal(plan.copies.length, 1);
+  assert.equal(plan.edits.length, 2);
+  assert.match(plan.edits[1]!.newText, /\.png#part$/);
+  assert.equal(plan.edits[0]!.start, source.indexOf("<") + 1);
+  await copyImages(plan, () => {});
+  await copyImages(plan, () => {});
+  const dest = plan.copies[0]!.to;
+  assert.deepEqual(await readFile(file), await readFile(dest));
+  await writeFile(dest, "different");
+  await assert.rejects(copyImages(plan, () => {}), /not overwrite/);
+  assert.equal(await readFile(dest, "utf8"), "different");
+});

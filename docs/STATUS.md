@@ -4,6 +4,7 @@ Updated: 2026-12-12 (Asia/Shanghai)
 
 ## Local package evidence
 
+- **0.0.39** · 355 tests passed · SHA-256 `e73ad5a50a3606891fefbf0e4678aa817ecde60d9951c2e81f6cc0e5a9b5f98d`
 - **0.0.38** · 349 tests passed · SHA-256 `1377ea7e96352c39734d2b88e927c2f13a7facd80fd89eb1047965048d7e16ff`
 
 ## 0.0.38 diagram changes
@@ -37,7 +38,7 @@ same selection. This covers the source editor only.
 
 ## Current baseline
 
-The current version is **0.0.38**, targeting **VS Code 1.147** and later.
+The current version is **0.0.39**, targeting **VS Code 1.147** and later.
 The project keeps `@types/vscode` **1.146.0** as a conservative API check.
 The registry skipped 1.147 through 1.149. The 1.150 types can expose newer
 APIs that are unavailable on the minimum host.

@@ -143,6 +143,29 @@ and ordinary reference definitions remain checked. Native file and heading-link
 validation remains enabled. Explicit user/workspace settings and markdownlint
 rule overrides still take precedence; no settings files are rewritten.
 
+## Local links and images
+
+Open a saved file in a trusted local folder. Run these **one-markdown** commands
+from the Command Palette.
+
+- **Check and Repair Local Links** checks Markdown links and images in the
+  current document, including top-level Markdown heading fragments. Select a
+  missing inline destination to pick a file or heading and preview the edit.
+  Shared reference definitions require a manual edit. Paths starting with
+  `/` resolve from the workspace folder. Remote URLs are never fetched.
+- **Organize Images in Current Document** previews copies of local inline
+  images under `assets/` with content-based names. Matching bytes reuse a
+  file. Originals stay in place and undo restores the document references.
+  Missing files must be fixed first. The limits are 100 images, 512 KiB of
+  Markdown, 16 MiB per image and 64 MiB of image data.
+- **Review Unused and Duplicate Images** compares file contents and looks
+  for Markdown references in the current workspace folder, including saved
+  and unsaved versions. Open an item to preview it. A separate confirmation
+  and rescan precede moving one candidate to Trash. HTML, YAML, scripts,
+  other workspace folders, `.git` and `node_modules` are outside this check.
+  Review these before removal. The scan stops at 5,000 files, 32 MiB of
+  Markdown or 256 MiB of images.
+
 ## Diagram controls
 
 Diagrams rendered by one-markdown provide keyboard-accessible zoom out, reset, zoom in,
@@ -536,15 +559,15 @@ neutral waveform lines, preserved bus colors, and unexplained black glyph area,
 then writes PNGs under `out/visual/`.
 
 The packaged extension is written to
-`dist/one-markdown-0.0.38.vsix`. Install it with:
+`dist/one-markdown-0.0.39.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.0.38.vsix
+code --install-extension dist/one-markdown-0.0.39.vsix
 ```
 
 `pnpm package` keeps only the current candidate in `dist`: after a successful
 package it removes older `one-markdown-*.vsix` and checksum files and writes a
-fresh `<name>-<version>.vsix.sha256`. Current version: 0.0.38. Historical package hashes in project
+fresh `<name>-<version>.vsix.sha256`. Current version: 0.0.39. Historical package hashes in project
 reports remain as evidence, but old VSIX files are no longer retained.
 
 ## Scope

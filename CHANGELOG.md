@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.0.39 - 2026-12-12
+
+### Added
+
+- Check local links, repair inline destinations, organize image copies and review duplicate or potentially unused images.
+
 ## 0.0.38 - 2026-12-12
 
 ### Added

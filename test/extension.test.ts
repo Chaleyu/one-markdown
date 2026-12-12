@@ -26,6 +26,9 @@ test("contributes the expected commands and Markdown Editor menus", async () => 
   assert.deepEqual(
     manifest.contributes.commands.map(item => item.command),
     [
+      "mde.images.organize",
+      "mde.images.review",
+      "mde.links.check",
       "mde.formatTable",
       "mde.formatDocument",
       "mde.insertImage",
