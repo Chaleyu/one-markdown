@@ -1,3 +1,4 @@
+import { activeSourceEditor } from "./table-editing-service";
 import * as vscode from "vscode";
 import { waveCompletions, waveContext, waveFence, type WaveTemplate } from "../document/wave-input";
 
@@ -7,7 +8,7 @@ export function registerWaveInput(context: vscode.ExtensionContext) {
       .find((item: { id: string }) => item.id === "mde.wavedrom").insertActions;
   return vscode.Disposable.from(
     vscode.commands.registerCommand("mde.wavedrom.insert", async (label?: unknown) => {
-      const editor = vscode.window.activeTextEditor;
+      const editor = activeSourceEditor();
       if (!editor || editor.document.languageId !== "markdown") return;
       const { document, selection } = editor;
       const version = document.version;
@@ -19,7 +20,7 @@ export function registerWaveInput(context: vscode.ExtensionContext) {
       }
       const choice = templates().find(item => item.label === label) ??
         await vscode.window.showQuickPick(templates(), { placeHolder: "Choose a WaveDrom template" });
-      if (!choice || version !== document.version || vscode.window.activeTextEditor !== editor ||
+      if (!choice || version !== document.version || activeSourceEditor() !== editor ||
           !editor.selection.isEqual(selection) || editor.selections.length !== 1) return;
       const line = document.lineAt(selection.active.line);
       await editor.edit(edit => edit.replace(line.rangeIncludingLineBreak, waveFence(choice, source)));

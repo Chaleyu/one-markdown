@@ -132,6 +132,13 @@ const buildResults = await Promise.all([
   }),
   build({
     ...sharedOptions,
+    entryPoints: ["test/spreadsheet.test.ts"],
+    format: "cjs",
+    outfile: path.join(outputDirectory, "test", "spreadsheet.test.cjs"),
+    platform: "node"
+  }),
+  build({
+    ...sharedOptions,
     entryPoints: ["test/renderers.test.ts"],
     format: "cjs",
     outfile: path.join(outputDirectory, "test", "renderers.test.cjs"),

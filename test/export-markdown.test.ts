@@ -29,6 +29,7 @@ test("preserves Markdown semantics in Typst source, including long tables and fo
         "",
         "| Name | Value |",
         "| :--- | ---: |",
+        "| Label | first<br>second |",
         ...Array.from({ length: 18 }, (_, index) => `| row ${index} | ${index} |`),
         "",
         "![SVG sample](samples/sample.svg)",
@@ -67,6 +68,7 @@ test("preserves Markdown semantics in Typst source, including long tables and fo
   assert.match(result.typstSource, /table\.header\(repeat: true/);
   assert.match(result.typstSource, /table\.cell\(align: right\)\[#mde-table-wrap\("Value"/);
   assert.match(result.typstSource, /row 17/);
+  assert.ok(result.typstSource.includes("first#linebreak()second"));
   assert.match(result.typstSource, /#footnote\[/);
   assert.match(result.typstSource, /#link\("https:\/\/example\.com"\)/);
   assert.match(result.typstSource, /#raw\("const value = 1;\n"/);

@@ -12,6 +12,7 @@ const base = { root: process.cwd(), file: path.resolve("example.md") };
 test("packaged HTML worker embeds local assets, renders MathML, diagrams and navigable sections", async () => {
   const source = [
     "---", "hidden: FRONT_MATTER", "---", "# Alpha", "## Repeat", "## Repeat",
+    "A | B", "---|---", "1 | first<br>second", "",
     "![sample](assets/typst/sample.png)", "", "$\\RR$ and a note[^n]", "",
     "$$x^2$$", "", "```mermaid", "flowchart LR", "A-->B", "```",
     "```wavedrom", "{signal:[{name:'clk',wave:'p..'}]}", "```",
@@ -32,6 +33,7 @@ test("packaged HTML worker embeds local assets, renders MathML, diagrams and nav
     assert.match(html, /data:image\/png;base64/);
     assert.match(html, /hljs-keyword/);
     assert.match(html, /Note text/);
+    assert.match(html, /first<br>\s*second/);
     assert.match(html, /#24abcf/);
     assert.equal(html.match(/<math\b/g)?.length, 2);
     assert.doesNotMatch(html, /FRONT_MATTER|<script|src="https?:/);

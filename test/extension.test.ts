@@ -26,6 +26,10 @@ test("contributes the expected commands and Markdown Editor menus", async () => 
   assert.deepEqual(
     manifest.contributes.commands.map(item => item.command),
     [
+      "mde.table.copyTsv",
+      "mde.table.copyCsv",
+      "mde.table.fromTsv",
+      "mde.table.fromCsv",
       "mde.wavedrom.insert",
       "mde.exportHtml",
       "mde.images.organize",

@@ -189,6 +189,13 @@ diagram under the pointer. Refresh restores the latest Markdown source.
 
 ## Table formatting and editing
 
+Select CSV or TSV lines, or put one cursor on a blank line to import the
+clipboard. Run **Convert CSV Selection or Clipboard to Table** or **Convert
+Excel TSV Selection or Clipboard to Table**. Use **Copy Table as CSV** or
+**Copy Table for Excel (TSV)** inside a table to copy its plain values.
+See [spreadsheet exchange](docs/TABLE_EDITING.md#spreadsheet-exchange) for
+quoting, limits and formula protection.
+
 Tables use ordinary GFM syntax:
 
 ````markdown

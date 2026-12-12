@@ -3,6 +3,7 @@ import MarkdownIt from "markdown-it";
 import footnote from "markdown-it-footnote";
 import type Token from "markdown-it/lib/token.mjs";
 
+import { installTableBreaks } from "../document/table-break";
 import { blankFrontMatterLines } from "../document/frontmatter";
 import { renderWaveDrom } from "../renderers/wavedrom";
 import {
@@ -113,7 +114,7 @@ export async function markdownToTypst(
     linkify: false,
     typographer: false
   })
-    .use(footnote)
+    .use(installTableBreaks).use(footnote)
     .use(installTaskListPlugin)
     .use(installMarkdownMathPlugin);
   // Keep source line numbers for diagnostics while excluding leading metadata.

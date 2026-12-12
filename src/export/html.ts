@@ -10,6 +10,7 @@ import json from "highlight.js/lib/languages/json";
 import verilog from "highlight.js/lib/languages/verilog";
 import bash from "highlight.js/lib/languages/bash";
 
+import { installTableBreaks } from "../document/table-break";
 import { blankFrontMatterLines } from "../document/frontmatter";
 import { collectHeadings } from "../document/toc";
 import { installMathBlockRule, createMathInlineRule } from "../document/markdown-math-block";
@@ -71,7 +72,7 @@ export async function standaloneHtml(request: HtmlRequest, diagram: typeof rende
       if (code.length > 50_000 || !hljs.getLanguage(lang)) return "";
       return hljs.highlight(code, { language: lang, ignoreIllegals: true }).value;
     }
-  }).use(footnote).use(installTaskListPlugin);
+  }).use(installTableBreaks).use(footnote).use(installTaskListPlugin);
   installMathBlockRule(md);
   md.inline.ruler.before("escape", "mde_math_inline", createMathInlineRule());
   const escape = md.utils.escapeHtml;

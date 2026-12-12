@@ -93,7 +93,7 @@ export async function editSourceTable(
   }
 }
 
-function activeSourceEditor(): vscode.TextEditor | undefined {
+export function activeSourceEditor(): vscode.TextEditor | undefined {
   const editor = vscode.window.activeTextEditor;
   const input = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
   if (!editor || editor.document.isClosed || editor.document.languageId !== "markdown" ||

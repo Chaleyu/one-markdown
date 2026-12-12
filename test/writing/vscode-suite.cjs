@@ -5,6 +5,10 @@ const path = require("node:path");
 const vscode = require("vscode");
 
 const commandIds = [
+  "mde.table.copyTsv",
+  "mde.table.copyCsv",
+  "mde.table.fromTsv",
+  "mde.table.fromCsv",
   "mde.wavedrom.insert",
   "mde.exportHtml",
   "mde.images.organize",
@@ -97,6 +101,10 @@ async function run() {
       );
     }
 
+    result.editorApi.convertTsv = await runEditingCommand(
+      workspacePath, "convert-tsv.md", "Name\tValue\n甲\tA|B",
+      "mde.table.fromTsv", text => text === "| Name | Value |\n| --- | --- |\n| 甲 | A\\|B |"
+    );
     const waveEditor = await openText(workspacePath, "wave.md", "# Timing\n\nEnd");
     waveEditor.selection = new vscode.Selection(1, 0, 1, 0);
     await vscode.commands.executeCommand("mde.wavedrom.insert", "WaveDrom · Register");

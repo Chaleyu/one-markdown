@@ -13,6 +13,22 @@ selection from a retained source editor, or add title-bar buttons. Desktop comma
 menu and real undo acceptance are separate from the algorithm and service tests
 recorded below.
 
+## Spreadsheet exchange
+
+**Convert CSV Selection or Clipboard to Table** and **Convert Excel TSV Selection
+or Clipboard to Table** consume complete selected lines. On an empty line with
+no selection the explicit command reads plain text from the clipboard. The first
+row supplies the header. Use a rectangular range of 2–64 columns, up to 999
+rows and 512 Ki characters. Quoted fields support doubled quotes and line
+breaks. A line break becomes `<br>`, also recognized by HTML and PDF export.
+The source edit is one undo step.
+
+**Copy Table as CSV** and **Copy Table for Excel (TSV)** copy the current
+top-level GFM table as plain cell values without the separator row. Inline
+formatting and link targets are omitted. Formula-like prefixes receive a
+leading apostrophe for spreadsheet safety. Negative decimal numbers stay
+numeric. No workbook, macros or external spreadsheet process are opened.
+
 ## Operations and selection
 
 Use one cursor, or one selection entirely within one source cell. Cross-cell,

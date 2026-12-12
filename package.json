@@ -43,6 +43,10 @@
     "onCommand:mde.images.organize",
     "onCommand:mde.exportHtml",
     "onCommand:mde.wavedrom.insert",
+    "onCommand:mde.table.fromCsv",
+    "onCommand:mde.table.fromTsv",
+    "onCommand:mde.table.copyCsv",
+    "onCommand:mde.table.copyTsv",
     "onCommand:mde.formatTable",
     "onCommand:mde.footnote.check",
     "onCommand:mde.footnote.insert",
@@ -83,6 +87,30 @@
       "./out/preview.js"
     ],
     "commands": [
+      {
+        "command": "mde.table.copyTsv",
+        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor",
+        "title": "Copy Table for Excel (TSV)",
+        "category": "one-markdown"
+      },
+      {
+        "command": "mde.table.copyCsv",
+        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor",
+        "title": "Copy Table as CSV",
+        "category": "one-markdown"
+      },
+      {
+        "command": "mde.table.fromTsv",
+        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly",
+        "title": "Convert Excel TSV Selection or Clipboard to Table",
+        "category": "one-markdown"
+      },
+      {
+        "command": "mde.table.fromCsv",
+        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly",
+        "title": "Convert CSV Selection or Clipboard to Table",
+        "category": "one-markdown"
+      },
       {
         "command": "mde.wavedrom.insert",
         "enablement": "editorLangId == markdown && !editorReadonly && activeEditor == workbench.editors.files.textFileEditor",
@@ -325,6 +353,22 @@
     ],
     "menus": {
       "commandPalette": [
+        {
+          "command": "mde.table.copyTsv",
+          "when": "resourceLangId == markdown || editorLangId == markdown || resourceExtname == .md || resourceExtname == .markdown"
+        },
+        {
+          "command": "mde.table.copyCsv",
+          "when": "resourceLangId == markdown || editorLangId == markdown || resourceExtname == .md || resourceExtname == .markdown"
+        },
+        {
+          "command": "mde.table.fromTsv",
+          "when": "resourceLangId == markdown || editorLangId == markdown || resourceExtname == .md || resourceExtname == .markdown"
+        },
+        {
+          "command": "mde.table.fromCsv",
+          "when": "resourceLangId == markdown || editorLangId == markdown || resourceExtname == .md || resourceExtname == .markdown"
+        },
         {
           "command": "mde.wavedrom.insert",
           "when": "resourceLangId == markdown || editorLangId == markdown || resourceExtname == .md || resourceExtname == .markdown"
@@ -986,7 +1030,7 @@
     "clean": "node scripts/build.mjs --clean",
     "check": "tsc --noEmit",
     "build": "node scripts/build.mjs",
-    "test": "node scripts/build.mjs && node --test out/test/html.test.cjs out/test/local-links.test.cjs out/test/pdf-export-command.test.cjs out/test/footnote-insertion.test.cjs out/test/tab-document.test.cjs out/test/renderers.test.cjs out/test/task-list-rendering.test.cjs out/test/table-formatter.test.cjs out/test/table-editing.test.cjs out/test/table-editing-service.test.cjs out/test/table-editing-host.test.cjs out/test/list-editing.test.cjs out/test/list-editing-host.test.cjs out/test/markdown-editing.test.cjs out/test/markdown-editing-service.test.cjs out/test/markdown-formatter.test.cjs out/test/formatting-service.test.cjs out/test/image-insertion.test.cjs out/test/footnote-navigation.test.cjs out/test/footnote-navigation-service.test.cjs out/test/markdownlint.test.cjs out/test/navigation.test.cjs out/test/extension.test.cjs out/test/lazy-runtime.test.cjs out/test/typst-converter.test.cjs out/test/typst-formula-edit.test.cjs out/test/typst-formula-service.test.cjs out/test/typst-input-session.test.cjs out/test/export-host.test.cjs out/test/typst-runtime.test.cjs out/test/export-details.test.cjs out/test/export-markdown.test.cjs out/test/export-table-layout.test.cjs out/test/markdown-themes.test.cjs out/test/preview-theme.test.cjs out/test/math-macros.test.cjs out/test/export-math-engine.test.cjs out/test/export-math-readability.test.cjs out/test/export-math-container.test.cjs out/test/export-math-rendering.test.cjs out/test/export-frontmatter.test.cjs out/test/export-svg-assets.test.cjs out/test/export-pdf.test.cjs",
+    "test": "node scripts/build.mjs && node --test out/test/spreadsheet.test.cjs out/test/html.test.cjs out/test/local-links.test.cjs out/test/pdf-export-command.test.cjs out/test/footnote-insertion.test.cjs out/test/tab-document.test.cjs out/test/renderers.test.cjs out/test/task-list-rendering.test.cjs out/test/table-formatter.test.cjs out/test/table-editing.test.cjs out/test/table-editing-service.test.cjs out/test/table-editing-host.test.cjs out/test/list-editing.test.cjs out/test/list-editing-host.test.cjs out/test/markdown-editing.test.cjs out/test/markdown-editing-service.test.cjs out/test/markdown-formatter.test.cjs out/test/formatting-service.test.cjs out/test/image-insertion.test.cjs out/test/footnote-navigation.test.cjs out/test/footnote-navigation-service.test.cjs out/test/markdownlint.test.cjs out/test/navigation.test.cjs out/test/extension.test.cjs out/test/lazy-runtime.test.cjs out/test/typst-converter.test.cjs out/test/typst-formula-edit.test.cjs out/test/typst-formula-service.test.cjs out/test/typst-input-session.test.cjs out/test/export-host.test.cjs out/test/typst-runtime.test.cjs out/test/export-details.test.cjs out/test/export-markdown.test.cjs out/test/export-table-layout.test.cjs out/test/markdown-themes.test.cjs out/test/preview-theme.test.cjs out/test/math-macros.test.cjs out/test/export-math-engine.test.cjs out/test/export-math-readability.test.cjs out/test/export-math-container.test.cjs out/test/export-math-rendering.test.cjs out/test/export-frontmatter.test.cjs out/test/export-svg-assets.test.cjs out/test/export-pdf.test.cjs",
     "verify:editor-browser": "node scripts/build.mjs && node scripts/verify-block-editor-browser.mjs",
     "verify:writing-host": "pnpm package && node scripts/verify-writing-host.mjs",
     "verify:visual": "node scripts/build.mjs && node scripts/verify-wavedrom-pixels.mjs",
