@@ -1,6 +1,7 @@
 import MarkdownIt from "markdown-it";
 import type Token from "markdown-it/lib/token.mjs";
 
+import { installMathBlockRule, isEscaped } from "../document/markdown-math-block";
 import { withMarkdownExportLine } from "./math-diagnostics";
 import { normalizeMathMacros, type MathMacroConfig } from "./math-macros";
 import { renderTexToSvg } from "./mathjax";
@@ -64,12 +65,7 @@ export function installMarkdownMathPlugin(
     "mde_math_inline",
     createMathInlineRule()
   );
-  markdown.block.ruler.before(
-    "fence",
-    "mde_math_block",
-    createMathBlockRule(),
-    { alt: ["paragraph", "reference", "blockquote", "list"] }
-  );
+  installMathBlockRule(markdown);
   markdown.renderer.rules.math_inline = (tokens, index) =>
     renderMathPlaceholder(tokens[index], false);
   markdown.renderer.rules.math_block = (tokens, index) =>
@@ -273,109 +269,6 @@ function createMathInlineRule() {
     }
     return false;
   };
-}
-
-function createMathBlockRule() {
-  return function mathBlockRule(
-    state: any,
-    startLine: number,
-    endLine: number,
-    silent: boolean
-  ): boolean {
-    const start = state.bMarks[startLine] + state.tShift[startLine];
-    const max = state.eMarks[startLine];
-    const firstLine = state.src.slice(start, max);
-    if (!/^\$\$/.test(firstLine)) {
-      return false;
-    }
-    const parsed = findMathBlockClose(state, startLine, endLine, firstLine);
-    if (!parsed) {
-      return false;
-    }
-    if (silent) {
-      return true;
-    }
-    const token = state.push("math_block", "math", 0);
-    token.block = true;
-    token.content = parsed.content.trim();
-    token.map = [startLine, parsed.nextLine + 1];
-    token.markup = "$$";
-    state.line = parsed.nextLine + 1;
-    return true;
-  };
-}
-
-function findMathBlockClose(
-  state: any,
-  startLine: number,
-  endLine: number,
-  firstLine: string
-): { readonly content: string; readonly nextLine: number } | undefined {
-  const lines: string[] = [];
-  const firstContent = firstLine.slice(2);
-  const sameLineClose = findClosingDelimiter(firstContent);
-  if (sameLineClose.index >= 0) {
-    return {
-      content: firstContent.slice(0, sameLineClose.index),
-      nextLine: startLine
-    };
-  }
-  if (sameLineClose.invalid) {
-    return undefined;
-  }
-  lines.push(firstContent);
-
-  for (let lineNumber = startLine + 1; lineNumber < endLine; lineNumber++) {
-    const lineStart = state.bMarks[lineNumber] + state.tShift[lineNumber];
-    const lineEnd = state.eMarks[lineNumber];
-    const line = state.src.slice(lineStart, lineEnd);
-    const closing = findClosingDelimiter(line);
-    if (closing.index >= 0) {
-      lines.push(line.slice(0, closing.index));
-      return {
-        content: lines.join("\n"),
-        nextLine: lineNumber
-      };
-    }
-    if (closing.invalid) {
-      return undefined;
-    }
-    lines.push(line);
-  }
-  return undefined;
-}
-
-function findClosingDelimiter(line: string): {
-  readonly index: number;
-  readonly invalid: boolean;
-} {
-  let from = 0;
-  while (from < line.length) {
-    const closing = line.indexOf("$$", from);
-    if (closing < 0) {
-      return { index: -1, invalid: false };
-    }
-    if (!isEscaped(line, closing)) {
-      if (line.slice(closing + 2).trim() === "") {
-        return { index: closing, invalid: false };
-      }
-      return { index: -1, invalid: true };
-    }
-    from = closing + 2;
-  }
-  return { index: -1, invalid: false };
-}
-
-function isEscaped(value: string, index: number): boolean {
-  let slashes = 0;
-  for (
-    let cursor = index - 1;
-    cursor >= 0 && value[cursor] === "\\";
-    cursor--
-  ) {
-    slashes++;
-  }
-  return slashes % 2 === 1;
 }
 
 function readViewBox(svg: string): { readonly width: number; readonly height: number } | undefined {

@@ -1,6 +1,18 @@
 # one-markdown Development Status
 
-Updated: 2026-12-02 (Asia/Shanghai)
+Updated: 2026-12-12 (Asia/Shanghai)
+
+## Unreleased source formatting fix
+
+**Format Selection** now shares the PDF parser's `$$` block rule. Previously,
+a blank line in display math could split the formula into separate Markdown
+fragments and cause extra delimiters to be inserted. Lists and quotes that
+contain display math or raw HTML blocks are skipped as a unit.
+
+On macOS arm64, all 348 root tests passed. The isolated VS Code 1.150.0
+installed-VSIX suite verified that `editor.action.formatSelection` preserved a
+multiline formula with a blank line while formatting the adjacent table in the
+same selection. This covers the source editor only.
 
 ## Current baseline
 

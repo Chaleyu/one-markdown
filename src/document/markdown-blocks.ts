@@ -1,6 +1,7 @@
 import MarkdownIt from "markdown-it";
 
 import { blankFrontMatterLines } from "./frontmatter";
+import { installMathBlockRule } from "./markdown-math-block";
 
 export interface MarkdownBlockRange {
   readonly startLine: number;
@@ -9,6 +10,7 @@ export interface MarkdownBlockRange {
 }
 
 const blockParser = new MarkdownIt({ html: true });
+installMathBlockRule(blockParser);
 
 const FORMATTABLE_BLOCKS = new Set([
   "paragraph_open",
@@ -33,29 +35,29 @@ export function topLevelMarkdownBlocks(
 ): MarkdownBlockRange[] {
   const tokens = blockParser.parse(blankFrontMatterLines(source), {});
   const blocks: MarkdownBlockRange[] = [];
-  const seen = new Set<string>();
+  let inFormattableBlock = false;
   for (const token of tokens) {
-    if (
-      token.level !== 0 ||
-      !token.map ||
-      !FORMATTABLE_BLOCKS.has(token.type)
-    ) {
+    if (token.level !== 0) {
+      // A list or quote is formatted as one fragment, including its children.
+      if (
+        inFormattableBlock &&
+        (token.type === "math_block" || token.type === "html_block")
+      ) {
+        blocks.pop();
+        inFormattableBlock = false;
+      }
+      continue;
+    }
+    inFormattableBlock = false;
+    if (!token.map || !FORMATTABLE_BLOCKS.has(token.type)) {
       continue;
     }
     const [startLine, endLine] = token.map;
     if (endLine <= startLine) {
       continue;
     }
-    const key = `${startLine}:${endLine}`;
-    if (seen.has(key)) {
-      continue;
-    }
-    seen.add(key);
-    blocks.push({
-      startLine,
-      endLine,
-      type: token.type
-    });
+    blocks.push({ startLine, endLine, type: token.type });
+    inFormattableBlock = true;
   }
   return blocks.sort((left, right) => left.startLine - right.startLine);
 }

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+### Fixed
+
+- Source **Format Selection** preserves `$$` display math, including formulas
+  with blank lines. Lists and blockquotes containing display math or raw HTML
+  blocks are skipped as a whole.
+
 ## 0.0.37 - 2026-12-02
 
 ### Added

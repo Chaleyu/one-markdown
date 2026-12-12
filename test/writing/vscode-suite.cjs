@@ -443,10 +443,13 @@ async function run() {
     }
 
     const commandRangePath = path.join(workspacePath, "range-command-host.md");
+    const displayMath = "$$\nx   +   y\n\n-   z\n$$";
     await write(
       commandRangePath,
       [
         "# Command range",
+        "",
+        displayMath,
         "",
         "|A|B|",
         "| --- | --- |",
@@ -465,7 +468,7 @@ async function run() {
     await delay(250);
     commandRangeEditor.selection = new vscode.Selection(
       new vscode.Position(2, 0),
-      new vscode.Position(4, 6)
+      new vscode.Position(10, 6)
     );
     await vscode.commands.executeCommand("editor.action.formatSelection");
     await delay(800);
@@ -475,7 +478,12 @@ async function run() {
     result.editorApi.formatSelectionCommandTable =
       commandRangeText.includes("| A   | B   |");
     result.editorApi.formatSelectionCommandText = commandRangeText;
-    if (!result.editorApi.formatSelectionCommandTable) {
+    result.editorApi.formatSelectionKeptMath =
+      commandRangeText.startsWith(`# Command range\n\n${displayMath}\n\n|`);
+    if (
+      !result.editorApi.formatSelectionCommandTable ||
+      !result.editorApi.formatSelectionKeptMath
+    ) {
       throw new Error(
         `Format Selection command did not format: ${JSON.stringify(commandRangeText)}`
       );

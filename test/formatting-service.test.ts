@@ -183,14 +183,45 @@ test("range formatting honors cancellation and document changes", async () => {
 
 test("range formatting skips raw HTML and details blocks", async () => {
   const document = new MockTextDocument(
-    "<details>\n<summary>Keep</summary>\n\nBody\n\n</details>\n"
+    "<details>\n<summary>Keep</summary>\n\nBody\n\n</details>\n\n>   <div>literal</div>\n"
   );
   const service = createMarkdownFormattingService();
   const edits = await service.provideDocumentRangeFormattingEdits(
     document as never,
-    selection(0, 0, 5, 10),
+    selection(0, 0, 8, 0),
     { tabSize: 2, insertSpaces: true },
     { isCancellationRequested: false } as never
   );
+  assert.deepEqual(edits, []);
+});
+
+test("range formatting protects display math while formatting adjacent prose", async () => {
+  const document = new MockTextDocument(
+    "before   text\n$$\nx   +   y\n\n-   z\n$$\nafter   text\n"
+  );
+  const edits = await createMarkdownFormattingService()
+    .provideDocumentRangeFormattingEdits(
+      document as never,
+      selection(0, 0, 7, 0),
+      { tabSize: 2, insertSpaces: true },
+      { isCancellationRequested: false } as never
+    );
+  assert.deepEqual(
+    edits.map(edit => [edit.range.start.line, edit.range.end.line, edit.newText]),
+    [[0, 1, "before text\n"], [6, 7, "after text\n"]]
+  );
+});
+
+test("range formatting skips single-line math and containers with display math", async () => {
+  const document = new MockTextDocument(
+    "$$x   +   y$$\n\n>   $$\n> x   +   y\n> $$\n\n-   $$a   +   b$$\n"
+  );
+  const edits = await createMarkdownFormattingService()
+    .provideDocumentRangeFormattingEdits(
+      document as never,
+      selection(0, 0, 7, 0),
+      { tabSize: 2, insertSpaces: true },
+      { isCancellationRequested: false } as never
+    );
   assert.deepEqual(edits, []);
 });

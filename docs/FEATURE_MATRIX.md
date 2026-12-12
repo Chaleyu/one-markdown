@@ -1,6 +1,11 @@
 # one-markdown 功能完成度
 
-Updated: 2026-12-02 (Asia/Shanghai)
+Updated: 2026-12-12 (Asia/Shanghai)
+
+未发布修复（2026-12-12）：源码“格式化选区”保留含空行的 `$$` 公式块，
+整体跳过含块级公式或 HTML 块的列表和引用。macOS arm64 上 348 项根测试
+全部通过。隔离安装 VSIX 后，VS Code 1.150.0 宿主命令验证同一选区内公式
+保持原样、相邻表格正常格式化。此项未覆盖原生可视编辑器。
 
 当前版本为 `one-markdown 0.0.37`（2026-12-02 重置；下列 0.0.36 及更早编号为重置前证据），目标 VS Code 1.147（`engines.vscode:
 ^1.147.0`；类型定义为最新发布的 `@types/vscode` 1.146.0）。macOS arm64
