@@ -4,7 +4,36 @@ Updated: 2026-12-13 (Asia/Shanghai)
 
 See [0.1.0 verification](acceptance/release-0.1.0.md) for the offline Linux host results, macOS focus issue and remaining desktop checks.
 
+## 0.1.3 verification
+
+The same offline VSIX passed the VS Code 1.147.0 and 1.150.0 Linux arm64
+writing suites, including first-use loading of the resource commands.
+Three isolated macOS arm64 1.150.0 activation probes passed. The packaged
+PDF test rendered all 115 pages with no missing markers, paragraphs,
+footnotes or glyphs. A separate PDF regression resolves the actual link
+annotations for chapter starts, duplicate Chinese headings, equations and
+backlinks. Windows checks cover path handling only.
+
+The local image planning benchmark compared 0.1.2 and 0.1.3 in one Node
+process, alternating order after a warm-up and reporting the median of five
+runs. Each input contained 2,900 short paragraphs with ordinary links followed
+by inline references to the same local PNG in separate paragraphs. Every
+reference had to produce an edit. Times include reading and hashing the
+image and computing edits, excluding UI, copying and applying edits.
+
+| References | Source bytes | 0.1.2 | 0.1.3 |
+| ---: | ---: | ---: | ---: |
+| 10 | 188,750 | 160 ms | 28 ms |
+| 50 | 189,790 | 720 ms | 31 ms |
+| 100 | 191,090 | 1,392 ms | 25 ms |
+
+The timings are local observations. The same-paragraph regression separately
+checks 100 repeated images interleaved with literal examples and preserved
+titles. It also checks that the 101st image triggers the existing input limit.
+
 ## Local package evidence
+
+- **0.1.3** · One Markdown (`chale.one-markdown`) · 374 tests passed · SHA-256 `3c1b314b00688fbb32ce1f8ad347ca4d6c8c044b93add4396639298d5b2f27ed`
 
 - **0.1.2** · One Markdown (`chale.one-markdown`) · 369 tests passed · SHA-256 `b75eb6d28bcbcd6ffcf35feb7bacd03e29b5a5f49fa1cb0ed4db787c428d536f`
 
@@ -50,7 +79,7 @@ same selection. This covers the source editor only.
 
 ## Current baseline
 
-The current version is **0.1.2**, targeting **VS Code 1.147** and later.
+The current version is **0.1.3**, targeting **VS Code 1.147** and later.
 The project keeps `@types/vscode` **1.146.0** as a conservative API check.
 The registry skipped 1.147 through 1.149. The 1.150 types can expose newer
 APIs that are unavailable on the minimum host.

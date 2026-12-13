@@ -174,11 +174,13 @@ from the Command Palette.
   Missing files must be fixed first. The limits are 100 images, 512 KiB of
   Markdown, 16 MiB per image and 64 MiB of image data.
 - **Review Unused and Duplicate Images** compares file contents and looks
-  for Markdown references in the current workspace folder, including saved
-  and unsaved versions. Open an item to preview it. A separate confirmation
-  and rescan precede moving one candidate to Trash. HTML, YAML, scripts,
-  other workspace folders, `.git` and `node_modules` are outside this check.
-  Review these before removal. The scan stops at 5,000 files, 32 MiB of
+  for references in saved and unsaved Markdown files in the workspace folder.
+  It checks Markdown links, HTML `img` and `source` attributes (`src`, `srcset`)
+  and local paths in YAML front matter, including nested cover images.
+  Invalid YAML stops the review. Preview each candidate before confirming.
+  The extension rescans before moving a file to Trash. Standalone HTML and
+  YAML files, scripts, other folders, `.git` and `node_modules` are outside
+  this check. The scan stops at 5,000 files, 32 MiB of
   Markdown or 256 MiB of images.
 
 ## Diagram controls
@@ -315,7 +317,10 @@ Run **Export Multiple Markdown Files as PDF** in a trusted workspace. Select
 remaining paths in the displayed natural order. Each chapter starts on a
 new page. The exporter uses the current in-memory text, skips each file's
 front matter, resolves images relative to their own chapter, and keeps
-footnotes and equation targets separate. The first document supplies the
+footnotes and equation targets separate. Relative links to selected chapters,
+top-level heading fragments and numbered equations become internal PDF links.
+For example, `[Timing](bus.md#timing)` jumps to that heading in the included
+chapter. Unresolved links retain their original URL. The first document supplies the
 math macro configuration. The combined source has a 2 MiB limit and shares
 the normal PDF asset limits. Changing or closing a chapter while rendering
 cancels the write. Source files are never concatenated on disk.
@@ -614,15 +619,15 @@ The extension ID is `chale.one-markdown`. If you installed the earlier
 duplicate commands. Update any `editor.defaultFormatter` entries using the old ID.
 
 The packaged extension is written to
-`dist/one-markdown-0.1.2.vsix`. Install it with:
+`dist/one-markdown-0.1.3.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.1.2.vsix
+code --install-extension dist/one-markdown-0.1.3.vsix
 ```
 
 `pnpm package` keeps only the current candidate in `dist`: after a successful
 package it removes older `one-markdown-*.vsix` and checksum files and writes a
-fresh `<name>-<version>.vsix.sha256`. Current version: 0.1.2. Historical package hashes in project
+fresh `<name>-<version>.vsix.sha256`. Current version: 0.1.3. Historical package hashes in project
 reports remain as evidence, but old VSIX files are no longer retained.
 
 ## Scope

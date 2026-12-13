@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.1.3 - 2026-12-13
+
+### Fixed
+
+- Organize up to 100 inline images even when a paragraph repeats the same destination more than 32 times.
+- Protect images referenced by HTML and YAML front matter in Markdown during unused image review.
+- Resolve links between included PDF chapters, including duplicate heading slugs and numbered equations.
+
+### Performance
+
+- Locate inline image and equation references in batches. Load resource commands on first use.
+- Reuse WaveDrom completion context until the document version changes.
+
 ## 0.1.2 - 2026-12-13
 
 ### Changed
