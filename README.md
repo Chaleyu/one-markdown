@@ -182,6 +182,8 @@ start with these settings and adapt the example paths to your workspace.
 
 - **0.7.4** Build document register maps with overlap checks and generate C, SystemVerilog or Rust constants.
 
+- **0.7.5** Save workspace equation favorites and export standalone SVG using the existing offline math worker.
+
 ## Versioning
 
 One Markdown follows [Semantic Versioning](https://semver.org/lang/zh-CN/).
@@ -798,15 +800,15 @@ The extension ID is `chale.one-markdown`. If you installed the earlier
 duplicate commands. Update any `editor.defaultFormatter` entries using the old ID.
 
 The packaged extension is written to
-`dist/one-markdown-0.7.4.vsix`. Install it with:
+`dist/one-markdown-0.7.5.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.7.4.vsix
+code --install-extension dist/one-markdown-0.7.5.vsix
 ```
 
 `pnpm package` keeps only the current candidate in `dist`: after a successful
 package it removes older `one-markdown-*.vsix` and checksum files and writes a
-fresh `<name>-<version>.vsix.sha256`. Current version: 0.7.4. Historical package hashes in project
+fresh `<name>-<version>.vsix.sha256`. Current version: 0.7.5. Historical package hashes in project
 reports remain as evidence, but old VSIX files are no longer retained.
 
 ## Scope

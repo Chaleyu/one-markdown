@@ -1,7 +1,7 @@
 import katex from "katex";
 declare function acquireVsCodeApi():{postMessage(message:unknown):void};
 const host=acquireVsCodeApi();
-window.addEventListener("message",({data:{text,zh,macros={}}})=>{
+window.addEventListener("message",({data:{text,zh,macros={},favorites=[]}})=>{
   const input=document.querySelector("textarea")!,block=document.querySelector("input")!;
   const apply=document.querySelector<HTMLButtonElement>("#apply")!,preview=document.querySelector("article")!;
   const match=text.trim().match(/^(\${1,2})([\s\S]+?)\1$/);
@@ -19,7 +19,7 @@ window.addEventListener("message",({data:{text,zh,macros={}}})=>{
       apply.disabled=false;
     }catch(error){preview.textContent=String(error);}
   }
-  for(const token of ["α","β","π","∞","≤","≥","±","∑","∫","\\frac{a}{b}","\\sqrt{x}","x^{2}","\\begin{bmatrix}a&b\\\\c&d\\end{bmatrix}","\\sum_{i=1}^{n}i"]){
+  for(const token of ["\\lim_{x\\to 0}","\\int_a^b f(x)\\,dx","\\binom{n}{k}","α","β","π","∞","≤","≥","±","∑","∫","\\frac{a}{b}","\\sqrt{x}","x^{2}","\\begin{bmatrix}a&b\\\\c&d\\end{bmatrix}","\\sum_{i=1}^{n}i"]){
     const b=document.createElement("button");
     b.textContent=token.includes("bmatrix")?(zh?"矩阵":"Matrix"):token;
     b.onclick=()=>{input.setRangeText(token,input.selectionStart,input.selectionEnd,"end");render();input.focus();};
@@ -38,7 +38,32 @@ window.addEventListener("message",({data:{text,zh,macros={}}})=>{
     input.setRangeText("\\begin{bmatrix}"+rows.join("\\\\")+"\\end{bmatrix}",input.selectionStart,input.selectionEnd,"end");
     render();input.focus();
   };
-  nav.append(matrix);
+  const list=document.createElement("select");
+  function refresh(items:string[]){
+    list.replaceChildren(new Option(zh?"收藏公式":"Favorites",""));
+    for(const item of items)list.add(new Option(item.slice(0,50),item));
+  }
+  refresh(favorites);
+  list.onchange=()=>{
+    if(!list.value)return;
+    input.setRangeText(list.value,input.selectionStart,input.selectionEnd,"end");render();input.focus();
+  };
+  nav.append(matrix,list);
+  for(const type of ["star","remove","svg"]){
+    const b=document.createElement("button");
+    b.textContent=type==="star"?(zh?"收藏":"Save favorite"):type==="remove"?(zh?"移除收藏":"Remove favorite"):(zh?"导出 SVG":"Export SVG");
+    b.onclick=()=>{
+      const value=type==="remove"?list.value:input.value.trim();
+      if(!value||type!=="remove"&&apply.disabled)return;
+      if(type!=="svg"){
+        const items=Array.from(list.options).map(o=>o.value).filter(v=>v&&v!==value);
+        if(type==="star")items.unshift(value);
+        refresh(items.slice(0,20));
+      }
+      host.postMessage({type,value,block:block.checked});
+    };
+    nav.append(b);
+  }
   input.oninput=block.onchange=render;
   apply.onclick=()=>host.postMessage({type:"apply",value:input.value.trim(),block:block.checked});
   render();input.focus();

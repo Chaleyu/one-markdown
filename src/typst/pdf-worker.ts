@@ -1,4 +1,5 @@
-import { parentPort } from "node:worker_threads";
+import {renderMarkdownMathSvg} from "../export/markdown-math";
+import { parentPort,workerData } from "node:worker_threads";
 
 import { markdownToTypst } from "../export/markdown-to-typst";
 import type { PdfExportOptions } from "../export/types";
@@ -28,7 +29,10 @@ const pendingResources = new Map<
 let nextResourceId = 1;
 let queue = Promise.resolve();
 
-port.on("message", (message: HostToWorkerMessage) => {
+if(workerData?.action==="formulaSvg"){
+  void renderMarkdownMathSvg(workerData.tex,{display:workerData.display,macros:workerData.macros})
+    .then(svg=>port.postMessage({svg}),error=>port.postMessage({error:String(error)}));
+}else port.on("message", (message: HostToWorkerMessage) => {
   if (message.type === "resource-response") {
     const resolve = pendingResources.get(message.id);
     pendingResources.delete(message.id);

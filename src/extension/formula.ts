@@ -1,6 +1,9 @@
 import * as vscode from "vscode";
 import {formulaAt} from "../document/equations";
 import {normalizeMathMacros} from "../export/math-macros";
+import {Worker} from "node:worker_threads";
+import {writeFile} from "node:fs/promises";
+import path from "node:path";
 import { randomBytes } from "node:crypto";
 import { activeSourceEditor } from "./table-editing-service";
 export function formula(context:vscode.ExtensionContext){
@@ -22,10 +25,39 @@ export function formula(context:vscode.ExtensionContext){
     {enableScripts:true,retainContextWhenHidden:true,localResourceRoots:[root]});
   const nonce=randomBytes(16).toString("hex");
   const src=panel.webview.asWebviewUri(vscode.Uri.joinPath(root,"formula.js"));
+  const key="oneMarkdown.mathFavorites";
+  const favorites=()=>context.workspaceState.get<string[]>(key,[]);
   let busy=false;
   panel.webview.onDidReceiveMessage(async m=>{
-    if(m?.type==="ready")return panel.webview.postMessage({text,zh,macros});
-    if(busy||m?.type!=="apply"||typeof m.value!=="string"||m.value.length>16384||!m.value.trim())return;
+    if(m?.type==="ready")return panel.webview.postMessage({text,zh,macros,favorites:favorites()});
+    if(busy||!m||typeof m.value!=="string"||m.value.length>16384||!m.value.trim())return;
+    if(m.type==="star"||m.type==="remove"){
+      const rest=favorites().filter(v=>v!==m.value);
+      await context.workspaceState.update(key,m.type==="star"?[m.value,...rest].slice(0,20):rest);
+      return;
+    }
+    if(m.type==="svg"){
+      busy=true;
+      try{
+        const dest=await vscode.window.showSaveDialog({filters:{SVG:["svg"]},saveLabel:zh?"导出新 SVG":"Export new SVG"});
+        if(!dest)return;
+        if(dest.scheme!=="file"||!dest.fsPath.toLowerCase().endsWith(".svg"))throw Error("Choose a local .svg file");
+        const worker=new Worker(path.join(context.extensionPath,"out","export-worker.cjs"),{
+          workerData:{action:"formulaSvg",tex:m.value,display:!!m.block,macros},resourceLimits:{maxOldGenerationSizeMb:192}});
+        try{
+          const svg=await new Promise<string>((resolve,reject)=>{
+            const timeout=setTimeout(()=>reject(Error("SVG timeout")),15000);
+            worker.once("exit",()=>{clearTimeout(timeout);reject(Error("SVG worker stopped"));});
+            worker.once("error",reject);
+            worker.once("message",r=>r.svg?resolve(r.svg):reject(Error(r.error)));
+          });
+          await writeFile(dest.fsPath,svg,{flag:"wx"});
+        }finally{await worker.terminate();}
+      }catch(error){void vscode.window.showWarningMessage(String(error));}
+      finally{busy=false;}
+      return;
+    }
+    if(m.type!=="apply")return;
     if(document.isClosed||version!==document.version||!vscode.window.visibleTextEditors.includes(editor))
       return vscode.window.showWarningMessage(vscode.l10n.t("The editor changed. Run the command again."));
     busy=true;
