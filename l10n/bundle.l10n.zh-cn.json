@@ -174,5 +174,6 @@
   "Unnumbered equation": "未编号的公式",
   "Outdated number": "编号已过期",
   "Missing equation": "公式不存在",
-  "No matching equations or references.": "没有匹配的公式或引用。"
+  "No matching equations or references.": "没有匹配的公式或引用。",
+  "Place the cursor inside a closed top-level WaveDrom fence.": "请将光标移到已闭合的顶层 WaveDrom 代码块内。"
 }

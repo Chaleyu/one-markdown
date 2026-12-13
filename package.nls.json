@@ -121,5 +121,6 @@
   "command.table.exportFile": "Export Table to New CSV or TSV File",
   "command.images.batchName": "Batch Name and Consolidate Images",
   "command.equations.goTo": "Go to Equation",
-  "command.equations.check": "Check Equation Numbers and References"
+  "command.equations.check": "Check Equation Numbers and References",
+  "command.wavedrom.editForm": "Edit WaveDrom Visually"
 }

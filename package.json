@@ -3,7 +3,7 @@
   "displayName": "One Markdown",
   "icon": "media/icon.png",
   "description": "%description%",
-  "version": "0.1.18",
+  "version": "0.1.19",
   "l10n": "./l10n",
   "publisher": "chale",
   "license": "MIT",
@@ -100,7 +100,8 @@
     "onCommand:mde.table.exportFile",
     "onCommand:mde.images.batchName",
     "onCommand:mde.equations.goTo",
-    "onCommand:mde.equations.check"
+    "onCommand:mde.equations.check",
+    "onCommand:mde.wavedrom.editForm"
   ],
   "main": "./out/extension.cjs",
   "contributes": {
@@ -118,6 +119,12 @@
       "./out/preview.js"
     ],
     "commands": [
+      {
+        "command": "mde.wavedrom.editForm",
+        "title": "%command.wavedrom.editForm%",
+        "category": "One Markdown",
+        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
+      },
       {
         "command": "mde.equations.check",
         "title": "%command.equations.check%",
@@ -557,6 +564,10 @@
     ],
     "menus": {
       "commandPalette": [
+        {
+          "command": "mde.wavedrom.editForm",
+          "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
+        },
         {
           "command": "mde.equations.check",
           "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
@@ -1350,6 +1361,56 @@
               "    { name: 'RREADY', wave: '0....10.' },",
               "    { name: 'RDATA', wave: 'x...4.x.', data: ['D0'] },",
               "    { name: 'RLAST', wave: '0...1.0.' }",
+              "  ]",
+              "}"
+            ]
+          },
+          {
+            "label": "WaveDrom · UART",
+            "content": [
+              "{",
+              "  \"signal\": [",
+              "    {",
+              "      \"name\": \"TX\",",
+              "      \"wave\": \"101010101011\"",
+              "    },",
+              "    {",
+              "      \"name\": \"bit\",",
+              "      \"wave\": \"x=34567834=x\",",
+              "      \"data\": [",
+              "        \"start\",",
+              "        \"0\",",
+              "        \"1\",",
+              "        \"2\",",
+              "        \"3\",",
+              "        \"4\",",
+              "        \"5\",",
+              "        \"6\",",
+              "        \"7\",",
+              "        \"stop\"",
+              "      ]",
+              "    }",
+              "  ]",
+              "}"
+            ]
+          },
+          {
+            "label": "WaveDrom · SPI Mode 3",
+            "content": [
+              "{",
+              "  \"signal\": [",
+              "    {",
+              "      \"name\": \"CS_n\",",
+              "      \"wave\": \"10.......1\"",
+              "    },",
+              "    {",
+              "      \"name\": \"SCLK\",",
+              "      \"wave\": \"1n.......1\"",
+              "    },",
+              "    {",
+              "      \"name\": \"MOSI\",",
+              "      \"wave\": \"x34567834x\"",
+              "    }",
               "  ]",
               "}"
             ]

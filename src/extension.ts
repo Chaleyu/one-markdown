@@ -1,3 +1,4 @@
+import { editWaveForm } from "./extension/wave-form";
 import { checkExportTarget } from "./document/local-files";
 import { readFileSync, statSync } from "node:fs";
 import path from "node:path";
@@ -134,6 +135,7 @@ export function activate(context: vscode.ExtensionContext): MdeExtensionApi {
   context.subscriptions.push(
     markdownlintHost,
     registerWaveInput(context),
+    vscode.commands.registerCommand("mde.wavedrom.editForm", () => editWaveForm(context)),
     registerWritingTools(),
     registerSpreadsheet(),
     vscode.commands.registerCommand("mde.exportBook", async () => {

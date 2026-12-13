@@ -121,5 +121,6 @@
   "command.table.exportFile": "导出表格到新的 CSV 或 TSV 文件",
   "command.images.batchName": "批量命名并合并图片引用",
   "command.equations.goTo": "跳转到公式",
-  "command.equations.check": "检查公式编号和引用"
+  "command.equations.check": "检查公式编号和引用",
+  "command.wavedrom.editForm": "可视化编辑 WaveDrom"
 }

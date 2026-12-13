@@ -1,0 +1,70 @@
+import * as vscode from "vscode";
+import { randomBytes } from "node:crypto";
+import { parseWaveForm, waveBody } from "../document/wave-form";
+import { activeSourceEditor } from "./table-editing-service";
+
+export function editWaveForm(context: vscode.ExtensionContext) {
+  const editor = activeSourceEditor();
+  if (!editor) return;
+  const { document } = editor;
+  const version = document.version;
+  const body = waveBody(document.getText(), editor.selection.active.line);
+  if (!body) {
+    void vscode.window.showInformationMessage(vscode.l10n.t("Place the cursor inside a closed top-level WaveDrom fence."));
+    return;
+  }
+  let initial;
+  try { initial = parseWaveForm(body.text); }
+  catch (error) {
+    const position = error as {lineNumber?: number; columnNumber?: number};
+    if (position.lineNumber) {
+      const line = Math.min(document.lineCount - 1, body.line + position.lineNumber - 1);
+      const point = document.validatePosition(new vscode.Position(line, Math.max(0, (position.columnNumber ?? 1) - 1)));
+      editor.selection = new vscode.Selection(point, point);
+      editor.revealRange(editor.selection);
+    }
+    void vscode.window.showWarningMessage(String(error));
+    return;
+  }
+  const root = vscode.Uri.joinPath(context.extensionUri, "out");
+  const panel = vscode.window.createWebviewPanel("oneMarkdown.waveForm", "WaveDrom", vscode.ViewColumn.Beside,
+    { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [root] });
+  const nonce = randomBytes(16).toString("hex");
+  const script = panel.webview.asWebviewUri(vscode.Uri.joinPath(root, "wave-form.js"));
+  let applying = false;
+  panel.webview.onDidReceiveMessage(async event => {
+    if (event?.type === "ready") {
+      await panel.webview.postMessage({ initial, zh: vscode.env.language === "zh-cn" });
+      return;
+    }
+    if (applying || event?.type !== "apply" || typeof event.text !== "string") return;
+    if (document.isClosed || document.version !== version || !vscode.window.visibleTextEditors.includes(editor)) {
+      void vscode.window.showWarningMessage(vscode.l10n.t("The editor changed. Run the command again."));
+      return;
+    }
+    applying = true;
+    try {
+      const eol = document.eol === vscode.EndOfLine.CRLF ? "\r\n" : "\n";
+      const text = JSON.stringify(parseWaveForm(event.text), null, 2).replaceAll("\n", eol) + eol;
+      if (!await editor.edit(b => b.replace(new vscode.Range(document.positionAt(body.start),
+        document.positionAt(body.end)), text))) throw new Error(vscode.l10n.t("The editor rejected the change."));
+      panel.dispose();
+    } catch (error) {
+      applying = false;
+      void vscode.window.showWarningMessage(String(error));
+    }
+  });
+  panel.webview.html = `<!doctype html><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}'">
+<style nonce="${nonce}">
+body{padding:18px;max-width:1100px;margin:auto}h2{font-weight:500}
+section{display:flex;flex-wrap:wrap;gap:6px;align-items:end;border-bottom:1px solid var(--vscode-panel-border);padding:12px 0}
+label{display:grid;gap:5px;flex:1 1 85px;min-width:0}
+button,input{font:inherit;padding:7px;color:var(--vscode-input-foreground);background:var(--vscode-input-background);border:1px solid var(--vscode-panel-border);min-width:0}
+button{cursor:pointer;background:var(--vscode-button-secondaryBackground);color:var(--vscode-button-secondaryForeground)}
+button:focus,input:focus{outline:1px solid var(--vscode-focusBorder)}
+button:disabled{opacity:.45}#apply{background:var(--vscode-button-background);color:var(--vscode-button-foreground);float:right}
+img{width:100%;background:white}output{display:block;color:var(--vscode-errorForeground);margin:12px 0}pre{white-space:pre-wrap}
+</style><h2>WaveDrom</h2><img alt="WaveDrom"><output role="status"></output><main></main><p id="note"></p>
+<button id="add"></button><button id="apply"></button><pre></pre><script nonce="${nonce}" src="${script}"></script>`;
+}

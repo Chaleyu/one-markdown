@@ -6,7 +6,8 @@ import { preferredLineEnding, splitTextLines } from "./text-lines";
 // Keep original command arguments valid in localized hosts, in insertActions order.
 export const originalLabels = [
   "WaveDrom", "WaveDrom · Register", "WaveDrom · Valid / Ready",
-  "WaveDrom · SPI", "WaveDrom · I²C", "WaveDrom · APB", "WaveDrom · AXI read"
+  "WaveDrom · SPI", "WaveDrom · I²C", "WaveDrom · APB", "WaveDrom · AXI read",
+  "WaveDrom · UART", "WaveDrom · SPI Mode 3"
 ] as const;
 
 const parser = new MarkdownIt({ html: true });

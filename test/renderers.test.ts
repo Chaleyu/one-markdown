@@ -416,3 +416,14 @@ test("reuses WaveDrom membership across cursor lines and invalidates on edits an
   assert.equal(cache.contains(doc, 3), false);
   assert.equal(reads, 3);
 });
+
+import { parseWaveForm, waveBody } from "../src/document/wave-form";
+test("wave form isolates the closed body and validates editable fields", () => {
+  const source = "note\r\n~~~wavedrom\r\n{signal:[{name:'clk',wave:'p...',period:2}]}\r\n~~~";
+  const body = waveBody(source, 2)!;
+  assert.equal(parseWaveForm(body.text).signal[0].period, 2);
+  assert.equal(source.slice(body.end), "~~~");
+  assert.equal(waveBody(source.slice(0,-3), 2), undefined);
+  assert.throws(() => parseWaveForm("{reg:[{bits:-1}]}"));
+  assert.throws(() => parseWaveForm("{signal:[['group']]}"));
+});
