@@ -1,3 +1,4 @@
+import {readStamps} from "./stat-pool";
 import { reviewChanges } from "./diff";
 import { CatalogCache } from "../document/catalog";
 import { analyze } from "./writing-worker";
@@ -147,10 +148,32 @@ async function readIndex(root:string,token:vscode.CancellationToken,target?:stri
     };
     let remaining = 16 * 1024 * 1024;
     const paths=[...files];
+    const stamps=await readStamps(root,paths,token).catch(()=>{
+      if(token.isCancellationRequested)throw new vscode.CancellationError();
+      throw stale();
+    });
     for(let i=0;i<paths.length;i+=64){
-      const batch=await Promise.all(paths.slice(i,i+64).map(async file=>{
+      if(token.isCancellationRequested)throw new vscode.CancellationError();
+      if(stamps){
+        let hit=true;
+        const begin=records.length;
+        let bytes=0;
+        for(let j=i;j<Math.min(i+64,paths.length);j++){
+          const file=paths[j]!;
+          const cached=catalog.snapshot(file,stamps[j]!);
+          if(!cached||buffers.has(file)){hit=false;break;}
+          bytes+=Buffer.byteLength(cached.text);
+          records.push({file,text:cached.text,entry:cached.value});
+        }
+        if(hit){
+          if(bytes>2097152||(remaining-=bytes)<0)throw limit();
+          continue;
+        }
+        records.length=begin;
+      }
+      const batch=await Promise.all(paths.slice(i,i+64).map(async (file,index)=>{
       if (token.isCancellationRequested) throw new vscode.CancellationError();
-      if (!inside(root,file)||!await validDirectory(file))throw stale();
+      if (!stamps&&(!inside(root,file)||!await validDirectory(file)))throw stale();
       const opened = buffers.get(file);
       let text:string, stamp:string|undefined;
       if(opened && !opened.isClosed){
@@ -158,12 +181,12 @@ async function readIndex(root:string,token:vscode.CancellationToken,target?:stri
         text=opened.getText();
       }
       else {
-        stamp=await cacheKey(file);
+        stamp=stamps?.[i+index]??await cacheKey(file);
         const cached=catalog.diskText(file,stamp);
         if(cached!==undefined)text=cached;
         else {
           const bytes=Number(stamp.split("/")[2]);
-          if((remaining-=bytes)<0)throw limit();
+          if(bytes>2097152||(remaining-=bytes)<0)throw limit();
           text=new TextDecoder("utf-8",{fatal:true}).decode(await boundedFile(root,file,bytes));
           remaining+=bytes;
           if(stamp!==await cacheKey(file))throw stale();

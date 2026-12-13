@@ -16,6 +16,10 @@ export class CatalogCache {
     this.entries.delete(file);
   }
   hasText(file:string,text:string){return this.entries.get(file)?.text===text;}
+  snapshot(file:string,stamp:string){
+    const item=this.entries.get(file);
+    return item?.stamp===stamp ? item : undefined;
+  }
   diskText(file:string,stamp:string) {
     const item=this.entries.get(file);
     return item?.stamp===stamp ? item.text : undefined;

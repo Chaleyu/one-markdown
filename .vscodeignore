@@ -41,3 +41,4 @@
 !out/convert-images.js
 !out/wave-form.js
 !out/writing-worker.cjs
+!out/stat-worker.cjs

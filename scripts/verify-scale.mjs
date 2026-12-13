@@ -27,6 +27,16 @@ for(const key of ["cold","hot","update"]){
  assert.equal(records[0].entry.headings[0].text,key==="update"?"Changed":"Sample 0");
  console.log(key,records.length,Math.round(performance.now()-start),"ms");
 }
+const timings=[];
+for(let i=0;i<9;i++){
+  const n=(i*997+1)%total;
+  await writeFile(files[n].fsPath,"# Revised "+i);
+  const start=performance.now();
+  const records=await scanWorkspace(root,token);
+  timings.push(performance.now()-start);
+  assert.equal(records[n].entry.headings[0].text,"Revised "+i);
+}
+console.log("Full update ms",timings.map(n=>n.toFixed(2)).join(", "), "median",timings.sort((a,b)=>a-b)[4].toFixed(2));
 const index=new ExplorerIndex();
 await index.read(root,token);
 for(const key of ["hot","update"]){

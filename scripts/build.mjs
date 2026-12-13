@@ -165,6 +165,13 @@ const buildResults = await Promise.all([
   }),
   build({
     ...sharedOptions,
+    entryPoints: ["src/document/stat-worker.ts"],
+    format: "cjs",
+    outfile: path.join(outputDirectory, "stat-worker.cjs"),
+    platform: "node"
+  }),
+  build({
+    ...sharedOptions,
     entryPoints: ["src/document/writing-worker.ts"],
     plugins: [lazyHtmlParser],
     format: "cjs",
