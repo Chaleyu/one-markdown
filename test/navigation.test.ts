@@ -653,3 +653,13 @@ for(const blank of [1,2,3,5])for(const block of ["![alt](a.png)","| A | B |\n|--
     assert.throws(()=>figurePlan(spaced.replace(eol,eol+"text"+eol),chinese),/caption/i);
   });
 }
+
+test("Chinese edits leave multiline code intact and space nearby prose",()=>{
+  const text="`code\n中文ABC`\n中文ABC，中文**API**文档，容量10μF，参考 https://a.com/文档API";
+  const changes=proseHints(text,[]).map(e=>({...e,newText:e.replacement}));
+  assert.equal(applyReplacementEdits(text,changes),"`code\n中文ABC`\n中文 ABC，中文 **API** 文档，容量 10 μF，参考 https://a.com/文档API");
+});
+test("deleted caption IDs are not assigned to new figures",()=>{
+ const text="![new](b.png)\n\n[Figure 1](#om-fig-1)";
+ assert.match(applyReplacementEdits(text,figurePlan(text,false).edits),/id="om-fig-2"/);
+});

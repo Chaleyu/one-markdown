@@ -496,3 +496,8 @@ for(const start of [0,1,3,7,63,64,127,128])for(const width of [1,2,3,8,32,64]){
     assert.deepEqual(restored.map(row=>row.wave),lanes.map(row=>row.wave));
   });
 }
+
+test("wave deletion and paste cannot leave a leading continuation",()=>{
+ assert.equal(editPeriods([{wave:"1...0"}],0,1,"delete")![0]!.wave,"1..0");
+ assert.equal(editPeriods([{wave:"0.1."}],0,1,"paste",["."]),undefined);
+});

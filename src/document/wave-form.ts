@@ -154,7 +154,12 @@ export function editPeriods(rows:WaveRow[],start:number,width:number,action:"ins
     const removed=row.wave.slice(start,end);
     const inserted=action==="insert"?(start?".":"x").repeat(width):action==="delete"?"":clip[i]!;
     if(row.data!=null && (removed.match(/[=2-9]/g)?.length??0)!==(inserted.match(/[=2-9]/g)?.length??0))return;
-    const wave=row.wave.slice(0,start)+inserted+row.wave.slice(end);
+    let wave=row.wave.slice(0,start)+inserted+row.wave.slice(end);
+    if(!start && wave.startsWith(".")){
+      const inherited=removed.replace(/\.+$/,"").slice(-1);
+      if(action!=="delete" || !/^[01xzhHlLpPnN]$/.test(inherited))return;
+      wave=inherited+wave.slice(1);
+    }
     if(!wave || wave.length>2048)return;
     const change:WaveRow={wave};
     if(row.node!=null && action!=="paste"){

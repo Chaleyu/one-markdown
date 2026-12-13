@@ -41,6 +41,8 @@ export function figurePlan(source: string, chinese: boolean) {
   const lines = splitTextLines(source), eol = preferredLineEnding(source);
   const anchors = documentAnchors(source);
   const reserved = new Set(anchors.targets.map(h => h.slug));
+  const links=localLinks(source);
+  for(const link of links)if(!link.file && /^om-(fig|tab)-\d+$/.test(link.fragment))reserved.add(link.fragment);
   const labels = new Map<string,string>();
   const existing = [];
   const edits: ReplacementEdit[] = [];
@@ -87,7 +89,6 @@ export function figurePlan(source: string, chinese: boolean) {
       throw new Error("Orphan caption on line " + (target.line + 1) + ". Move it above its figure or table before renumbering.");
     }
   }
-  const links = localLinks(source);
   const ranges = destinationRanges(source,links,new Set([...labels.keys()].map(id => "#" + id)));
   for (const [i,link] of links.entries()) {
     const range = ranges.get(i), label = labels.get(link.fragment);

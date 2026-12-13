@@ -12,7 +12,7 @@ export function trackInlineLines(parser: MarkdownIt) {
     const push = state.push.bind(state);
     state.push = (type, tag, nesting) => {
       const token = push(type, tag, nesting);
-      if (type === "link_open" || type === "image" || type === "html_inline") {
+      if (type === "softbreak" || type === "hardbreak" || type === "link_open" || type === "image" || type === "html_inline") {
         while (offset < state.pos) if (state.src[offset++] === "\n") line++;
         token.meta = { ...token.meta, sourceLine: line };
       }

@@ -121,6 +121,7 @@ window.addEventListener("message",({data})=>{
       drag=undefined;draw();
     };
   }
+  let initialized=false;
   function draw(){
     error.textContent="";cells.length=0;table.replaceChildren();
     const head=table.insertRow();
@@ -150,7 +151,7 @@ window.addEventListener("message",({data})=>{
         tr.insertCell().append(el);return el;
       });
     });
-    highlight();draft();
+    highlight();if(initialized)draft();initialized=true;
   }
   draw();
 },{once:true});

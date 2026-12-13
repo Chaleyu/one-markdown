@@ -24,9 +24,15 @@ export function openGrid(context:vscode.ExtensionContext) {
   panel.webview.onDidReceiveMessage(async message=>{
     if(message?.type==="ready"){
       const draft=saved.get(key);
-      const resume=draft?.version===version && await vscode.window.showInformationMessage(
-        vscode.l10n.t("Restore the unsaved table draft?"),{modal:true},vscode.l10n.t("Restore"))===vscode.l10n.t("Restore");
-      return panel.webview.postMessage({values,...(resume?draft:{}),zh:vscode.env.language==="zh-cn"});
+      if(draft?.version===version){
+        const restore=vscode.l10n.t("Restore"),original=vscode.l10n.t("Open original"),discard=vscode.l10n.t("Discard draft");
+        const choice=await vscode.window.showInformationMessage(vscode.l10n.t("Restore the unsaved table draft?"),
+          {modal:true},restore,original,discard);
+        if(!choice){panel.dispose();return;}
+        if(choice===restore)return panel.webview.postMessage({...draft,zh:vscode.env.language==="zh-cn"});
+        if(choice===discard)saved.delete(key);
+      }
+      return panel.webview.postMessage({values,zh:vscode.env.language==="zh-cn"});
     }
     if(message?.type==="discard"){saved.delete(key);panel.dispose();return;}
     if(message?.type==="draft" && !busy && document.version===version){
