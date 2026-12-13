@@ -37,6 +37,8 @@
 !assets/licenses/highlight-js-LICENSE.txt
 !assets/licenses/parse5-LICENSE.txt
 !assets/licenses/entities-LICENSE.txt
+!out/pdf-preview.mjs
+!assets/licenses/PDF.js-LICENSE.txt
 !out/table-grid.js
 !out/wave-form.js
 !out/writing-worker.cjs

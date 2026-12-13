@@ -5,6 +5,7 @@ const path = require("node:path");
 const vscode = require("vscode");
 
 const commandIds = [
+  "mde.exportPreview",
   "mde.table.grid",
   "mde.wavedrom.removeTemplate",
   "mde.wavedrom.saveTemplate",

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.3.9 - 2026-12-13
+
+- Preview compiled PDFs offline in memory. Export linked lists of managed captions, chapter-relative figure numbers and explicit page breaks.
+
 ## 0.3.8 - 2026-12-13
 
 - Offer opt-in Chinese writing hints and single Quick Fix actions for mixed spacing, punctuation, units and configured terms.

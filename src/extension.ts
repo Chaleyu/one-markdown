@@ -121,6 +121,7 @@ const pdfExportService = new PdfExportService({
 });
 
 import { chineseHints } from "./extension/chinese-hints";
+import { previewPdf } from "./extension/pdf-preview";
 import { registerExplorer } from "./extension/explorer";
 
 export function activate(context: vscode.ExtensionContext): MdeExtensionApi {
@@ -142,6 +143,21 @@ export function activate(context: vscode.ExtensionContext): MdeExtensionApi {
     registerWaveInput(context),
     vscode.commands.registerCommand("mde.wavedrom.editForm", () => editWaveForm(context)),
     registerWritingTools(context),
+    vscode.commands.registerCommand("mde.exportPreview", async () => {
+      const document = await resolveMarkdownDocument(undefined);
+      if(!document)return;
+      const version=document.version;
+      try {
+        const result=await runPdfExportProgress(async (_,token)=>{
+          const exported=await exportPdfWithHost(document,token);
+          if(token.isCancellationRequested) return;
+          return exported;
+        });
+        if(result && !document.isClosed && document.version===version) previewPdf(context,result.pdf);
+      } catch(error) {
+        if(!(error instanceof vscode.CancellationError)) await showExportFailure(document,"PDF preview",error);
+      }
+    }),
     registerSpreadsheet(),
     vscode.commands.registerCommand("mde.exportBook", async () => {
       try {
@@ -1213,6 +1229,8 @@ function exportPaperOverrides(): Partial<ExportPaperTheme> {
     margin: configuration.get("preset") === "compact" ? "12mm" : margin,
     fontSizePt: configuration.get("preset") === "compact" ? 9 : fontSizePt,
     pageNumbers: pageNumbers || configuration.get("preset") === "report",
+    figureList: configuration.get<boolean>("figureList", false),
+    chapterFigures: configuration.get<boolean>("chapterFigures", false),
     subtitle: configuration.get<string>("subtitle", ""),
     watermark: configuration.get<string>("watermark", ""),
     numberHeadings: configuration.get<boolean>("numberHeadings", false),

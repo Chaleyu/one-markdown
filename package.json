@@ -3,7 +3,7 @@
   "displayName": "One Markdown",
   "icon": "media/icon.png",
   "description": "%description%",
-  "version": "0.3.8",
+  "version": "0.3.9",
   "l10n": "./l10n",
   "publisher": "chale",
   "license": "MIT",
@@ -118,7 +118,8 @@
     "onCommand:mde.images.rename",
     "onCommand:mde.wavedrom.saveTemplate",
     "onCommand:mde.wavedrom.removeTemplate",
-    "onCommand:mde.table.grid"
+    "onCommand:mde.table.grid",
+    "onCommand:mde.exportPreview"
   ],
   "main": "./out/extension.cjs",
   "contributes": {
@@ -136,6 +137,12 @@
       "./out/preview.js"
     ],
     "commands": [
+      {
+        "command": "mde.exportPreview",
+        "title": "%command.exportPreview%",
+        "category": "One Markdown",
+        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
+      },
       {
         "command": "mde.table.grid",
         "title": "%command.table.grid%",
@@ -677,6 +684,10 @@
     ],
     "menus": {
       "commandPalette": [
+        {
+          "command": "mde.exportPreview",
+          "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
+        },
         {
           "command": "mde.table.grid",
           "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
@@ -1532,6 +1543,16 @@
           "default": false,
           "description": "%setting.chineseHints%",
           "scope": "resource"
+        },
+        "mde.export.figureList": {
+          "type": "boolean",
+          "default": false,
+          "description": "%setting.mde.export.figureList%"
+        },
+        "mde.export.chapterFigures": {
+          "type": "boolean",
+          "default": false,
+          "description": "%setting.mde.export.chapterFigures%"
         }
       }
     },

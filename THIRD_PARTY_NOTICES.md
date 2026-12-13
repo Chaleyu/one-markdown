@@ -2,6 +2,7 @@
 
 one-markdown bundles the following runtime packages:
 
+- PDF.js 6.4.299 — Apache-2.0 (bundled and minified for offline PDF preview, see `assets/licenses/PDF.js-LICENSE.txt`)
 - Pele 1.13.0 — MIT
 - WaveDrom 3.5.0 — MIT
 - onml 2.1.0 — MIT

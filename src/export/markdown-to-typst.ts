@@ -77,6 +77,7 @@ interface BuilderContext {
   readonly labelPrefix: string;
   readonly book?: ChapterLinks;
   readonly targets?: ChapterTargets;
+  readonly figures: Map<string,string>;
   readonly equationIds: ReadonlySet<string>;
   readonly footnotes: Map<string, FootnoteDefinition>;
   readonly mathMacros?: MathMacroConfig;
@@ -147,19 +148,36 @@ export async function markdownToTypst(
   const hash = createHash("sha256");
   const book = chapters.length > 1 ? new ChapterLinks() : undefined;
   // Build the index before rendering so forward links work as well as backlinks.
+  const directory:string[]=[];
+  let chapterNumber=0, fig=0, tab=0;
   const prepared = chapters.map((chapter, index) => {
     const prefix = book ? `chapter-${index + 1}-` : "";
     try {
       const tokens = markdown.parse(blankFrontMatterLines(chapter.markdown), {});
       const captions = [...equationCaptions(tokens).values()];
-      const targets = book?.add(chapter.documentUri, prefix, tokens, captions);
-      return { chapter, tokens, captions, prefix, targets };
+      const figures=new Map<string,string>();
+      for(const [i,token] of tokens.entries()){
+        if(token.level===0 && token.type==="heading_open" && token.tag==="h1"){
+          chapterNumber++;fig=tab=0;
+        }
+        if(token.type!=="paragraph_open" || token.level!==0)continue;
+        const m=/^<a id="(om-(fig|tab)-\d+)"><\/a> \*\*(Figure|Table|图|表) (\d+)\*\*$/.exec(tokens[i+1]?.content??"");
+        if(!m)continue;
+        const id=m[1]!;
+        if(figures.has(id))throw new Error("Duplicate caption "+id);
+        const n=m[2]==="fig"?++fig:++tab;
+        const title=m[3]+" "+(shared.paper.chapterFigures && chapterNumber ? chapterNumber+"-"+n : m[4]);
+        figures.set(id,title);
+        directory.push("#link(<"+prefix+id+">)["+title+"]");
+      }
+      const targets = book?.add(chapter.documentUri, prefix, tokens, [...captions,...Array.from(figures.keys(),id=>({id}))]);
+      return { chapter, tokens, captions, figures, prefix, targets };
     } catch (error) {
       if (book && error instanceof Error) error.message = `Chapter ${index + 1} (${chapter.documentUri}): ${error.message}`;
       throw error;
     }
   });
-  for (const [index, { chapter, tokens, captions, prefix, targets }] of prepared.entries()) {
+  for (const [index, { chapter, tokens, captions, figures, prefix, targets }] of prepared.entries()) {
     // Chapter-local parsers keep duplicate footnote names, anchors and relative
     // image paths independent. The entire volume shares one resource budget.
     if (chapters.length > 1) hash.update(JSON.stringify([chapter.documentUri, chapter.markdown.length]));
@@ -167,7 +185,7 @@ export async function markdownToTypst(
     const context: BuilderContext = {
       ...shared,
       source: chapter,
-      labelPrefix: prefix, book, targets,
+      labelPrefix: prefix, book, targets, figures,
       equations: new Map(captions.map(item => [item.token, item])),
       equationIds: new Set(captions.map(item => item.id)),
       footnotes: new Map(collectFootnotes(tokens)),
@@ -185,7 +203,7 @@ export async function markdownToTypst(
     }
   }
   for (const chapter of chapters) await assertDocumentCurrent(chapter);
-  const typstSource = buildDocument(bodies.join("\n\n#pagebreak(weak: true)\n\n"), shared.paper);
+  const typstSource = buildDocument(bodies.join("\n\n#pagebreak(weak: true)\n\n"), shared.paper,directory);
   return {
     typstSource,
     assets: shared.assets,
@@ -215,6 +233,12 @@ async function renderBlocks(
       const inline = tokens[index + 1];
       if (inline?.type !== "inline") {
         throw new UnsupportedMarkdownStructureError("empty paragraph", line);
+      }
+      const figureId=/^<a id="(om-(?:fig|tab)-\d+)"><\/a> \*\*(?:Figure|Table|图|表) \d+\*\*$/.exec(inline.content)?.[1];
+      if(figureId && context.figures.has(figureId)){
+        blocks.push("#block(sticky: true)[#strong["+context.figures.get(figureId)+"]] <"+context.labelPrefix+figureId+">");
+        index+=3;
+        continue;
       }
       const equation = context.equations.get(inline);
       if (equation) {
@@ -373,6 +397,11 @@ async function renderBlocks(
     }
 
     if (token.type === "html_block") {
+      if(token.level===0 && token.content.trim()==="<!-- pagebreak -->"){
+        blocks.push("#pagebreak(weak: true)");
+        index++;
+        continue;
+      }
       const details = await renderDetailsBlock(
         tokens,
         index,
@@ -1060,8 +1089,13 @@ async function renderInline(
       case "link_open": {
         const href = token.attrGet("href") ?? "";
         const target = context.book?.resolve(context.source.documentUri, href) ??
-          (href.startsWith("#") && context.equationIds.has(href.slice(1))
+          (href.startsWith("#") && (context.equationIds.has(href.slice(1)) || context.figures.has(href.slice(1)))
             ? context.labelPrefix + href.slice(1) : undefined);
+        if(href.startsWith("#") && context.figures.has(href.slice(1))){
+          const i=tokens.indexOf(token), label=tokens[i+1];
+          if(label?.type==="text" && /^(Figure|Table|图|表) \d+$/.test(label.content) && tokens[i+2]?.type==="link_close")
+            label.content=context.figures.get(href.slice(1))!;
+        }
         const destination = target ? `<${target}>` : quoteTypst(validateLink(href));
         output.push(`#link(${destination})[`);
         break;
@@ -1449,7 +1483,7 @@ function renderImageAsset(
   return `#align(center)[#image(${quoteTypst(path)}, ${sizing})]`;
 }
 
-function buildDocument(body: string, paper: ExportPaperTheme): string {
+function buildDocument(body: string, paper: ExportPaperTheme,directory:string[]): string {
   const color = (value: string): string => `rgb(${quoteTypst(value)})`;
   const documentOptions = documentOptionsFor(paper);
   return [
@@ -1482,6 +1516,9 @@ function buildDocument(body: string, paper: ExportPaperTheme): string {
       "#pagebreak(weak: true)"
     ] : []),
     ...(paper.contents ? [`#outline(depth: ${paper.outlineDepth})`, "#pagebreak(weak: true)"] : []),
+    ...(paper.figureList && directory.length ? [
+      paper.language.startsWith("zh") ? "#strong[图表目录]" : "#strong[Figures and tables]",
+      directory.join("\n\n"),"#pagebreak(weak: true)"] : []),
     body,
     ""
   ].join("\n");

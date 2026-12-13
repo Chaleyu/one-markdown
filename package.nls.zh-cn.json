@@ -152,5 +152,8 @@
   "command.wavedrom.saveTemplate": "保存 WaveDrom 工作区模板",
   "command.wavedrom.removeTemplate": "删除已保存的 WaveDrom 模板",
   "command.table.grid": "打开表格网格编辑器",
-  "setting.chineseHints": "检查纯文本中的中文混排、单位和术语。通过快速修复逐项应用。"
+  "setting.chineseHints": "检查纯文本中的中文混排、单位和术语。通过快速修复逐项应用。",
+  "command.exportPreview": "预览 PDF（不保存）",
+  "setting.mde.export.figureList": "在 PDF 中加入带链接的图表目录。",
+  "setting.mde.export.chapterFigures": "按一级标题分别为 PDF 图表编号。"
 }

@@ -472,3 +472,14 @@ test("cover, outline and top-level chapter breaks compile with escaped metadata"
   assert.equal(result.typstSource.match(/#pagebreak/g)?.length, 3);
   assert.equal(Buffer.from(result.pdf.subarray(0,5)).toString(), "%PDF-");
 });
+
+test("managed table directory, chapter numbering, links and explicit page breaks compile",async()=>{
+  const result=await markdownToPdf({
+    source:{documentUri:"file:///a.md",markdown:'# Start\n\n[Table 3](#om-tab-2)\n\n<!-- pagebreak -->\n\n<a id="om-tab-2"></a> **Table 3**\n\n|A|B|\n|---|---|\n|1|2|'},
+    resources:{async readImage(){throw Error("Unexpected image");}},
+    typst:createTypstRuntime({readAsset:f=>readFile(f)}),paper:{chapterFigures:true,figureList:true}
+  });
+  assert.equal(result.typstSource.match(/#link\(<om-tab-2>\)\[Table 1-1\]/g)?.length,2);
+  assert.equal(result.typstSource.match(/#pagebreak/g)?.length,2);
+  assert.ok(result.pdf.length);
+});

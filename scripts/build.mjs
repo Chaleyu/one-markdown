@@ -49,6 +49,15 @@ const buildResults = await Promise.all([
   }),
   build({
     ...sharedOptions,
+    entryPoints: ["src/webview/pdf-preview.mjs"],
+    format: "esm",
+    minify:true,
+    sourcemap:false,
+    outfile: path.join(outputDirectory, "pdf-preview.mjs"),
+    platform: "browser"
+  }),
+  build({
+    ...sharedOptions,
     entryPoints: ["src/webview/table-grid.ts"],
     format: "iife",
     outfile: path.join(outputDirectory, "table-grid.js"),
