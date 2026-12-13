@@ -647,3 +647,10 @@ test("flat SVD round trips addresses, reset masks and enum constants",()=>{
  assert.throws(()=>importSvd("<!DOCTYPE device>"+xml));
  assert.throws(()=>importSvd(xml.replace("<register>","<register derivedFrom='CTRL'>")));
 });
+
+import {svgDimensions} from "../src/document/png";
+test("SVG metadata reads root dimensions without nested attributes",()=>{
+ assert.equal(svgDimensions("<svg width='45px' height='2'><image width='120'/></svg>"),"45 × 2 px");
+ assert.equal(svgDimensions("<svg width='100%' viewBox='0 0 100 56'/>"),"viewBox 100 × 56");
+ assert.equal(svgDimensions("<svg><rect width='20' height='5'/></svg>"),undefined);
+});

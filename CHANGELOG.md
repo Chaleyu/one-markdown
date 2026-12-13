@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.8.6 - 2026-12-13
+
+- Inspect SVG dimensions and review deduplicated output savings in a session-only conversion history.
+
 ## 0.8.5 - 2026-12-13
 
 - Edit matrix cells, select KaTeX errors, copy SVG markup and preview supported LaTeX in Typst.

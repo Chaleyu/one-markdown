@@ -1,4 +1,4 @@
-import {registerImagePaste,convertImages} from "./convert-images";
+import {conversionHistory,registerImagePaste,convertImages} from "./convert-images";
 import {bookTools} from "./chapters";
 import {formula} from "./formula";
 import { compilerInfo, type Backend } from "../typst/compiler";
@@ -409,6 +409,7 @@ async function manageImages() {
   if (!editor) return;
   const item = await vscode.window.showQuickPick([
     {label:vscode.env.language==="zh-cn"?"浏览图片与引用":"Browse images and references",command:"browse"},
+    {label:vscode.env.language==="zh-cn"?"查看转换记录":"Conversion history",command:"history"},
     {label:vscode.env.language==="zh-cn"?"转换与裁剪":"Convert and crop",command:"mde.images.convert"},
     {label:vscode.env.language==="zh-cn"?"重命名与更新引用":"Rename and update references",command:"mde.images.rename"},
     {label: vscode.l10n.t("Copy and consolidate images"), command: "mde.images.organize"},
@@ -417,6 +418,7 @@ async function manageImages() {
     {label: vscode.l10n.t("Configure image copies"), command: "workbench.action.openSettings"}
   ]);
   if (item && activeSourceEditor() === editor) {
+    if(item.command==="history")return conversionHistory();
     if(item.command==="browse"){
       const resources=require(require("node:path").join(__dirname,"resource-commands.cjs")) as typeof import("./resource-commands");
       await resources.browseImages(editor.document);return;

@@ -1,5 +1,6 @@
 import { imageReferences } from "../document/catalog";
-import { imagePrefix } from "../document/png";
+import {boundedFile} from "../document/local-files";
+import { svgDimensions,imagePrefix } from "../document/png";
 import { renameImage } from "./rename-image";
 import { reviewChanges } from "./diff";
 import { imageChanges } from "../document/backlinks";
@@ -301,10 +302,15 @@ export async function browseImages(document:vscode.TextDocument){
     const choices=items.filter(r=>r.categories[category.i]).map((r,i)=>i<150?r:{...r,iconPath:undefined});
     const item=await vscode.window.showQuickPick(choices,{title:category.label,matchOnDescription:true});
     if(!item||!vscode.workspace.isTrusted)return;
+    let detail=item.label;
+    if(item.size!==undefined&&item.size<=2097152&&/\.svg$/i.test(item.file)){
+      const size=svgDimensions((await boundedFile(root,item.file,2097152)).toString("utf8"));
+      detail+=" · "+(size??(zh?"未确定 SVG 尺寸":"Unknown SVG dimensions"));
+    }
     const pick=await vscode.window.showQuickPick([
       ...(item.size===undefined?[]:[{label:zh?"预览图片":"Open preview",line:-1,file:item.file}]),
       ...item.refs.map(r=>({label:path.relative(root,r.file)+" · "+(r.line+1),file:r.file,line:r.line}))
-    ],{title:item.label});
+    ],{title:detail});
     if(!pick||!vscode.workspace.isTrusted||!inside(root,await realpath(pick.file)))return;
     const uri=vscode.Uri.file(pick.file);
     if(pick.line<0)await vscode.commands.executeCommand("vscode.open",uri);

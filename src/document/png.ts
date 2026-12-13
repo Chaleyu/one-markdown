@@ -40,3 +40,16 @@ export async function smallerPng(input: Buffer) {
     return Buffer.concat([input.subarray(0, start), chunk, input.subarray(end)]);
   } catch { return input; }
 }
+
+// Inspect the SVG root only. Never load styles, scripts or linked resources.
+export function svgDimensions(source:string){
+  const root=/^\s*(?:<\?xml[^>]*>\s*)?(?:<!--[\s\S]*?-->\s*)*<svg\b([^>]*)>/i.exec(source.slice(0,16384))?.[1];
+  if(!root)return;
+  const attr=(key:string)=>new RegExp("\\s"+key+"\\s*=\\s*['\"]([^'\"]+)['\"]","i").exec(root)?.[1]?.trim();
+  const size=(key:string)=>Number(/^([\d.]+)(?:px)?$/.exec(attr(key)??"")?.[1]);
+  const view=attr("viewBox")?.split(/[,\s]+/).map(Number);
+  const valid=(w?:number,h?:number)=>Number.isFinite(w)&&Number.isFinite(h)&&w!>0&&h!>0;
+  const w=size("width"),h=size("height");
+  if(valid(w,h))return w+" × "+h+" px";
+  if(view?.length===4&&valid(view[2],view[3]))return "viewBox "+view[2]+" × "+view[3];
+}

@@ -4,6 +4,13 @@ import path from "node:path";
 import {writeFile,realpath} from "node:fs/promises";
 import {boundedFile} from "../document/local-files";
 
+const reports:string[]=[];
+export async function conversionHistory(){
+  const pick=await vscode.window.showQuickPick(reports.map((content,i)=>({label:content.split("\n")[0]!,content,description:String(i+1)})),
+    {title:vscode.env.language==="zh-cn"?"本次会话的转换记录":"Conversion history for this session"});
+  if(pick)await vscode.window.showTextDocument(await vscode.workspace.openTextDocument({content:pick.content,language:"plaintext"}));
+}
+
 export async function convertImages(context:vscode.ExtensionContext){
   const zh=vscode.env.language==="zh-cn";
   const files=await vscode.window.showOpenDialog({canSelectMany:true,filters:{Images:["jpg","jpeg","png","webp"]},
@@ -24,7 +31,7 @@ export async function convertImages(context:vscode.ExtensionContext){
   const panel=vscode.window.createWebviewPanel("oneMarkdown.convert",zh?"转换图片":"Convert images",vscode.ViewColumn.Beside,
     {enableScripts:true,retainContextWhenHidden:true,localResourceRoots:[root]});
   const src=panel.webview.asWebviewUri(vscode.Uri.joinPath(root,"convert-images.js"));
-  let originalBytes=0;
+  let originalBytes=0,totalBefore=0,totalAfter=0;
   let index=-1,busy=false,closed=false;
   const outputs=new Map<string,string>(),lines:string[]=[];
   panel.onDidDispose(()=>{closed=true;});
@@ -38,6 +45,8 @@ export async function convertImages(context:vscode.ExtensionContext){
         const bytes=Buffer.from(m.bytes),hash=createHash("sha256").update(bytes).digest("hex");
         const dest=outputs.get(hash)??name+"-"+hash.slice(0,10)+"."+format;
         if(!outputs.has(hash))await writeFile(path.join(dir,dest),bytes,{flag:"wx"});
+        totalBefore+=originalBytes;
+        if(!outputs.has(hash))totalAfter+=bytes.length;
         outputs.set(hash,dest);
         lines.push(name+" → "+dest+" ("+originalBytes+" → "+bytes.length+" B)");
       }catch{lines.push("× "+name);}
@@ -54,9 +63,12 @@ export async function convertImages(context:vscode.ExtensionContext){
       }catch{lines.push("× "+path.basename(file));}
     }
     if(!closed){
+      const detail=[new Date().toLocaleString()+" · "+format+" · "+totalBefore+" → "+totalAfter+" B"+
+        (totalBefore?" ("+((totalAfter/totalBefore-1)*100).toFixed(1)+"%)":""),dir,...lines].join("\n");
+      reports.unshift(detail);reports.splice(10);
       panel.dispose();
       void vscode.window.showInformationMessage((zh?"已生成图片数 ":"Images created ")+outputs.size,
-        {modal:true,detail:dir+"\n"+lines.join("\n")});
+        {modal:true,detail});
     }
   });
   panel.webview.html='<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'nonce-'+nonce+'\'"><output></output><script nonce="'+nonce+'" src="'+src+'"></script>';
