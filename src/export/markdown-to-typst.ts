@@ -258,6 +258,9 @@ async function renderBlocks(
       const mathArea = containsInlineMath(children)
         ? "mde-inline-heading-area"
         : undefined;
+      if (level === 1 && token.level === 0 && context.paper.breakBeforeH1 && blocks.length) {
+        blocks.push("#pagebreak(weak: true)");
+      }
       const label = token.level === 0 && line !== undefined ? context.targets?.headings.get(line) : undefined;
       const rendered = `${"=".repeat(level)} ${await renderInline(
         children,
@@ -1472,6 +1475,12 @@ function buildDocument(body: string, paper: ExportPaperTheme): string {
     ...(body.includes("#mde-task-checkbox(checked:")
       ? taskListDefinitions(paper)
       : []),
+    ...(paper.cover ? [
+      `#align(center + horizon)[#text(size: 26pt, weight: "bold", ${quoteTypst(paper.title || "Markdown")})`,
+      `#v(1em) #text(size: 14pt, ${quoteTypst(paper.author)})]`,
+      "#pagebreak(weak: true)"
+    ] : []),
+    ...(paper.contents ? [`#outline(depth: ${paper.outlineDepth})`, "#pagebreak(weak: true)"] : []),
     body,
     ""
   ].join("\n");

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.1.20 - 2026-12-13
+
+- PDF report and compact presets, optional title and contents pages, and page breaks before top-level H1 headings are available under mde.export. Combined PDF remembers the order of reselected files in this workspace. HTML has script-free light and dark reading modes.
+
 ## 0.1.19 - 2026-12-13
 
 - Edit flat WaveDrom signal and register rows with a live SVG preview, reordering, period and phase controls. Apply rewrites the fence body as JSON without comments. JSON5 syntax errors reveal their source location. UART and SPI mode 3 templates are included.

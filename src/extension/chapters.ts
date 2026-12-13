@@ -1,7 +1,7 @@
 import * as vscode from "vscode";
 import { markdownFile, maxDocumentBytes } from "../document/resource-audit";
 
-export async function chooseChapters(): Promise<vscode.TextDocument[] | undefined> {
+export async function chooseChapters(state: vscode.Memento): Promise<vscode.TextDocument[] | undefined> {
   if (!vscode.workspace.isTrusted) throw new Error(vscode.l10n.t("Select files in a trusted workspace."));
   const files = await vscode.window.showOpenDialog({
     canSelectMany: true,
@@ -11,6 +11,11 @@ export async function chooseChapters(): Promise<vscode.TextDocument[] | undefine
   if (!files?.length) return;
   if (files.length < 2 || files.length > 64) throw new Error(vscode.l10n.t("Choose 2–64 Markdown documents."));
   const remaining = [...files].sort((a, b) => a.path.localeCompare(b.path, undefined, { numeric: true }));
+  const key = "oneMarkdown.chapterOrder";
+  const saved = state.get<string[]>(key, []);
+  if (saved.length === remaining.length && remaining.every(uri => saved.includes(uri.toString()))) {
+    remaining.sort((a,b) => saved.indexOf(a.toString()) - saved.indexOf(b.toString()));
+  }
   const ordered: vscode.Uri[] = [];
   while (remaining.length > 1) {
     const choices = remaining.map((uri, index) => ({
@@ -38,5 +43,6 @@ export async function chooseChapters(): Promise<vscode.TextDocument[] | undefine
     if (size > maxDocumentBytes) throw new Error(vscode.l10n.t("The combined Markdown exceeds 2 MiB."));
     documents.push(doc);
   }
+  await state.update(key, ordered.map(uri => uri.toString()));
   return documents;
 }

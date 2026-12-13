@@ -3,7 +3,7 @@
   "displayName": "One Markdown",
   "icon": "media/icon.png",
   "description": "%description%",
-  "version": "0.1.19",
+  "version": "0.1.20",
   "l10n": "./l10n",
   "publisher": "chale",
   "license": "MIT",
@@ -1255,6 +1255,31 @@
           ],
           "default": "number",
           "description": "%setting.mde.export.pageNumberFormat%"
+        },
+        "mde.export.preset": {
+          "type": "string",
+          "enum": [
+            "custom",
+            "report",
+            "compact"
+          ],
+          "default": "custom",
+          "description": "%setting.mde.export.preset%"
+        },
+        "mde.export.cover": {
+          "type": "boolean",
+          "default": false,
+          "description": "%setting.mde.export.cover%"
+        },
+        "mde.export.contents": {
+          "type": "boolean",
+          "default": false,
+          "description": "%setting.mde.export.contents%"
+        },
+        "mde.export.breakBeforeH1": {
+          "type": "boolean",
+          "default": false,
+          "description": "%setting.mde.export.breakBeforeH1%"
         }
       }
     },

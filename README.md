@@ -64,6 +64,8 @@ Run these commands from the Command Palette in a Markdown source editor. They op
 
 - **0.1.19** Edit flat WaveDrom signal and register rows with a live SVG preview, reordering, period and phase controls. Apply rewrites the fence body as JSON without comments. JSON5 syntax errors reveal their source location. UART and SPI mode 3 templates are included.
 
+- **0.1.20** PDF report and compact presets, optional title and contents pages, and page breaks before top-level H1 headings are available under mde.export. Combined PDF remembers the order of reselected files in this workspace. HTML has script-free light and dark reading modes.
+
 ## Versioning
 
 One Markdown follows [Semantic Versioning](https://semver.org/lang/zh-CN/).
@@ -660,15 +662,15 @@ The extension ID is `chale.one-markdown`. If you installed the earlier
 duplicate commands. Update any `editor.defaultFormatter` entries using the old ID.
 
 The packaged extension is written to
-`dist/one-markdown-0.1.19.vsix`. Install it with:
+`dist/one-markdown-0.1.20.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.1.19.vsix
+code --install-extension dist/one-markdown-0.1.20.vsix
 ```
 
 `pnpm package` keeps only the current candidate in `dist`: after a successful
 package it removes older `one-markdown-*.vsix` and checksum files and writes a
-fresh `<name>-<version>.vsix.sha256`. Current version: 0.1.19. Historical package hashes in project
+fresh `<name>-<version>.vsix.sha256`. Current version: 0.1.20. Historical package hashes in project
 reports remain as evidence, but old VSIX files are no longer retained.
 
 ## Scope

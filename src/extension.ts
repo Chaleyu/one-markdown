@@ -140,7 +140,7 @@ export function activate(context: vscode.ExtensionContext): MdeExtensionApi {
     registerSpreadsheet(),
     vscode.commands.registerCommand("mde.exportBook", async () => {
       try {
-        const chapters = await chooseChapters();
+        const chapters = await chooseChapters(context.workspaceState);
         if (chapters?.length) await pdfExportService.run(chapters[0]!.uri, chapters.slice(1));
       } catch (error) {
         void vscode.window.showErrorMessage("Combined PDF: " + (error instanceof Error ? error.message : String(error)));
@@ -1189,9 +1189,12 @@ function exportPaperOverrides(): Partial<ExportPaperTheme> {
       custom
     ),
     pageSize,
-    margin,
-    fontSizePt,
-    pageNumbers,
+    margin: configuration.get("preset") === "compact" ? "12mm" : margin,
+    fontSizePt: configuration.get("preset") === "compact" ? 9 : fontSizePt,
+    pageNumbers: pageNumbers || configuration.get("preset") === "report",
+    cover: configuration.get("preset") === "report" || configuration.get<boolean>("cover", false),
+    contents: configuration.get("preset") === "report" || configuration.get<boolean>("contents", false),
+    breakBeforeH1: configuration.get("preset") === "report" || configuration.get<boolean>("breakBeforeH1", false),
     header,
     footer,
     title,

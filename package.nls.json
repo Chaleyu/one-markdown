@@ -122,5 +122,9 @@
   "command.images.batchName": "Batch Name and Consolidate Images",
   "command.equations.goTo": "Go to Equation",
   "command.equations.check": "Check Equation Numbers and References",
-  "command.wavedrom.editForm": "Edit WaveDrom Visually"
+  "command.wavedrom.editForm": "Edit WaveDrom Visually",
+  "setting.mde.export.preset": "Report enables cover, contents, page numbers and chapter breaks. Compact uses 12mm margins and 9pt text. Custom uses the settings below.",
+  "setting.mde.export.cover": "Generate a PDF cover with the configured title and author.",
+  "setting.mde.export.contents": "Insert a PDF contents page using the configured outline depth.",
+  "setting.mde.export.breakBeforeH1": "Start each top-level H1 on a new PDF page."
 }

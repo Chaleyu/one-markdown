@@ -161,7 +161,9 @@ export async function standaloneHtml(request: HtmlRequest, diagram: typeof rende
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${escape(title)}</title><style>${styles(paper)}</style></head>
-<body>${nav ? '<nav aria-label="Contents"><strong>Contents</strong>' + nav + '</nav>' : ""}
+<body><aside aria-label="Theme"><label><input type="radio" name="theme" checked>Original</label>
+<label><input type="radio" name="theme" id="mde-day">Light</label>
+<label><input type="radio" name="theme" id="mde-night">Dark</label></aside>${nav ? '<nav aria-label="Contents"><strong>Contents</strong>' + nav + '</nav>' : ""}
 <main>${parts.join("")}</main></body></html>`;
   if (Buffer.byteLength(html) > 56 * 1024 * 1024) throw new Error("HTML output exceeds 56 MiB.");
   return html;
@@ -185,5 +187,13 @@ table{display:block;overflow:auto;border-collapse:collapse}th,td{padding:.45em .
 th{background:${p.tableHeader}}math[display=block]{overflow:auto;padding:1em 0}
 @media(min-width:960px){body:has(nav){display:grid;grid-template-columns:14rem minmax(0,1fr);gap:3rem}
 nav{position:sticky;top:3rem;max-height:85vh;overflow:auto;align-self:start}main{width:100%}}
-@media print{nav{display:none}body{padding:0}pre{white-space:pre-wrap}}`;
+aside{grid-column:1/-1;text-align:right;font-size:.85rem;margin-bottom:1rem}
+@media screen{
+body:has(#mde-day:checked){--bg:#fff;--fg:#24292f;--soft:#f3f5f7;--link:#095baa}
+body:has(#mde-night:checked){--bg:#15191e;--fg:#e2e8f0;--soft:#262e38;--link:#8cc9ff}
+body:has(aside input[id]:checked){color:var(--fg);background:var(--bg)}
+body:has(aside input[id]:checked) :is(a,summary,.hljs-keyword,.hljs-number,.hljs-string,.hljs-title,.hljs-comment){color:var(--link)}
+body:has(aside input[id]:checked) :is(pre,code,th,blockquote){color:var(--fg);background:var(--soft)}
+}
+@media print{nav,aside{display:none}body{padding:0}pre{white-space:pre-wrap}}`;
 }

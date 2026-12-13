@@ -455,3 +455,15 @@ test("combined PDF links reach the selected chapter, duplicate Unicode heading a
   assert.deepEqual(destinations.map(d => d[0]), [2, 2, 2, 1]);
   assert.ok(destinations[0]![1]! > destinations[1]![1]! && destinations[1]![1]! > destinations[2]![1]!);
 });
+
+test("cover, outline and top-level chapter breaks compile with escaped metadata", { timeout: 120000 }, async () => {
+  const result = await markdownToPdf({
+    source: { documentUri: "file:///test.md", markdown: "# A\n\nFirst\n\n# B\n\nLast" },
+    resources: { async readImage() { throw new Error("Unexpected image"); } },
+    typst: createTypstRuntime({ readAsset: file => readFile(file) }),
+    paper: { cover: true, contents: true, breakBeforeH1: true, title: 'Title "#"', author: "作者" }
+  });
+  assert.match(result.typstSource, /#outline\(depth: 6\)/);
+  assert.equal(result.typstSource.match(/#pagebreak/g)?.length, 3);
+  assert.equal(Buffer.from(result.pdf.subarray(0,5)).toString(), "%PDF-");
+});
