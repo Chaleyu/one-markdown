@@ -24,10 +24,12 @@ function explicitAnchors(html: string, line: number, add: (target: TocHeading) =
 
 export function anchorIndex(tokens: readonly Token[], headings = headingsFromTokens(tokens)) {
   const slugs = new Set(headings.map(h => h.slug));
+  const duplicates: TocHeading[] = [];
   const ids = new Set<string>();
   const targets = [...headings];
   const add = (target: TocHeading) => {
-    if (!ids.has(target.slug) && !slugs.has(target.slug)) targets.push(target);
+    if (ids.has(target.slug) || slugs.has(target.slug)) duplicates.push(target);
+    else targets.push(target);
     ids.add(target.slug);
   };
   for (const token of tokens) {
@@ -41,7 +43,7 @@ export function anchorIndex(tokens: readonly Token[], headings = headingsFromTok
     }
   }
   return {
-    targets,
+    targets, duplicates,
     has: (fragment: string) => ids.has(fragment) || slugs.has(fragment.toLowerCase())
   };
 }

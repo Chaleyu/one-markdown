@@ -1,3 +1,4 @@
+import { trackInlineLines } from "./inline-lines";
 import { inside } from "./local-files";
 export { inside };
 import path from "node:path";
@@ -10,6 +11,7 @@ import type { ReplacementEdit } from "./text-lines";
 
 const parser = new MarkdownIt({ html: true }).use(footnote);
 installMathBlockRule(parser);
+trackInlineLines(parser);
 parser.inline.ruler.before("escape", "mde_math_inline", createMathInlineRule());
 
 export interface LocalLink {
@@ -40,7 +42,7 @@ export function localLinks(
       const file = href.split(/[?#]/, 1)[0]!;
       const fragment = href.split("#").slice(1).join("#");
       links.push({
-        href, image, line, endLine: block.map[1],
+        href, image, line: token.meta?.sourceLine === undefined ? line : block.map[0] + token.meta.sourceLine, endLine: block.map[1],
         file: decode(file), fragment: decode(fragment), suffix: href.slice(file.length)
       });
     }

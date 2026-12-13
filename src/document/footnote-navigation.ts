@@ -1,3 +1,4 @@
+import { createMathInlineRule, installMathBlockRule } from "./markdown-math-block";
 import MarkdownIt from "markdown-it";
 
 import type { ReplacementEdit } from "./text-lines";
@@ -73,6 +74,8 @@ interface InlineCodeRange extends MaskedRange {
 }
 
 const markdownParser = new MarkdownIt({ html: true });
+installMathBlockRule(markdownParser);
+markdownParser.inline.ruler.before("escape", "mde_math_inline", createMathInlineRule());
 
 export function inspectFootnotes(source: string): FootnoteIndex {
   if (typeof source !== "string") {
@@ -86,6 +89,7 @@ export function inspectFootnotes(source: string): FootnoteIndex {
   );
   const references: FootnoteOccurrence[] = [];
 
+  let line = 0;
   for (const match of source.matchAll(/\[\^([^\]\s]+)\]/gu)) {
     if (match.index === undefined || match[1] === undefined) {
       continue;
@@ -100,6 +104,7 @@ export function inspectFootnotes(source: string): FootnoteIndex {
     ) {
       continue;
     }
+    while (lines[line + 1] && lines[line + 1]!.start <= start) line++;
     references.push({
       kind: "reference",
       label: match[1],
@@ -107,7 +112,7 @@ export function inspectFootnotes(source: string): FootnoteIndex {
       end,
       labelStart: start + 2,
       labelEnd: end - 1,
-      line: countLinesBefore(source, start)
+      line
     });
   }
 
@@ -351,6 +356,7 @@ function collectMaskedRanges(
     if (
       !token.map ||
       (
+        token.type !== "math_block" &&
         token.type !== "fence" &&
         token.type !== "code_block" &&
         token.type !== "html_block"
@@ -370,6 +376,23 @@ function collectMaskedRanges(
 
   const inlineCode = collectInlineCodeRanges(source, ranges);
   ranges.push(...inlineCode);
+  if (source.includes("$")) {
+    for (const line of lines) {
+      if (!line.content.includes("$") || !line.content.includes("[^")) continue;
+      let offset = 0;
+      for (const token of markdownParser.parseInline(line.content, {})[0]?.children ?? []) {
+        if (!token.type.startsWith("math_")) continue;
+        const literal = token.markup + token.content + token.markup;
+        let at = line.content.indexOf(literal, offset);
+        while (at >= 0 && (isEscaped(line.content, at) || intersectsMaskedRange(
+          line.start + at, line.start + at + literal.length, ranges
+        ))) at = line.content.indexOf(literal, at + 1);
+        if (at < 0) continue;
+        offset = at + literal.length;
+        ranges.push({ start: line.start + at, end: line.start + offset });
+      }
+    }
+  }
   ranges.push(...collectInlineHtmlRanges(source, lines, ranges));
   ranges.push(...collectLinkDestinationRanges(source, lines, ranges));
   ranges.push(...collectAutolinkRanges(source, lines, ranges));

@@ -240,3 +240,10 @@ function applyEdits(
   }
   return result;
 }
+
+test("indexes thousands of footnotes with exact CRLF lines while excluding math", () => {
+  const text = "$[^fake]$\r\n" + "text [^a]\r\n".repeat(4000);
+  const index = inspectFootnotes(text);
+  assert.equal(index.references.length, 4000);
+  assert.equal(index.references.at(-1)?.line, 4000);
+});

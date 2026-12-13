@@ -204,6 +204,7 @@ async function preflight(next: boolean) {
     return items;
   }
   const labels = {
+    "duplicate-anchor": vscode.l10n.t("Duplicate anchor"),
     anchor: vscode.l10n.t("Missing link target in this document"),
     heading: vscode.l10n.t("Skipped heading level"),
     image: vscode.l10n.t("Image with empty alternative text"),

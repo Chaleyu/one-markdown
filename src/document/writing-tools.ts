@@ -1,3 +1,4 @@
+import { trackInlineLines } from "./inline-lines";
 import { anchorIndex } from "./anchors";
 import { localLinks } from "./local-links";
 import { splitTextLines } from "./text-lines";
@@ -16,6 +17,7 @@ function proseTokens(source: string) {
   if (!proseParser) {
     proseParser = new MarkdownIt({ html: true });
     installMathBlockRule(proseParser);
+    trackInlineLines(proseParser);
     proseParser.inline.ruler.before("escape", "mde_math_inline", createMathInlineRule());
   }
   return proseParser.parse(blankFrontMatterLines(source), {});
@@ -166,14 +168,14 @@ export function moveSection(source: string, line: number, direction: -1 | 1) {
 }
 
 export interface ReviewItem {
-  kind: "anchor" | "heading" | "image" | "task" | "toc" | "missing-definition" | "duplicate-definition";
+  kind: "duplicate-anchor" | "anchor" | "heading" | "image" | "task" | "toc" | "missing-definition" | "duplicate-definition";
   line: number;
   detail: string;
 }
 
 // Advisory only. No disk reads, URL requests or changes to the export pipeline.
 export function reviewBeforeExport(source: string, options: TocOptions = {}): ReviewItem[] {
-  const tokens = tokensFor(source);
+  const tokens = proseTokens(source);
   const items: ReviewItem[] = [];
   let previous = 0;
   const headings = headingsFromTokens(tokens);
@@ -189,7 +191,7 @@ export function reviewBeforeExport(source: string, options: TocOptions = {}): Re
     for (const child of token.children ?? []) {
       if (child.type === "softbreak" || child.type === "hardbreak") line++;
       if (child.type === "image" && !child.content.trim()) {
-        items.push({ kind: "image", line, detail: child.attrGet("src")?.slice(0, 120) ?? "" });
+        items.push({ kind: "image", line: child.meta?.sourceLine === undefined ? line : token.map[0] + child.meta.sourceLine, detail: child.attrGet("src")?.slice(0, 120) ?? "" });
       }
     }
   }
@@ -211,7 +213,11 @@ export function reviewBeforeExport(source: string, options: TocOptions = {}): Re
       items.push({ kind: "toc", line: toc.startLine, detail: "" });
     }
   }
-  for (const { link } of brokenDocumentLinks(source, tokens, headings, toc).issues) {
+  const anchors = anchorIndex(tokens, headings);
+  for (const target of anchors.duplicates) {
+    items.push({ kind: "duplicate-anchor", line: target.line, detail: "#" + target.slug });
+  }
+  for (const { link } of brokenDocumentLinks(source, tokens, headings, toc, anchors).issues) {
     items.push({ kind: "anchor", line: link.line, detail: "#" + link.fragment });
   }
   return items.sort((a, b) => a.line - b.line);
@@ -221,7 +227,8 @@ export function brokenDocumentLinks(
   source: string,
   tokens = tokensFor(source),
   headings = headingsFromTokens(tokens),
-  toc = source.includes("<!-- mde:toc -->") ? inspectToc(source) : undefined
+  toc = source.includes("<!-- mde:toc -->") ? inspectToc(source) : undefined,
+  anchors = anchorIndex(tokens, headings)
 ) {
   const links = source.includes("]") && source.includes("#") ? localLinks(source) : [];
   const candidates = links.map((link, index) => ({ link, index })).filter(({ link }) =>
@@ -230,7 +237,6 @@ export function brokenDocumentLinks(
     !(toc?.startLine !== undefined && toc.endLine !== undefined &&
       link.line >= toc.startLine && link.line <= toc.endLine)
   );
-  const anchors = candidates.length ? anchorIndex(tokens, headings) : undefined;
-  const issues = candidates.filter(({ link }) => !anchors?.has(link.fragment));
-  return { links, issues, targets: anchors?.targets ?? [] };
+  const issues = candidates.filter(({ link }) => !anchors.has(link.fragment));
+  return { links, issues, targets: anchors.targets };
 }

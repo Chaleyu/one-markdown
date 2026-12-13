@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.1.14 - 2026-12-13
+
+- Correct source lines after multiline code and link titles, ignore formula contents in review, flag duplicate anchors and speed up footnote indexing.
+
 ## 0.1.13 - 2026-12-13
 
 - Repair Broken Document Link lets you choose a heading or HTML anchor in the current Markdown source, including unsaved files. Preview the destination and confirm to update it in one undo step.

@@ -158,5 +158,6 @@
   "Replace link to {0}": "替换指向 {0} 的链接",
   "Cannot safely isolate this destination. Edit it manually.": "无法安全定位此链接目标，请手动修改。",
   "Update the shared definition used by {0} links?": "更新 {0} 个链接共用的引用定义？",
-  "Press Enter to apply or Escape to cancel": "按 Enter 应用，按 Esc 取消"
+  "Press Enter to apply or Escape to cancel": "按 Enter 应用，按 Esc 取消",
+  "Duplicate anchor": "重复锚点"
 }

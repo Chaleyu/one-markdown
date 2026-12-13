@@ -456,3 +456,12 @@ test("an outdated generated TOC is reported once without hiding broken links bel
   const source = "<!-- mde:toc -->\n- [Old](#old)\n<!-- /mde:toc -->\n\n# New\n\n[Other](#other)";
   assert.deepEqual(reviewBeforeExport(source).map(x => [x.kind, x.line]), [["toc", 0], ["anchor", 6]]);
 });
+
+test("review tracks hidden newlines, duplicate anchors and literal formulas", () => {
+  const src = '# A\n\n<a id="a"></a>\n\n`one\ntwo` [bad](#gone) ![](img)\n\n$![](img) [^bad]$\n\n$$\n[^fake]\n$$';
+  assert.deepEqual(reviewBeforeExport(src).map(i => [i.kind, i.line]), [
+    ["duplicate-anchor", 2], ["image", 5], ["anchor", 5]
+  ]);
+  assert.equal(reviewBeforeExport('[a](x\n "title")\n[b](#gone)')[0]?.line, 2);
+  assert.equal(reviewBeforeExport('<a id="a"></a>\n\n<a name="a"></a>')[0]?.line, 2);
+});
