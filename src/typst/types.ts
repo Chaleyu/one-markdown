@@ -5,10 +5,9 @@ export interface TypstFontAsset {
 
 export interface TypstRuntimeAssetPaths {
   readonly compilerWasm: string;
-  readonly bodyFont: string;
+  readonly bodyFont?: string;
   readonly mathFont: string;
   readonly monoFont: string;
-  readonly bodyFontFamily: string;
   readonly mathFontFamily: string;
 }
 

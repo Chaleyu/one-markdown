@@ -3,6 +3,7 @@ import {
   MAX_TYPST_OUTPUT_BYTES,
   MAX_TYPST_SOURCE_BYTES
 } from "./assets";
+import { checkBodyFont, readSystemFont } from "./system-font";
 import type { TypstSnippet } from "@myriaddreamin/typst.ts/contrib/snippet";
 import {
   TypstCompileError,
@@ -19,6 +20,7 @@ export class TypstRuntime {
   readonly #maxSourceBytes: number;
   readonly #maxOutputBytes: number;
   #snippetPromise: Promise<TypstSnippet> | undefined;
+  #hasBodyFont = false;
   #disposed = false;
   #state: TypstInitializationState = "idle";
   #queue: Promise<void> = Promise.resolve();
@@ -40,6 +42,7 @@ export class TypstRuntime {
   ): Promise<TypstCompileResult<Uint8Array>> {
     return this.#runExclusive(async snippet => {
       this.#validateSource(source);
+      checkBodyFont(source, this.#hasBodyFont);
       const result = await this.#withShadowAssets(snippet, options.assets, () =>
         snippet.pdf({
           mainContent: source,
@@ -98,11 +101,14 @@ export class TypstRuntime {
         import("@myriaddreamin/typst.ts/fs/memory"),
         this.#loadFontPaths()
       ]);
-    const [compilerWasm, ...fontData] = await Promise.all([
+    const [compilerWasm, bodyFont, ...fontData] = await Promise.all([
       this.#readRequiredAsset(this.#paths.compilerWasm),
+      this.#paths.bodyFont ? this.#readRequiredAsset(this.#paths.bodyFont) : readSystemFont(),
       ...fontPaths.map(path => this.#readRequiredAsset(path))
     ]);
 
+    this.#hasBodyFont = Boolean(bodyFont);
+    if (bodyFont) fontData.unshift(bodyFont);
     const snippet = new TypstSnippet();
     snippet.use(
       TypstSnippet.withAccessModel(new MemoryAccessModel()),
@@ -118,9 +124,8 @@ export class TypstRuntime {
 
   #loadFontPaths(): Promise<readonly string[]> {
     const paths = [
-      this.#paths.bodyFont,
-      this.#paths.mathFont,
       this.#paths.monoFont,
+      this.#paths.mathFont,
       ...(this.#options.additionalFonts ?? []).map(font => font.path)
     ];
     return Promise.resolve(Array.from(new Set(paths)));

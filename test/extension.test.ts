@@ -310,7 +310,7 @@ test("uses an explicit VSIX allowlist with no acceptance or research paths", asy
   assert.match(ignore, /^!assets\/typst\/typst-compiler\.wasm$/m);
   assert.doesNotMatch(ignore, /typst-renderer/i);
   assert.match(ignore, /^!assets\/licenses\/MathJax-LICENSE\.txt$/m);
-  assert.match(ignore, /^!assets\/fonts\/NotoSansSC-Regular\.otf$/m);
+  assert.doesNotMatch(ignore, /NotoSansSC/);
   assert.doesNotMatch(ignore, /acceptance/i);
   assert.doesNotMatch(ignore, /docs\/research/i);
 });
@@ -535,10 +535,6 @@ test("keeps bundled internal PDF compiler and font assets byte-identical", async
     [
       "assets/typst/typst-compiler.wasm",
       "1FC968438A672366DFEC39C96C842C26ED29CAFF4EB1BCAAB19A6C60867DE5FD"
-    ],
-    [
-      "assets/fonts/NotoSansSC-Regular.otf",
-      "FAA6C9DF652116DDE789D351359F3D7E5D2285A2B2A1F04A2D7244DF706D5EA9"
     ],
     [
       "assets/fonts/NotoSansMath-Regular.ttf",

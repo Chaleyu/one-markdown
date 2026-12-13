@@ -14,7 +14,7 @@ Native VS Code Markdown enhancements for VS Code 1.147 and later:
   code-span, and East Asian width support.
 - markdownlint diagnostics with a conservative safe-fix command.
 - Accessible diagram zoom, reset, and refresh controls in both render surfaces.
-- Single-document and multi-chapter PDF with bundled CJK fonts. Mermaid
+- Single-document and multi-chapter PDF using local system fonts for Chinese. Mermaid
   stays as source in PDF. Standalone HTML embeds diagrams and local images.
 - Local link repair, image organization, CSV and Excel-compatible TSV table
   conversion, equation references and WaveDrom templates.
@@ -454,7 +454,14 @@ typesetting compiler; users do not need to know that implementation detail.
 
 `mde.exportPdf` converts the current `TextDocument` snapshot and compiles an
 offline PDF using a bundled compiler, templates, MathJax for `$` formulas, and
-fonts. Opening or editing ordinary Markdown does not initialize the PDF
+bundled math and monospace fonts. Chinese text uses a system font on the
+extension host (including remote sessions). Supported options include Arial
+Unicode MS or Hiragino Sans GB on macOS, Microsoft YaHei or SimSun on Windows,
+and WenQuanYi or Noto Sans CJK at standard system paths on Linux. No font is
+downloaded. If no supported font is found, Chinese PDF export and preview
+report the paths checked. Font metrics and pagination may vary by host.
+
+Opening or editing ordinary Markdown does not initialize the PDF
 compiler. The first PDF export can take several seconds while the compiler,
 fonts, and any required math support initialize; later exports in the same
 extension process reuse that runtime until it idles out. The compiler runs as
@@ -474,7 +481,7 @@ Wide tables use measured column widths and adaptive cell insets; plain text and
 inline code can wrap at grapheme boundaries without reducing the configured
 body font size. Tables that cannot remain readable fail with
 `table-layout-overflow` and the originating Markdown line. Emoji presentation
-sequences that the bundled offline fonts cannot render reliably fail with
+sequences that the available PDF fonts cannot render reliably fail with
 `table-glyph-unsupported` instead of producing `.notdef` glyphs or NUL text.
 Long ordinary tables retain repeating headers across pages.
 

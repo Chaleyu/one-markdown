@@ -136,11 +136,10 @@ LaTeX `\frac{1}{2} + \sqrt{x} + \sum_{k=1}^{n} k` 经 `tex2typst` 得到 `frac(1
 | 路径 | 字节 | SHA-256 | 来源/许可 |
 |---|---:|---|---|
 | `assets/typst/typst-compiler.wasm` | 28,325,178 | `1FC968438A672366DFEC39C96C842C26ED29CAFF4EB1BCAAB19A6C60867DE5FD` | `typst-ts-web-compiler@0.7.0`，Apache-2.0 |
-| `assets/fonts/NotoSansSC-Regular.otf` | 8,331,336 | `FAA6C9DF652116DDE789D351359F3D7E5D2285A2B2A1F04A2D7244DF706D5EA9` | Noto CJK SubsetOTF SC，SIL OFL 1.1 |
 | `assets/fonts/NotoSansMath-Regular.ttf` | 1,015,396 | `3F495FE933C06786E4D5F6D86B8EE70B6753A68EE3B9D87528726DE0F6E2C47D` | Noto Sans Math，SIL OFL 1.1 |
 | `assets/fonts/JetBrainsMono-Regular.ttf` | 270,224 | `E6FD0D7E91550B3ED2B735D4312474362C4716EDC4FC0577A0F61ED782D5AED1` | JetBrains Mono，SIL OFL 1.1 |
 
-许可原文位于 `assets/fonts/OFL-*.txt`、`assets/typst/LICENSE-typst.ts.txt` 与 `assets/licenses/MathJax-LICENSE.txt`。去除 renderer 后，资源原始总量约 37.97 MB；编译器 WASM 单独 gzip 约 10.95 MB，中文字体 gzip 约 7.23 MB。最终 VSIX 压缩体积以 `pnpm package` 实测为准。
+许可原文位于 `assets/fonts/OFL-*.txt`、`assets/typst/LICENSE-typst.ts.txt` 与 `assets/licenses/MathJax-LICENSE.txt`。中文正文使用扩展宿主上的系统字体，按 `src/typst/system-font.ts` 中的候选路径读取，不下载字体。缺少支持的字体时，含中文的 PDF 预览和导出会提示已检查的路径。最终 VSIX 压缩体积以 `pnpm package` 实测为准。
 
 `assets/typst/sample.png` 与 `assets/typst/sample.svg` 是真实图片 fixture。仓库原先没有可复用的 PNG/SVG 样本，因此新增了本地样本供 PDF 集成测试使用。
 
@@ -202,7 +201,7 @@ const result = await markdownToPdf({
 - Typst CodeBlock provider、块编辑器页面、runtimeKey、Preview bridge 和 UI 菜单已从当前主实现移除。任何 `typst` 围栏继续由普通 Markdown 代码块路径处理。
 - root `package.json`、锁文件及打包清单已移除 `@myriaddreamin/typst-ts-renderer`；内部 PDF compiler 仍需要 `typst.ts` 与 web compiler。
 - `scripts/build.mjs` 与 `package.json` test 命令已接入全部 Stage C 测试，包括数学分隔边界和 SVG 引用验证。
-- `.vscodeignore` 已放行编译器、三套字体和许可原文，满足真实离线导出。
+- `.vscodeignore` 已放行编译器、数学和等宽两套字体和许可原文，满足真实离线导出。
 - 原生 Editor 无数学渲染前 hook，因此 Typst 用户语法不是产品能力，也不得宣称编辑区支持 Typst 公式或片段渲染。
 
 ## 转换和安全规则

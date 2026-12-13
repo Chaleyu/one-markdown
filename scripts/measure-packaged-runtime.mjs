@@ -217,7 +217,6 @@ try {
   const assetEvidence = {};
   for (const relative of [
     "assets/typst/typst-compiler.wasm",
-    "assets/fonts/NotoSansSC-Regular.otf",
     "assets/fonts/NotoSansMath-Regular.ttf",
     "assets/fonts/JetBrainsMono-Regular.ttf"
   ]) {
@@ -248,6 +247,7 @@ try {
   if (
     missingGlyphCharacters !== 0 ||
     bulletMarkers < 2 ||
+    !pdfText.replace(/\s/g, "").includes("中文正文与") ||
     !pdfText.includes("LIST_NESTED") ||
     !pdfText.includes("DETAILS_PACKAGED_CONTENT")
   ) {

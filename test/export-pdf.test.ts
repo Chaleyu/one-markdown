@@ -131,6 +131,7 @@ test("exports a real offline PDF containing Markdown, math, tables, diagrams, im
 
   const pdfText = await extractPdfText(result.pdf);
   const compactPdfText = pdfText.replace(/\s/g, "");
+  assert.match(compactPdfText, /中文完整正文/);
   for (let index = 0; index < 28; index += 1) {
     assert.ok(
       compactPdfText.includes(`TABLE_CONTENT_${index}`),

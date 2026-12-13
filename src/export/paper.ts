@@ -31,7 +31,8 @@ export const DEFAULT_EXPORT_PAPER: Readonly<ExportPaperTheme> = {
   headerAscentPt: 0,
   footerDescentPt: 0,
   pageNumberFormat: "number",
-  bodyFontFamily: "Noto Sans SC",
+  bodyFontFamily: process.platform === "darwin" ? "Arial Unicode MS"
+    : process.platform === "win32" ? "Microsoft YaHei" : "WenQuanYi Zen Hei",
   monoFontFamily: "JetBrains Mono",
   mathFontFamily: "Noto Sans Math"
 };

@@ -20,7 +20,7 @@ one-markdown bundles the following runtime packages:
 - tex2typst 0.6.2 — Apache-2.0
 - highlight.js 11.11.1 — BSD-3-Clause (see `assets/licenses/highlight-js-LICENSE.txt`)
 - KaTeX 0.19.1 — MIT
-- Noto Sans SC and Noto Sans Math — SIL OFL 1.1
+- Noto Sans Math — SIL OFL 1.1
 - JetBrains Mono — SIL OFL 1.1
 
 The license identifiers above apply to each listed component. The source
@@ -41,7 +41,6 @@ repositories are:
 - https://github.com/qwinsi/tex2typst
 - https://github.com/highlightjs/highlight.js
 - https://github.com/KaTeX/KaTeX
-- https://github.com/notofonts/noto-cjk
 - https://github.com/notofonts/math
 - https://github.com/JetBrains/JetBrainsMono
 - https://github.com/yzhang-gh/vscode-markdown
@@ -96,6 +95,5 @@ at `assets/licenses/MathJax-LICENSE.txt`.
 
 The bundled font licenses are included at:
 
-- `assets/fonts/OFL-NotoSansSC.txt`
 - `assets/fonts/OFL-NotoSansMath.txt`
 - `assets/fonts/OFL-JetBrainsMono.txt`

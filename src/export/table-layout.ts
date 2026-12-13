@@ -13,12 +13,12 @@ export function tableLayoutFailureMessage(message: string, line?: number): strin
 }
 
 export function assertSupportedTableText(value: string, line?: number): void {
-  // The bundled SC/Math/Mono fonts do not cover emoji presentation. Do not let
+  // PDF fonts may not cover emoji presentation. Do not let
   // those cells become a successful PDF containing .notdef boxes or NUL text.
   if (/\p{Emoji_Presentation}|[\uFE0F\u20E3]/u.test(value)) {
     throw new MarkdownExportError(
       "table-glyph-unsupported",
-      `PDF table${line === undefined ? "" : ` at Markdown line ${line + 1}`} contains emoji presentation that the bundled fonts cannot render reliably. Use text instead.`,
+      `PDF table${line === undefined ? "" : ` at Markdown line ${line + 1}`} contains emoji presentation that the available PDF fonts cannot render reliably. Use text instead.`,
       line
     );
   }
