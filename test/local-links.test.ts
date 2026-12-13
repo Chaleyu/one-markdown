@@ -317,3 +317,48 @@ test("stale destination indices and conflicting shared edits fail closed", () =>
   assert.equal(verifyTargets(source, links, new Map([[2, "x.md"]])), undefined);
   assert.equal(verifyTargets(source, links, new Map([[0, "a.md"], [1, "b.md"]])), undefined);
 });
+
+test("inventory counts each input path once", async t => {
+  const root = await realpath(await mkdtemp(path.join(os.tmpdir(), "inventory-")));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const file = path.join(root, "pic.png");
+  await writeFile(file, "image");
+  const result = await imageInventory(root, [], [file, file], new Map(), () => {});
+  assert.equal(result.mediaBytes, 5);
+  assert.deepEqual(result.candidates, [file]);
+  assert.deepEqual(result.duplicates, []);
+});
+
+test("directories work as links but never as images in the same audit", async t => {
+  const root = await realpath(await mkdtemp(path.join(os.tmpdir(), "mixed-")));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await mkdir(path.join(root, "folder"));
+  const result = await auditLinks(root, path.join(root, "doc.md"),
+    "[a](folder) ![b](folder) ![c](folder) [d](folder)", new Map(), () => {});
+  assert.deepEqual(result.findings.map(f => f.index), [1, 2]);
+});
+
+test("missing paths retain separate findings and are retried on the next audit", async t => {
+  const root = await realpath(await mkdtemp(path.join(os.tmpdir(), "retry-")));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const scan = () => auditLinks(root, path.join(root, "doc.md"),
+    "[a](page.md#one) [b](page.md#two)", new Map(), () => {});
+  assert.deepEqual((await scan()).findings.map(f => f.reason), ["Missing file", "Missing file"]);
+  await writeFile(path.join(root, "page.md"), "# One\n# Two");
+  assert.deepEqual((await scan()).findings, []);
+});
+
+test("empty resource scans honor cancellation", async () => {
+  const stop = () => { throw new Error("cancelled"); };
+  await assert.rejects(auditLinks(".", "doc.md", "", new Map(), stop), /cancelled/);
+  await assert.rejects(imageInventory(".", [], [], new Map(), stop), /cancelled/);
+});
+
+test("reused real paths cannot bypass workspace containment", async t => {
+  const root = await realpath(await mkdtemp(path.join(os.tmpdir(), "outside-")));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await symlink(path.dirname(root), path.join(root, "escape"), "junction");
+  const result = await auditLinks(root, path.join(root, "doc.md"),
+    "[a](escape) ![b](escape)", new Map(), () => {});
+  assert.deepEqual(result.findings.map(f => f.reason), ["Outside folder", "Outside folder"]);
+});

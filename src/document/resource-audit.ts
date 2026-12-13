@@ -2,7 +2,6 @@ import { boundedFile } from "./local-files";
 export { boundedFile } from "./local-files";
 import { createHash } from "node:crypto";
 import { lstat, realpath, stat } from "node:fs/promises";
-import path from "node:path";
 
 import { collectImageReferences } from "./image-references";
 import { documentAnchors } from "./anchors";
@@ -24,9 +23,12 @@ export async function auditLinks(
   root: string, document: string, source: string, open: ReadonlyMap<string, string>,
   checkCancelled: () => void
 ) {
+  checkCancelled();
   const links = localLinks(source);
   const findings: LinkFinding[] = [];
-  const headings = new Map<string, ReturnType<typeof documentAnchors>>();
+  const regular = new Map<string, boolean>();
+  const paths = new Map<string, Promise<string>>();
+  const headings = new Map<string, ReturnType<typeof documentAnchors> | LinkFinding["reason"]>();
   let remaining = 16 * 1024 * 1024;
   if (links.length > 2000) throw new Error("Too many local links to scan (limit 2,000).");
   for (const [index, link] of links.entries()) {
@@ -37,20 +39,31 @@ export async function auditLinks(
       continue;
     }
     try {
-      const actual = await realpath(file);
+      let resolved = paths.get(file);
+      if (!resolved) {
+        resolved = realpath(file);
+        paths.set(file, resolved);
+      }
+      const actual = await resolved;
       if (!inside(root, actual)) {
         findings.push({ link, index, reason: "Outside folder" });
         continue;
       }
-      if (link.image && !(await stat(actual)).isFile()) {
+      if (link.image && !regular.has(actual)) regular.set(actual, (await stat(actual)).isFile());
+      if (link.image && !regular.get(actual)) {
         findings.push({ link, index, reason: "Cannot check" });
       } else if (link.fragment && markdownFile.test(file)) {
         let targets = headings.get(file);
+        if (typeof targets === "string") {
+          findings.push({ link, index, reason: targets });
+          continue;
+        }
         if (!targets) {
           const text = file === document ? source : open.get(file) ??
             (await boundedFile(root, file, Math.min(remaining, maxDocumentBytes))).toString("utf8");
-          remaining -= Buffer.byteLength(text);
-          if (remaining < 0) throw new Error("Heading scan budget exceeded");
+          const size = Buffer.byteLength(text);
+          if (size > remaining) throw new Error("Heading scan budget exceeded");
+          remaining -= size;
           targets = documentAnchors(text);
           headings.set(file, targets);
         }
@@ -60,9 +73,12 @@ export async function auditLinks(
       }
     } catch (error) {
       const missing = ["ENOENT", "ENOTDIR"].includes((error as NodeJS.ErrnoException).code ?? "");
-      findings.push({ link, index, reason: missing ? "Missing file" : "Cannot check" });
+      const reason = missing ? "Missing file" : "Cannot check";
+      if (!link.image && link.fragment && markdownFile.test(file)) headings.set(file, reason);
+      findings.push({ link, index, reason });
     }
   }
+  checkCancelled();
   return { links, findings };
 }
 
@@ -72,12 +88,13 @@ export async function imageInventory(
 ) {
   const references = new Set<string>();
   let bytes = 0;
-  for (const file of documents) {
+  for (const file of new Set(documents)) {
     checkCancelled();
     const saved = (await boundedFile(root, file, maxDocumentBytes)).toString("utf8");
     // Undo or discarding an unsaved edit may restore a reference from disk.
-    for (const text of new Set([saved, open.get(file)])) {
-      if (text === undefined) continue;
+    const dirty = open.get(file);
+    for (const text of dirty === undefined || dirty === saved ? [saved] : [saved, dirty]) {
+      checkCancelled();
       bytes += Buffer.byteLength(text);
       if (bytes > 32 * 1024 * 1024) throw new Error("Markdown scan exceeds 32 MiB.");
       await collectImageReferences(file, root, text, references);
@@ -86,23 +103,27 @@ export async function imageInventory(
   const hashes = new Map<string, string[]>();
   const candidates: string[] = [];
   const fingerprints = new Map<string, string>();
-  const sizes=new Map<string,number>();
+  const sizes = new Map<string, number>();
   let mediaBytes = 0;
-  for (const file of images) {
+  for (const file of new Set(images)) {
     checkCancelled();
     const info = await lstat(file);
     if (!info.isFile() || info.size > maxMediaBytes || !inside(root, await realpath(file))) {
       throw new Error("Cannot safely inspect image: " + file);
     }
-    sizes.set(file,info.size);
+    sizes.set(file, info.size);
     mediaBytes += info.size;
     if (mediaBytes > 256 * 1024 * 1024) throw new Error("Image scan exceeds 256 MiB.");
     if (!references.has(file.normalize().toLowerCase())) candidates.push(file);
-    const hash = createHash("sha256").update(await boundedFile(root, file, maxMediaBytes)).digest("hex");
+    const data = await boundedFile(root, file, info.size);
+    if (data.length !== info.size) throw new Error("Image changed while scanning: " + file);
+    checkCancelled();
+    const hash = createHash("sha256").update(data).digest("hex");
     fingerprints.set(file, hash);
-    const group = hashes.get(hash) ?? [];
-    group.push(file);
-    hashes.set(hash, group);
+    const group = hashes.get(hash);
+    if (group) group.push(file);
+    else hashes.set(hash, [file]);
   }
+  checkCancelled();
   return { candidates, fingerprints, sizes, mediaBytes, duplicates: [...hashes.values()].filter(group => group.length > 1) };
 }
