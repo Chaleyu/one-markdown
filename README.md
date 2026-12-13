@@ -69,7 +69,7 @@ start with these settings and adapt the example paths to your workspace.
 ~~~
 
 - **Workspace** — Browse headings and incoming links, or preview a cross-file heading rename.
-  Local trusted folders only, with a 500-file, 16 MiB scan limit and 2 MiB per file.
+  Local trusted folders only, with a 1000-file, 16 MiB scan limit and 2 MiB per file.
   Review the file list before applying. External documents and raw HTML links are outside the scan.
 - **Tables** — Edit a cell, fill empty body cells or sort on multiple keys.
   Enter `1,-2` to sort by column 1 ascending and break ties by column 2 descending.
@@ -146,6 +146,8 @@ start with these settings and adapt the example paths to your workspace.
 - **0.5.8** Resize batches of still images and export PNG, WebP or JPEG copies with identical output deduplication and overwrite protection.
 
 - **0.5.9** Save chapter order, insert a globally numbered chapter outline or cross-file link and review findings across chapters.
+
+- **0.5.10** Page signal grids in 24 × 64 windows, avoid full SVG work for large models and cache up to 1000 indexed files within existing byte budgets.
 
 ## Versioning
 
@@ -761,15 +763,15 @@ The extension ID is `chale.one-markdown`. If you installed the earlier
 duplicate commands. Update any `editor.defaultFormatter` entries using the old ID.
 
 The packaged extension is written to
-`dist/one-markdown-0.5.9.vsix`. Install it with:
+`dist/one-markdown-0.5.10.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.5.9.vsix
+code --install-extension dist/one-markdown-0.5.10.vsix
 ```
 
 `pnpm package` keeps only the current candidate in `dist`: after a successful
 package it removes older `one-markdown-*.vsix` and checksum files and writes a
-fresh `<name>-<version>.vsix.sha256`. Current version: 0.5.9. Historical package hashes in project
+fresh `<name>-<version>.vsix.sha256`. Current version: 0.5.10. Historical package hashes in project
 reports remain as evidence, but old VSIX files are no longer retained.
 
 ## Scope

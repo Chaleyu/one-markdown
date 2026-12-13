@@ -20,7 +20,7 @@ export function waveBody(source: string, line: number) {
 }
 
 export function parseWaveForm(text: string) {
-  if (text.length > 100000) throw new Error("WaveDrom input exceeds 100,000 characters.");
+  if (text.length > 160000) throw new Error("WaveDrom input exceeds 160,000 characters.");
   const obj = JSON5.parse(text);
   const kind = obj?.signal ? "signal" : "reg";
   const rows = kind === "signal" && Array.isArray(obj.signal) ? signalRows(obj.signal) : obj?.[kind];

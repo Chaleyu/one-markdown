@@ -201,7 +201,7 @@
   "Place the cursor inside a table cell.": "请将光标放在表格单元格内。",
   "Indexing Markdown files": "正在索引 Markdown 文件",
   "Open a trusted local workspace folder.": "请打开受信任的本地工作区文件夹。",
-  "Index limit exceeded (500 files or 16 MiB).": "超出索引限制（500 个文件或 16 MiB）。",
+  "Index limit exceeded (1000 files or 16 MiB).": "超出索引限制（1000 个文件或 16 MiB）。",
   "Cannot update an ambiguous reference in {0}.": "无法安全更新 {0} 中的引用。",
   "Rename in indexed Markdown files": "在已索引 Markdown 文件中重命名",
   "No matching headings or backlinks.": "未找到匹配的标题或反向链接。",

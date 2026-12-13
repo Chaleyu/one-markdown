@@ -26,7 +26,7 @@ const runDirectory = path.resolve(args.output ?? path.join(repo, ".acceptance/la
 assert.ok(runDirectory.startsWith(path.join(repo, ".acceptance") + path.sep), "Output must be inside this repository's .acceptance directory");
 const fixtureDirectory = path.join(runDirectory, "fixture");
 await mkdir(fixtureDirectory, { recursive: true });
-const fixture = createLargeDocument();
+const fixture = createLargeDocument(process.env.ONE_MARKDOWN_EXTENDED==="1");
 assert.ok(fixture.sourceBytes < 2 * 1024 * 1024 && fixture.expectedAssetCount < 256);
 const sourcePath = path.join(fixtureDirectory, "large.md");
 await writeFile(sourcePath, fixture.markdown);
@@ -267,7 +267,7 @@ async function inspectPdf(data) {
   report.pdf = { pages: pages.length, minimumExpectedPages: fixture.pageTarget.minimum, missingMarkers, repeatedCells, missingParagraphs, missingFootnotes, taggedNoteCount: pages.reduce((sum, page) => sum + page.noteCount, 0), paragraphEvidenceMethod: "Complete paragraphs in body reading order with tagged Note MCIDs excluded; full text still checked separately for all footnotes", missingGlyphCount: (text.match(/[\u0000\uFFFD]/gu) ?? []).length, outsidePaperCount: pages.reduce((sum, page) => sum + page.outsidePaper.length, 0), finalMarkerOnLastPage: pages.at(-1).text.includes("LARGEDOCUMENTFINAL"), tablePages: pages.filter(page => page.text.includes("LongHeaderA")).map(page => page.number), selectedPixels: [] };
   check("actual output reaches one hundred pages", pages.length >= fixture.pageTarget.minimum);
   check("all paragraph, section, list, footnote and table sentinels survive", missingMarkers.length === 0);
-  check("all 576 complete paragraphs survive", missingParagraphs.length === 0);
+  check(`all ${fixture.paragraphs.length} complete paragraphs survive`, missingParagraphs.length === 0);
   check("all 96 complete footnotes survive", missingFootnotes.length === 0);
   check("footnote semantic regions are available for paragraph reconstruction", report.pdf.taggedNoteCount >= fixture.footnotes.length);
   check("every long-table cell occurs exactly once", repeatedCells.length === 0);

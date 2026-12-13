@@ -1,0 +1,36 @@
+import {createVscodeMock,loadCjs,MockUri} from "./measure-utils.mjs";
+import {buildSync} from "esbuild";
+import {mkdtemp,writeFile,rm,realpath} from "node:fs/promises";
+import assert from "node:assert/strict";
+import path from "node:path";
+const root=await realpath(await mkdtemp(path.join((await import("node:os")).tmpdir(),"limits-")));
+const mock=createVscodeMock({workspaceRoot:root,documents:[]});
+const api=mock.vscode;
+api.l10n={t:s=>s};
+api.workspace.isTrusted=true;
+api.RelativePattern=class {};
+const token={isCancellationRequested:false,onCancellationRequested(){return {dispose(){}}}};
+const files=Array.from({length:1001},(_,i)=>MockUri.file(path.join(root,i+".md")));
+api.workspace.findFiles=async(a,b,max)=>files.slice(0,max);
+const {scanWorkspace}=loadCjs(path.resolve("out/resource-commands.cjs"));
+try{
+await assert.rejects(scanWorkspace(root,token),/1000/);
+console.log("1001 file listing safely rejected");
+files.length=1000;
+await Promise.all(files.map((file,i)=>writeFile(file.fsPath,"# Sample "+i+"\n\n- [ ] Task")));
+for(const key of ["cold","hot","update"]){
+ if(key==="update")await writeFile(files[0].fsPath,"# Changed");
+ const start=performance.now();
+ const records=await scanWorkspace(root,token);
+ assert.equal(records[0].entry.headings[0].text,key==="update"?"Changed":"Sample 0");
+ console.log(key,records.length,Math.round(performance.now()-start),"ms");
+}
+buildSync({entryPoints:["src/document/wave-form.ts","src/document/chinese-hints.ts"],platform:"node",bundle:true,outdir:root,outExtension:{".js":".cjs"}});
+const {parseWaveForm}=loadCjs(path.join(root,"wave-form.cjs"));
+const {proseHints}=loadCjs(path.join(root,"chinese-hints.cjs"));
+const model=JSON.stringify({signal:Array.from({length:100},(_,i)=>({name:"sig"+i,wave:"0"+".".repeat(999)}))});
+assert.equal(parseWaveForm(model).signal.length,100);
+console.log("100 × 1000 wave model parsed",model.length);
+assert.equal(proseHints("x".repeat(10*1024*1024),[]).length,0);
+console.log("10 MiB hints skip passed");
+}finally{await rm(root,{recursive:true,force:true})}

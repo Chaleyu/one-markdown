@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.5.10 - 2026-12-13
+
+- Page signal grids in 24 × 64 windows, avoid full SVG work for large models and cache up to 1000 indexed files within existing byte budgets.
+
 ## 0.5.9 - 2026-12-13
 
 - Save chapter order, insert a globally numbered chapter outline or cross-file link and review findings across chapters.

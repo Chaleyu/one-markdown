@@ -71,6 +71,7 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
   offset.type="number";offset.value="0";offset.min="-99999";offset.max="99999";
   offset.setAttribute("aria-label",zh?"起始周期":"Cycle origin");
   offset.onchange=()=>{if(!offset.checkValidity()||!offset.value)offset.value="0";grid();};
+  let firstRow=0;
   let selecting=false, clip:string[]=[];
   let origin:[number,number]|undefined, cursor:[number,number]|undefined;
   function bounds(){
@@ -107,7 +108,7 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
       for(let n=1;n<=items.length;n++){
         const i=(found+n)%items.length;
         if(items[i]!.value.toLowerCase().includes(search.value.trim().toLowerCase())){
-          found=i;items[i]!.focus();items[i]!.select();measurement.textContent=items[i]!.value;return;
+          found=i;firstRow=24*Math.floor(i/24);grid();items[i]!.focus();items[i]!.select();measurement.textContent=items[i]!.value;return;
         }
       }
       measurement.textContent=zh?"未找到信号":"No matching signal";
@@ -144,6 +145,8 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
       origin=cursor=undefined;
       draw();
     });
+    tool("upRows",zh?"上 24 行":"↑ 24 rows",()=>{firstRow=Math.max(0,firstRow-24);grid();});
+    tool("downRows",zh?"下 24 行":"↓ 24 rows",()=>{firstRow+=24;grid();});
     tool("prev","◀ 64",()=>{start=Math.max(0,start-64);preview();});
     tool("next","64 ▶",()=>{start+=64;preview();});
     for(const step of [-20,20]) tool(step>0?"in":"out",step>0?"+":"−",()=>{
@@ -181,7 +184,11 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
         axis.append(tick);
       }
       controls.append(axis);
+      firstRow=Math.min(firstRow,24*Math.max(0,Math.floor((inputs.length-1)/24)));
+      document.querySelector<HTMLButtonElement>("#upRows")!.disabled=firstRow===0;
+      document.querySelector<HTMLButtonElement>("#downRows")!.disabled=firstRow+24>=inputs.length;
       inputs.forEach((input, i) => {
+        if(i<firstRow||i>=firstRow+24)return;
         const line = document.createElement("div");
         const name = input.closest("section")!.querySelector("input")!.value || String(i + 1);
         const caption = document.createElement("strong");
@@ -274,6 +281,12 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
       document.querySelector("pre")!.textContent = text;
       grid();
       parseWaveForm(text);
+      if(signal && (text.length>100000 || leaves().reduce((n,r)=>n+r.wave.length*(r.period??1),0)>16384)){
+        image.removeAttribute("src");
+        status.textContent=zh?"大型波形仅显示分区网格，未验证完整 SVG":"Large waveform: grid only, full SVG not validated";
+        apply.disabled=false;
+        return;
+      }
       const result = renderWaveDrom(text, {idPrefix: "form", theme: "light"});
       if (!result.ok) throw new Error(result.message);
       image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(result.svg);
