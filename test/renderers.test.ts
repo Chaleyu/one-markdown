@@ -516,3 +516,21 @@ test("bus labels preserve spaces and reject missing entries",()=>{
   assert.throws(()=>busLane("1,,3"));
   assert.throws(()=>clockLane(2049,2));
 });
+
+import {validateField,registerTable,tableRegister} from "../src/document/wave-form";
+import {gridSnapshot} from "../src/document/table-editing";
+for(const bits of [1,2,3,4,7,8,9,15,16,17,24,31,32,33,48,63,64,65,96,127,128,255,256,512,1024]){
+  for(const radix of [2,10,16])for(const delta of [-1n,0n,1n,2n]){
+    const reset=(radix===2?"0b":radix===16?"0x":"")+((1n<<BigInt(bits))+delta).toString(radix);
+    test("register reset "+[bits,radix,delta],()=>{
+      const check=()=>validateField({bits,reset});
+      if(delta>=0n)assert.throws(check);else assert.doesNotThrow(check);
+    });
+  }
+}
+test("register field table round trip",()=>{
+  const reg=[{name:"ENA",bits:1,access:"rw",reset:"1"},{name:"STATUS",bits:7,access:"ro"}];
+  const rows=gridSnapshot(registerTable(JSON.stringify({reg})),3)!.values;
+  assert.deepEqual(parseWaveForm(waveBody(tableRegister(rows),1)!.text).reg,reg);
+  rows[1]![5]="5";assert.throws(()=>tableRegister(rows));
+});

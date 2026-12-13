@@ -168,5 +168,6 @@
   "setting.mde.export.mathFontFamily": "Installed math font family for PDF export. Leave blank for the default.",
   "command.exportCompiler": "Inspect and Select PDF Compiler",
   "setting.mde.export.refreshOnSave": "Refresh open PDF previews on save.",
-  "setting.mde.table.persistDrafts": "Save table drafts up to 128 KiB in local secret storage."
+  "setting.mde.table.persistDrafts": "Save table drafts up to 128 KiB in local secret storage.",
+  "command.wavedrom.convertRegister": "Convert Register or Field Table in New Document"
 }

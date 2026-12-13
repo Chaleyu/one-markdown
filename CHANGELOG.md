@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.5.6 - 2026-12-13
+
+- Validate register access and reset values and convert field tables into new Markdown buffers in either direction.
+
 ## 0.5.5 - 2026-12-13
 
 - Generate clocks and labelled buses, measure cursor time across periods and phases.

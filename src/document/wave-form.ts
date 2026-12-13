@@ -32,6 +32,7 @@ export function parseWaveForm(text: string) {
     throw new Error("Use a signal or register array (1–128 rows).");
   }
   for (const row of rows) {
+    if(kind==="reg")validateField(row);
     if (kind === "signal" && ((row.period != null && !(Number.isFinite(row.period) && row.period > 0 && row.period <= 100)) ||
       (row.phase != null && !(Number.isFinite(row.phase) && Math.abs(row.phase) <= 100)))) {
       throw new Error("Invalid period or phase.");
@@ -182,4 +183,37 @@ export function busLane(input:string){
   const data=input.split(",").map(v=>v.trim());
   if(data.some(v=>!v)||data.length>2048)throw RangeError("Invalid bus");
   return {name:"bus",wave:"=".repeat(data.length),data};
+}
+
+export function validateField(row:{bits:number;access?:string;reset?:string|number}){
+  if(row.access!=null&&!/^(rw|ro|wo|w1c|w1s|rc|reserved)$/i.test(row.access))throw Error("Use RW, RO, WO, W1C, W1S, RC or reserved.");
+  if(row.reset!=null){
+    const value=String(row.reset);
+    if(value.length>1026||! /^(?:0x[\da-f]+|0b[01]+|\d+)$/i.test(value)||
+       typeof row.reset==="number"&&!Number.isSafeInteger(row.reset)||BigInt(value)>=1n<<BigInt(row.bits))throw Error("Reset value exceeds field width or is invalid.");
+  }
+}
+const header=["Name","Bits","Access","Reset","MSB","LSB"];
+export function registerTable(text:string){
+  const {reg}=parseWaveForm(text);
+  if(!reg)throw Error("Expected a register");
+  const {fields}=fieldRanges(reg);
+  const rows=fields.map(({low,high},i)=>{
+    const {name="",bits,access="",reset=""}=reg[i];
+    if(/[|\r\n\\]/.test(name)||name.trim()!==name)throw Error("Unsupported field name");
+    return [name,bits,access,reset,high,low];
+  });
+  return [header,header.map(()=>"---"),...rows].map(cols=>"| "+cols.join(" | ")+" |").join("\n");
+}
+export function tableRegister(rows:string[][]){
+  if(rows[0]?.join(",")!==header.join(","))throw Error("Expected "+header.join(", "));
+  let next=0;
+  const reg=rows.slice(1).map(([name,bits,access,reset,high,low])=>{
+    if(low!==String(next)||high!==String(next+Number(bits)-1))throw Error("Inconsistent bit ranges");
+    next+=Number(bits);
+    return {name,bits:Number(bits),access:access||undefined,reset:reset||undefined};
+  });
+  const text=JSON.stringify({reg,config:{bits:next}},null,2);
+  parseWaveForm(text);
+  return "~~~wavedrom\n"+text+"\n~~~";
 }

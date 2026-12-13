@@ -11,7 +11,7 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
   const identity = new WeakMap<object,number>();
   const leaves = () => rows.flat(Infinity).filter(row => typeof row === "object");
   leaves().forEach((row,i) => identity.set(row,i));
-  const columns = signal ? ["name", "wave", "data", "node", "period", "phase"] : ["name", "bits"];
+  const columns = signal ? ["name", "wave", "data", "node", "period", "phase"] : ["name", "bits", "access","reset"];
   document.getElementById("note")!.textContent = zh ? "结构修改需确认重排。数组形式的 data 使用 JSON 数组。" :
     "Structural changes require confirmation. Enter array data as a JSON array.";
   apply.textContent = zh ? "应用到源码" : "Apply to source";
@@ -336,7 +336,7 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
                 apply.disabled = true;
                 return;
               }
-            } else if ((numeric || key === "node" || key === "data") && !input.value) delete row[key];
+            } else if ((numeric || key==="access" || key==="reset" || key === "node" || key === "data") && !input.value) delete row[key];
             else row[key] = numeric ? input.valueAsNumber : input.value;
             queuePreview();
           };

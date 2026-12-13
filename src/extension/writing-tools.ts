@@ -8,7 +8,8 @@ import { writingStatus } from "./writing-status";
 import { navigateEquations } from "./equations";
 import { spreadsheetFile } from "./spreadsheet";
 import { editSourceTable } from "./table-editing-service";
-import { activeCell, columnSummary } from "../document/table-editing";
+import {waveBody, registerTable, tableRegister} from "../document/wave-form";
+import { gridSnapshot, activeCell, columnSummary } from "../document/table-editing";
 import { sectionCommand } from "./sections";
 import { anchorDestination, planLinkRepair } from "../document/local-links";
 import { collectHeadings } from "../document/toc";
@@ -23,6 +24,7 @@ import { showActions } from "./actions";
 
 export function registerWritingTools(context: vscode.ExtensionContext) {
   return vscode.Disposable.from(
+    vscode.commands.registerCommand("mde.wavedrom.convertRegister", convertRegister),
     vscode.commands.registerCommand("mde.exportCompiler", inspectCompiler),
     vscode.commands.registerCommand("mde.writing.report", () => technical("report")),
     vscode.commands.registerCommand("mde.writing.numberAll", () => technical("all")),
@@ -432,4 +434,15 @@ async function inspectCompiler(){
   const selected=await vscode.window.showQuickPick(["auto","tinymist","typst"].map(label=>({label,description:label===mode?"✓":""})),
     {title:info,placeHolder:vscode.l10n.t("Select PDF compiler")});
   if(selected)await config.update("compiler",selected.label,vscode.ConfigurationTarget.Global);
+}
+
+async function convertRegister(){
+  const editor=activeSourceEditor();
+  if(!editor)return;
+  const {document,selection:{active}}=editor,text=document.getText();
+  try{
+    const wave=waveBody(text,active.line);
+    const content=wave?registerTable(wave.text):tableRegister(gridSnapshot(text,document.offsetAt(active))?.values??[]);
+    await vscode.window.showTextDocument(await vscode.workspace.openTextDocument({language:"markdown",content}),vscode.ViewColumn.Beside);
+  }catch(error){void vscode.window.showWarningMessage(String(error));}
 }
