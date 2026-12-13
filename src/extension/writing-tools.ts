@@ -517,7 +517,7 @@ import {exportSvd,importSvd} from "../document/svd";
 async function showMap(){
   const document=activeSourceEditor()?.document;
   if(!document)return;
-  const format=await vscode.window.showQuickPick(["markdown","c","sv","rust","Export SVD","Import SVD"] as const,{title:vscode.env.language==="zh-cn"?"寄存器地址表与代码":"Register map and constants"});
+  const format=await vscode.window.showQuickPick(["markdown","c","sv","rust","gaps","Export SVD","Import SVD"] as const,{title:vscode.env.language==="zh-cn"?"寄存器地址表与代码":"Register map and constants"});
   if(!format)return;
   try{
     if(format==="Import SVD"){
@@ -531,8 +531,8 @@ async function showMap(){
       const content=exportSvd(document.getText());
       return await vscode.window.showTextDocument(await vscode.workspace.openTextDocument({content,language:"xml"}),vscode.ViewColumn.Beside);
     }
-    if(format!=="c"&&format!=="sv"&&format!=="rust"&&format!=="markdown")return;
+    if(format!=="c"&&format!=="sv"&&format!=="rust"&&format!=="gaps"&&format!=="markdown")return;
     const content=mapOutput(document.getText(),format);
-    await vscode.window.showTextDocument(await vscode.workspace.openTextDocument({content,language:format==="sv"?"systemverilog":format}),vscode.ViewColumn.Beside);
+    await vscode.window.showTextDocument(await vscode.workspace.openTextDocument({content,language:format==="gaps"?"markdown":format==="sv"?"systemverilog":format}),vscode.ViewColumn.Beside);
   }catch(error){void vscode.window.showWarningMessage(String(error));}
 }

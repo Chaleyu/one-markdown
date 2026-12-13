@@ -194,6 +194,14 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
     tool("jump",zh?"跳转到周期":"Go to cycle",()=>{
       if(jump.value&&jump.checkValidity()){start=Math.floor((jump.valueAsNumber-1)/64)*64;preview(true);}
     });
+    tool("svgRegion",zh?"选区逻辑 SVG":"Selection logic SVG",()=>{
+      const box=bounds();
+      if(!box||box.bottom-box.top>=24||box.right-box.left>=64||leaves().slice(box.top,box.bottom+1).some(r=>r.wave.length<=box.right)){
+        measurement.textContent=zh?"请选择最多 24 行、64 周期的有效区域":"Select up to 24 lanes and 64 cycles";return;
+      }
+      const region=waveWindow(leaves().slice(box.top,box.bottom+1),box.left,box.right-box.left+1);
+      host.postMessage({type:"region",text:JSON.stringify({signal:region})});
+    });
     tool("upRows",zh?"上 24 行":"↑ 24 rows",()=>{firstRow=Math.max(0,firstRow-24);preview(true);});
     tool("downRows",zh?"下 24 行":"↓ 24 rows",()=>{firstRow+=24;preview(true);});
     tool("prev","◀ 64",()=>{start=Math.max(0,start-64);preview(true);});

@@ -396,15 +396,15 @@ export function importVcd(text:string,first:number,step:number,count:number,sele
   return model;
 }
 
-export function waveWindow(rows:{wave:string;name?:string;data?:string|string[]}[],start:number){
+export function waveWindow(rows:{wave:string;name?:string;data?:string|string[]}[],start:number,length=64){
   return rows.map(row=>{
     const previous=row.wave.slice(0,start);
     const state=previous.replace(/[.|]+$/,"").slice(-1)||"x";
-    const wave=row.wave.slice(start,start+64)||"x";
+    const wave=row.wave.slice(start,start+length)||"x";
     const labels=typeof row.data==="string"?row.data.split(/\s+/):row.data;
     const inherited=wave.startsWith(".")?state:"";
     const skip=(previous.match(/[=2-9]/g)?.length??0)-Number(/[=2-9]/.test(inherited));
-    return {name:row.name,wave:inherited?state+wave.slice(1):wave,data:labels?.slice(Math.max(0,skip))};
+    return {name:row.name,wave:inherited?state+wave.slice(1):wave,data:labels?.slice(Math.max(0,skip),Math.max(0,skip)+(wave.match(/[=2-9]/g)?.length??0)+Number(/[=2-9]/.test(inherited)))};
   });
 }
 
@@ -443,8 +443,14 @@ export function registerMap(source:string){
   return entries;
 }
 
-export function mapOutput(source:string,format:"markdown"|"c"|"sv"|"rust"){
+export function mapOutput(source:string,format:"markdown"|"c"|"sv"|"rust"|"gaps"){
   const rows=registerMap(source),hex=(n:bigint)=>"0x"+n.toString(16).toUpperCase();
+  if(format==="gaps")return ["| Start | End (inclusive) | Region | Bytes |","|---|---|---|---|",
+    ...rows.flatMap((r,i)=>{
+      const prior=rows[i-1]?.end??r.address;
+      const line=(start:bigint,end:bigint,label:string)=>"| "+hex(start)+" | "+hex(end-1n)+" | "+label+" | "+(end-start)+" |";
+      return [...prior<r.address?[line(prior,r.address,"—")]:[],line(r.address,r.end,r.name)];
+    })].join("\n");
   if(format==="markdown")return ["| Register | Address | Bits | Reset | Known mask | Unused bits |","|---|---|---|---|---|---|",
     ...rows.map(r=>"| "+[r.name,hex(r.address),r.bits,hex(r.reset),hex(r.known),r.free].join(" | ")+" |")].join("\n");
   const lines=format==="c"?["#pragma once","#include <stdint.h>"]:format==="sv"?["package register_map;"]:[];

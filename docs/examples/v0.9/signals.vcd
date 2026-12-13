@@ -1,0 +1,19 @@
+$timescale 1ns $end
+$scope module example $end
+$var wire 1 ! flag $end
+$var wire 8 1! data [7:0] $end
+$upscope $end
+$enddefinitions $end
+#0
+0!
+b00000000 1!
+#2
+1!
+b00101010 1!
+#4
+0!
+bx 1!
+#6
+1!
+#8
+0!

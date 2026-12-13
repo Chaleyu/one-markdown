@@ -1,4 +1,6 @@
 import * as vscode from "vscode";
+import path from "node:path";
+import {writeFile} from "node:fs/promises";
 import { randomBytes } from "node:crypto";
 import { parseWaveForm, waveBody, patchWave } from "../document/wave-form";
 import { activeSourceEditor } from "./table-editing-service";
@@ -38,6 +40,22 @@ export function editWaveForm(context: vscode.ExtensionContext) {
   panel.webview.onDidReceiveMessage(async event => {
     if (event?.type === "ready") {
       await panel.webview.postMessage({ initial, zh: vscode.env.language === "zh-cn" });
+      return;
+    }
+    if(!applying&&event?.type==="region"&&typeof event.text==="string"&&event.text.length<=65536){
+      applying=true;
+      try{
+        const {signal}=parseWaveForm(event.text);
+        if(!Array.isArray(signal)||signal.length>24||signal.some(r=>typeof r.wave!=="string"||r.wave.length>64))throw Error("Invalid region");
+        const runtime=require(path.join(__dirname,"diagram-runtime.cjs")) as typeof import("./lazy-diagram-runtime");
+        const result=runtime.renderDiagram("wavedrom",event.text,{theme:"light",ordinal:1,idPrefix:"wave-region"});
+        if(!result.ok)throw Error(result.message);
+        const dest=await vscode.window.showSaveDialog({filters:{SVG:["svg"]},saveLabel:vscode.env.language==="zh-cn"?"导出逻辑选区（不含相位与连线）":"Export logic without phases or edges"});
+        if(!dest)return;
+        if(dest.scheme!=="file"||!dest.fsPath.toLowerCase().endsWith(".svg"))throw Error("Choose a new local SVG");
+        await writeFile(dest.fsPath,result.svg,{flag:"wx"});
+      }catch(error){void vscode.window.showWarningMessage(String(error));}
+      finally{applying=false;}
       return;
     }
     if (applying || event?.type !== "apply" || typeof event.text !== "string") return;

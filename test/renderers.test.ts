@@ -519,7 +519,8 @@ test("bus labels preserve spaces and reject missing entries",()=>{
 });
 
 import {validateField,registerTable,tableRegister} from "../src/document/wave-form";
-import {gridSnapshot} from "../src/document/table-editing";
+import {applyReplacementEdits} from "../src/document/table-formatter";
+import {planTableEdit,gridSnapshot} from "../src/document/table-editing";
 for(const bits of [1,2,3,4,7,8,9,15,16,17,24,31,32,33,48,63,64,65,96,127,128,255,256,512,1024]){
   for(const radix of [2,10,16])for(const delta of [-1n,0n,1n,2n]){
     const reset=(radix===2?"0b":radix===16?"0x":"")+((1n<<BigInt(bits))+delta).toString(radix);
@@ -578,7 +579,12 @@ test("locate inline and multiline equations outside fences",()=>{
 test("large grid accepts 200,000 cells and refuses another row",()=>{
   const row="|"+(" x |").repeat(64)+"\n";
   const grid=row+"|"+"---|".repeat(64)+"\n"+row.repeat(3124);
-  assert.equal(gridSnapshot(grid,2)?.values.length,3125);
+  const values=gridSnapshot(grid,2)!.values;
+  assert.equal(values.length,3125);
+  values[3124]![63]="end";
+  const edit=planTableEdit(grid,{start:2,end:2},{kind:"grid",values,order:values[0]!.map((_,i)=>i)});
+  assert.ok(edit.ok);
+  assert.match(applyReplacementEdits(grid,edit.edits),/end\s*\|\s*$/);
   assert.equal(gridSnapshot(grid+row,2),undefined);
 });
 
@@ -653,4 +659,9 @@ test("SVG metadata reads root dimensions without nested attributes",()=>{
  assert.equal(svgDimensions("<svg width='45px' height='2'><image width='120'/></svg>"),"45 × 2 px");
  assert.equal(svgDimensions("<svg width='100%' viewBox='0 0 100 56'/>"),"viewBox 100 × 56");
  assert.equal(svgDimensions("<svg><rect width='20' height='5'/></svg>"),undefined);
+});
+
+test("selected waveform data skips adjacent labels and address view includes gaps",()=>{
+ assert.deepEqual(waveWindow([{wave:"=..=.",data:["A","B"]}],1,2)[0]?.data,["A"]);
+ assert.match(mapOutput(starters(false)[1]!.content.replace("offset:1","offset:4"),"gaps"),/0x1001 \| 0x1003 \| — \| 3/);
 });

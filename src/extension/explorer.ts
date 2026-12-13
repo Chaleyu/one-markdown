@@ -1,7 +1,7 @@
 import * as vscode from "vscode";
 import path from "node:path";
 import { realpath,stat } from "node:fs/promises";
-import { outline,imageReferences } from "../document/catalog";
+import { dependencies,documentParts,outline,imageReferences } from "../document/catalog";
 
 type Node = vscode.TreeItem & {children?:Node[];chapter?:string;root?:string};
 
@@ -39,6 +39,31 @@ export function registerExplorer(context:vscode.ExtensionContext) {
         const resources = require(path.join(context.extensionPath,"out","resource-commands.cjs")) as typeof import("./resource-commands");
         index??=new resources.ExplorerIndex();
         const records = await index.read(root,current.token);
+        const zh=vscode.env.language==="zh-cn";
+        const {isolated,outgoing}=dependencies(root,records,uri?.fsPath);
+        const commands=context.extension.packageJSON.contributes.commands as {command:string;title:string|{value:string}}[];
+        const actions=(...keys:string[]):Node[]=>keys.flatMap(key=>{
+          const entry=commands.find(c=>c.command==="mde."+key);
+          if(!entry)return [];
+          const label=typeof entry.title==="string"?entry.title:entry.title.value;
+          return [{label,iconPath:new vscode.ThemeIcon("run"),command:{command:entry.command,title:label}}];
+        });
+        const active=vscode.window.activeTextEditor?.document;
+        const groups:Node[]=[];
+        if(active&&uri?.scheme==="file"&&active.languageId==="markdown"){
+          const file=uri.fsPath;
+          const entry=records.find(r=>r.file===file)?.entry;
+          const labels:Record<string,string>={table:zh?"表格":"Table",math:zh?"公式":"Equation",image:zh?"图片":"Image",wavedrom:"WaveDrom",mermaid:"Mermaid"};
+          const parts=documentParts(active.getText()).map(p=>leaf({label:labels[p.kind]!,file,line:p.line}));
+          groups.push(branch(zh?"当前文档":"Current document",[
+            branch(zh?"大纲":"Outline",(entry?.headings??[]).map(h=>leaf({label:h.text,file,line:h.line}))),
+            branch(zh?"图表与公式":"Figures, tables and equations",parts),
+            branch(zh?"文档链接":"Outgoing links",outgoing.map(leaf)),
+            ...actions("writing.report","images.manage","table.grid","equations.edit","wavedrom.editForm","wavedrom.registerMap")
+          ]));
+          groups.push(branch(zh?"模板库":"Templates",actions("writing.newFromTemplate","wavedrom.insert","wavedrom.saveTemplate","wavedrom.importVcd")));
+          groups.push(branch(zh?"书稿、导出与预览":"Book, export and preview",actions("workspace.bookTools","exportProfiles","exportPreview","exportPdf","exportBook","exportHtml","exportSource")));
+        }
         const {tasks,backlinks} = outline(root,records,uri?.fsPath);
         const docs = records.sort((a,b)=>a.file.localeCompare(b.file)).map(({file,entry})=>{
           const title = path.relative(root,file);
@@ -71,7 +96,7 @@ export function registerExplorer(context:vscode.ExtensionContext) {
           node.chapter=chapter;node.root=root;return node;
         });
         const book=ordered.length?[branch(vscode.env.language==="zh-cn"?"书稿章节":"Book chapters",ordered)]:[];
-        return [...book,branch(vscode.l10n.t("Documents"),docs),branch(vscode.l10n.t("Referenced images"),images),
+        return [...groups,...book,branch(zh?"无文档链接":"Unlinked documents",isolated.map(leaf)),branch(vscode.l10n.t("Documents"),docs),branch(vscode.l10n.t("Referenced images"),images),
           branch(vscode.l10n.t("Open tasks"),tasks.map(leaf)),branch(vscode.l10n.t("Backlinks"),backlinks.map(leaf))];
       } catch(error) {
         return error instanceof vscode.CancellationError ? [] : [{label:String(error)}];

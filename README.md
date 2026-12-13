@@ -46,7 +46,7 @@ The native visual Markdown Editor has separate controls for inserting diagram bl
 | Prepare a release | Review Before Export checks links, duplicate anchors, headings, tasks and more. Cycle through issues or repair a document link. Large reviews can be cancelled. |
 | Share | Choose `report`, `compact` or `custom` in `mde.export.preset` for PDF. Standalone HTML supports light and dark themes offline. |
 
-### One Markdown 8.0
+### One Markdown 9.0
 
 Use **Open One Markdown Actions** in the Markdown source editor context menu.
 Search by name or command ID. To pin actions and configure optional features,
@@ -71,6 +71,9 @@ start with these settings and adapt the example paths to your workspace.
 }
 ~~~
 
+- **Explorer** — Expand One Markdown in a trusted local folder for current document links, diagrams, tasks, templates and publishing. Enable `oneMarkdown.reviewMovedLinks` only if another extension is not already updating links.
+- **Waveforms** — Select up to 64 VCD signals and choose HEX, DEC or BIN. The register map command can show address gaps or exchange a flat subset of CMSIS-SVD. Selection SVG is a logic-only snapshot.
+- **Publishing** — Use `<!-- columns: 2 -->` and `<!-- columns: 1 -->` on separate lines. Split odd and even running text with `{even}`. Book tools can merge citations from up to eight local BibTeX files.
 - **Workspace** — Browse headings and incoming links, or preview a cross-file heading rename.
   Local trusted folders only, with a 10000-file, 16 MiB scan limit and 2 MiB per file.
   Review the file list before applying. External documents and raw HTML links are outside the scan.
@@ -106,7 +109,7 @@ start with these settings and adapt the example paths to your workspace.
   directory and chapter-relative numbering of managed captions. Use a standalone
   `<!-- pagebreak -->` between blocks for an explicit PDF page break.
 
-中文说明见 [0.8.0 使用与验收记录](docs/acceptance/release-0.8.0.md)。
+中文说明见 [0.9.0 使用与验收记录](docs/acceptance/release-0.9.0.md)。
 
 ### Changes since 0.4.0
 
@@ -217,6 +220,8 @@ start with these settings and adapt the example paths to your workspace.
 - **0.8.9** Set diagnostic severity by group and synchronize local figures, tables and equations with a chapter-aware Quick Fix.
 
 - **0.8.10** Refresh changed Explorer entries and support 200000 grid cells and windowed 200 by 5000 wave editing.
+
+- **0.9.0** Bring navigation and publishing together in Explorer, show address gaps and export selected logic windows as SVG.
 
 ## Versioning
 
@@ -834,15 +839,15 @@ The extension ID is `chale.one-markdown`. If you installed the earlier
 duplicate commands. Update any `editor.defaultFormatter` entries using the old ID.
 
 The packaged extension is written to
-`dist/one-markdown-0.8.10.vsix`. Install it with:
+`dist/one-markdown-0.9.0.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.8.10.vsix
+code --install-extension dist/one-markdown-0.9.0.vsix
 ```
 
 `pnpm package` keeps only the current candidate in `dist`: after a successful
 package it removes older `one-markdown-*.vsix` and checksum files and writes a
-fresh `<name>-<version>.vsix.sha256`. Current version: 0.8.10. Historical package hashes in project
+fresh `<name>-<version>.vsix.sha256`. Current version: 0.9.0. Historical package hashes in project
 reports remain as evidence, but old VSIX files are no longer retained.
 
 ## Scope

@@ -747,3 +747,11 @@ test("numbering fix uses chapter offsets and is idempotent",()=>{
  assert.match(result,/图 2/);assert.match(result,/\(1\)/);
  assert.equal(publicationIssues(result,true,prior).length,0);
 });
+
+import {dependencies,documentParts} from "../src/document/catalog";
+test("Explorer classifies islands and navigates real technical blocks",()=>{
+ const root=path.resolve("docs"),a=path.join(root,"a.md");
+ const index=dependencies(root,["a","b","c"].map((n,i)=>({file:path.join(root,n+".md"),entry:catalogEntry(i?"":"[b](b.md)")})),a);
+ assert.equal(index.outgoing.length,1);assert.equal(index.isolated[0]?.label,"c.md");
+ assert.deepEqual(documentParts("~~~wavedrom\n{}\n~~~\n\n$$x$$\n\n![a](a.png)").map(p=>p.kind),["wavedrom","math","image"]);
+});

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.9.0 - 2026-12-13
+
+- Bring navigation and publishing together in Explorer, show address gaps and export selected logic windows as SVG.
+
 ## 0.8.10 - 2026-12-13
 
 - Refresh changed Explorer entries and support 200000 grid cells and windowed 200 by 5000 wave editing.
