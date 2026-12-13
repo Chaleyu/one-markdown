@@ -47,7 +47,7 @@ export async function showActions(context: vscode.ExtensionContext) {
     if (choices.length) items.push({kind:vscode.QuickPickItemKind.Separator,label},...choices);
   }
   items.push({kind:vscode.QuickPickItemKind.Separator,label:vscode.l10n.t("Extension settings")});
-  for (const query of ["", "oneMarkdown.book.chapters","oneMarkdown.images", "oneMarkdown.terms", "oneMarkdown.chineseHints", "oneMarkdown.technicalDiagnostics", "oneMarkdown.ignoredChecks", "mde.export", "mde.table.persistDrafts", "oneMarkdown.pinnedActions"]) {
+  for (const query of ["", "oneMarkdown.book.chapters","oneMarkdown.images", "oneMarkdown.terms", "oneMarkdown.chineseHints", "oneMarkdown.technicalDiagnostics", "oneMarkdown.diagnosticSeverity", "oneMarkdown.reviewMovedLinks", "oneMarkdown.ignoredChecks", "mde.export", "mde.table.persistDrafts", "oneMarkdown.pinnedActions"]) {
     items.push({label:"$(settings-gear) " + (query || vscode.l10n.t("Extension settings")),query});
   }
   items.push({label:"$(settings-gear) markdown.math.macros",query:"markdown.math.macros"});

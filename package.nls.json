@@ -181,5 +181,8 @@
   "setting.oneMarkdown.technicalDiagnostics": "Check the active Markdown document for publishing issues in Problems (up to 256 Ki characters).",
   "setting.oneMarkdown.ignoredChecks": "Comma-separated checks to hide: prose, wave, publishing.",
   "command.writing.newFromTemplate": "New Technical Document from Template",
-  "setting.oneMarkdown.reviewMovedLinks": "Offer a review of local links after moving one Markdown file in VS Code. Leave off if another provider already updates links."
+  "setting.oneMarkdown.reviewMovedLinks": "Offer a review of local links after moving one Markdown file in VS Code. Leave off if another provider already updates links.",
+  "setting.oneMarkdown.diagnosticSeverity.wave": "WaveDrom diagnostic severity.",
+  "setting.oneMarkdown.diagnosticSeverity.prose": "Prose diagnostic severity.",
+  "setting.oneMarkdown.diagnosticSeverity.publishing": "Publishing diagnostic severity."
 }

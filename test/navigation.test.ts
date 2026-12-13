@@ -738,3 +738,12 @@ test("moves update inbound links and relative resources but preserve code",()=>{
 test("references deduplicate combined citations across independent chapters",()=>{
  assert.equal(references(["[@b; @a]","[@b]"],new Map([["a","A"],["b","B"]])),"- **b** B\n- **a** A");
 });
+
+test("numbering fix uses chapter offsets and is idempotent",()=>{
+ const prior=['<a id="om-fig-1"></a> **图 1**\n\n![a](a.png)'];
+ const source="![b](b.png)\n\n$$a$$";
+ const changes=publicationIssues(source,true,prior).find(i=>i.changes)!.changes!;
+ const result=applyReplacementEdits(source,changes);
+ assert.match(result,/图 2/);assert.match(result,/\(1\)/);
+ assert.equal(publicationIssues(result,true,prior).length,0);
+});

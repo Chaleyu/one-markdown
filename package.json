@@ -3,7 +3,7 @@
   "displayName": "One Markdown",
   "icon": "media/icon.png",
   "description": "%description%",
-  "version": "0.8.8",
+  "version": "0.8.9",
   "l10n": "./l10n",
   "publisher": "chale",
   "license": "MIT",
@@ -1777,6 +1777,39 @@
           "type": "boolean",
           "default": false,
           "description": "%setting.oneMarkdown.reviewMovedLinks%"
+        },
+        "oneMarkdown.diagnosticSeverity.wave": {
+          "type": "string",
+          "default": "warning",
+          "description": "%setting.oneMarkdown.diagnosticSeverity.wave%",
+          "enum": [
+            "error",
+            "warning",
+            "information",
+            "hint"
+          ]
+        },
+        "oneMarkdown.diagnosticSeverity.prose": {
+          "type": "string",
+          "default": "hint",
+          "description": "%setting.oneMarkdown.diagnosticSeverity.prose%",
+          "enum": [
+            "error",
+            "warning",
+            "information",
+            "hint"
+          ]
+        },
+        "oneMarkdown.diagnosticSeverity.publishing": {
+          "type": "string",
+          "default": "information",
+          "description": "%setting.oneMarkdown.diagnosticSeverity.publishing%",
+          "enum": [
+            "error",
+            "warning",
+            "information",
+            "hint"
+          ]
         }
       }
     },

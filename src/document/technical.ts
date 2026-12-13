@@ -218,7 +218,16 @@ export function bookReport(files:{file:string;text:string;rules:string[]}[],zh:b
 
 import {parseWaveForm} from "./wave-form";
 export function publicationIssues(text:string,zh:boolean,prior:string[]=[]){
-  const issues=technicalReport(text,zh,[],chapterOffsets(prior,zh).at(-1)!).filter(r=>r.column===undefined).map(r=>({...r,code:"publishing"}));
+  const offset=chapterOffsets(prior,zh).at(-1)!;
+  const issues:{line:number;label:string;code:string;changes?:ReplacementEdit[]}[]=technicalReport(text,zh,[],offset)
+    .filter(r=>r.column===undefined).map(r=>({...r,code:"publishing"}));
+  if(issues.some(i=>/^(Caption or reference|题注或引用|Equation · (stale|unnumbered))/.test(i.label))){
+    try{
+      const changes=technicalEdits(text,zh,offset);
+      if(changes.length)issues.unshift({line:issues.find(i=>/^(Caption or reference|题注或引用|Equation · (stale|unnumbered))/.test(i.label))!.line,
+        label:zh?"可同步当前文档的编号及引用":"Document numbering and references can be synchronized",code:"publishing",changes});
+    }catch{/* Ambiguous source must be resolved manually. */}
+  }
   for(const token of proseTokens(text)){
     if(token.type!=="fence"||!token.map||!/^wavedrom(?:\s|$)/i.test(token.info.trim()))continue;
     try{

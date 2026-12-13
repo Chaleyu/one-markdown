@@ -29,6 +29,7 @@ async function previousChapters(doc:vscode.TextDocument,token:vscode.Cancellatio
 
 export function chineseHints() {
   const collection=vscode.languages.createDiagnosticCollection("oneMarkdown.prose");
+  const numbering=new WeakMap<vscode.Diagnostic,{version:number;edit:vscode.WorkspaceEdit}>();
   const fixes=new WeakMap<vscode.Diagnostic,{version:number;range:vscode.Range;text:string}>();
   const names={space:vscode.l10n.t("Chinese and Latin spacing"),unit:vscode.l10n.t("Number and unit spacing"),
     punctuation:vscode.l10n.t("Chinese punctuation"),term:vscode.l10n.t("Preferred terminology")};
@@ -42,6 +43,11 @@ export function chineseHints() {
     if(doc?.languageId!=="markdown")return;
     const config=vscode.workspace.getConfiguration("oneMarkdown",doc.uri);
     const technical=config.get<boolean>("technicalDiagnostics",false);
+    const severity=(key:string,fallback:vscode.DiagnosticSeverity)=>{
+      const value=config.get<string>("diagnosticSeverity."+key);
+      return value==="error"?vscode.DiagnosticSeverity.Error:value==="warning"?vscode.DiagnosticSeverity.Warning:
+        value==="hint"?vscode.DiagnosticSeverity.Hint:value==="information"?vscode.DiagnosticSeverity.Information:fallback;
+    };
     const ignored=new Set(config.get<string>("ignoredChecks","").split(",").map(s=>s.trim()));
     const prose=(technical||config.get("chineseHints",false))&&!ignored.has("prose");
     if(!technical&&!prose)return;
@@ -52,7 +58,7 @@ export function chineseHints() {
       const diagnostics=prose?proseHints(text,config.get<string[]>("terms",[])).map(h=>{
         const range=new vscode.Range(doc.positionAt(h.start),doc.positionAt(h.end));
         const diagnostic=new vscode.Diagnostic(h.start===h.end ?
-          new vscode.Range(range.start,doc.positionAt(h.start+1)):range,names[h.kind],vscode.DiagnosticSeverity.Hint);
+          new vscode.Range(range.start,doc.positionAt(h.start+1)):range,names[h.kind],severity("prose",vscode.DiagnosticSeverity.Hint));
         diagnostic.source="One Markdown";diagnostic.code="prose";
         fixes.set(diagnostic,{version:doc.version,range,text:h.replacement});
         return diagnostic;
@@ -66,7 +72,12 @@ export function chineseHints() {
         if(task!==pending||doc.isClosed||doc.version!==version||doc!==vscode.window.activeTextEditor?.document)return;
         const extra=issues.filter(i=>!ignored.has(i.code)).map(i=>{
           const line=doc.lineAt(Math.max(0,Math.min(doc.lineCount-1,i.line)));
-          const d=new vscode.Diagnostic(line.range,i.label,i.code==="wave"?vscode.DiagnosticSeverity.Warning:vscode.DiagnosticSeverity.Information);
+          const d=new vscode.Diagnostic(line.range,i.label,severity(i.code,i.code==="wave"?vscode.DiagnosticSeverity.Warning:vscode.DiagnosticSeverity.Information));
+          if(i.changes){
+            const edit=new vscode.WorkspaceEdit();
+            for(const c of i.changes)edit.replace(doc.uri,new vscode.Range(doc.positionAt(c.start),doc.positionAt(c.end)),c.newText);
+            numbering.set(d,{version,edit});
+          }
           d.code=i.code;d.source="One Markdown";return d;
         });
         collection.set(doc.uri,[...diagnostics,...extra]);
@@ -77,7 +88,7 @@ export function chineseHints() {
   schedule();
   return vscode.Disposable.from(collection,new vscode.Disposable(()=>{clearTimeout(timer);pending?.cancel();pending?.dispose();pending=undefined;}),
     vscode.window.onDidChangeActiveTextEditor(schedule),
-    vscode.workspace.onDidChangeTextDocument(e=>{if(e.contentChanges.length && e.document===vscode.window.activeTextEditor?.document)schedule();}),
+    vscode.workspace.onDidChangeTextDocument(e=>{if(e.contentChanges.length && e.document.languageId==="markdown")schedule();}),
     vscode.workspace.onDidChangeConfiguration(e=>{if(e.affectsConfiguration("oneMarkdown"))schedule();}),
     vscode.languages.registerCodeActionsProvider("markdown",{
       provideCodeActions(doc,range){
@@ -87,6 +98,12 @@ export function chineseHints() {
             const title=vscode.env.language==="zh-cn"?"选中波形问题行":"Select waveform issue line";
             const action=new vscode.CodeAction(title,vscode.CodeActionKind.QuickFix);
             action.command={title,command:"vscode.open",arguments:[doc.uri,{selection:d.range}]};action.diagnostics=[d];actions.push(action);
+          }
+          const plan=numbering.get(d);
+          if(plan&&plan.version===doc.version&&d.range.intersection(range)){
+            const title=vscode.env.language==="zh-cn"?"同步本文所有图、表、公式编号及文内引用":"Update all captions, equations and local references in this document";
+            const action=new vscode.CodeAction(title,vscode.CodeActionKind.QuickFix);
+            action.edit=plan.edit;action.diagnostics=[d];actions.push(action);
           }
           const fix=fixes.get(d);
           if(!fix || fix.version!==doc.version || !d.range.intersection(range))continue;

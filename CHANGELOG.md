@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.8.9 - 2026-12-13
+
+- Set diagnostic severity by group and synchronize local figures, tables and equations with a chapter-aware Quick Fix.
+
 ## 0.8.8 - 2026-12-13
 
 - Review link repairs after single-file moves and merge citations across chapters and bibliography files.
