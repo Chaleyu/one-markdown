@@ -46,7 +46,7 @@ The native visual Markdown Editor has separate controls for inserting diagram bl
 | Prepare a release | Review Before Export checks links, duplicate anchors, headings, tasks and more. Cycle through issues or repair a document link. Large reviews can be cancelled. |
 | Share | Choose `report`, `compact` or `custom` in `mde.export.preset` for PDF. Standalone HTML supports light and dark themes offline. |
 
-### One Markdown 0.9.2
+### One Markdown 0.9
 
 Use **Open One Markdown Actions** in the Markdown source editor context menu.
 Search by name or command ID. To pin actions and configure optional features,
@@ -73,8 +73,8 @@ start with these settings and adapt the example paths to your workspace.
 
 - **0.9.1 tools** — Set column lists for editable suggestions, fold waveform groups, and review image conversion history before moving unchanged copies to Trash. Set `oneMarkdown.bibliographyFiles` to workspace-relative BibTeX paths for citation suggestions when diagnostics are enabled.
 - **Explorer** — Expand One Markdown in a trusted local folder for current document links, diagrams, tasks, templates and publishing. Enable `oneMarkdown.reviewMovedLinks` only if another extension is not already updating links.
-- **Waveforms** — Select up to 64 VCD signals and choose HEX, DEC or BIN. The register map command can show address gaps or import nested CMSIS-SVD clusters and arrays or export a flat register map. Selection SVG is a logic-only snapshot.
-- **Publishing** — Use `<!-- columns: 2 -->` and `<!-- columns: 1 -->` on separate lines. Split odd and even running text with `{even}`. Book tools can merge citations from up to eight local BibTeX files.
+- **Waveforms** — Select up to 64 VCD signals and choose HEX, DEC or BIN. Import SVD keeps the device XML in a visible source fence. Export SVD checks for changes before reusing it. Export flat SVD writes just the projected register map and discards device metadata. Selection SVG is a logic-only snapshot.
+- **Publishing** — Use `<!-- columns: 2 -->` and `<!-- columns: 1 -->` on separate lines. Split odd and even running text with `{even}`. Book tools can merge citations from up to eight local BibTeX files, with shared xdata, citation aliases and locators such as [@key, p. 3].
 - **Workspace** — Browse headings and incoming links, or preview a cross-file heading rename.
   Local trusted folders only, with a 10000-file, 16 MiB scan limit and 2 MiB per file.
   Review the file list before applying. External documents and raw HTML links are outside the scan.
@@ -110,7 +110,7 @@ start with these settings and adapt the example paths to your workspace.
   directory and chapter-relative numbering of managed captions. Use a standalone
   `<!-- pagebreak -->` between blocks for an explicit PDF page break.
 
-中文说明见 [0.9.2 使用与验收记录](docs/acceptance/release-0.9.2.md)。
+中文说明见 [0.9.3 使用与验收记录](docs/acceptance/release-0.9.3.md)。
 
 ### Changes since 0.4.0
 
@@ -224,6 +224,7 @@ start with these settings and adapt the example paths to your workspace.
 
 - **0.9.0** Bring navigation and publishing together in Explorer, show address gaps and export selected logic windows as SVG.
 
+- **0.9.3** Keep the SVD source alongside its register map, resolve shared bibliography data and trace PDF errors across escaped text, tables, links and code.
 - **0.9.2** Recycle busy PDF workers, locate source columns, accelerate index refreshes and resolve cross-file bibliography references.
 - **0.9.1** Virtualize wide grid editors, add undoable column suggestions and extend v0.9 recovery and verification.
 
@@ -843,15 +844,15 @@ The extension ID is `chale.one-markdown`. If you installed the earlier
 duplicate commands. Update any `editor.defaultFormatter` entries using the old ID.
 
 The packaged extension is written to
-`dist/one-markdown-0.9.2.vsix`. Install it with:
+`dist/one-markdown-0.9.3.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.9.2.vsix
+code --install-extension dist/one-markdown-0.9.3.vsix
 ```
 
 `pnpm package` keeps only the current candidate in `dist`: after a successful
 package it removes older `one-markdown-*.vsix` and checksum files and writes a
-fresh `<name>-<version>.vsix.sha256`. Current version: 0.9.2. Historical package hashes in project
+fresh `<name>-<version>.vsix.sha256`. Current version: 0.9.3. Historical package hashes in project
 reports remain as evidence, but old VSIX files are no longer retained.
 
 ## Scope

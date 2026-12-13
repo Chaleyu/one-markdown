@@ -4,6 +4,10 @@ Updated: 2026-12-13 (Asia/Shanghai)
 
 See [0.1.0 verification](acceptance/release-0.1.0.md) for the offline Linux host results, macOS focus issue and remaining desktop checks.
 
+## 0.9.3 verification
+
+See the [0.9.3 guide](acceptance/release-0.9.3.md) for SVD source preservation, citation inheritance, native compiler diagnostics and remaining format limits.
+
 ## 0.9.2 verification
 
 See the [0.9.2 guide](acceptance/release-0.9.2.md) for Windows desktop evidence, full rescans, continuous compilation, register and citation support and PDF source mapping limitations.
@@ -158,6 +162,8 @@ checks 100 repeated images interleaved with literal examples and preserved
 titles. It also checks that the 101st image triggers the existing input limit.
 
 ## Local package evidence
+
+- **0.9.3** · One Markdown (`chale.one-markdown`) · 1097 tests and 12 supplementary checks passed · SHA-256 `d4183cf8d142e5f0380885096d6c73e1337c6492bdfe9d6e4053da94727f98c7`
 
 - **0.9.2** · One Markdown (`chale.one-markdown`) · 1090 tests and 12 supplementary checks passed · SHA-256 `0b23aba7661349df622f9a2a47f46673a0ef6c337d6e309c9af536f2998f4e60`
 
