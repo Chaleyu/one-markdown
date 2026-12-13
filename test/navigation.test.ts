@@ -551,3 +551,22 @@ test("caption refresh tolerates blank lines and skips unclosed diagrams", () => 
   }
   assert.equal(figurePlan("~~~mermaid\nflowchart LR\n~~~~",false).edits.length,1);
 });
+
+import { catalogEntry, CatalogCache } from "../src/document/catalog";
+test("catalog reuses exact content and evicts changed or least recently used files",async()=>{
+  const cache = new CatalogCache(800);
+  let calls = 0;
+  const read = (key:string,text:string) => cache.get(key,text,async()=>{calls++;return catalogEntry(text);});
+  const first = await read("a","# A");
+  assert.equal(await read("a","# A"), first);
+  assert.equal((await read("a","# B")).headings[0]!.text,"B");
+  await read("b","- [ ] X");
+  await read("a","# B");
+  assert.equal(calls,4);
+  const worker = new Worker(path.resolve("out/writing-worker.cjs"));
+  try {
+    const text = "# Heading\n\n- [ ] [ref](target.md)";
+    worker.postMessage({action:"catalog",source:text});
+    assert.deepEqual((await once(worker,"message"))[0],catalogEntry(text));
+  } finally {await worker.terminate();}
+});

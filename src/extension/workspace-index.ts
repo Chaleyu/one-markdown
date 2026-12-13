@@ -1,3 +1,5 @@
+import { CatalogCache } from "../document/catalog";
+import { analyze } from "./writing-worker";
 import * as vscode from "vscode";
 import path from "node:path";
 import { realpath } from "node:fs/promises";
@@ -36,27 +38,17 @@ export async function workspaceIndex(document: vscode.TextDocument, root: string
     changes.set(target,{text:source,edits});
   }
   const stale = () => new Error(vscode.l10n.t("Document changed. Run the command again."));
-  const limit = () => new Error(vscode.l10n.t("Index limit exceeded (500 files or 16 MiB)."));
   const count = await vscode.window.withProgress({location:vscode.ProgressLocation.Notification,
     title:vscode.l10n.t("Indexing Markdown files"), cancellable:true}, async (_,token) => {
-    const found = await vscode.workspace.findFiles(new vscode.RelativePattern(root,
-      "**/*.{md,markdown,markdn,mdtext,mdtxt,mdwn,mkd,mkdn,mdown,workbook,MD,MARKDOWN}"), "**/{.git,node_modules}/**", 501, token);
-    const files = new Set([target,...found.map(f => f.fsPath)]);
-    if (files.size > 500) throw limit();
-    let remaining = 16 * 1024 * 1024;
-    for (const file of files) {
+    const records = await scanWorkspace(root,token,target);
+    for (const {file,text,entry} of records) {
       if (token.isCancellationRequested) throw new vscode.CancellationError();
-      if (!inside(root,file) || path.relative(await realpath(file),file)) throw stale();
-      const opened = vscode.workspace.textDocuments.find(d => d.uri.scheme === "file" && d.uri.fsPath === file);
-      const text = opened?.getText() ?? new TextDecoder("utf-8",{fatal:true}).decode(
-        await boundedFile(root,file,Math.min(remaining, 2 * 1024 * 1024)));
-      if ((remaining -= Buffer.byteLength(text)) < 0 || Buffer.byteLength(text) > 2 * 1024 * 1024) throw limit();
       if (file === target && text !== source) throw stale();
       const label = (line:number) => path.relative(root,file) + ":" + (line + 1);
       if (action === "headings") {
-        for (const h of collectHeadings(text)) picks.push({label:h.text,description:label(h.line),line:h.line,file,text});
+        for (const h of entry.headings) picks.push({label:h.text,description:label(h.line),line:h.line,file,text});
       } else {
-        const refs = incoming(root,file,target,text);
+        const refs = incoming(root,file,target,text,entry.links);
         if (action === "backlinks") {
           if (file === target) continue;
           for (const {link} of refs.matches) picks.push({label:label(link.line),description:link.href,line:link.line,file,text});
@@ -68,7 +60,7 @@ export async function workspaceIndex(document: vscode.TextDocument, root: string
       }
     }
     if (token.isCancellationRequested) throw new vscode.CancellationError();
-    return files.size;
+    return records.length;
   });
   if (action !== "rename") {
     if (!picks.length) return vscode.window.showInformationMessage(vscode.l10n.t("No matching headings or backlinks."));
@@ -94,4 +86,29 @@ export async function workspaceIndex(document: vscode.TextDocument, root: string
   }
   if (!vscode.workspace.isTrusted || document.isClosed || document.getText() !== source || opened.some(({doc,text}) => doc.isClosed || doc.getText() !== text)) throw stale();
   if (!await vscode.workspace.applyEdit(edit)) throw new Error(vscode.l10n.t("The editor rejected the change."));
+}
+
+const catalog = new CatalogCache();
+export async function scanWorkspace(root:string,token:vscode.CancellationToken,target?:string) {
+  if (!vscode.workspace.isTrusted) throw new Error(vscode.l10n.t("Open a trusted local workspace folder."));
+  const records = [];
+  const stale = () => new Error(vscode.l10n.t("Document changed. Run the command again."));
+  const limit = () => new Error(vscode.l10n.t("Index limit exceeded (500 files or 16 MiB)."));
+    const found = await vscode.workspace.findFiles(new vscode.RelativePattern(root,
+      "**/*.{md,markdown,markdn,mdtext,mdtxt,mdwn,mkd,mkdn,mdown,workbook,MD,MARKDOWN}"), "**/{.git,node_modules}/**", 501, token);
+    const files = new Set([...(target ? [target] : []),...found.map(f => f.fsPath)]);
+    if (files.size > 500) throw limit();
+    let remaining = 16 * 1024 * 1024;
+    for (const file of files) {
+      if (token.isCancellationRequested) throw new vscode.CancellationError();
+      if (!inside(root,file) || path.relative(await realpath(file),file)) throw stale();
+      const opened = vscode.workspace.textDocuments.find(d => d.uri.scheme === "file" && d.uri.fsPath === file);
+      const text = opened?.getText() ?? new TextDecoder("utf-8",{fatal:true}).decode(
+        await boundedFile(root,file,Math.min(remaining, 2 * 1024 * 1024)));
+      if ((remaining -= Buffer.byteLength(text)) < 0 || Buffer.byteLength(text) > 2 * 1024 * 1024) throw limit();
+      const entry = await catalog.get(file,text,() => analyze("catalog",text,token));
+      records.push({file,text,entry});
+    }
+    if (token.isCancellationRequested) throw new vscode.CancellationError();
+    return records;
 }

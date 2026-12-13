@@ -1,3 +1,4 @@
+import { catalogEntry } from "./catalog";
 import { parentPort, workerData } from "node:worker_threads";
 import { reviewBeforeExport, writingSnapshot } from "./writing-tools";
 import { lookupSection, renameHeading, sectionIndex } from "./sections";
@@ -5,12 +6,13 @@ import type { TocOptions } from "./toc";
 
 let last: { source: string; index: ReturnType<typeof sectionIndex> } | undefined;
 type Request = { source: string } & (
-  { action: "review" | "summary"; options?: TocOptions } |
+  { action: "review" | "summary" | "catalog"; options?: TocOptions } |
   { action: "lookup" | "rename"; options: { line: number; name?: string } }
 );
 
 function run(request: Request) {
   const { source } = request;
+  if (request.action === "catalog") return catalogEntry(source);
   if (request.action === "review") return reviewBeforeExport(source, request.options);
   if (request.action === "summary") return writingSnapshot(source);
   const index = last?.source === source ? last.index : sectionIndex(source);

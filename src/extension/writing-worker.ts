@@ -15,6 +15,7 @@ export function disposeAnalysis() {
 }
 
 type Result = {
+  catalog: ReturnType<typeof import("../document/catalog").catalogEntry>;
   lookup: ReturnType<typeof lookupSection>;
   rename: ReturnType<typeof renameHeading>;
   review: ReturnType<typeof reviewBeforeExport>;

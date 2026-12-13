@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.3.2 - 2026-12-13
+
+- Parse workspace files in the background and reuse unchanged heading, link and task records in a bounded cache.
+
 ## 0.3.1 - 2026-12-13
 
 - Move leading JSON5 comments with waveform rows and refuse ambiguous rewrites. Keep captions stable across extra blank lines and skip unfinished diagram fences.

@@ -3,8 +3,7 @@ import { anchorDestination, destinationRanges, localLinks, localTarget } from ".
 import type { ReplacementEdit } from "./text-lines";
 import { applyReplacementEdits } from "./table-formatter";
 
-export function incoming(root: string, file: string, target: string, text: string) {
-  const links = localLinks(text);
+export function incoming(root: string, file: string, target: string, text: string, links = localLinks(text)) {
   const matches = links.flatMap((link, index) => {
     const dest = localTarget(file, root, link);
     return !link.image && link.file && dest && !path.relative(dest, target) ? [{index, link}] : [];
