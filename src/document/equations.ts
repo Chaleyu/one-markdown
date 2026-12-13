@@ -50,7 +50,7 @@ export function numberedEquations(source: string): Equation[] {
   });
 }
 
-export function numberEquations(source: string): ReplacementEdit[] {
+export function numberEquations(source: string,offset=0): ReplacementEdit[] {
   if (source.length > 512 * 1024) throw new Error("Equation numbering limit is 512 Ki characters.");
   const tokens = parser.parse(blankFrontMatterLines(source), {});
   const current = equationCaptions(tokens);
@@ -59,7 +59,7 @@ export function numberEquations(source: string): ReplacementEdit[] {
   const eol = preferredLineEnding(source);
   const changes = new Map<string, number>();
   const edits: ReplacementEdit[] = [];
-  let number = 0;
+  let number = offset;
   let next = 1;
   for (const token of tokens) {
     if (token.type !== "math_block" || token.level || !token.map || /\\tag\*?\s*\{/.test(token.content)) continue;

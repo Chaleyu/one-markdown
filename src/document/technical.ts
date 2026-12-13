@@ -37,7 +37,7 @@ export function terminology(source: string, rules: string[]) {
 }
 
 const caption = /^<a id="(om-(fig|tab)-\d+)"><\/a> \*\*(Figure|Table|图|表) (\d+)\*\*$/;
-export function figurePlan(source: string, chinese: boolean) {
+export function figurePlan(source: string, chinese: boolean,offset={fig:0,tab:0}) {
   const lines = splitTextLines(source), eol = preferredLineEnding(source);
   const anchors = documentAnchors(source);
   const reserved = new Set(anchors.targets.map(h => h.slug));
@@ -46,7 +46,7 @@ export function figurePlan(source: string, chinese: boolean) {
   const labels = new Map<string,string>();
   const existing = [];
   const edits: ReplacementEdit[] = [];
-  const counts = {fig:0,tab:0};
+  const counts = {...offset};
   let next = 1;
   const tokens = proseTokens(source);
   for (const [i,t] of tokens.entries()) {
@@ -105,12 +105,12 @@ import { numberEquations, equationReview, numberedEquations } from "./equations"
 import { reviewBeforeExport } from "./writing-tools";
 import { applyReplacementEdits } from "./table-formatter";
 
-export function technicalEdits(source:string,chinese:boolean){
-  const edits=[...figurePlan(source,chinese).edits,...numberEquations(source)].sort((a,b)=>a.start-b.start);
+export function technicalEdits(source:string,chinese:boolean,offset={fig:0,tab:0,eq:0}){
+  const edits=[...figurePlan(source,chinese,offset).edits,...numberEquations(source,offset.eq)].sort((a,b)=>a.start-b.start);
   if(edits.some((e,i)=>i && (e.start<edits[i-1]!.end || e.start===edits[i-1]!.start)))
     throw new Error("Overlapping reference changes.");
   const after=applyReplacementEdits(source,edits);
-  if(figurePlan(after,chinese).edits.length || numberEquations(after).length)
+  if(figurePlan(after,chinese,offset).edits.length || numberEquations(after,offset.eq).length)
     throw new Error("Ambiguous numbering. Review the captions and references first.");
   return edits;
 }
@@ -138,4 +138,18 @@ export function technicalReport(source:string,chinese:boolean){
 
 export function equationTargets(source:string){
   return numberedEquations(source).map(eq=>({slug:eq.id,label:"("+eq.number+")",line:eq.line}));
+}
+
+export function bookNumbering(sources:string[],zh:boolean){
+  const offset={fig:0,tab:0,eq:0};
+  return sources.map(source=>{
+    const edits=technicalEdits(source,zh,offset);
+    const after=applyReplacementEdits(source,edits);
+    for(const item of figurePlan(after,zh,offset).existing){
+      if(item.slug.startsWith("om-fig-"))offset.fig++;
+      else offset.tab++;
+    }
+    offset.eq+=numberedEquations(after).length;
+    return edits;
+  });
 }

@@ -78,7 +78,8 @@ export async function chooseChapters(state: vscode.Memento): Promise<vscode.Text
   return documents;
 }
 
-import {technicalReport,chapters as outline} from "../document/technical";
+import {reviewChanges} from "./diff";
+import {bookNumbering,technicalReport,chapters as outline} from "../document/technical";
 import {anchorDestination} from "../document/local-links";
 import {activeSourceEditor} from "./table-editing-service";
 
@@ -90,6 +91,7 @@ export async function bookTools(state:vscode.Memento){
     const mode=await vscode.window.showQuickPick([
       {label:zh?"插入跨章引用":"Insert chapter reference",type:"link"},
       {label:zh?"插入全书编号目录":"Insert numbered book contents",type:"index"},
+      {label:zh?"全书连续编号（图、表、公式）":"Number book figures, tables and equations",type:"number"},
       {label:zh?"逐章检查文档":"Review all chapters",type:"report"},
       {label:zh?"保存章节顺序到工作区文件夹":"Save chapter order to workspace folder",type:"save"}
     ]);
@@ -106,6 +108,18 @@ export async function bookTools(state:vscode.Memento){
       return;
     }
     const versions=docs.map(d=>d.version);
+    if(mode.type==="number"){
+      const sources=docs.map(d=>d.getText());
+      const changes=bookNumbering(sources,zh);
+      const plans=docs.map((d,i)=>({file:d.uri.fsPath,text:sources[i]!,edits:changes[i]!})).filter(p=>p.edits.length);
+      if(!plans.length)return vscode.window.showInformationMessage(zh?"编号已是最新":"Numbering is current");
+      if(!await reviewChanges(path.dirname(document.uri.fsPath),plans,mode.label,vscode.l10n.t("Apply all changes")))return;
+      if(!vscode.workspace.isTrusted||docs.some((d,i)=>d.isClosed||d.version!==versions[i]))throw Error(vscode.l10n.t("The editor changed. Run the command again."));
+      const edit=new vscode.WorkspaceEdit();
+      docs.forEach((d,i)=>changes[i]!.forEach(e=>edit.replace(d.uri,new vscode.Range(d.positionAt(e.start),d.positionAt(e.end)),e.newText)));
+      if(!await vscode.workspace.applyEdit(edit))throw Error(vscode.l10n.t("The editor rejected the change."));
+      return;
+    }
     const items=docs.flatMap((doc,i)=>{
       const rel=path.relative(path.dirname(document.uri.fsPath),doc.uri.fsPath);
       if(path.isAbsolute(rel))throw Error(vscode.l10n.t("Choose distinct local chapter paths inside this folder."));

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.6.8 - 2026-12-13
+
+- Browse configured chapters, drag to reorder with confirmation and review continuous figure, table and equation numbering.
+
 ## 0.6.7 - 2026-12-13
 
 - Offer opt-in compressed PNG paste, center crop with size reporting and reviewed duplicate reference merging without deletion.

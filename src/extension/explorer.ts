@@ -3,7 +3,7 @@ import path from "node:path";
 import { realpath,stat } from "node:fs/promises";
 import { outline,imageReferences } from "../document/catalog";
 
-type Node = vscode.TreeItem & {children?:Node[]};
+type Node = vscode.TreeItem & {children?:Node[];chapter?:string;root?:string};
 
 function branch(label:string, children:Node[]):Node {
   return {label,children,description:String(children.length),collapsibleState:
@@ -58,14 +58,45 @@ export function registerExplorer(context:vscode.ExtensionContext) {
           }
           images.push(image);
         }
-        return [branch(vscode.l10n.t("Documents"),docs),branch(vscode.l10n.t("Referenced images"),images),
+        const chapters=vscode.workspace.getConfiguration("oneMarkdown",folder.uri).get<string[]>("book.chapters",[]);
+        const byFile=new Map(records.map(record=>[record.file,record.entry]));
+        const ordered=chapters.map((chapter,i)=>{
+          const file=path.resolve(root,chapter),entry=byFile.get(file);
+          const label=(i+1)+". "+chapter;
+          const node=branch(label,entry?.headings.map(h=>leaf({label:h.text,file,line:h.line}))??[]);
+          if(entry)node.command=leaf({label,file,line:0}).command;
+          else node.description="?";
+          node.chapter=chapter;node.root=root;return node;
+        });
+        const book=ordered.length?[branch(vscode.env.language==="zh-cn"?"书稿章节":"Book chapters",ordered)]:[];
+        return [...book,branch(vscode.l10n.t("Documents"),docs),branch(vscode.l10n.t("Referenced images"),images),
           branch(vscode.l10n.t("Open tasks"),tasks.map(leaf)),branch(vscode.l10n.t("Backlinks"),backlinks.map(leaf))];
       } catch(error) {
         return error instanceof vscode.CancellationError ? [] : [{label:String(error)}];
       }
     }
   };
-  const view = vscode.window.createTreeView("oneMarkdown.outline",{treeDataProvider:provider});
+  const mime="application/vnd.code.tree.onemarkdown.outline";
+  const dragAndDropController:vscode.TreeDragAndDropController<Node>={
+    dragMimeTypes:[mime],dropMimeTypes:[mime],
+    handleDrag(items,data){
+      if(items.length===1&&items[0]?.chapter)data.set(mime,new vscode.DataTransferItem(items[0]));
+    },
+    async handleDrop(target,data){
+      const source=data.get(mime)?.value as Node|undefined;
+      if(!target?.chapter||!source?.chapter||!target.root||target.root!==source.root||!vscode.workspace.isTrusted)return;
+      const config=vscode.workspace.getConfiguration("oneMarkdown",vscode.Uri.file(target.root));
+      const before=config.get<string[]>("book.chapters",[]),order=[...before];
+      const from=order.indexOf(source.chapter),to=order.indexOf(target.chapter);
+      if(from<0||to<0||from===to)return;
+      order.splice(from,1);order.splice(to,0,source.chapter);
+      const save=vscode.env.language==="zh-cn"?"保存":"Save";
+      if(await vscode.window.showInformationMessage("oneMarkdown.book.chapters",{modal:true,detail:order.join("\n")},save)!==save)return;
+      if(vscode.workspace.isTrusted&&JSON.stringify(config.get("book.chapters"))===JSON.stringify(before))
+        await config.update("book.chapters",order,vscode.ConfigurationTarget.WorkspaceFolder);
+    }
+  };
+  const view = vscode.window.createTreeView("oneMarkdown.outline",{treeDataProvider:provider,dragAndDropController});
   function refresh() {
     job?.cancel();
     clearTimeout(timer);
@@ -73,7 +104,7 @@ export function registerExplorer(context:vscode.ExtensionContext) {
     else job?.cancel();
   }
   const watcher = vscode.workspace.createFileSystemWatcher("**/*.{md,MD,markdown,MARKDOWN,mkd,mdown,markdn,mdtext,mdtxt,mdwn,mkdn,workbook}");
-  return vscode.Disposable.from(view,change,watcher,watcher.onDidChange(refresh),watcher.onDidCreate(refresh),
+  return vscode.Disposable.from(view,change,watcher,vscode.workspace.onDidChangeConfiguration(e=>{if(e.affectsConfiguration("oneMarkdown.book.chapters"))refresh();}),watcher.onDidChange(refresh),watcher.onDidCreate(refresh),
     watcher.onDidDelete(refresh),view.onDidChangeVisibility(refresh),vscode.workspace.onDidGrantWorkspaceTrust(refresh),
     vscode.window.onDidChangeActiveTextEditor(refresh),vscode.workspace.onDidChangeWorkspaceFolders(refresh),
     vscode.workspace.onDidChangeTextDocument(e=>{if(e.document.languageId==="markdown" && e.contentChanges.length)refresh();}),

@@ -663,3 +663,13 @@ test("deleted caption IDs are not assigned to new figures",()=>{
  const text="![new](b.png)\n\n[Figure 1](#om-fig-1)";
  assert.match(applyReplacementEdits(text,figurePlan(text,false).edits),/id="om-fig-2"/);
 });
+
+import {bookNumbering} from "../src/document/technical";
+test("continuous book numbering stays stable across independent anchors",()=>{
+  const sources=["![a](a.png)\n\n$$\na\n$$","![b](b.png)\n\n$$\nb\n$$"];
+  const plans=bookNumbering(sources,false);
+  const result=sources.map((s,i)=>applyReplacementEdits(s,plans[i]!));
+  assert.match(result[1]!,/Figure 2/);
+  assert.match(result[1]!,/\(2\)/);
+  assert.deepEqual(bookNumbering(result,false),[[],[]]);
+});
