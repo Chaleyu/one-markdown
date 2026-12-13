@@ -3,7 +3,7 @@
   "displayName": "One Markdown",
   "icon": "media/icon.png",
   "description": "%description%",
-  "version": "0.8.3",
+  "version": "0.8.4",
   "l10n": "./l10n",
   "publisher": "chale",
   "license": "MIT",
@@ -2074,6 +2074,7 @@
     "package": "node scripts/build.mjs && node scripts/package.mjs"
   },
   "dependencies": {
+    "@xmldom/xmldom": "0.9.12",
     "@vscode/web-editors": "0.0.2-121",
     "highlight.js": "11.11.1",
     "json5": "2.2.3",

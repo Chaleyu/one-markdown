@@ -638,3 +638,12 @@ test("hierarchical buses retain unknowns, radix and selected scalar values",()=>
  assert.deepEqual(importVcd(v,0,1,1,["!"],10).signal[0]?.data,["10"]);
  assert.deepEqual(clockStats("01.0.1",1),{hz:0.25,duty:50});
 });
+
+import {exportSvd,importSvd} from "../src/document/svd";
+test("flat SVD round trips addresses, reset masks and enum constants",()=>{
+ const src="~~~wavedrom\n{name:'CTRL',base:'0x1000',offset:4,config:{bits:8},reg:[{name:'MODE',access:'rw',bits:2,enum:{idle:0,run:1},reset:1}]}\n~~~";
+ const xml=exportSvd(src), restored=importSvd(xml);
+ for(const language of ["sv","rust","c"] as const)assert.equal(mapOutput(restored,language),mapOutput(src,language));
+ assert.throws(()=>importSvd("<!DOCTYPE device>"+xml));
+ assert.throws(()=>importSvd(xml.replace("<register>","<register derivedFrom='CTRL'>")));
+});

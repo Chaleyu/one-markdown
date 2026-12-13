@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      '@xmldom/xmldom':
+        specifier: 0.9.12
+        version: 0.9.12
       '@vscode/web-editors':
         specifier: 0.0.2-121
         version: 0.0.2-121(zod@4.6.7)

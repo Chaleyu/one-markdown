@@ -511,12 +511,25 @@ async function vcdWindow(){
   }catch(e){void vscode.window.showWarningMessage(String(e));}
 }
 
+import {exportSvd,importSvd} from "../document/svd";
 async function showMap(){
   const document=activeSourceEditor()?.document;
   if(!document)return;
-  const format=await vscode.window.showQuickPick(["markdown","c","sv","rust"] as const,{title:vscode.env.language==="zh-cn"?"寄存器地址表与代码":"Register map and constants"});
-  if(format!=="c"&&format!=="sv"&&format!=="rust"&&format!=="markdown")return;
+  const format=await vscode.window.showQuickPick(["markdown","c","sv","rust","Export SVD","Import SVD"] as const,{title:vscode.env.language==="zh-cn"?"寄存器地址表与代码":"Register map and constants"});
+  if(!format)return;
   try{
+    if(format==="Import SVD"){
+      const uri=(await vscode.window.showOpenDialog({filters:{SVD:["svd","xml"]},canSelectMany:false}))?.[0];
+      if(!uri||uri.scheme!=="file")return;
+      if((await vscode.workspace.fs.stat(uri)).size>2097152)throw Error("SVD limit 2 MiB");
+      const content=importSvd(new TextDecoder("utf-8",{fatal:true}).decode(await vscode.workspace.fs.readFile(uri)));
+      return await vscode.window.showTextDocument(await vscode.workspace.openTextDocument({content,language:"markdown"}),vscode.ViewColumn.Beside);
+    }
+    if(format==="Export SVD"){
+      const content=exportSvd(document.getText());
+      return await vscode.window.showTextDocument(await vscode.workspace.openTextDocument({content,language:"xml"}),vscode.ViewColumn.Beside);
+    }
+    if(format!=="c"&&format!=="sv"&&format!=="rust"&&format!=="markdown")return;
     const content=mapOutput(document.getText(),format);
     await vscode.window.showTextDocument(await vscode.workspace.openTextDocument({content,language:format==="sv"?"systemverilog":format}),vscode.ViewColumn.Beside);
   }catch(error){void vscode.window.showWarningMessage(String(error));}
