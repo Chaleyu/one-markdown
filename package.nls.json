@@ -141,5 +141,9 @@
   "command.writing.chapters": "Browse Numbered Chapters",
   "command.writing.captions": "Number Figures and Tables",
   "command.writing.crossReference": "Insert Chapter or Figure Reference",
-  "setting.terms": "Terminology pairs in the form old=preferred. Matches are literal and case sensitive."
+  "setting.terms": "Terminology pairs in the form old=preferred. Matches are literal and case sensitive.",
+  "setting.book.chapters": "Ordered Markdown paths relative to the workspace folder for combined PDF export.",
+  "setting.mde.export.subtitle": "Subtitle for the PDF cover.",
+  "setting.mde.export.watermark": "Diagonal watermark text on each PDF page.",
+  "setting.mde.export.numberHeadings": "Number PDF headings without changing Markdown source."
 }

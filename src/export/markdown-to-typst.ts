@@ -1460,7 +1460,7 @@ function buildDocument(body: string, paper: ExportPaperTheme): string {
     `#set text(font: ${quoteTypst(paper.bodyFontFamily)}, size: ${paper.fontSizePt}pt, fill: ${color(paper.foreground)}${typstLanguageOptions(paper.language)})`,
     `#show math.equation: set text(font: ${quoteTypst(paper.mathFontFamily)})`,
     `#set par(justify: true, leading: 0.72em)`,
-    `#set heading(numbering: none)`,
+    paper.numberHeadings ? '#set heading(numbering: "1.1")' : "#set heading(numbering: none)",
     `#show heading: set text(fill: ${color(paper.heading)})`,
     `#show heading.where(level: 1): set text(size: ${paper.fontSizePt + 11}pt)`,
     `#show heading.where(level: 2): set text(size: ${paper.fontSizePt + 7}pt)`,
@@ -1477,6 +1477,7 @@ function buildDocument(body: string, paper: ExportPaperTheme): string {
       : []),
     ...(paper.cover ? [
       `#align(center + horizon)[#text(size: 26pt, weight: "bold", ${quoteTypst(paper.title || "Markdown")})`,
+      ...(paper.subtitle ? ["#v(0.6em) #text(size: 17pt, " + quoteTypst(paper.subtitle) + ")"] : []),
       `#v(1em) #text(size: 14pt, ${quoteTypst(paper.author)})]`,
       "#pagebreak(weak: true)"
     ] : []),
@@ -1561,8 +1562,13 @@ function pageOptions(paper: ExportPaperTheme): string {
     `margin: ${paper.margin}`,
     `fill: rgb(${quoteTypst(paper.background)})`
   ];
-  const header = paper.header.trim();
-  const footer = paper.footer.trim();
+  if (paper.watermark) {
+    options.push('background: rotate(-32deg, text(size: 40pt, fill: rgb("#88888835"), ' + quoteTypst(paper.watermark) + '))');
+  }
+  const expand = (text: string) => text.trim().replace(/\{(title|author)\}/g,
+    (_, key) => key === "title" ? paper.title : paper.author);
+  const header = expand(paper.header);
+  const footer = expand(paper.footer);
   const pageNumber = paper.pageNumbers
     ? pageNumberExpression(paper.pageNumberFormat)
     : "";

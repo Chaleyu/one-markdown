@@ -461,8 +461,13 @@ test("cover, outline and top-level chapter breaks compile with escaped metadata"
     source: { documentUri: "file:///test.md", markdown: "# A\n\nFirst\n\n# B\n\nLast" },
     resources: { async readImage() { throw new Error("Unexpected image"); } },
     typst: createTypstRuntime({ readAsset: file => readFile(file) }),
-    paper: { cover: true, contents: true, breakBeforeH1: true, title: 'Title "#"', author: "作者" }
+    paper: { cover: true, contents: true, subtitle: 'Revision "B"', watermark: 'Draft #test',
+      header: "{title}", footer: "{author}", numberHeadings:true, breakBeforeH1: true, title: 'Title "#"', author: "作者" }
   });
+  assert.match(result.typstSource, /background: rotate.*Draft #test/);
+  assert.match(result.typstSource, /heading\(numbering: "1\.1"\)/);
+  assert.match(result.typstSource, /Revision/);
+  assert.doesNotMatch(result.typstSource, /\{title\}|\{author\}/);
   assert.match(result.typstSource, /#outline\(depth: 6\)/);
   assert.equal(result.typstSource.match(/#pagebreak/g)?.length, 3);
   assert.equal(Buffer.from(result.pdf.subarray(0,5)).toString(), "%PDF-");

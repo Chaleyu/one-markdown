@@ -3,7 +3,7 @@
   "displayName": "One Markdown",
   "icon": "media/icon.png",
   "description": "%description%",
-  "version": "0.2.8",
+  "version": "0.2.9",
   "l10n": "./l10n",
   "publisher": "chale",
   "license": "MIT",
@@ -1426,6 +1426,34 @@
             "maxLength": 140
           },
           "maxItems": 100
+        },
+        "oneMarkdown.book.chapters": {
+          "type": "array",
+          "default": [],
+          "description": "%setting.book.chapters%",
+          "scope": "resource",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 64,
+          "uniqueItems": true
+        },
+        "mde.export.subtitle": {
+          "type": "string",
+          "default": "",
+          "description": "%setting.mde.export.subtitle%",
+          "maxLength": 100
+        },
+        "mde.export.watermark": {
+          "type": "string",
+          "default": "",
+          "description": "%setting.mde.export.watermark%",
+          "maxLength": 100
+        },
+        "mde.export.numberHeadings": {
+          "type": "boolean",
+          "default": false,
+          "description": "%setting.mde.export.numberHeadings%"
         }
       }
     },

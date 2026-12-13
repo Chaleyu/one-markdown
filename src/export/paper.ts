@@ -61,6 +61,11 @@ export function resolvePaperTheme(
       );
     }
   }
+  for (const value of [paper.subtitle, paper.watermark]) {
+    if (value !== undefined && (typeof value !== "string" || value.length > 100 || /[\r\n\0]/.test(value))) {
+      throw new MarkdownExportError("invalid-paper-theme", "Use a single line of up to 100 characters.");
+    }
+  }
   for (const name of ["header", "footer"] as const) {
     const value = paper[name];
     if (

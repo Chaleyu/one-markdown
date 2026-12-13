@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.2.9 - 2026-12-13
+
+- Customize PDF cover subtitles, heading numbers, watermark text and header/footer fields. Load ordered chapter paths from workspace settings after confirmation.
+
 ## 0.2.8 - 2026-12-13
 
 - Add numbered chapter navigation, figure and table captions with stable links and a configurable terminology review.

@@ -8,6 +8,9 @@ import type { MathMacroConfig } from "./math-macros";
 export type ExportPageSize = "a4" | "a5" | "a3" | "us-letter";
 
 export interface ExportPaperTheme {
+  readonly subtitle?: string;
+  readonly watermark?: string;
+  readonly numberHeadings?: boolean;
   readonly cover?: boolean;
   readonly contents?: boolean;
   readonly breakBeforeH1?: boolean;

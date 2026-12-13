@@ -64,6 +64,8 @@ The native visual Markdown Editor has separate controls for inserting diagram bl
 
 - **0.2.8** Add numbered chapter navigation, figure and table captions with stable links and a configurable terminology review.
 
+- **0.2.9** Customize PDF cover subtitles, heading numbers, watermark text and header/footer fields. Load ordered chapter paths from workspace settings after confirmation.
+
 ## Versioning
 
 One Markdown follows [Semantic Versioning](https://semver.org/lang/zh-CN/).
@@ -660,15 +662,15 @@ The extension ID is `chale.one-markdown`. If you installed the earlier
 duplicate commands. Update any `editor.defaultFormatter` entries using the old ID.
 
 The packaged extension is written to
-`dist/one-markdown-0.2.8.vsix`. Install it with:
+`dist/one-markdown-0.2.9.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.2.8.vsix
+code --install-extension dist/one-markdown-0.2.9.vsix
 ```
 
 `pnpm package` keeps only the current candidate in `dist`: after a successful
 package it removes older `one-markdown-*.vsix` and checksum files and writes a
-fresh `<name>-<version>.vsix.sha256`. Current version: 0.2.8. Historical package hashes in project
+fresh `<name>-<version>.vsix.sha256`. Current version: 0.2.9. Historical package hashes in project
 reports remain as evidence, but old VSIX files are no longer retained.
 
 ## Scope

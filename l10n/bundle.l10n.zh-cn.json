@@ -206,5 +206,9 @@
   "Apply workspace edit": "应用工作区编辑",
   "No matches. Configure oneMarkdown.terms or number figures and tables first.": "未找到匹配项。可配置 oneMarkdown.terms 或先为图表编号。",
   "Review {0} caption and reference edits?": "确认更新 {0} 处图题、表题或引用？",
-  "Update captions": "更新图表编号"
+  "Update captions": "更新图表编号",
+  "Use configured chapters": "使用配置的章节",
+  "Select other files": "选择其他文件",
+  "Use {0} configured chapters in this order?": "按以下顺序使用配置的 {0} 个章节？",
+  "Choose distinct local chapter paths inside this folder.": "请选择当前文件夹内不重复的本地章节路径。"
 }
