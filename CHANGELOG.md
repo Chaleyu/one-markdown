@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.9.2 - 2026-12-13
+
+- Exercise packaged VS Code on Windows and continuously compile changing PDF documents.
+
 ## 0.9.1 - 2026-12-13
 
 - Virtualize wide grid editors, add undoable column suggestions, collapse signal groups and improve high-contrast focus and selection.

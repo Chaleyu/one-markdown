@@ -1,3 +1,4 @@
+import { buildSync } from "esbuild";
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import os from "node:os";
@@ -68,44 +69,12 @@ for (const directory of [
 ]) {
   await mkdir(directory, { recursive: true });
 }
-const esbuild = path.join(
-  projectDirectory,
-  "node_modules",
-  ".bin",
-  process.platform === "win32" ? "esbuild.cmd" : "esbuild"
-);
-const listBuild = spawnSync(esbuild, [
-  path.join(projectDirectory, "src", "extension", "list-editing-host.ts"),
-  "--bundle",
-  "--platform=node",
-  "--format=cjs",
-  "--target=node22",
-  "--external:vscode",
-  `--outfile=${listRuntimePath}`
-], {
-  cwd: projectDirectory,
-  encoding: "utf8",
-  windowsHide: true
-});
-if (listBuild.status !== 0) {
-  throw new Error(`Could not build list host measurement:\n${listBuild.stderr}`);
-}
-const tableBuild = spawnSync(esbuild, [
-  path.join(projectDirectory, "src", "document", "table-editing.ts"),
-  "--bundle",
-  "--platform=node",
-  "--format=cjs",
-  "--target=node22",
-  `--outfile=${tableRuntimePath}`
-], {
-  cwd: projectDirectory,
-  encoding: "utf8",
-  windowsHide: true
-});
-if (tableBuild.status !== 0) {
-  throw new Error(
-    `Could not build table context measurement:\n${tableBuild.stderr}`
-  );
+for (const [entry,outfile] of [
+  ["src/extension/list-editing-host.ts",listRuntimePath],
+  ["src/document/table-editing.ts",tableRuntimePath]
+]) {
+  buildSync({absWorkingDir:projectDirectory,entryPoints:[entry],outfile,
+    bundle:true,platform:"node",format:"cjs",target:"node22",external:["vscode"]});
 }
 await writeFile(
   path.join(workspacePath, ".vscode", "settings.json"),
