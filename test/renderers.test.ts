@@ -574,3 +574,10 @@ test("locate inline and multiline equations outside fences",()=>{
   assert.equal(formulaAt("~~~\n$x$\n~~~",5),undefined);
   assert.equal(formulaAt("\x60$x$\x60",2),undefined);
 });
+
+test("large grid accepts 49,984 cells and refuses another row",()=>{
+  const row="|"+(" x |").repeat(64)+"\n";
+  const grid=row+"|"+"---|".repeat(64)+"\n"+row.repeat(780);
+  assert.equal(gridSnapshot(grid,2)?.values.length,781);
+  assert.equal(gridSnapshot(grid+row,2),undefined);
+});

@@ -92,12 +92,12 @@ export async function scanWorkspace(root:string,token:vscode.CancellationToken,t
   if (!vscode.workspace.isTrusted) throw new Error(vscode.l10n.t("Open a trusted local workspace folder."));
   const records = [];
   const stale = () => new Error(vscode.l10n.t("Document changed. Run the command again."));
-  const limit = () => new Error(vscode.l10n.t("Index limit exceeded (1000 files or 16 MiB)."));
+  const limit = () => new Error(vscode.l10n.t("Index limit exceeded (5000 files or 16 MiB)."));
     const buffers = new Map(vscode.workspace.textDocuments.filter(doc=>doc.uri.scheme==="file").map(doc=>[doc.uri.fsPath,doc]));
     const found = await vscode.workspace.findFiles(new vscode.RelativePattern(root,
-      "**/*.{md,markdown,markdn,mdtext,mdtxt,mdwn,mkd,mkdn,mdown,workbook,MD,MARKDOWN}"), "**/{.git,node_modules}/**", 1001, token);
+      "**/*.{md,markdown,markdn,mdtext,mdtxt,mdwn,mkd,mkdn,mdown,workbook,MD,MARKDOWN}"), "**/{.git,node_modules}/**", 5001, token);
     const files = new Set([...(target ? [target] : []),...found.map(f => f.fsPath)]);
-    if (files.size > 1000) throw limit();
+    if (files.size > 5000) throw limit();
     const cacheKey=async (file:string)=>{
       const info=await stat(file,{bigint:true});
       return [info.dev,info.ino,info.size,info.mtimeNs,info.ctimeNs].join("/");

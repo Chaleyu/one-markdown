@@ -311,7 +311,7 @@ export function tableGrid(text:string,offset:number) {
 export function gridSnapshot(text:string,offset:number) {
   const parsed=parseTables(text);
   const table=parsed && locateParsedSelection(parsed,{start:offset,end:offset})?.table;
-  if (!table || (table.rows.length-1)*table.rows[0]!.cells.length>5000) return;
+  if (!table || (table.rows.length-1)*table.rows[0]!.cells.length>50000) return;
   return {key:table.startLine,values:table.rows.filter((_,i)=>i!==1).map(row=>row.cells.map(c=>c.text))};
 }
 
@@ -371,7 +371,7 @@ export function planTableEdit(
         (width===columnCount && values.length===rows.length-1)) :
         width===columnCount && values.length===rows.length-1 && new Set(order).size===columnCount &&
         order.every(n=>Number.isInteger(n)&&n>=0&&n<columnCount);
-      if (!shape || width<2 || width>MAX_COLUMNS || values.length*width>5000 ||
+      if (!shape || width<2 || width>MAX_COLUMNS || values.length*width>50000 ||
           values.some(r=>!Array.isArray(r)||r.length!==width||
             r.some(c=>typeof c!=="string" || c.length>4096 || /[\r\n\0]/.test(c))) ||
           JSON.stringify(values).length>1024*1024) return reject("Invalid grid.");

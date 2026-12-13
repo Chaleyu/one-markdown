@@ -1,4 +1,4 @@
-export function createLargeDocument(extended=false) {
+export function createLargeDocument(extended=false,printBreaks=false) {
   const paragraphs = [];
   const markers = [];
   const footnotes = [];
@@ -14,6 +14,7 @@ export function createLargeDocument(extended=false) {
     for (let paragraph = 1; paragraph <= (extended?14:6); paragraph++) {
       const marker = `S${id}P${String(paragraph).padStart(2, "0")}END`;
       const text = `第${section}章第${paragraph}段。${prose}${prose}${marker}。`;
+      if(printBreaks&&paragraph>1&&paragraph%2===1)lines.push("<!-- pagebreak -->","");
       paragraphs.push(text);
       markers.push(marker);
       lines.push(text + (paragraph === 1 ? `[^note${id}]` : ""), "");
@@ -58,6 +59,6 @@ export function createLargeDocument(extended=false) {
     sections: 96, expectedAssetCount: mathAssets + diagramAssets + 2,
     mathAssets, diagramAssets, sourceBytes: Buffer.byteLength(markdown),
     excludedMetadata: ["METADATAONLY", "AUTHORONLY"],
-    pageTarget: extended?{minimum:200,scope:"extended print run"}:{ minimum: 100, scope: "approximately one hundred pages, not an exact artificial page count" }
+    pageTarget: extended?{minimum:printBreaks?500:200,scope:"extended print run"}:{ minimum: 100, scope: "approximately one hundred pages, not an exact artificial page count" }
   };
 }

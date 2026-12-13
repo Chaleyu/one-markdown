@@ -11,7 +11,7 @@ export function openGrid(context:vscode.ExtensionContext) {
   const {document}=editor;
   const version=document.version, text=document.getText(), offset=document.offsetAt(editor.selection.active);
   const snapshot=gridSnapshot(text,offset);
-  if(!snapshot) return vscode.window.showWarningMessage(vscode.l10n.t("Choose a Markdown table with up to 5000 cells."));
+  if(!snapshot) return vscode.window.showWarningMessage(vscode.l10n.t("Choose a Markdown table with up to 50000 cells."));
   const opened=panels.get(document)??new Map<number,vscode.WebviewPanel>();
   const existing=opened.get(snapshot.key);
   if(existing){existing.reveal();return;}
@@ -24,7 +24,8 @@ export function openGrid(context:vscode.ExtensionContext) {
   const {key,values}=snapshot;
   const saved=drafts.get(document) ?? new Map();
   drafts.set(document,saved);
-  const original=JSON.stringify(values);
+  const dirty=new Set<string>();
+  let structural=false;
   const persist=vscode.workspace?.getConfiguration("mde.table").get<boolean>("persistDrafts") && document.uri.scheme==="file";
   const id=persist?"grid."+createHash("sha256").update(document.uri.toString()+"#"+key).digest("hex"):"";
   const hash=persist?createHash("sha256").update(text).digest("hex"):"";
@@ -54,7 +55,7 @@ export function openGrid(context:vscode.ExtensionContext) {
         const choice=await vscode.window.showInformationMessage(vscode.l10n.t("Restore the unsaved table draft?"),
           {modal:true},restore,original,discard);
         if(!choice){panel.dispose();return;}
-        if(choice===restore)return panel.webview.postMessage({...draft,zh:vscode.env.language==="zh-cn"});
+        if(choice===restore){structural=true;return panel.webview.postMessage({...draft,zh:vscode.env.language==="zh-cn"});}
         usingOriginal=choice===original;
         if(choice===discard){saved.delete(key);flush();}
       }
@@ -67,11 +68,19 @@ export function openGrid(context:vscode.ExtensionContext) {
       const item=!usingOriginal && existing?.version===version?existing:{version,values:values.map(row=>row.slice()),order:values[0]!.map((_,i)=>i)};
       if(!Number.isInteger(r)||!Number.isInteger(c)||typeof item.values[r]?.[c]!=="string"||typeof value!=="string")return;
       item.values[r][c]=value;
-      message={...item,type:"draft"};
+      if(values[r]?.[c]===value)dirty.delete(r+","+c);else dirty.add(r+","+c);
+      message={...item,type:"draft",delta:true};
     }
     if(message?.type==="draft" && !busy && document.version===version){
       usingOriginal=false;
-      const changed=JSON.stringify(message.values)!==original || message.order.some((n:number,i:number)=>n!==i);
+      if(!message.delta){
+        structural=message.order.some((n:number,i:number)=>n!==i);
+        dirty.clear();
+        if(!structural)message.values.forEach((row:string[],r:number)=>row.forEach((v,c)=>{
+          if(values[r]?.[c]!==v)dirty.add(r+","+c);
+        }));
+      }
+      const changed=structural||dirty.size>0;
       if(changed)saved.set(key,{version,values:message.values,order:message.order});
       else saved.delete(key);
       if(saved.size>8)saved.delete(saved.keys().next().value);

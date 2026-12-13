@@ -21,7 +21,7 @@ window.addEventListener("message",({data})=>{
     if("r" in item){
       const {r,c,value}=item;
       to.push(cellState(r,c));values[r]![c]=value;
-      cells[r]![c]!.value=value;cells[r]![c]!.focus();
+      hydrate(r);cells[r]![c]!.value=value;cells[r]![c]!.focus();
       host.postMessage({type:"cell",r,c,value});return;
     }
     to.push(snapshot());
@@ -46,7 +46,7 @@ window.addEventListener("message",({data})=>{
   }
   function highlight(){
     table.querySelectorAll(".selected").forEach(el=>el.classList.remove("selected"));
-    selected((r,c)=>cells[r]![c]!.classList.add("selected"));
+    selected((r,c)=>cells[r]?.[c]?.classList.add("selected"));
   }
   button(zh?"应用到源码":"Apply",()=>host.postMessage({type:"apply",values,order}));
   button(zh?"撤销":"Undo",()=>restore(past,future));
@@ -112,6 +112,7 @@ window.addEventListener("message",({data})=>{
       if(axis==="row")swap(values);
       else{swap(order);values.forEach(swap);}
       draw();
+      if(axis==="row")hydrate(to);
       (axis==="row"?table.rows[to+1]?.cells[0]:table.rows[0]?.cells[to+1])?.focus();
     };
     th.ondragstart=e=>{drag={axis,n};e.dataTransfer?.setData("text/plain",label);};
@@ -151,7 +152,22 @@ window.addEventListener("message",({data})=>{
   };
   let fill:string|undefined;
   let initialized=false;
+  let hydrate:(r:number)=>void=()=>{};
+  let observer:IntersectionObserver|undefined;
   function draw(){
+    observer?.disconnect();
+    const virtual=values.length*order.length>2500;
+    const rows:HTMLTableRowElement[]=[];
+    if(virtual)observer=new IntersectionObserver(entries=>{
+      for(const item of entries){
+        const tr=item.target as HTMLTableRowElement,r=Number(tr.dataset.row);
+        if(rows[r]!==tr||!tr.isConnected)continue;
+        if(item.isIntersecting)hydrate(r);
+        else if(cells[r]&&!tr.contains(document.activeElement)&&!drag&&fill===undefined){
+          tr.replaceChildren();delete cells[r];
+        }
+      }
+    },{rootMargin:"500px 0px"});
     error.textContent="";cells.length=0;table.replaceChildren();
     const head=table.insertRow();
     handle(head,"",-1,"");
@@ -162,8 +178,10 @@ window.addEventListener("message",({data})=>{
       search.oninput=()=>{if(search.value)filters.set(i,search.value.toLowerCase());else filters.delete(i);filterRows();highlight();};
       head.lastElementChild!.append(search);
     });
-    values.forEach((row,r)=>{
-      const tr=table.insertRow();handle(tr,"row",r?r:-1,r?String(r):"H");
+    hydrate=(r:number)=>{
+      if(cells[r])return;
+      const row=values[r]!,tr=rows[r]!;
+      handle(tr,"row",r?r:-1,r?String(r):"H");
       cells[r]=row.map((value,c)=>{
         const el=document.createElement("input");el.value=value;
         el.setAttribute("aria-label",(zh?"行 ":"Row ")+r+(zh?" 列 ":" Column ")+(c+1));
@@ -185,7 +203,8 @@ window.addEventListener("message",({data})=>{
             else if(e.key==="ArrowRight"&&el.selectionEnd===el.value.length)col++;
             else return;
           }else return;
-          while(next!==r&&cells[next]&&table.rows[next+1]!.hidden)next+=Math.sign(next-r);
+          while(next!==r&&values[next]&&table.rows[next+1]!.hidden)next+=Math.sign(next-r);
+          if(values[next])hydrate(next);
           const target=cells[next]?.[col];
           if(target){e.preventDefault();target.focus();target.select();}
         };
@@ -212,8 +231,17 @@ window.addEventListener("message",({data})=>{
           e.preventDefault();end=[r,c];save();
           selected((i,j)=>values[i]![j]=fill!);fill=undefined;draw();
         };
+        if(r>=Math.min(anchor[0]!,end[0]!)&&r<=Math.max(anchor[0]!,end[0]!)&&
+          c>=Math.min(anchor[1]!,end[1]!)&&c<=Math.max(anchor[1]!,end[1]!))el.classList.add("selected");
         cell.append(el,grip);return el;
       });
+    };
+    values.forEach((_,r)=>{
+      const tr=rows[r]=table.insertRow();
+      if(virtual&&r){
+        tr.dataset.row=String(r);tr.style.height="38px";observer!.observe(tr);
+      }
+      if(!virtual||r<12)hydrate(r);
     });
     table.style.setProperty("--head",head.offsetHeight+"px");filterRows();highlight();if(initialized)draft();initialized=true;
   }

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.6.10 - 2026-12-13
+
+- Virtualize large table bodies, track dirty cells incrementally and cache 5000 files within the byte budget.
+
 ## 0.6.9 - 2026-12-13
 
 - Preflight terminology, physical units, duplicate IDs and broken chapter anchors alongside caption checks.

@@ -30,7 +30,7 @@ export class CatalogCache {
     this.invalidate(file);
     const weight = 256 + text.length*2 + (value.links.length+value.tasks.length+value.headings.length)*256;
     if (weight <= this.budget) {
-      while (this.size + weight > this.budget || this.entries.size >= 1000) {
+      while (this.size + weight > this.budget || this.entries.size >= 5000) {
         this.invalidate(this.entries.keys().next().value!);
       }
       this.entries.set(file,{value,text,weight,stamp});

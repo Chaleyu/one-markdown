@@ -10,18 +10,19 @@ api.l10n={t:s=>s};
 api.workspace.isTrusted=true;
 api.RelativePattern=class {};
 const token={isCancellationRequested:false,onCancellationRequested(){return {dispose(){}}}};
-const files=Array.from({length:1001},(_,i)=>MockUri.file(path.join(root,i+".md")));
+const files=Array.from({length:5001},(_,i)=>MockUri.file(path.join(root,i+".md")));
 api.workspace.findFiles=async(a,b,max)=>files.slice(0,max);
 const {scanWorkspace}=loadCjs(path.resolve("out/resource-commands.cjs"));
 try{
-await assert.rejects(scanWorkspace(root,token),/1000/);
-console.log("1001 file listing safely rejected");
-files.length=1000;
-await Promise.all(files.map((file,i)=>writeFile(file.fsPath,"# Sample "+i+"\n\n- [ ] Task")));
+await assert.rejects(scanWorkspace(root,token),/5000/);
+console.log("5001 file listing safely rejected");
+files.length=5000;
+for(let j=0;j<files.length;j+=64)await Promise.all(files.slice(j,j+64).map((file,i)=>writeFile(file.fsPath,"# Sample "+(j+i)+"\n\n- [ ] Task")));
 for(const key of ["cold","hot","update"]){
  if(key==="update")await writeFile(files[0].fsPath,"# Changed");
  const start=performance.now();
  const records=await scanWorkspace(root,token);
+ assert.equal(records.length,5000);
  assert.equal(records[0].entry.headings[0].text,key==="update"?"Changed":"Sample 0");
  console.log(key,records.length,Math.round(performance.now()-start),"ms");
 }
