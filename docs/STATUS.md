@@ -1,12 +1,12 @@
 # one-markdown Development Status
 
-Updated: 2026-12-13 (Asia/Shanghai)
+Updated: 2026-12-14 (Asia/Shanghai)
 
 See [0.1.0 verification](acceptance/release-0.1.0.md) for the offline Linux host results, macOS focus issue and remaining desktop checks.
 
 ## 0.9.3 verification
 
-See the [0.9.3 guide](acceptance/release-0.9.3.md) for SVD source preservation, citation inheritance, native compiler diagnostics and remaining format limits.
+[Windows desktop CI](https://github.com/Chaleyu/vscode-one-markdown/actions/runs/49131606903) passed on VS Code 1.150.0 with 1099 main tests, 12 supplementary tests and no skips. The installed VSIX passed the writing and repair suites. See the [0.9.3 guide](acceptance/release-0.9.3.md) for SVD source preservation, citation inheritance, native compiler diagnostics and remaining format limits.
 
 ## 0.9.2 verification
 
@@ -163,7 +163,8 @@ titles. It also checks that the 101st image triggers the existing input limit.
 
 ## Local package evidence
 
-- **0.9.3** · One Markdown (`chale.one-markdown`) · 1097 tests and 12 supplementary checks passed · SHA-256 `d4183cf8d142e5f0380885096d6c73e1337c6492bdfe9d6e4053da94727f98c7`
+- **0.9.3** · One Markdown (`chale.one-markdown`) · 1099 tests and 12 supplementary checks passed · SHA-256 `8fa91283a3b12a5e924ef362cc305a3c3a2a89b4264e470c1aba565d628e2ad8`
+- **0.9.3** (initial local build before Windows acceptance, superseded) · One Markdown (`chale.one-markdown`) · 1097 tests and 12 supplementary checks passed · SHA-256 `d4183cf8d142e5f0380885096d6c73e1337c6492bdfe9d6e4053da94727f98c7`
 
 - **0.9.2** · One Markdown (`chale.one-markdown`) · 1090 tests and 12 supplementary checks passed · SHA-256 `0b23aba7661349df622f9a2a47f46673a0ef6c337d6e309c9af536f2998f4e60`
 
