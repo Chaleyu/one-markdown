@@ -1,10 +1,16 @@
 import { collectHeadings } from "../document/toc";
 import * as vscode from "vscode";
-import { documentTasks, headingLink, moveSection, reviewBeforeExport, writingStats } from "../document/writing-tools";
+import {
+  documentTasks, headingLink, moveSection, nextOpenTask, reviewBeforeExport,
+  selectedTaskChanges, writingStats, type MarkdownTask
+} from "../document/writing-tools";
 import { activeSourceEditor } from "./table-editing-service";
 
 export function registerWritingTools() {
   return vscode.Disposable.from(
+    vscode.commands.registerCommand("mde.tasks.reopenSelected", () => changeSelectedTasks(false)),
+    vscode.commands.registerCommand("mde.tasks.completeSelected", () => changeSelectedTasks(true)),
+    vscode.commands.registerCommand("mde.tasks.next", goToNextTask),
     vscode.commands.registerCommand("mde.writing.review", preflight),
     vscode.commands.registerCommand("mde.section.down", () => shiftSection(1)),
     vscode.commands.registerCommand("mde.section.up", () => shiftSection(-1)),
@@ -42,12 +48,52 @@ function reveal(editor: vscode.TextEditor, line: number, column = 0) {
   editor.revealRange(editor.selection, vscode.TextEditorRevealType.InCenterIfOutsideViewport);
 }
 
+const taskCache = new WeakMap<vscode.TextDocument, { version: number; tasks: MarkdownTask[] }>();
+
+function tasksFor(document: vscode.TextDocument) {
+  const cached = taskCache.get(document);
+  if (cached?.version === document.version) return cached.tasks;
+  const tasks = documentTasks(document.getText());
+  taskCache.set(document, { version: document.version, tasks });
+  return tasks;
+}
+
+function goToNextTask() {
+  const editor = activeSourceEditor();
+  if (!editor) return;
+  const task = nextOpenTask(tasksFor(editor.document), editor.selection.active.line);
+  if (task) reveal(editor, task.line, task.column);
+  else void vscode.window.showInformationMessage(vscode.l10n.t("No unfinished tasks found."));
+}
+
+async function changeSelectedTasks(done: boolean) {
+  const editor = activeSourceEditor();
+  if (!editor) return;
+  if (editor.selections.every(selection => selection.isEmpty)) {
+    void vscode.window.showInformationMessage(vscode.l10n.t("Select the task lines to update."));
+    return;
+  }
+  const changes = selectedTaskChanges(tasksFor(editor.document), editor.selections, done);
+  if (!changes.length) {
+    void vscode.window.showInformationMessage(vscode.l10n.t("No tasks need updating in the selection."));
+    return;
+  }
+  const applied = await editor.edit(edit => {
+    for (const { line, column } of changes) {
+      edit.replace(new vscode.Range(line, column, line, column + 1), done ? "x" : " ");
+    }
+  }, { undoStopBefore: true, undoStopAfter: true });
+  if (!applied) {
+    void vscode.window.showWarningMessage(vscode.l10n.t("The editor rejected the change."));
+  }
+}
+
 async function reviewTasks(toggle: boolean) {
   const editor = activeSourceEditor();
   if (!editor) return;
   const { document } = editor;
   const version = document.version;
-  const tasks = documentTasks(document.getText());
+  const tasks = tasksFor(document);
   if (!tasks.length) {
     void vscode.window.showInformationMessage(vscode.l10n.t("No Markdown tasks found."));
     return;

@@ -3,10 +3,21 @@ import { inspectFootnoteProblems } from "./footnote-navigation";
 import { headingsFromTokens, inspectToc, type TocHeading, type TocOptions } from "./toc";
 import MarkdownIt from "markdown-it";
 import { blankFrontMatterLines } from "./frontmatter";
-import { installMathBlockRule } from "./markdown-math-block";
+import { createMathInlineRule, installMathBlockRule } from "./markdown-math-block";
 
 const parser = new MarkdownIt({ html: true });
 installMathBlockRule(parser);
+
+// Keep the heading and link parsers independent of prose counting.
+let proseParser: MarkdownIt | undefined;
+function proseTokens(source: string) {
+  if (!proseParser) {
+    proseParser = new MarkdownIt({ html: true });
+    installMathBlockRule(proseParser);
+    proseParser.inline.ruler.before("escape", "mde_math_inline", createMathInlineRule());
+  }
+  return proseParser.parse(blankFrontMatterLines(source), {});
+}
 
 function tokensFor(source: string) {
   return parser.parse(blankFrontMatterLines(source), {});
@@ -18,14 +29,22 @@ export function writingStats(source: string) {
   let tables = 0;
   let fences = 0;
   const fragments: string[] = [];
-  for (const token of tokensFor(source)) {
+  const tokens = proseTokens(source);
+  for (const [index, token] of tokens.entries()) {
     if (token.type === "heading_open") headings++;
     if (token.type === "table_open") tables++;
     if (token.type === "fence") fences++;
     if (token.type !== "inline") continue;
+    const isTask = tokens[index - 2]?.type === "list_item_open" &&
+      tokens[index - 1]?.type === "paragraph_open" && /^\[[ xX]\](?:\s|$)/.test(token.content);
     for (const child of token.children ?? []) {
-      if (child.type === "text") fragments.push(child.content);
-      else if (child.type.endsWith("break") || child.type === "code_inline") fragments.push(" ");
+      if (child.type === "text") {
+        const marker = isTask && child === token.children?.[0];
+        fragments.push(marker ? child.content.replace(/^\[[ xX]\]/, "") : child.content);
+      } else if (child.type.endsWith("break") || child.type === "code_inline" ||
+                 child.type === "image" || child.type.startsWith("math_")) {
+        fragments.push(" ");
+      }
     }
     fragments.push(" ");
   }
@@ -57,13 +76,40 @@ function tasksFromTokens(source: string, tokens: ReturnType<typeof tokensFor>): 
     if (tokens[index + 1]?.type !== "paragraph_open" ||
         inline?.type !== "inline" || inline.map?.[0] !== line ||
         !/^\[[ xX]\](?:\s|$)/.test(inline.content)) continue;
-    const match = /^(?:[ \t]*>[ \t]*)*[ \t]*(?:[-+*]|\d+[.)])[ \t]+\[([ xX])\](?:[ \t]+(.*))?$/.exec(lines[line] ?? "");
+    const match = /^[ \t]*(?:>[ \t]*)*(?:[-+*]|\d+[.)])[ \t]+\[([ xX])\](?:[ \t]+(.*))?$/.exec(lines[line] ?? "");
     if (match) tasks.push({
       line, column: match[0].indexOf("[") + 1,
       done: match[1] !== " ", text: match[2]?.trim() ?? ""
     });
   }
   return tasks;
+}
+
+export function nextOpenTask(tasks: readonly MarkdownTask[], line: number) {
+  return tasks.find(task => !task.done && task.line > line) ?? tasks.find(task => !task.done);
+}
+
+interface TaskSelection {
+  start: { line: number; character: number };
+  end: { line: number; character: number };
+}
+
+// VS Code normalizes reversed selections. A selection ending at column zero
+// excludes that line. Empty cursors never expand an edit to the whole file.
+export function selectedTaskChanges(
+  tasks: readonly MarkdownTask[], selections: readonly TaskSelection[], done: boolean
+) {
+  const ranges = selections.map(({ start, end }) => ({
+    first: start.line,
+    last: end.line - (end.character === 0 ? 1 : 0),
+    empty: start.line === end.line && start.character === end.character
+  })).filter(range => !range.empty).sort((a, b) => a.first - b.first);
+  let index = 0;
+  return tasks.filter(task => {
+    while (ranges[index] && ranges[index]!.last < task.line) index++;
+    const range = ranges[index];
+    return range !== undefined && range.first <= task.line && task.done !== done;
+  });
 }
 
 export function headingLink(heading: TocHeading, label = ""): string {

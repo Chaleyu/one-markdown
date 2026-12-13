@@ -1,6 +1,7 @@
 import MarkdownIt from "markdown-it";
 import type Token from "markdown-it/lib/token.mjs";
 
+import { installMathBlockRule } from "./markdown-math-block";
 import { blankFrontMatterLines } from "./frontmatter";
 import {
   preferredLineEnding,
@@ -43,6 +44,7 @@ export interface TocInspection {
 const TOC_START = "<!-- mde:toc -->";
 const TOC_END = "<!-- /mde:toc -->";
 const tocParser = new MarkdownIt({ html: true });
+installMathBlockRule(tocParser);
 
 export function createOrUpdateToc(
   content: string,
@@ -164,6 +166,7 @@ export function collectHeadings(
 
 export function headingsFromTokens(tokens: readonly Token[], maxDepth = 6): TocHeading[] {
   const usedSlugs = new Set<string>();
+  const nextSuffix = new Map<string, number>();
   const headings: TocHeading[] = [];
 
   for (let index = 0; index < tokens.length; index++) {
@@ -181,8 +184,13 @@ export function headingsFromTokens(tokens: readonly Token[], maxDepth = 6): TocH
       : "";
     const baseSlug = slugify(text) || "section";
     let slug = baseSlug;
-    for (let suffix = 1; usedSlugs.has(slug); suffix += 1) {
-      slug = `${baseSlug}-${suffix}`;
+    if (usedSlugs.has(slug)) {
+      // A literal heading such as "Part-1" can occupy a generated suffix.
+      let suffix = nextSuffix.get(baseSlug) ?? 1;
+      do {
+        slug = `${baseSlug}-${suffix++}`;
+      } while (usedSlugs.has(slug));
+      nextSuffix.set(baseSlug, suffix);
     }
     usedSlugs.add(slug);
     const level = Number(heading.tag.slice(1));

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.1.11 - 2026-12-13
+
+- Go to Next Unfinished Task wraps at the end of the document. Complete Selected Tasks and Reopen Selected Tasks update the selected lines in one undo step. Empty cursors are ignored, as is the last line when the selection ends at column zero.
+- Exclude inline math and task checkboxes from prose counts. Separate words on either side of images.
+- Skip display math when collecting headings and reuse the next available suffix for repeated heading anchors.
+
 ## 0.1.10 - 2026-12-13
 
 - Review Before Export lists skipped heading levels, empty Markdown image alt text, unfinished tasks, stale generated contents and missing or duplicate footnotes. Select a result to jump to its source. This optional check never blocks export.

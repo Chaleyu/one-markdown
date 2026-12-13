@@ -3,7 +3,8 @@ import test from "node:test";
 import MarkdownIt from "markdown-it";
 
 import {
-  documentTasks, headingLink, moveSection, reviewBeforeExport, writingStats
+  documentTasks, headingLink, moveSection, nextOpenTask, reviewBeforeExport,
+  selectedTaskChanges, writingStats
 } from "../src/document/writing-tools";
 import { insertFootnote } from "../src/document/footnotes";
 import {
@@ -395,4 +396,38 @@ test("preflight respects custom TOC options and detects duplicate notes", () => 
 test("preflight leaves code examples, front matter and completed lists alone", () => {
   const text = "---\ntitle: '![](file)'\n---\n# Title\n\n~~~\n### Example\n![](image)\n[^a]\n- [ ] demo\n~~~\n\n- [X] done";
   assert.deepEqual(reviewBeforeExport(text), []);
+});
+
+test("writing statistics omit task markers, inline math and image markup without merging words", () => {
+  assert.equal(writingStats("- [x] Done\n- [ ] Read $x + y$").words, 2);
+  assert.equal(writingStats("left![alt](img.png)right").words, 2);
+  assert.equal(writingStats("a$x$b").words, 2);
+  assert.equal(writingStats("literal [x] and $中文$").han, 0);
+  assert.equal(writingStats("literal [x]").words, 2);
+});
+
+test("duplicate heading allocation skips occupied suffixes and ignores display math", () => {
+  const source = "# Part\n# Part-1\n# Part\n# Part-2\n# Part\n$$\n# Part\n$$";
+  assert.deepEqual(collectHeadings(source).map(h => h.slug),
+    ["part", "part-1", "part-2", "part-2-1", "part-3"]);
+  const many = collectHeadings("# 重复\n".repeat(4000));
+  assert.equal(many.at(-1)?.slug, "重复-3999");
+});
+
+test("next task skips completed items and wraps past the last task", () => {
+  const tasks = documentTasks("- [ ] a\n- [X] b\n- [ ] c");
+  assert.equal(nextOpenTask(tasks, 0)?.line, 2);
+  assert.equal(nextOpenTask(tasks, 2)?.line, 0);
+  assert.equal(nextOpenTask(documentTasks("- [x] done"), 0), undefined);
+});
+
+test("batch task edits deduplicate overlapping ranges and honor exclusive ends and empty cursors", () => {
+  const tasks = documentTasks("- [ ] a\r\n- [X] b\r\n- [ ] c\r\n- [ ] d\r\n- [ ] e");
+  const span = (a: number, b: number, character = 0) =>
+    ({ start: { line: a, character: 0 }, end: { line: b, character } });
+  const ranges = [span(4, 4), span(1, 3), span(0, 2, 2)];
+  assert.deepEqual(selectedTaskChanges(tasks, ranges, true).map(t => t.line), [0, 2]);
+  assert.deepEqual(selectedTaskChanges(tasks, ranges, false).map(t => t.line), [1]);
+  assert.deepEqual(selectedTaskChanges(tasks, [span(0, 0)], true), []);
+  assert.deepEqual(selectedTaskChanges(tasks, [span(4, 4, 1), span(0, 1)], true).map(t => t.line), [0, 4]);
 });

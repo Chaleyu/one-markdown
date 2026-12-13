@@ -105,5 +105,8 @@
   "command.section.down": "下移当前章节",
   "command.table.sortAscending": "按当前列升序排列表格",
   "command.table.sortDescending": "按当前列降序排列表格",
-  "command.writing.review": "导出前检查"
+  "command.writing.review": "导出前检查",
+  "command.tasks.next": "跳转到下一个未完成任务",
+  "command.tasks.completeSelected": "完成选中的任务",
+  "command.tasks.reopenSelected": "重新打开选中的任务"
 }

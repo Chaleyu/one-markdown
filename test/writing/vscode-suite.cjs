@@ -5,6 +5,9 @@ const path = require("node:path");
 const vscode = require("vscode");
 
 const commandIds = [
+  "mde.tasks.next",
+  "mde.tasks.completeSelected",
+  "mde.tasks.reopenSelected",
   "mde.writing.stats",
   "mde.tasks.goTo",
   "mde.tasks.toggle",
@@ -113,6 +116,30 @@ async function run() {
         `Missing commands: ${missing.map(item => item.command).join(", ")}`
       );
     }
+
+    const taskSource = "# Tasks\n- [ ] A\n- [X] B\n- [ ] C\n- [ ] D";
+    const tasks = await openText(workspacePath, "task-actions.md", taskSource);
+    await vscode.commands.executeCommand("mde.tasks.next");
+    if (tasks.selection.active.line !== 1) throw new Error("Next task did not select A");
+    tasks.selections = [new vscode.Selection(1, 0, 2, 0), new vscode.Selection(3, 3, 3, 4)];
+    await vscode.commands.executeCommand("mde.tasks.completeSelected");
+    await delay(100);
+    commandResult(tasks.document.getText(), text =>
+      text === "# Tasks\n- [x] A\n- [X] B\n- [x] C\n- [ ] D");
+    tasks.selection = new vscode.Selection(0, 0, 0, 0);
+    await vscode.commands.executeCommand("mde.tasks.next");
+    if (tasks.selection.active.line !== 4) throw new Error("Task cache did not refresh after editing");
+    await vscode.commands.executeCommand("undo");
+    await delay(150);
+    commandResult(tasks.document.getText(), text => text === taskSource);
+    tasks.selection = new vscode.Selection(2, 0, 3, 0);
+    await vscode.commands.executeCommand("mde.tasks.reopenSelected");
+    await delay(100);
+    commandResult(tasks.document.getText(), text => text === taskSource.replace("[X]", "[ ]"));
+    tasks.selection = new vscode.Selection(4, 0, 4, 0);
+    await vscode.commands.executeCommand("mde.tasks.next");
+    if (tasks.selection.active.line !== 1) throw new Error("Next task did not wrap to A");
+    result.editorApi.taskActions = true;
 
     const writing = await openText(workspacePath, "writing-tools.md", "# 一\n\n# Two\n\nSee ");
     const stats = await vscode.commands.executeCommand("mde.writing.stats");

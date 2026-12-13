@@ -46,6 +46,8 @@ Run these commands from the Command Palette in a Markdown source editor. They op
 
 - **0.1.10** Review Before Export lists skipped heading levels, empty Markdown image alt text, unfinished tasks, stale generated contents and missing or duplicate footnotes. Select a result to jump to its source. This optional check never blocks export.
 
+- **0.1.11** Go to Next Unfinished Task wraps at the end of the document. Complete Selected Tasks and Reopen Selected Tasks update the selected lines in one undo step. Empty cursors are ignored, as is the last line when the selection ends at column zero.
+
 ## Versioning
 
 One Markdown follows [Semantic Versioning](https://semver.org/lang/zh-CN/).
@@ -639,15 +641,15 @@ The extension ID is `chale.one-markdown`. If you installed the earlier
 duplicate commands. Update any `editor.defaultFormatter` entries using the old ID.
 
 The packaged extension is written to
-`dist/one-markdown-0.1.10.vsix`. Install it with:
+`dist/one-markdown-0.1.11.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.1.10.vsix
+code --install-extension dist/one-markdown-0.1.11.vsix
 ```
 
 `pnpm package` keeps only the current candidate in `dist`: after a successful
 package it removes older `one-markdown-*.vsix` and checksum files and writes a
-fresh `<name>-<version>.vsix.sha256`. Current version: 0.1.10. Historical package hashes in project
+fresh `<name>-<version>.vsix.sha256`. Current version: 0.1.11. Historical package hashes in project
 reports remain as evidence, but old VSIX files are no longer retained.
 
 ## Scope

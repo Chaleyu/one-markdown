@@ -145,5 +145,8 @@
   "Missing footnote definition": "缺少脚注定义",
   "Duplicate footnote definition": "脚注定义重复",
   "Review before export · {0} items": "导出前检查 · {0} 项",
-  "Select an item to go to its source": "选择项目以跳转到对应源码"
+  "Select an item to go to its source": "选择项目以跳转到对应源码",
+  "No unfinished tasks found.": "没有未完成的任务。",
+  "Select the task lines to update.": "请先选中要更新的任务行。",
+  "No tasks need updating in the selection.": "选区内没有需要更新的任务。"
 }

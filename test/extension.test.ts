@@ -28,6 +28,9 @@ test("contributes the expected commands and Markdown Editor menus", async () => 
   assert.deepEqual(
     manifest.contributes.commands.map(item => item.command),
     [
+      "mde.tasks.reopenSelected",
+      "mde.tasks.completeSelected",
+      "mde.tasks.next",
       "mde.writing.review",
       "mde.table.sortDescending",
       "mde.table.sortAscending",

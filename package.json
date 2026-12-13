@@ -3,7 +3,7 @@
   "displayName": "One Markdown",
   "icon": "media/icon.png",
   "description": "%description%",
-  "version": "0.1.10",
+  "version": "0.1.11",
   "l10n": "./l10n",
   "publisher": "chale",
   "license": "MIT",
@@ -84,7 +84,10 @@
     "onCommand:mde.section.down",
     "onCommand:mde.table.sortAscending",
     "onCommand:mde.table.sortDescending",
-    "onCommand:mde.writing.review"
+    "onCommand:mde.writing.review",
+    "onCommand:mde.tasks.next",
+    "onCommand:mde.tasks.completeSelected",
+    "onCommand:mde.tasks.reopenSelected"
   ],
   "main": "./out/extension.cjs",
   "contributes": {
@@ -102,6 +105,24 @@
       "./out/preview.js"
     ],
     "commands": [
+      {
+        "command": "mde.tasks.reopenSelected",
+        "title": "%command.tasks.reopenSelected%",
+        "category": "One Markdown",
+        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
+      },
+      {
+        "command": "mde.tasks.completeSelected",
+        "title": "%command.tasks.completeSelected%",
+        "category": "One Markdown",
+        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
+      },
+      {
+        "command": "mde.tasks.next",
+        "title": "%command.tasks.next%",
+        "category": "One Markdown",
+        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
+      },
       {
         "command": "mde.writing.review",
         "title": "%command.writing.review%",
@@ -445,6 +466,18 @@
     ],
     "menus": {
       "commandPalette": [
+        {
+          "command": "mde.tasks.reopenSelected",
+          "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
+        },
+        {
+          "command": "mde.tasks.completeSelected",
+          "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
+        },
+        {
+          "command": "mde.tasks.next",
+          "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
+        },
         {
           "command": "mde.writing.review",
           "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"

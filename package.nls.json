@@ -105,5 +105,8 @@
   "command.section.down": "Move Section Down",
   "command.table.sortAscending": "Sort Table by Column Ascending",
   "command.table.sortDescending": "Sort Table by Column Descending",
-  "command.writing.review": "Review Before Export"
+  "command.writing.review": "Review Before Export",
+  "command.tasks.next": "Go to Next Unfinished Task",
+  "command.tasks.completeSelected": "Complete Selected Tasks",
+  "command.tasks.reopenSelected": "Reopen Selected Tasks"
 }

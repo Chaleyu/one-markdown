@@ -4,6 +4,20 @@ Updated: 2026-12-13 (Asia/Shanghai)
 
 See [0.1.0 verification](acceptance/release-0.1.0.md) for the offline Linux host results, macOS focus issue and remaining desktop checks.
 
+## 0.1.11 verification
+
+The source build passed 395 tests and 12 compatibility and large-document
+checks. The packaged VSIX passed the offline Linux arm64 writing suites on
+VS Code 1.147.0 and 1.150.0. Both suites exercised multi-selection completion,
+one-step undo, reopening tasks, wraparound and task lookup after editing.
+An isolated Simplified Chinese macOS profile verified the three new command
+titles and the existing review, toggle and undo flow.
+
+A local Node benchmark parsed 4,000 identical Chinese headings using
+`collectHeadings`. After one warm-up, three runs took 388, 383 and 380 ms
+on 0.1.10 and 6, 4 and 4 ms on 0.1.11. Both produced `重复-3999` for the last
+anchor. This fixture measures repeated slug allocation, not editor latency.
+
 ## 0.1.10 verification
 
 The source build passed 391 unit tests and 12 additional compatibility and large-document checks. The packaged extension passed the
@@ -58,6 +72,8 @@ checks 100 repeated images interleaved with literal examples and preserved
 titles. It also checks that the 101st image triggers the existing input limit.
 
 ## Local package evidence
+
+- **0.1.11** · One Markdown (`chale.one-markdown`) · 395 tests passed · SHA-256 `2444617e54354f6a9a09dd39ad04d62fdcb164e8ad752e9b6948c990110f7248`
 
 - **0.1.10** · One Markdown (`chale.one-markdown`) · 391 tests passed · SHA-256 `60b270260560e538c0352c7e2fa0ffcbe245d138c3e3f788b0349058d938abb5`
 
@@ -119,7 +135,7 @@ same selection. This covers the source editor only.
 
 ## Current baseline
 
-The current version is **0.1.10**, targeting **VS Code 1.147** and later.
+The current version is **0.1.11**, targeting **VS Code 1.147** and later.
 The project keeps `@types/vscode` **1.146.0** as a conservative API check.
 The registry skipped 1.147 through 1.149. The 1.150 types can expose newer
 APIs that are unavailable on the minimum host.
