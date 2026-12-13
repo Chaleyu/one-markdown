@@ -1,8 +1,9 @@
 import { activeSourceEditor } from "./table-editing-service";
 import * as vscode from "vscode";
-import { waveCompletions, waveContext, waveFence, type WaveTemplate } from "../document/wave-input";
+import { WaveCompletionCache, waveCompletions, waveContext, waveFence, type WaveTemplate } from "../document/wave-input";
 
 export function registerWaveInput(context: vscode.ExtensionContext) {
+  const cache = new WaveCompletionCache();
   const templates = (): WaveTemplate[] =>
     context.extension.packageJSON.contributes["markdown.codeBlockEditorProviders"]
       .find((item: { id: string }) => item.id === "mde.wavedrom").insertActions;
@@ -28,10 +29,9 @@ export function registerWaveInput(context: vscode.ExtensionContext) {
     vscode.languages.registerCompletionItemProvider({ language: "markdown" }, {
       provideCompletionItems(document, position, token) {
         if (token.isCancellationRequested || document.lineCount > 10000) return;
-        const source = document.getText();
-        if (source.length > 512 * 1024 || waveContext(source, position.line) !== "wave") return;
         const prefix = document.lineAt(position.line).text.slice(0, position.character);
         if (!/(?:^|[,{])\s*[a-z]*$/i.test(prefix)) return;
+        if (!cache.contains(document, position.line)) return;
         return waveCompletions.map(([name, snippet]) => {
           const item = new vscode.CompletionItem(name, vscode.CompletionItemKind.Property);
           item.detail = "WaveDrom";

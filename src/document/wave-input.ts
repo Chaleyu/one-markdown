@@ -6,23 +6,51 @@ import { preferredLineEnding, splitTextLines } from "./text-lines";
 const parser = new MarkdownIt({ html: true });
 installMathBlockRule(parser);
 
-export function waveContext(source: string, line: number): "wave" | "blank" | undefined {
-  if (line <= (findFrontMatterRange(source)?.endLine ?? -1)) return;
+function indexLines(source: string) {
   const lines = splitTextLines(source);
-  for (const token of parser.parse(blankFrontMatterLines(source), {})) {
-    if (!token.map) continue;
-    const [start, end] = token.map;
-    if (token.type === "fence" && line > start) {
-      const last = lines[end - 1]?.content.trim() ?? "";
-      const closed = end > start + 1 && last.length >= token.markup.length &&
-        [...last].every(char => char === token.markup[0]);
-      if (line < end - Number(closed) || (!closed && line === end && line === lines.length)) {
-        return /^wavedrom(?:\s|$)/i.test(token.info.trim()) ? "wave" : undefined;
-      }
-    }
-    if (line >= start && line < end && token.level === 0) return;
+  const contexts = new Array<"blank" | "wave" | undefined>(lines.length + 1);
+  const first = (findFrontMatterRange(source)?.endLine ?? -1) + 1;
+  for (let i = first; i <= lines.length; i++) {
+    if (!lines[i]?.content.trim()) contexts[i] = "blank";
   }
-  return lines[line]?.content.trim() ? undefined : "blank";
+  for (const token of parser.parse(blankFrontMatterLines(source), {})) {
+    if (!token.map || token.level !== 0) continue;
+    const [start, end] = token.map;
+    contexts.fill(undefined, start, end);
+    if (token.type !== "fence") continue;
+    const last = lines[end - 1]?.content.trim() ?? "";
+    const closed = end > start + 1 && last.length >= token.markup.length &&
+      [...last].every(char => char === token.markup[0]);
+    const limit = end - Number(closed) + Number(!closed && end === lines.length);
+    contexts.fill(/^wavedrom(?:\s|$)/i.test(token.info.trim()) ? "wave" : undefined, start + 1, limit);
+  }
+  return contexts;
+}
+
+export function waveContext(source: string, line: number) {
+  return indexLines(source)[line];
+}
+
+interface WaveDocument {
+  readonly version: number;
+  getText(): string;
+}
+
+// Keep just line membership, not source text or Markdown tokens. A reopened
+// document may have the same URI and version, so key by object identity.
+export class WaveCompletionCache {
+  private readonly entries = new WeakMap<WaveDocument, { version: number; lines: ReturnType<typeof indexLines> }>();
+
+  contains(document: WaveDocument, line: number) {
+    let entry = this.entries.get(document);
+    if (entry?.version !== document.version) {
+      const source = document.getText();
+      const lines = source.length <= 512 * 1024 && /wavedrom/i.test(source) ? indexLines(source) : [];
+      entry = { version: document.version, lines };
+      this.entries.set(document, entry);
+    }
+    return entry.lines[line] === "wave";
+  }
 }
 
 export interface WaveTemplate {

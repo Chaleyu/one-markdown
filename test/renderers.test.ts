@@ -4,7 +4,7 @@ import path from "node:path";
 import test from "node:test";
 import MarkdownIt from "markdown-it";
 
-import { waveContext, waveFence, type WaveTemplate } from "../src/document/wave-input";
+import { WaveCompletionCache, waveContext, waveFence, type WaveTemplate } from "../src/document/wave-input";
 import { renderDiagram } from "../src/renderers/diagram-renderer";
 import { installDiagramPreviewPlugin } from "../src/renderers/markdown-it-plugin";
 
@@ -397,4 +397,22 @@ test("limits wave completions to fence interiors and protects literals on insert
   assert.equal(waveContext(source, 11), undefined);
   assert.equal(waveContext("```wavedrom\n", 1), "wave");
   assert.equal(waveContext("```\n", 1), undefined);
+});
+
+test("reuses WaveDrom membership across cursor lines and invalidates on edits and reopen", () => {
+  const cache = new WaveCompletionCache();
+  let reads = 0;
+  let text = "```wavedrom\n{\n  signal: []\n}\n```\n\n```js\n{}\n```";
+  const doc = { version: 1, getText() { reads++; return text; } };
+  assert.equal(cache.contains(doc, 1), true);
+  assert.equal(cache.contains(doc, 2), true);
+  assert.equal(cache.contains(doc, 4), false);
+  assert.equal(cache.contains(doc, 7), false);
+  assert.equal(reads, 1);
+  text = text.replace("wavedrom", "json");
+  assert.equal(cache.contains({ ...doc }, 2), false);
+  doc.version++;
+  assert.equal(cache.contains(doc, 2), false);
+  assert.equal(cache.contains(doc, 3), false);
+  assert.equal(reads, 3);
 });
