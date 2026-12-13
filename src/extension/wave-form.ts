@@ -82,7 +82,7 @@ button:focus,input:focus{outline:1px solid var(--vscode-focusBorder)}
 button:disabled{opacity:.45}#apply{background:var(--vscode-button-background);color:var(--vscode-button-foreground);float:right}
 aside{max-height:30vh;overflow:auto;margin-block:10px}aside div{white-space:nowrap;padding:3px}
 aside strong{display:inline-block;width:8em;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
-nav{display:flex;flex-wrap:wrap;gap:4px}aside span{display:inline-block;width:3em;text-align:center;font-family:monospace}
+nav input{width:9em}nav [role=status]{align-self:center}nav{display:flex;flex-wrap:wrap;gap:4px}aside span{display:inline-block;width:3em;text-align:center;font-family:monospace}
 aside button{width:3em;touch-action:none;user-select:none;padding:4px 0;border-radius:0;font-family:monospace}
 aside .chosen,nav [aria-pressed=true]{background:var(--vscode-list-activeSelectionBackground);color:var(--vscode-list-activeSelectionForeground)}
 aside [data-level="1"]{border-top:3px solid var(--vscode-charts-green)}

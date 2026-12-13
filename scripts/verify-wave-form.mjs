@@ -30,6 +30,16 @@ const acquireVsCodeApi = () => ({postMessage(m) {
           document.querySelector("#undo").click();
           if (document.querySelector("[data-wave]").value !== "0...") throw Error("Undo failed");
           document.querySelector("#redo").click();
+          const click=id=>document.getElementById(id).click();
+          click("select");
+          const pick=(n,shiftKey=false)=>document.querySelectorAll("aside button")[n].dispatchEvent(new MouseEvent("click",{shiftKey}));
+          pick(0);pick(1,true);
+          if(!document.querySelector("nav span").textContent.includes("Δ 1"))throw Error("measure");
+          click("copy");pick(2);click("paste");
+          if(document.querySelector("[data-wave]").value!=="1111")throw Error("paste");
+          click("undo");click("select");
+          const search=document.querySelector("input[type=search]");search.value="clk";click("find");
+          if(document.activeElement.value!=="clk")throw Error("search");
         },220);
       }
       else {

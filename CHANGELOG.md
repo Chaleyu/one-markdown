@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.4.5 - 2026-12-13
+
+- Measure WaveDrom slot deltas, set the ruler origin, find signals and insert an AXI write template.
+
 ## 0.4.4 - 2026-12-13
 
 - Select a WaveDrom rectangle with click and Shift-click, copy or paste states, and insert or delete cycles across selected signals.

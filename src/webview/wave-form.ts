@@ -65,6 +65,12 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
   window.addEventListener("pointerup",finish);
   window.addEventListener("pointercancel",finish);
   window.addEventListener("blur",finish);
+  const measurement=document.createElement("span");
+  measurement.setAttribute("role","status");
+  const offset=document.createElement("input");
+  offset.type="number";offset.value="0";offset.min="-99999";offset.max="99999";
+  offset.setAttribute("aria-label",zh?"起始周期":"Cycle origin");
+  offset.onchange=()=>{if(!offset.checkValidity()||!offset.value)offset.value="0";grid();};
   let selecting=false, clip:string[]=[];
   let origin:[number,number]|undefined, cursor:[number,number]|undefined;
   function bounds(){
@@ -73,6 +79,26 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
       left:Math.min(origin[1],cursor[1]),right:Math.max(origin[1],cursor[1])};
   }
   if(signal){
+    const search=document.createElement("input");
+    search.type="search";search.placeholder=zh?"搜索信号":"Find signal";
+    search.setAttribute("aria-label",search.placeholder);
+    toolbar.append(search);
+    let found=-1;
+    const find=tool("find",zh?"查找下一个":"Find next",()=>{
+      const items=Array.from(root.querySelectorAll<HTMLInputElement>("section input:first-of-type")).filter(el=>el.closest("label")===el.closest("section")?.firstElementChild);
+      for(let n=1;n<=items.length;n++){
+        const i=(found+n)%items.length;
+        if(items[i]!.value.toLowerCase().includes(search.value.trim().toLowerCase())){
+          found=i;items[i]!.focus();items[i]!.select();measurement.textContent=items[i]!.value;return;
+        }
+      }
+      measurement.textContent=zh?"未找到信号":"No matching signal";
+    });
+    search.oninput=()=>{found=-1;};
+    search.onkeydown=e=>{if(e.key==="Enter")find.click();};
+    const label=document.createElement("label");
+    label.append(zh?"起点 ":"Origin ",offset);
+    toolbar.append(label,measurement);
     const select=tool("select",zh?"框选":"Select",()=>{
       selecting=!selecting;origin=cursor=undefined;
       select.setAttribute("aria-pressed",String(selecting));grid();
@@ -124,11 +150,13 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
       start=Math.min(start,Math.max(0,Math.floor((limit-1)/64)*64));
       document.querySelector<HTMLButtonElement>("#prev")!.disabled=!start;
       document.querySelector<HTMLButtonElement>("#next")!.disabled=start+64>=limit;
+      const box=bounds(),base=Number(offset.value)||0;
+      measurement.textContent=box ? "A "+(base+origin![1])+" · B "+(base+cursor![1])+" · Δ "+(box.right-box.left)+(zh?" 周期":" cycles") : "";
       const axis=document.createElement("div");
       axis.append(document.createElement("strong"));
       for(let t=start;t<Math.min(start+64,limit);t++) {
         const tick=document.createElement("span");
-        tick.textContent=String(t);
+        tick.textContent=String(t+base);
         axis.append(tick);
       }
       controls.append(axis);
@@ -144,7 +172,7 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
           const cell = document.createElement("button");
           cell.textContent = state;
           cell.dataset.level = state;
-          cell.setAttribute("aria-label", name + " [" + j + "] " + state);
+          cell.setAttribute("aria-label", name + " [" + (j+base) + "] " + state);
           function paint(state:string,from=j) {
             const wave = Array.from(input.value);
             if(j>=wave.length) return;
