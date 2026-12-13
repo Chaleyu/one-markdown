@@ -130,5 +130,8 @@
   "setting.writingStatus": "Show writing statistics and task progress in the Markdown source status bar.",
   "command.images.manage": "Manage Image Resources",
   "setting.images.prefix": "Batch image prefix. Use {doc} and {date} for document name and local date.",
-  "setting.images.compressPng": "Losslessly recompress PNG copies when organizing images."
+  "setting.images.compressPng": "Losslessly recompress PNG copies when organizing images.",
+  "command.table.cell": "Edit Table Cell",
+  "command.table.fill": "Fill Blank Cells in Column",
+  "command.table.sortKeys": "Sort Table by Multiple Columns"
 }

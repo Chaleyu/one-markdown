@@ -3,7 +3,7 @@ import { writingStatus } from "./writing-status";
 import { navigateEquations } from "./equations";
 import { spreadsheetFile } from "./spreadsheet";
 import { editSourceTable } from "./table-editing-service";
-import { columnSummary } from "../document/table-editing";
+import { activeCell, columnSummary } from "../document/table-editing";
 import { sectionCommand } from "./sections";
 import { anchorDestination, planLinkRepair } from "../document/local-links";
 import { collectHeadings } from "../document/toc";
@@ -16,6 +16,9 @@ import { activeSourceEditor } from "./table-editing-service";
 
 export function registerWritingTools() {
   return vscode.Disposable.from(
+    vscode.commands.registerCommand("mde.table.sortKeys", () => tableInput("sort")),
+    vscode.commands.registerCommand("mde.table.fill", () => tableInput("fill")),
+    vscode.commands.registerCommand("mde.table.cell", () => tableInput("cell")),
     vscode.commands.registerCommand("mde.images.manage", manageImages),
     writingStatus(),
     vscode.commands.registerCommand("mde.equations.check", () => navigateEquations(true)),
@@ -370,4 +373,29 @@ async function manageImages() {
   if (item && activeSourceEditor() === editor) {
     await vscode.commands.executeCommand(item.command, ...(item.command.startsWith("workbench.") ? ["oneMarkdown.images"] : []));
   }
+}
+
+async function tableInput(kind: "cell" | "fill" | "sort") {
+  const editor = activeSourceEditor();
+  if (!editor || editor.selections.length !== 1) return;
+  const { document, selection } = editor;
+  const version = document.version;
+  const cell = activeCell(document.getText(), document.offsetAt(selection.active));
+  if (!cell || (kind === "cell" && cell.row === 1)) {
+    void vscode.window.showInformationMessage(vscode.l10n.t("Place the cursor inside a table cell."));
+    return;
+  }
+  const prompt = kind === "sort" ? vscode.l10n.t("Use column numbers from 1 to {0}. Example 1,-2 sorts the second column descending within the first.", cell.columnCount) :
+    kind === "fill" ? vscode.l10n.t("Fill empty body cells in this column") : vscode.l10n.t("Edit cell as Markdown");
+  const value = await vscode.window.showInputBox({
+    prompt, value: kind === "cell" ? cell.value : "",
+    validateInput: kind === "sort" ? s => {
+      const keys = s.split(",").map(Number);
+      return /^-?\d+(?:\s*,\s*-?\d+)*$/.test(s) && keys.every(k => k && Math.abs(k) <= cell.columnCount) &&
+        new Set(keys.map(Math.abs)).size === keys.length ? undefined : prompt;
+    } : undefined
+  });
+  if (value === undefined || !current(editor, version) || !selection.isEqual(editor.selection)) return;
+  const result = await editSourceTable(kind === "sort" ? {kind:"sort-keys", keys:value.split(",").map(Number)} : {kind, value});
+  if ("message" in result) void vscode.window.showWarningMessage(result.message);
 }

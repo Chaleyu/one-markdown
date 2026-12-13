@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.2.6 - 2026-12-13
+
+- Edit individual cells, fill blank cells in a column and sort by multiple ascending or descending keys in one undoable edit.
+
 ## 0.2.5 - 2026-12-13
 
 - Click waveform cells to cycle logic states and drag register boundaries while keeping the total width fixed. Show field offsets and flag register overflow.

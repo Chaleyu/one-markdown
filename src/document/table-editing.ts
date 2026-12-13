@@ -7,6 +7,8 @@ import { preferredLineEnding, splitTextLines, type ReplacementEdit } from "./tex
 
 export type TableAlignment = "left" | "center" | "right";
 export type TableEditOperation =
+  | { readonly kind: "cell" | "fill"; readonly value: string }
+  | { readonly kind: "sort-keys"; readonly keys: readonly number[] }
   | { readonly kind: "transpose" | "number-rows" }
   | { readonly kind: "sort"; readonly direction: "ascending" | "descending" }
   | { readonly kind: "insert-row"; readonly side: "before" | "after" }
@@ -301,6 +303,14 @@ export class TableEditingContextCache {
   }
 }
 
+export function activeCell(text: string, offset: number) {
+  const parsed = parseTables(text);
+  const found = parsed && locateParsedSelection(parsed, {start: offset, end: offset});
+  if (!found) return;
+  const { row, column, columnCount } = found.context;
+  return { row, columnCount, value: found.table.rows[row]!.cells[column]!.text };
+}
+
 /** Plans one source-range replacement; it never writes the document. */
 export function planTableEdit(
   text: string,
@@ -340,21 +350,48 @@ export function planTableEdit(
       cursorRow = column === 0 ? 0 : column + 1;
       break;
     }
+    case "cell":
+    case "fill": {
+      const value = operation.value.trim();
+      if (/[\r\n]/.test(value) || value.length > 4096) return reject("Invalid cell value.");
+      if (operation.kind === "cell") {
+        if (row === 1) return reject("Cannot edit a table delimiter.");
+        rows[row]!.cells[column] = value;
+      } else {
+        if (!value) return reject("Enter a value.");
+        for (const entry of rows.slice(2)) {
+          if (!entry.cells[column]) entry.cells[column] = value;
+        }
+      }
+      break;
+    }
+    case "sort-keys":
     case "sort": {
-      if (operation.direction !== "ascending" && operation.direction !== "descending") {
+      if (operation.kind === "sort" && operation.direction !== "ascending" && operation.direction !== "descending") {
         return reject("Invalid sort direction.");
       }
-      const direction = operation.direction === "ascending" ? 1 : -1;
-      const body = rows.slice(2).map((entry, index) => ({
-        entry, index: index + 2, key: entry.cells[column]!.trim()
-      }));
-      const numeric = body.every(({ key }) =>
-        !key || (/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(key) && Number.isFinite(Number(key))));
+      const keys = operation.kind === "sort-keys" ? operation.keys :
+        [(column + 1) * (operation.direction === "ascending" ? 1 : -1)];
+      if (!keys.length || keys.length > columnCount || new Set(keys.map(Math.abs)).size !== keys.length ||
+          keys.some(k => !Number.isInteger(k) || !k || Math.abs(k) > columnCount)) return reject("Invalid sort columns.");
+      const body = rows.slice(2).map((entry, index) => ({ entry, index: index + 2 }));
+      const order = keys.map(key => {
+        const col = Math.abs(key) - 1;
+        const numeric = body.every(({ entry }) => {
+          const v = entry.cells[col]!.trim();
+          return !v || (/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(v) && Number.isFinite(Number(v)));
+        });
+        return { col, numeric, direction: Math.sign(key) };
+      });
       const collator = new Intl.Collator("en", { numeric: true, sensitivity: "accent" });
       body.sort((a, b) => {
-        if (!a.key || !b.key) return Number(!a.key) - Number(!b.key);
-        const comparison = numeric ? Number(a.key) - Number(b.key) : collator.compare(a.key, b.key);
-        return direction * comparison;
+        for (const { col, numeric, direction } of order) {
+          const x = a.entry.cells[col]!.trim(), y = b.entry.cells[col]!.trim();
+          const result = !x || !y ? Number(!x) - Number(!y) :
+            direction * (numeric ? Number(x) - Number(y) : collator.compare(x, y));
+          if (result) return result;
+        }
+        return 0;
       });
       const lines = splitTextLines(text);
       sortedLines = lines.slice(table.startLine, table.endLine).map(line => line.content);

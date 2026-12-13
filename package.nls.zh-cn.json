@@ -130,5 +130,8 @@
   "setting.writingStatus": "在 Markdown 源码编辑器状态栏显示字数、阅读时间和任务进度。",
   "command.images.manage": "管理图片资源",
   "setting.images.prefix": "图片批量命名前缀。{doc} 为文档名，{date} 为本地日期。",
-  "setting.images.compressPng": "整理图片时对 PNG 副本进行无损压缩。"
+  "setting.images.compressPng": "整理图片时对 PNG 副本进行无损压缩。",
+  "command.table.cell": "编辑表格单元格",
+  "command.table.fill": "填充当前列空白单元格",
+  "command.table.sortKeys": "多列排序"
 }

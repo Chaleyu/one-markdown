@@ -191,5 +191,9 @@
   "Review workspace images": "检查工作区图片",
   "Configure image copies": "配置图片副本",
   "Reformat as JSON": "重排为 JSON",
-  "This change requires rewriting the block as JSON and removing comments. Continue?": "此修改需要将整个代码块重排为 JSON 并删除注释。是否继续？"
+  "This change requires rewriting the block as JSON and removing comments. Continue?": "此修改需要将整个代码块重排为 JSON 并删除注释。是否继续？",
+  "Use column numbers from 1 to {0}. Example 1,-2 sorts the second column descending within the first.": "请输入 1 至 {0} 的列号。示例 1,-2 表示第一列升序，相同时按第二列降序。",
+  "Fill empty body cells in this column": "填充该列正文中的空白单元格",
+  "Edit cell as Markdown": "编辑单元格 Markdown 源码",
+  "Place the cursor inside a table cell.": "请将光标放在表格单元格内。"
 }

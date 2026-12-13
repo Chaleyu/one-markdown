@@ -348,3 +348,15 @@ test("transpose, numbering and decimal statistics preserve row identity", () => 
   assert.match(edit(source, "a", {kind:"transpose"}).output, /Key\s*\|\s*a\s*\|\s*b\s*\|\s*c/);
   assert.match(edit(source, "Key", {kind:"number-rows"}).output, /3\s*\|\s*c/);
 });
+
+test("compound sort, fill and cell edits preserve rows and reject structural pipes", () => {
+  const src = "|Group|N|\r\n|---|---|\r\n|B|1|\r\n|A|2|\r\n|A|10|\r\n|A||";
+  const sorted = edit(src, "Group", {kind:"sort-keys",keys:[1,-2]}).output;
+  assert.ok(sorted.endsWith("|A|10|\r\n|A|2|\r\n|A||\r\n|B|1|"));
+  const filled = edit(sorted, "10", {kind:"fill",value:"7"}).output;
+  assert.ok(cells(filled).some(row => row[1] === "7"));
+  assert.equal(cells(edit(filled, "Group", {kind:"cell",value:"Category"}).output)[0]![0], "Category");
+  for (const op of [{kind:"cell",value:"a|b"}, {kind:"sort-keys",keys:[1,-1]}] as const) {
+    assert.equal(planTableEdit(src,{start:2,end:2},op).ok,false);
+  }
+});
