@@ -1,10 +1,19 @@
 import * as vscode from "vscode";
+import {formulaAt} from "../document/equations";
+import {normalizeMathMacros} from "../export/math-macros";
 import { randomBytes } from "node:crypto";
 import { activeSourceEditor } from "./table-editing-service";
 export function formula(context:vscode.ExtensionContext){
   const editor=activeSourceEditor();
   if(!editor||editor.selections.length!==1)return;
-  const {document,selection}=editor,version=document.version;
+  const {document}=editor,version=document.version;
+  const range=editor.selection.isEmpty?formulaAt(document.getText(),document.offsetAt(editor.selection.active)):undefined;
+  const selection=range?new vscode.Range(document.positionAt(range.start),document.positionAt(range.end)):editor.selection;
+  let macros={};
+  try{
+    const settings=vscode.workspace.getConfiguration("markdown",document.uri).get("math.macros",{});
+    macros=Object.fromEntries(Object.entries(normalizeMathMacros(settings)).map(([name,m])=>["\\"+name,typeof m==="string"?m:m[0]]));
+  }catch(error){void vscode.window.showWarningMessage(String(error));}
   const text=document.getText(selection);
   const prefix=text.match(/^\s*/)?.[0]??"";
   const suffix=text.slice(prefix.length).match(/\s*$/)?.[0]??"";
@@ -15,14 +24,18 @@ export function formula(context:vscode.ExtensionContext){
   const src=panel.webview.asWebviewUri(vscode.Uri.joinPath(root,"formula.js"));
   let busy=false;
   panel.webview.onDidReceiveMessage(async m=>{
-    if(m?.type==="ready")return panel.webview.postMessage({text:document.getText(selection),zh});
+    if(m?.type==="ready")return panel.webview.postMessage({text,zh,macros});
     if(busy||m?.type!=="apply"||typeof m.value!=="string"||m.value.length>16384||!m.value.trim())return;
     if(document.isClosed||version!==document.version||!vscode.window.visibleTextEditors.includes(editor))
       return vscode.window.showWarningMessage(vscode.l10n.t("The editor changed. Run the command again."));
     busy=true;
     try{
       const value=m.block?"$$\n"+m.value+"\n$$":"$"+m.value+"$";
-      if(await editor.edit(b=>b.replace(selection,prefix+value+suffix)))panel.dispose();
+      const before=document.lineAt(selection.start.line).text.slice(0,selection.start.character)+prefix;
+      const after=suffix+document.lineAt(selection.end.line).text.slice(selection.end.character);
+      const leading=m.block&&before.split("\n").at(-1)!.trim()?"\n":"";
+      const trailing=m.block&&after.split("\n")[0]!.trim()?"\n":"";
+      if(await editor.edit(b=>b.replace(selection,prefix+leading+value+trailing+suffix)))panel.dispose();
       else void vscode.window.showWarningMessage(vscode.l10n.t("The editor rejected the change."));
     }finally{busy=false;}
   });

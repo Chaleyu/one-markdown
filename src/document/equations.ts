@@ -148,3 +148,29 @@ export function equationReview(source: string) {
   }
   return entries.sort((a,b) => a.line - b.line);
 }
+
+import {createMathInlineRule} from "./markdown-math-block";
+const finder=new MarkdownIt({html:true});
+installMathBlockRule(finder);
+finder.inline.ruler.before("escape","formula_at",createMathInlineRule());
+export function formulaAt(source:string,offset:number){
+  const lines=splitTextLines(source);
+  const line=lines.findIndex(l=>l.start<=offset&&offset<=l.contentEnd);
+  if(line<0)return;
+  for(const token of finder.parse(blankFrontMatterLines(source),{})){
+    if(!token.map||line<token.map[0]||line>=token.map[1])continue;
+    const first=lines[token.map[0]]!,last=lines[token.map[1]-1]!;
+    if(token.type==="math_block"&&token.level===0&&first.content.trimStart().startsWith("$$")&&last.content.trimEnd().endsWith("$$"))
+      return {start:first.start+first.content.indexOf("$$"),end:last.start+last.content.trimEnd().length};
+    if(token.type!=="inline")continue;
+    const raw=lines[line]!;
+    for(const child of token.children??[]){
+      if(!["math_inline","math_display"].includes(child.type))continue;
+      const needle=child.markup+child.content+child.markup;
+      const pos=raw.content.indexOf(needle);
+      if(pos<0||pos!==raw.content.lastIndexOf(needle))continue;
+      const start=raw.start+pos,end=start+needle.length;
+      if(start<=offset&&offset<end&&!raw.content.includes("\x60"))return {start,end};
+    }
+  }
+}

@@ -566,3 +566,11 @@ test("register constants preserve wide masks, offsets and enumerations",()=>{
   assert.match(registerCode(text,"sv"),/REG_MODE_RUN = 64'h3000000000000000/);
   assert.throws(()=>registerCode(text.replace("run:3","run:16"),"sv"));
 });
+
+import {formulaAt} from "../src/document/equations";
+test("locate inline and multiline equations outside fences",()=>{
+  assert.deepEqual(formulaAt("a $x$ b",3),{start:2,end:5});
+  assert.deepEqual(formulaAt("$$\r\nx\r\n$$",4),{start:0,end:9});
+  assert.equal(formulaAt("~~~\n$x$\n~~~",5),undefined);
+  assert.equal(formulaAt("\x60$x$\x60",2),undefined);
+});

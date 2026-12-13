@@ -11,10 +11,10 @@ try{
     if(m.type==="ready"){
       window.postMessage({text:"$$x$$",zh:false},"*");
       setTimeout(()=>{
-        if(!document.querySelector("math")||!document.querySelector("input").checked)return;
+        if(!document.querySelector("math")||!document.querySelector("input[type=checkbox]").checked)return;
         document.querySelector("textarea").select();
-        [...document.querySelectorAll("button")].find(b=>b.textContent==="Matrix").click();
-        if(document.querySelector("mtable"))document.querySelector("#apply").click();
+        [...document.querySelectorAll("button")].find(b=>b.textContent==="Insert sized matrix").click();
+        if(document.querySelectorAll("mtd").length===4)document.querySelector("#apply").click();
       },100);
     }else if(m.block&&m.value.includes("bmatrix"))document.title="Passed";
   }}}
