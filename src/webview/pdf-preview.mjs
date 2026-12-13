@@ -26,23 +26,57 @@ window.addEventListener("message",async ({data:{pdf,zh,headings=[]}})=>{
   const query=document.createElement("input");
   query.type="search";query.placeholder=zh?"搜索 PDF":"Search PDF";nav.append(query);
   let last="";
+  const hits=new Map();
+  async function matches(page,term){
+    if(hits.has(page.pageNumber))return hits.get(page.pageNumber);
+    const items=(await page.getTextContent()).items.filter(item=>item.str);
+    const text=items.map(i=>i.str).join("").toLowerCase();
+    const ranges=[];
+    let count=0,at=text.indexOf(term),offset=0;
+    for(const item of items){
+      const end=offset+item.str.length;
+      while(at>=0&&at<end){
+        ranges.push({item,from:Math.max(0,at-offset),to:Math.min(end,at+term.length)-offset});
+        if(at+term.length>end)break;
+        count++;at=text.indexOf(term,at+term.length);
+      }
+      offset=end;
+    }
+    const result={count,ranges};
+    hits.set(page.pageNumber,result);
+    return result;
+  }
+  async function highlight(page,viewport,c){
+    if(!last)return;
+    const {ranges}=await matches(page,last);
+    const ctx=c.getContext("2d");
+    ctx.save();ctx.fillStyle="rgba(255,185,0,0.42)";
+    for(const {item,from,to} of ranges){
+      const [x,y]=viewport.convertToViewportPoint(item.transform[4],item.transform[5]);
+      const w=item.width*viewport.scale/item.str.length,h=item.height*viewport.scale;
+      ctx.fillRect(x+from*w,y-h,(to-from)*w,h*1.2);
+    }
+    ctx.restore();
+  }
   async function search(){
     const term=query.value.trim().toLowerCase();
-    if(!term||!doc||busy)return;
+    if(!doc||busy)return;
+    if(term!==last)hits.clear();
+    if(!term){last="";await draw();return;}
     busy=true;
     try{
       for(let i=0;i<doc.numPages;i++){
         const n=(number-1+i+Number(term===last))%doc.numPages+1;
         const page=await doc.getPage(n);
-        const text=(await page.getTextContent()).items.map(item=>item.str??"").join("").toLowerCase();
-        if(text.includes(term)){
+        if((await matches(page,term)).count){
           last=term;number=n;await draw();return;
         }
       }
-      status.textContent=zh?"未找到":"No match";
+      last="";hits.clear();await draw();status.textContent=zh?"未找到":"No match";
     }finally{busy=false;}
   }
   button(zh?"下一处":"Find next",search,false);
+  query.oninput=()=>{if(!query.value)void search();};
   query.onkeydown=e=>{if(e.key==="Enter")void search();};
   const chapters=document.createElement("select");
   chapters.setAttribute("aria-label",zh?"章节":"Chapter");
@@ -92,7 +126,7 @@ window.addEventListener("message",async ({data:{pdf,zh,headings=[]}})=>{
     prev.disabled=number<=1;next.disabled=number>=doc.numPages;
     const active=index??entries.findLastIndex(item=>item.page<=number);
     chapters.selectedIndex=active+1;source.disabled=active<0;
-    status.textContent=number+" / "+doc.numPages;
+    status.textContent=number+" / "+doc.numPages+(last&&hits.has(number)?" · "+hits.get(number).count+(zh?" 处":" matches"):"");
   }
   function stream(base){
     const id=++generation;
@@ -102,9 +136,13 @@ window.addEventListener("message",async ({data:{pdf,zh,headings=[]}})=>{
       const c=document.createElement("canvas");box.replaceChildren(c);
       const page=await doc.getPage(n);
       if(id!==generation||!c.isConnected)return;
-      const viewport=page.getViewport({scale:ratio});
+      const size=page.getViewport({scale:1});
+      const viewport=page.getViewport({scale:Math.min(scale*1.5,4096/Math.max(size.width,size.height))});
+      box.style.height=Math.ceil(viewport.height)+20+"px";
       c.width=Math.ceil(viewport.width);c.height=Math.ceil(viewport.height);
-      await page.render({canvas:c,viewport}).promise;page.cleanup();
+      await page.render({canvas:c,viewport}).promise;
+      if(id===generation&&c.isConnected){await highlight(page,viewport,c);if(n===number)update();}
+      page.cleanup();
     };
     observer=new IntersectionObserver(records=>{
       if(id!==generation)return;
@@ -122,7 +160,12 @@ window.addEventListener("message",async ({data:{pdf,zh,headings=[]}})=>{
     }
     pages.children[number-1].scrollIntoView();
     window.onscroll=()=>{
-      const n=Math.max(1,Math.min(doc.numPages,1+Math.floor((scrollY+innerHeight/3-pages.offsetTop)/pages.firstChild.offsetHeight)));
+      let lo=0,hi=doc.numPages;
+      while(lo+1<hi){
+        const mid=(lo+hi)>>1;
+        if(pages.children[mid].getBoundingClientRect().top<=innerHeight/3)lo=mid;else hi=mid;
+      }
+      const n=lo+1;
       if(number!==n){number=n;update();}
     };
   }
@@ -138,6 +181,7 @@ window.addEventListener("message",async ({data:{pdf,zh,headings=[]}})=>{
       canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
       canvas.style.maxWidth=scale>1?"none":"100%";
       await page.render({canvas,viewport}).promise;
+      await highlight(page,viewport,canvas);
       update(index);
       page.cleanup();
     }catch(e){status.textContent=String(e);}finally{busy=false;}

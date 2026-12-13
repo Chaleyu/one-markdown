@@ -330,6 +330,7 @@ export class ExportHost {
         try {
           const result = await runtime.compilePdf(message.source, message.options);
           if (this.#worker !== worker) return;
+          if(result.diagnostics?.length)void vscode.window?.showWarningMessage?.([...new Set(result.diagnostics)].join("\n"));
           const data = new Uint8Array(result.data);
           this.#postToWorker(worker, {
             type: "resource-response", id: message.id, ok: true, data

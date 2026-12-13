@@ -43,7 +43,7 @@ if(sync){
    click("Find next");
  },3100);
  setTimeout(()=>{
-   if(document.title==="searching"&&document.querySelector("output").textContent.startsWith("1 / "))click("Continuous");
+   if(document.title==="searching"&&/1 [/] 2 · [1-9]/.test(document.querySelector("output").textContent))click("Continuous");
  },3600);
  setTimeout(()=>{
    if(document.querySelectorAll("main div[data-page]").length===2&&document.querySelector("canvas").hidden)document.title="pass";

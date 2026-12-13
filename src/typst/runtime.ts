@@ -76,6 +76,7 @@ export class TypstRuntime {
         }
         args.push("document.typ", "document.pdf");
         this.#abort.signal.throwIfAborted();
+        const warnings:string[]=[];
         await new Promise<void>((resolve, reject) => {
           execFile(compiler, args, {
             cwd: root, encoding: "buffer", windowsHide: true, shell: false,
@@ -86,7 +87,10 @@ export class TypstRuntime {
               reject(new TypstCompileError("Typst compilation failed.", [
                 stderr.toString().trim().slice(0, 8192) || error.message
               ]));
-            } else resolve();
+            } else {
+              warnings.push(...stderr.toString().split(/\r?\n/).filter(line=>/warning:.*(font|glyph)/i.test(line)).slice(0,8));
+              resolve();
+            }
           });
         });
         const output = path.join(root, "document.pdf");
@@ -96,7 +100,7 @@ export class TypstRuntime {
           throw new TypstCompileError("Typst output is not a PDF document.");
         }
         this.#validateOutputSize(data.byteLength);
-        return { data: new Uint8Array(data.buffer, data.byteOffset, data.byteLength), diagnostics: [] };
+        return { data: new Uint8Array(data.buffer, data.byteOffset, data.byteLength), diagnostics: warnings };
       } finally {
         await rm(root, { recursive: true, force: true, maxRetries: 5 });
       }
