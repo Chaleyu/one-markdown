@@ -82,6 +82,7 @@ export class ExportHost {
   readonly #idleTimeoutMs: number;
   readonly #pendingExports = new Map<number, PendingExport>();
   #worker: Worker | undefined;
+  #completedJobs = 0;
   #compiler?: TypstRuntime;
   #nextExportId = 1;
   #idleTimer: ReturnType<typeof setTimeout> | undefined;
@@ -261,6 +262,7 @@ export class ExportHost {
     ).fsPath;
     const worker = this.#workerFactory(workerPath);
     this.#worker = worker;
+    this.#completedJobs = 0;
     worker.on("message", (message: WorkerToHostMessage) => {
       void this.#handleWorkerMessage(worker, message);
     });
@@ -440,6 +442,12 @@ export class ExportHost {
 
   #armIdleRelease(worker: Worker): void {
     this.#clearIdleRelease();
+    // Continuous preview/export never reaches the idle timeout. Bound the
+    // lifetime of renderer state, only between serialized jobs.
+    if (++this.#completedJobs >= 64 && this.#pendingExports.size === 0) {
+      if (this.#retireWorker(worker)) this.#onTypstState?.("idle");
+      return;
+    }
     this.#idleTimer = setTimeout(() => {
       this.#idleTimer = undefined;
       if (

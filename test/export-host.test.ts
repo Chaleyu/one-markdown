@@ -492,3 +492,15 @@ test("missing PDF compiler reaches export and preview callers with an actionable
     await host.dispose();
   }
 });
+
+test("a continuous queue rolls over workers without losing the next export", {timeout:30000},async()=>{
+  const workers:Worker[]=[],exits:number[]=[];
+  const host=new ExportHost(context(),undefined,{workerFactory:trackingFactory(workers,exits),idleTimeoutMs:60000});
+  const document=toVscodeDocument(resetExportMock("# Rolling exports"));
+  try{
+    const results=await Promise.all(Array.from({length:70},()=>host.exportPdf(document,{},{sourceOnly:true})));
+    assert.ok(results.every(r=>r.typstSource.includes("Rolling exports")));
+    await waitUntil(()=>exits.length>0,5000);
+    assert.ok(workers.length>=2&&workers.length<10);
+  }finally{await host.dispose();}
+});
