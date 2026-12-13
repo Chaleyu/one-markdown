@@ -7,6 +7,7 @@ import { preferredLineEnding, splitTextLines, type ReplacementEdit } from "./tex
 
 export type TableAlignment = "left" | "center" | "right";
 export type TableEditOperation =
+  | { readonly kind:"grid"; readonly values:string[][]; readonly order:number[] }
   | { readonly kind: "cell" | "fill"; readonly value: string }
   | { readonly kind: "sort-keys"; readonly keys: readonly number[] }
   | { readonly kind: "transpose" | "number-rows" }
@@ -303,6 +304,13 @@ export class TableEditingContextCache {
   }
 }
 
+export function tableGrid(text:string,offset:number) {
+  const parsed=parseTables(text);
+  const table=parsed && locateParsedSelection(parsed,{start:offset,end:offset})?.table;
+  if (!table || (table.rows.length-1)*table.rows[0]!.cells.length>5000) return;
+  return table.rows.filter((_,i)=>i!==1).map(row=>row.cells.map(c=>c.text));
+}
+
 export function activeCell(text: string, offset: number) {
   const parsed = parseTables(text);
   const found = parsed && locateParsedSelection(parsed, {start: offset, end: offset});
@@ -348,6 +356,18 @@ export function planTableEdit(
       rows.splice(0, rows.length, ...transposed);
       cursorColumn = Math.max(0, row - 1);
       cursorRow = column === 0 ? 0 : column + 1;
+      break;
+    }
+    case "grid": {
+      const {values,order}=operation;
+      if (!Array.isArray(values) || values.length!==rows.length-1 || values.length*columnCount>5000 ||
+          !Array.isArray(order) || order.length!==columnCount || new Set(order).size!==columnCount ||
+          order.some(n=>!Number.isInteger(n)||n<0||n>=columnCount) ||
+          values.some(r=>!Array.isArray(r)||r.length!==columnCount||
+            r.some(c=>typeof c!=="string" || c.length>4096 || /[\r\n\0]/.test(c))) ||
+          JSON.stringify(values).length>1024*1024) return reject("Invalid grid.");
+      rows[1]!.cells=order.map(i=>rows[1]!.cells[i]!);
+      values.forEach((r,i)=>{rows[i?i+1:0]!.cells=r.map(v=>v.trim());});
       break;
     }
     case "cell":

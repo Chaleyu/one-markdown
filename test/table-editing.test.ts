@@ -360,3 +360,16 @@ test("compound sort, fill and cell edits preserve rows and reject structural pip
     assert.equal(planTableEdit(src,{start:2,end:2},op).ok,false);
   }
 });
+
+import { tableGrid } from "../src/document/table-editing";
+test("grid swaps alignments with columns and protects adjacent prose",()=>{
+  const text=fixture+"\n\nKeep";
+  const rows=tableGrid(text,2)!;
+  const values=rows.map(row=>row.reverse());
+  const out=edit(text,"one",{kind:"grid",values,order:[2,1,0]}).output;
+  assert.deepEqual(tableGrid(out,2),values);
+  assert.match(out.split("\n")[1]!,/-+:\s*\|\s*:-+:/);
+  assert.ok(out.endsWith("\n\nKeep"));
+  values[0]![0]="a|b";
+  assert.equal(planTableEdit(text,{start:2,end:2},{kind:"grid",values,order:[0,1,2]}).ok,false);
+});

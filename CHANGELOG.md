@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.3.7 - 2026-12-13
+
+- Edit Markdown tables in a grid with rectangular TSV paste, range selection, row and column dragging and a single guarded write.
+
 ## 0.3.6 - 2026-12-13
 
 - Group and ungroup signals, edit edge lists and bus values, and save reusable WaveDrom templates per workspace.

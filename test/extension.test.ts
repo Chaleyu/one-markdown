@@ -28,6 +28,7 @@ test("contributes the expected commands and Markdown Editor menus", async () => 
   assert.deepEqual(
     manifest.contributes.commands.map(item => item.command),
     [
+      "mde.table.grid",
       "mde.wavedrom.removeTemplate",
       "mde.wavedrom.saveTemplate",
       "mde.images.rename",
@@ -409,7 +410,7 @@ test("keeps optional heavy runtimes in packaged lazy chunks", async () => {
   const markdownlint = await readFile("out/markdownlint-service.cjs", "utf8");
   const ignore = await readFile(".vscodeignore", "utf8");
 
-  for (const asset of ["out/wave-form.js", "out/writing-worker.cjs"]) {
+  for (const asset of ["out/table-grid.js", "out/wave-form.js", "out/writing-worker.cjs"]) {
     assert.ok(ignore.split(/\r?\n/).includes("!" + asset));
     assert.ok((await readFile(asset)).length > 0);
   }

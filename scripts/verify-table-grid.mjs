@@ -1,0 +1,35 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+
+const chrome = process.env.CHROME_PATH ?? (process.platform === "darwin"
+  ? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" : "google-chrome");
+const root = await mkdtemp(path.join(os.tmpdir(), "one-grid-"));
+try {
+  const page=path.join(root,"index.html");
+  await writeFile(page,`<nav></nav><table></table><script>
+const acquireVsCodeApi=()=>({postMessage(m){
+  if(m.type==="ready"){
+    window.postMessage({values:[["A","B"],["1","2"],["3","4"]],zh:true},"*");
+    setTimeout(()=>{
+      const clip=new DataTransfer();
+      clip.setData("text/plain","x\\ty\\r\\nu\\tv");
+      document.querySelectorAll("input")[2].dispatchEvent(new ClipboardEvent("paste",{clipboardData:clip}));
+      if(document.querySelectorAll("input.selected").length!==4)throw Error("paste");
+      const header=document.querySelectorAll("th");
+      header[1].dispatchEvent(new DragEvent("dragstart"));
+      header[2].dispatchEvent(new DragEvent("drop"));
+      document.querySelector("button").click();
+    },250);
+  }else if(JSON.stringify(m.values)==='[["B","A"],["y","x"],["v","u"]]'&&m.order.join()==="1,0") document.title="pass";
+}});
+</script><script src="${pathToFileURL(path.resolve("out/table-grid.js")).href}"></script>`);
+  const dom=execFileSync(chrome,["--headless","--no-first-run","--disable-background-networking",
+    "--host-resolver-rules=MAP * ~NOTFOUND","--user-data-dir="+path.join(root,"profile"),
+    "--virtual-time-budget=2500","--dump-dom",pathToFileURL(page).href],{encoding:"utf8",timeout:30000});
+  assert.ok(dom.includes("<title>pass</title>"),"Grid interaction failed");
+  console.log("Grid selection, TSV paste and column drag passed");
+} finally {await rm(root,{recursive:true,force:true,maxRetries:4});}

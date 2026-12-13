@@ -150,5 +150,6 @@
   "setting.pinnedActions": "置顶在 One Markdown 操作面板中的命令 ID 列表。",
   "command.images.rename": "重命名图片并更新工作区链接",
   "command.wavedrom.saveTemplate": "保存 WaveDrom 工作区模板",
-  "command.wavedrom.removeTemplate": "删除已保存的 WaveDrom 模板"
+  "command.wavedrom.removeTemplate": "删除已保存的 WaveDrom 模板",
+  "command.table.grid": "打开表格网格编辑器"
 }

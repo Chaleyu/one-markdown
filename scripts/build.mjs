@@ -49,6 +49,13 @@ const buildResults = await Promise.all([
   }),
   build({
     ...sharedOptions,
+    entryPoints: ["src/webview/table-grid.ts"],
+    format: "iife",
+    outfile: path.join(outputDirectory, "table-grid.js"),
+    platform: "browser"
+  }),
+  build({
+    ...sharedOptions,
     entryPoints: ["src/webview/wave-form.ts"],
     format: "iife",
     outfile: path.join(outputDirectory, "wave-form.js"),

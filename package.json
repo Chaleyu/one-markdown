@@ -3,7 +3,7 @@
   "displayName": "One Markdown",
   "icon": "media/icon.png",
   "description": "%description%",
-  "version": "0.3.6",
+  "version": "0.3.7",
   "l10n": "./l10n",
   "publisher": "chale",
   "license": "MIT",
@@ -117,7 +117,8 @@
     "onView:oneMarkdown.outline",
     "onCommand:mde.images.rename",
     "onCommand:mde.wavedrom.saveTemplate",
-    "onCommand:mde.wavedrom.removeTemplate"
+    "onCommand:mde.wavedrom.removeTemplate",
+    "onCommand:mde.table.grid"
   ],
   "main": "./out/extension.cjs",
   "contributes": {
@@ -135,6 +136,12 @@
       "./out/preview.js"
     ],
     "commands": [
+      {
+        "command": "mde.table.grid",
+        "title": "%command.table.grid%",
+        "category": "One Markdown",
+        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
+      },
       {
         "command": "mde.wavedrom.removeTemplate",
         "title": "%command.wavedrom.removeTemplate%",
@@ -670,6 +677,10 @@
     ],
     "menus": {
       "commandPalette": [
+        {
+          "command": "mde.table.grid",
+          "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
+        },
         {
           "command": "mde.wavedrom.removeTemplate",
           "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
