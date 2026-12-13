@@ -665,3 +665,15 @@ test("selected waveform data skips adjacent labels and address view includes gap
  assert.deepEqual(waveWindow([{wave:"=..=.",data:["A","B"]}],1,2)[0]?.data,["A"]);
  assert.match(mapOutput(starters(false)[1]!.content.replace("offset:1","offset:4"),"gaps"),/0x1001 \| 0x1003 \| — \| 3/);
 });
+
+test("SVD arrays and derived registers expand checked addresses and inherited bit ranges",()=>{
+ const xml='<device><width>32</width><peripherals><peripheral><baseAddress>0x100</baseAddress><registers>'+
+ '<register><name>CTRL</name><addressOffset>0</addressOffset><fields><field><name>SEL</name><bitRange>[6:4]</bitRange></field></fields></register>'+
+ '<register derivedFrom="CTRL"><dim>2</dim><dimIncrement>4</dimIncrement><dimIndex>1-2</dimIndex><name>PORT[%s]</name><addressOffset>4</addressOffset></register>'+
+ '</registers></peripheral></peripherals></device>';
+ const text=importSvd(xml);
+ assert.deepEqual(registerMap(text).map(r=>r.address),[256n,260n,264n]);
+ assert.match(mapOutput(text,"c"),/REG_PORT2_SEL_MASK UINT64_C\(0x70\)/);
+ assert.throws(()=>importSvd(xml.replace("<dim>2","<dim>1025")));
+ assert.throws(()=>importSvd(xml.replace('derivedFrom="CTRL"','derivedFrom="PORT[%s]"')));
+});
