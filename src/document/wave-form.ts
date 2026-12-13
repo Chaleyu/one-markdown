@@ -41,6 +41,9 @@ export function parseWaveForm(text: string) {
     if (typeof value === "number" && !Number.isFinite(value)) throw new Error("Use finite numbers.");
     return value;
   });
+  if (kind === "reg" && fieldRanges(rows, obj.config?.bits).overflow) {
+    throw new Error("Fields exceed configured register width.");
+  }
   return obj;
 }
 

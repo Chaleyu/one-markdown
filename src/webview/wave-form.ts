@@ -22,6 +22,14 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
   const controls = document.createElement("aside");
   root.before(controls);
   function grid() {
+    const focused = document.activeElement;
+    const focusIndex = Array.from(controls.querySelectorAll("button,input")).findIndex(el => el === focused);
+    const scroll = controls.scrollTop;
+    buildGrid();
+    if (focusIndex >= 0) controls.querySelectorAll<HTMLElement>("button,input")[focusIndex]?.focus({preventScroll:true});
+    controls.scrollTop = scroll;
+  }
+  function buildGrid() {
     controls.replaceChildren();
     if (signal) {
       const inputs = root.querySelectorAll<HTMLInputElement>("input[data-wave]");
@@ -39,6 +47,7 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
           cell.setAttribute("aria-label", name + " [" + j + "] " + state);
           cell.onclick = () => {
             const wave = Array.from(input.value);
+            if (j >= wave.length) return;
             wave[j] = nextLogic(wave[j]!);
             cell.textContent = cell.dataset.level = wave[j]!;
             input.value = wave.join("");
@@ -74,7 +83,7 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
           clearTimeout(timer);
           apply.disabled = true;
         };
-        slider.onchange = preview;
+        slider.onchange = queuePreview;
         line.append(slider, String(right.name ?? ""));
       }
       controls.append(line);
@@ -90,9 +99,8 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
     try {
       const text = JSON.stringify(initial, null, 2);
       document.querySelector("pre")!.textContent = text;
-      controls.replaceChildren();
-      parseWaveForm(text);
       grid();
+      parseWaveForm(text);
       const result = renderWaveDrom(text, {idPrefix: "form", theme: "light"});
       if (!result.ok) throw new Error(result.message);
       image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(result.svg);

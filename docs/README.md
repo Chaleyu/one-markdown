@@ -2,6 +2,7 @@
 
 ## Product and progress
 
+- [One Markdown 0.3.0 使用与验收记录](acceptance/release-0.3.0.md)
 - [One Markdown 0.2.0 使用与验收记录](acceptance/release-0.2.0.md)
 - [Development plan](DEVELOPMENT_PLAN.md)
 - [Feature matrix](FEATURE_MATRIX.md)

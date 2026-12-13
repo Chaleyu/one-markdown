@@ -8,6 +8,12 @@ import type { lookupSection, renameHeading } from "../document/sections";
 
 let idle: Worker | undefined;
 let expiry: NodeJS.Timeout | undefined;
+export function disposeAnalysis() {
+  clearTimeout(expiry);
+  if (idle) void idle.terminate();
+  idle = undefined;
+}
+
 type Result = {
   lookup: ReturnType<typeof lookupSection>;
   rename: ReturnType<typeof renameHeading>;

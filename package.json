@@ -3,7 +3,7 @@
   "displayName": "One Markdown",
   "icon": "media/icon.png",
   "description": "%description%",
-  "version": "0.2.10",
+  "version": "0.3.0",
   "l10n": "./l10n",
   "publisher": "chale",
   "license": "MIT",

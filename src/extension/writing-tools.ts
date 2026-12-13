@@ -1,5 +1,5 @@
 import { technical } from "./technical";
-import { analyze } from "./writing-worker";
+import { analyze, disposeAnalysis } from "./writing-worker";
 import { writingStatus } from "./writing-status";
 import { navigateEquations } from "./equations";
 import { spreadsheetFile } from "./spreadsheet";
@@ -28,6 +28,7 @@ export function registerWritingTools(context: vscode.ExtensionContext) {
     vscode.commands.registerCommand("mde.table.fill", () => tableInput("fill")),
     vscode.commands.registerCommand("mde.table.cell", () => tableInput("cell")),
     vscode.commands.registerCommand("mde.images.manage", manageImages),
+    new vscode.Disposable(disposeAnalysis),
     writingStatus(),
     vscode.commands.registerCommand("mde.equations.check", () => navigateEquations(true)),
     vscode.commands.registerCommand("mde.equations.goTo", () => navigateEquations(false)),

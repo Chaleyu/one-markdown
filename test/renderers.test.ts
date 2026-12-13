@@ -425,6 +425,7 @@ test("wave form isolates the closed body and validates editable fields", () => {
   assert.equal(source.slice(body.end), "~~~");
   assert.equal(waveBody(source.slice(0,-3), 2), undefined);
   assert.throws(() => parseWaveForm("{reg:[{bits:-1}]}"));
+  assert.throws(() => parseWaveForm("{reg:[{bits:5},{bits:4}],config:{bits:8}}"), /width/);
   assert.throws(() => parseWaveForm("{signal:[['group']]}"));
 });
 

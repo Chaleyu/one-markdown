@@ -42,31 +42,45 @@ The native visual Markdown Editor has separate controls for inserting diagram bl
 | Prepare a table | Import UTF-8 CSV or TSV on a blank line. Sort a column, summarize decimal values, number rows or transpose the table. Transpose resets alignment. Export to a new file. |
 | Gather images | Review unused and duplicate images. Batch Name and Consolidate Images copies into `assets`, shares identical files of the same format and keeps originals. |
 | Review equations | Number display equations, insert a reference, jump to a formula or check for missing and outdated numbers. |
-| Edit a waveform | Run Edit WaveDrom Visually inside a top-level block. Preview flat signal or register rows before applying. Saving rewrites JSON5 as JSON and removes comments. |
+| Edit a waveform | Run Edit WaveDrom Visually inside a top-level block. Edit grouped signals and bus values, click cells or resize register fields. Scalar edits preserve JSON5 formatting where possible. Confirm before a structural rewrite removes comments. |
 | Prepare a release | Review Before Export checks links, duplicate anchors, headings, tasks and more. Cycle through issues or repair a document link. Large reviews can be cancelled. |
 | Share | Choose `report`, `compact` or `custom` in `mde.export.preset` for PDF. Standalone HTML supports light and dark themes offline. |
 
-中文使用说明见 [0.2.0 使用与验收记录](docs/acceptance/release-0.2.0.md)。
+### One Markdown 3.0
 
-- **0.2.1** Protect image batches against conflicts and rejected edits. Keep statistics visible while typing and move large manual counts off the extension thread.
+Use **Open One Markdown Actions** in the Markdown source editor context menu.
+Search by name or command ID. To pin actions and configure optional features,
+start with these settings and adapt the example paths to your workspace.
 
-- **0.2.2** Reuse a short-lived analysis worker and cache the latest section index. Large section lookups and rename planning support cancellation.
+~~~json
+{
+  "oneMarkdown.pinnedActions": ["mde.workspace.backlinks", "mde.wavedrom.editForm"],
+  "oneMarkdown.writingStatus": true,
+  "oneMarkdown.images.prefix": "{doc}-{date}",
+  "oneMarkdown.images.compressPng": true,
+  "oneMarkdown.terms": ["VScode=VS Code"],
+  "oneMarkdown.book.chapters": ["intro.md", "design.md"],
+  "mde.export.preset": "report",
+  "mde.export.subtitle": "Design review",
+  "mde.export.header": "{title} · {author}",
+  "mde.export.numberHeadings": true,
+  "mde.export.watermark": "Draft"
+}
+~~~
 
-- **0.2.3** Add an image action picker, document/date naming and optional lossless PNG recompression for organized copies. Keep original files intact.
+- **Workspace** — Browse headings and incoming links, or preview a cross-file heading rename.
+  Local trusted folders only, with a 500-file, 16 MiB scan limit and 2 MiB per file.
+  Review the file list before applying. External documents and raw HTML links are outside the scan.
+- **Tables** — Edit a cell, fill empty body cells or sort on multiple keys.
+  Enter `1,-2` to sort by column 1 ascending and break ties by column 2 descending.
+- **Technical writing** — Browse a numbered outline, number figures and tables,
+  insert references and review configured terminology. Rerun numbering after changes.
+- **Images** — Manage Image Resources groups the copy, deduplication and audit commands.
+  Optional lossless PNG recompression affects newly organized copies only.
+- **Export** — Set chapter order relative to the active workspace folder.
+  Use `{title}` and `{author}` in PDF headers or footers. All template fields are plain text.
 
-- **0.2.4** Preserve JSON5 comments on scalar waveform edits and confirm structural rewrites. Edit grouped signals, bus data and nodes. Add AHB, CAN and DDR timing sketches.
-
-- **0.2.5** Click waveform cells to cycle logic states and drag register boundaries while keeping the total width fixed. Show field offsets and flag register overflow.
-
-- **0.2.6** Edit individual cells, fill blank cells in a column and sort by multiple ascending or descending keys in one undoable edit.
-
-- **0.2.7** Index local Markdown headings and backlinks on demand. Preview and apply workspace heading renames with a single workspace edit.
-
-- **0.2.8** Add numbered chapter navigation, figure and table captions with stable links and a configurable terminology review.
-
-- **0.2.9** Customize PDF cover subtitles, heading numbers, watermark text and header/footer fields. Load ordered chapter paths from workspace settings after confirmation.
-
-- **0.2.10** Search grouped actions from the Markdown editor context menu, pin favorites and open focused settings. Translate common workflow errors.
+中文说明见 [0.3.0 使用与验收记录](docs/acceptance/release-0.3.0.md)。
 
 ## Versioning
 
@@ -334,7 +348,7 @@ In a trusted workspace on builds that support `insertActions`, use **+ → Block
 `clk`, `valid` and `data` signals directly in the Markdown fence. VS Code
 1.150 and earlier support the source command **Insert WaveDrom Template**
 on a blank line. Both entry points share templates for timing, register
-layout, valid/ready, SPI, I²C, APB and AXI reads. These are editable examples,
+layout, valid/ready, SPI, I²C, APB, AXI reads, UART, SPI Mode 3, AHB, CAN and DDR. These are editable examples,
 not protocol validators. Use **Trigger Suggest** inside a WaveDrom fence at a
 property position for JSON5 snippets. Source completion skips documents larger
 than 512 Ki characters or 10,000 lines.
@@ -664,15 +678,15 @@ The extension ID is `chale.one-markdown`. If you installed the earlier
 duplicate commands. Update any `editor.defaultFormatter` entries using the old ID.
 
 The packaged extension is written to
-`dist/one-markdown-0.2.10.vsix`. Install it with:
+`dist/one-markdown-0.3.0.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.2.10.vsix
+code --install-extension dist/one-markdown-0.3.0.vsix
 ```
 
 `pnpm package` keeps only the current candidate in `dist`: after a successful
 package it removes older `one-markdown-*.vsix` and checksum files and writes a
-fresh `<name>-<version>.vsix.sha256`. Current version: 0.2.10. Historical package hashes in project
+fresh `<name>-<version>.vsix.sha256`. Current version: 0.3.0. Historical package hashes in project
 reports remain as evidence, but old VSIX files are no longer retained.
 
 ## Scope

@@ -1,7 +1,7 @@
 import * as vscode from "vscode";
 import path from "node:path";
 import { realpath } from "node:fs/promises";
-import { boundedFile } from "../document/local-files";
+import { boundedFile, inside } from "../document/local-files";
 import { incoming, updateIncoming } from "../document/backlinks";
 import { sectionIndex, sectionAt, renameHeading } from "../document/sections";
 import { collectHeadings } from "../document/toc";
@@ -15,6 +15,9 @@ export async function workspaceIndex(document: vscode.TextDocument, root: string
   const target = document.uri.fsPath;
   const source = document.getText();
   const line = editor.selection.active.line;
+  if (!inside(root,target) || Buffer.byteLength(source) > 2 * 1024 * 1024) {
+    throw new Error(vscode.l10n.t("Maximum document size is 2 MiB."));
+  }
   const changes = new Map<string,{text:string; edits: ReplacementEdit[]}>();
   const picks: {label:string;description:string;file:string;line:number;text:string}[] = [];
   const slugs = new Map<string,string>();
@@ -37,13 +40,13 @@ export async function workspaceIndex(document: vscode.TextDocument, root: string
   const count = await vscode.window.withProgress({location:vscode.ProgressLocation.Notification,
     title:vscode.l10n.t("Indexing Markdown files"), cancellable:true}, async (_,token) => {
     const found = await vscode.workspace.findFiles(new vscode.RelativePattern(root,
-      "**/*.{md,markdown,mdown,mdx,mkd,MD}"), "**/{.git,node_modules}/**", 501, token);
+      "**/*.{md,markdown,markdn,mdtext,mdtxt,mdwn,mkd,mkdn,mdown,workbook,MD,MARKDOWN}"), "**/{.git,node_modules}/**", 501, token);
     const files = new Set([target,...found.map(f => f.fsPath)]);
     if (files.size > 500) throw limit();
     let remaining = 16 * 1024 * 1024;
     for (const file of files) {
       if (token.isCancellationRequested) throw new vscode.CancellationError();
-      if (path.relative(await realpath(file),file)) throw stale();
+      if (!inside(root,file) || path.relative(await realpath(file),file)) throw stale();
       const opened = vscode.workspace.textDocuments.find(d => d.uri.scheme === "file" && d.uri.fsPath === file);
       const text = opened?.getText() ?? new TextDecoder("utf-8",{fatal:true}).decode(
         await boundedFile(root,file,Math.min(remaining, 2 * 1024 * 1024)));
@@ -89,6 +92,6 @@ export async function workspaceIndex(document: vscode.TextDocument, root: string
     opened.push({doc,text});
     for (const e of edits) edit.replace(doc.uri,new vscode.Range(doc.positionAt(e.start),doc.positionAt(e.end)),e.newText);
   }
-  if (!vscode.workspace.isTrusted || opened.some(({doc,text}) => doc.isClosed || doc.getText() !== text)) throw stale();
+  if (!vscode.workspace.isTrusted || document.isClosed || document.getText() !== source || opened.some(({doc,text}) => doc.isClosed || doc.getText() !== text)) throw stale();
   if (!await vscode.workspace.applyEdit(edit)) throw new Error(vscode.l10n.t("The editor rejected the change."));
 }

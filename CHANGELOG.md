@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.3.0 - 2026-12-13
+
+- Integrate the workspace, writing, table, image, diagram and publishing workflows. Verify manifest command coverage, worker reuse, localized actions and offline browser interactions.
+
 ## 0.2.10 - 2026-12-13
 
 - Search grouped actions from the Markdown editor context menu, pin favorites and open focused settings. Translate common workflow errors.

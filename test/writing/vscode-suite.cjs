@@ -132,7 +132,9 @@ async function run() {
       markdownExtension?.isActive === true;
     result.nativeImageSettings = await checkNativeImageSettings();
     const commands = new Set(await vscode.commands.getCommands(true));
-    result.commandIds = commandIds.map(command => ({
+    const declared = extension.packageJSON.contributes.commands.map(c => c.command);
+    result.manifestCommands = declared.length;
+    result.commandIds = [...new Set([...commandIds, ...declared])].map(command => ({
       command,
       available: commands.has(command)
     }));
@@ -201,6 +203,12 @@ async function run() {
     await vscode.commands.executeCommand("mde.writing.nextReview");
     if (large.selection.active.line !== 4) throw new Error("Worker missed the open task");
     result.editorApi.largeReview = true;
+    await vscode.commands.executeCommand("mde.section.select");
+    await delay(120);
+    if (large.document.getText(large.selection) !== large.document.getText()) throw new Error("Large section lookup failed");
+    const counts = await vscode.commands.executeCommand("mde.writing.stats");
+    if (counts?.words !== 14002 || counts.headings !== 1) throw new Error("Worker statistics failed " + JSON.stringify(counts));
+    result.editorApi.workerReuse = true;
 
     const taskSource = "# Tasks\n- [ ] A\n- [X] B\n- [ ] C\n- [ ] D";
     const tasks = await openText(workspacePath, "task-actions.md", taskSource);
