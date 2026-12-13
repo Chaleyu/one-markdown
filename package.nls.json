@@ -166,5 +166,6 @@
   "setting.mde.export.bodyFontFamily": "Installed body font family for PDF export. Leave blank for the default.",
   "setting.mde.export.monoFontFamily": "Installed code font family for PDF export. Leave blank for the default.",
   "setting.mde.export.mathFontFamily": "Installed math font family for PDF export. Leave blank for the default.",
-  "command.exportCompiler": "Inspect and Select PDF Compiler"
+  "command.exportCompiler": "Inspect and Select PDF Compiler",
+  "setting.mde.export.refreshOnSave": "Refresh open PDF previews on save."
 }

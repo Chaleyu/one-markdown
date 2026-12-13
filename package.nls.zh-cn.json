@@ -166,5 +166,6 @@
   "setting.mde.export.bodyFontFamily": "PDF 正文字体族名，留空使用默认值。",
   "setting.mde.export.monoFontFamily": "PDF 代码字体族名，留空使用默认值。",
   "setting.mde.export.mathFontFamily": "PDF 数学字体族名，留空使用默认值。",
-  "command.exportCompiler": "检测和选择 PDF 编译器"
+  "command.exportCompiler": "检测和选择 PDF 编译器",
+  "setting.mde.export.refreshOnSave": "保存当前文档时自动刷新打开的 PDF 预览。"
 }

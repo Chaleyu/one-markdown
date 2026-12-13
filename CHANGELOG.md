@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.5.3 - 2026-12-13
+
+- Search PDF text by page, scroll continuously and retain page and zoom on manual or save-triggered refresh.
+
 ## 0.5.2 - 2026-12-13
 
 - Inspect native compiler versions, select a backend and configure PDF font families.

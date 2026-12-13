@@ -155,7 +155,7 @@ export function activate(context: vscode.ExtensionContext): MdeExtensionApi {
           if(token.isCancellationRequested) return;
           return exported;
         });
-        if(result && !document.isClosed && document.version===version) previewPdf(context,result.pdf,document);
+        if(result && !document.isClosed && document.version===version) previewPdf(context,result.pdf,document,async token=>(await exportPdfWithHost(document,token)).pdf);
       } catch(error) {
         if(!(error instanceof vscode.CancellationError)) await showExportFailure(document,"PDF preview",error);
       }

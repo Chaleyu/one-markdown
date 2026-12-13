@@ -3,7 +3,7 @@
   "displayName": "One Markdown",
   "icon": "media/icon.png",
   "description": "%description%",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "l10n": "./l10n",
   "publisher": "chale",
   "license": "MIT",
@@ -1647,6 +1647,11 @@
           "default": "",
           "description": "%setting.mde.export.mathFontFamily%",
           "maxLength": 120
+        },
+        "mde.export.refreshOnSave": {
+          "type": "boolean",
+          "default": false,
+          "description": "%setting.mde.export.refreshOnSave%"
         }
       }
     },
