@@ -517,7 +517,7 @@ import {exportSvd,importSvd} from "../document/svd";
 async function showMap(){
   const document=activeSourceEditor()?.document;
   if(!document)return;
-  const format=await vscode.window.showQuickPick(["markdown","c","sv","rust","gaps","Export SVD","Import SVD"] as const,{title:vscode.env.language==="zh-cn"?"寄存器地址表与代码":"Register map and constants"});
+  const format=await vscode.window.showQuickPick(["markdown","c","sv","rust","gaps","Export SVD","Export flat SVD","Import SVD"] as const,{title:vscode.env.language==="zh-cn"?"寄存器地址表与代码":"Register map and constants"});
   if(!format)return;
   try{
     if(format==="Import SVD"){
@@ -527,8 +527,8 @@ async function showMap(){
       const content=importSvd(new TextDecoder("utf-8",{fatal:true}).decode(await vscode.workspace.fs.readFile(uri)));
       return await vscode.window.showTextDocument(await vscode.workspace.openTextDocument({content,language:"markdown"}),vscode.ViewColumn.Beside);
     }
-    if(format==="Export SVD"){
-      const content=exportSvd(document.getText());
+    if(format==="Export SVD"||format==="Export flat SVD"){
+      const content=exportSvd(document.getText(),format==="Export flat SVD");
       return await vscode.window.showTextDocument(await vscode.workspace.openTextDocument({content,language:"xml"}),vscode.ViewColumn.Beside);
     }
     if(format!=="c"&&format!=="sv"&&format!=="rust"&&format!=="gaps"&&format!=="markdown")return;

@@ -12,25 +12,81 @@ function fieldEffects(write?:string,read?:string){
   if(read!==undefined&&!["clear","set","modify","modifyExternal"].includes(read))throw Error("Invalid readAction");
   return (write?"<modifiedWriteValues>"+write+"</modifiedWriteValues>":"")+(read?"<readAction>"+read+"</readAction>":"");
 }
-export function exportSvd(text:string){
+type Constraint={minimum:string;maximum:string}|{writeAsRead:boolean}|{useEnumeratedValues:boolean};
+function constraintXml(c:Constraint|undefined,width:number){
+  if(c===undefined)return "";
+  const wrap=(key:string,value:boolean)=>{
+    if(typeof value!=="boolean")throw Error("Invalid write constraint");
+    return "<"+key+">"+value+"</"+key+">";
+  };
+  let body:string;
+  if("writeAsRead" in c)body=wrap("writeAsRead",c.writeAsRead);
+  else if("useEnumeratedValues" in c)body=wrap("useEnumeratedValues",c.useEnumeratedValues);
+  else{
+    const min=BigInt(c.minimum),max=BigInt(c.maximum);
+    if(min<0n||max<min||max>=1n<<BigInt(width))throw Error("Invalid write range");
+    body="<range><minimum>"+min+"</minimum><maximum>"+max+"</maximum></range>";
+  }
+  return "<writeConstraint>"+body+"</writeConstraint>";
+}
+function constraint(chain:Element[],width:number):Constraint|undefined{
+  for(const node of chain){
+    const c=children(node,"writeConstraint")[0];
+    if(!c)continue;
+    const range=children(c,"range")[0];
+    if(range){
+      const value={minimum:get(range,"minimum")??"invalid",maximum:get(range,"maximum")??"invalid"};
+      constraintXml(value,width);
+      return value;
+    }
+    for(const key of ["writeAsRead","useEnumeratedValues"] as const){
+      const value=get(c,key);
+      if(value!==undefined&&/^(true|false|0|1)$/.test(value))return {[key]:value==="true"||value==="1"} as Constraint;
+    }
+    throw Error("Invalid write constraint");
+  }
+}
+
+export function exportSvd(text:string,flat=false){
+  // Recompute the projection before trusting a saved source. Never silently
+  // drop user changes or restore a stale snapshot.
+  const header=/^(~{4,})xml cmsis-svd-source\r?\n/gm;
+  const match=header.exec(text);
+  if(match&&!flat){
+    const start=header.lastIndex;
+    const end=text.indexOf("\n"+match[1],start);
+    if(end<0||!/^\s*$/.test(text.slice(end+1+match[1]!.length))||header.exec(text))throw Error("Expected one complete SVD source block");
+    const xml=text.slice(start,end).replace(/\r$/,"");
+    const signature=(s:string)=>JSON.stringify(registerMap(s).map(r=>parseWaveForm(r.text)));
+    if(signature(projectSvd(xml))!==signature(text))throw Error("Registers changed. Choose Export flat SVD to export edits without the original device metadata.");
+    return xml;
+  }
   const regs=registerMap(text).map(r=>{
     let low=0;
-    const fields=parseWaveForm(r.text).reg.map((field:any)=>{
+    const model=parseWaveForm(r.text);
+    const fields=model.reg.map((field:any)=>{
       const offset=low;low+=field.bits;
       if(/^reserved$/i.test(field.access??"")||/^reserved$/i.test(field.name??""))return "";
       const code=field.access?.toLowerCase();
       const mode=access.get(code)??(code==="rc"?"read-only":code==="w1c"||code==="w1s"?"read-write":undefined);
       const write=field.modifiedWriteValues??(code==="w1c"?"oneToClear":code==="w1s"?"oneToSet":undefined);
       const read=field.readAction??(code==="rc"?"clear":undefined);
-      const effects=fieldEffects(write,read);
+      const effects=fieldEffects(write,undefined)+constraintXml(field.writeConstraint,field.bits)+fieldEffects(undefined,read);
       if(field.access&&!mode)throw Error("Unsupported access: "+field.access);
-      const enums=Object.entries(field.enum??{}).map(([name,value])=>
+      const patterns=Object.entries(field.enumPatterns??{}).map(([name,v])=>{
+        if(v!==null&&(typeof v!=="string"||!/^#[01xX]+$/.test(v)||v.length>field.bits+1))throw Error("Invalid enum pattern");
+        const tag=v===null?"<isDefault>true</isDefault>":"<value>"+v+"</value>";
+        return "<enumeratedValue><name>"+id(name)+"</name>"+tag+"</enumeratedValue>";
+      }).join("");
+      const enums=patterns+Object.entries(field.enum??{}).map(([name,value])=>
         "<enumeratedValue><name>"+id(name)+"</name><value>"+BigInt(String(value))+"</value></enumeratedValue>").join("");
       return "<field><name>"+id(field.name??"")+"</name><bitOffset>"+offset+"</bitOffset><bitWidth>"+field.bits+"</bitWidth>"+
         (mode?"<access>"+mode+"</access>":"")+effects+(enums?"<enumeratedValues>"+enums+"</enumeratedValues>":"")+"</field>";
     }).join("");
-    return "<register><name>"+r.name+"</name><addressOffset>0x"+r.address.toString(16)+"</addressOffset><size>"+r.bits+
-      "</size><resetValue>"+r.reset+"</resetValue><resetMask>"+r.known+"</resetMask>"+(fields?"<fields>"+fields+"</fields>":"")+"</register>";
+    const alias=r.alternateRegister?"<alternateRegister>"+id(r.alternateRegister)+"</alternateRegister>":
+      r.alternateGroup?"<alternateGroup>"+id(r.alternateGroup)+"</alternateGroup>":"";
+    return "<register><name>"+r.name+"</name>"+alias+"<addressOffset>0x"+r.address.toString(16)+"</addressOffset><size>"+r.bits+
+      "</size><resetValue>"+r.reset+"</resetValue><resetMask>"+r.known+"</resetMask>"+constraintXml(model.writeConstraint,r.bits)+(fields?"<fields>"+fields+"</fields>":"")+"</register>";
   });
   return '<?xml version="1.0" encoding="UTF-8"?>\n<device schemaVersion="1.3"><name>Markdown</name><version>1</version><description>Register map</description><addressUnitBits>8</addressUnitBits><width>32</width>\n<peripherals><peripheral><name>REGS</name><baseAddress>0</baseAddress><registers>\n'+regs.join("\n")+"\n</registers></peripheral></peripherals></device>";
 }
@@ -68,7 +124,14 @@ function fieldSpan(f:Element){
 }
 
 export function importSvd(xml:string){
-  if(Buffer.byteLength(xml)>2097152||/<!DOCTYPE|<!ENTITY|<(?:alternateRegister|writeConstraint)\b/i.test(xml))
+  const body=projectSvd(xml);
+  let length=4;
+  for(const match of xml.matchAll(/^[ \t]*(~+)/gm))length=Math.max(length,match[1]!.length+1);
+  const fence="~".repeat(length);
+  return body+"\n\n"+fence+"xml cmsis-svd-source\n"+xml+"\n"+fence;
+}
+function projectSvd(xml:string){
+  if(Buffer.byteLength(xml)>2097152||/<!DOCTYPE|<!ENTITY/i.test(xml))
     throw Error("Unsupported SVD structure or side effects");
   const doc=new DOMParser({onError:(_,message)=>{throw Error(message);}}).parseFromString(xml,"application/xml");
   const root=doc.documentElement!;
@@ -80,6 +143,7 @@ export function importSvd(xml:string){
   const scopes=new Map<Element,string>();
   let nodes=0,expanded=0;
   function index(node:Element,scope:string,depth:number){
+    if(node.nodeName==="vendorExtensions")return;
     if(++nodes>100000||depth>64)throw Error("SVD structure limit");
     if(node.hasAttribute("derivedFrom")&&!kinds.has(node.nodeName))throw Error("Unsupported inheritance");
     if(node.nodeName==="dim"&&!kinds.has(node.parentNode!.nodeName))throw Error("Unsupported array");
@@ -151,8 +215,8 @@ export function importSvd(xml:string){
       function add(width:number,attrs:object){
         if(!Number.isInteger(width)||width<=0||next+width>bits)throw Error("Invalid field range");
         const mask=(1n<<BigInt(width))-1n,shift=BigInt(next),valid=(known>>shift)&mask;
-        if(valid&&valid!==mask)throw Error("Partial field reset masks are unsupported");
-        reg.push({...attrs,bits:width,reset:valid?"0x"+((reset>>shift)&mask).toString(16):undefined});
+
+        reg.push({...attrs,bits:width,resetMask:valid&&valid!==mask?"0x"+valid.toString(16):undefined,reset:valid?"0x"+((reset>>shift)&mask).toString(16):undefined});
         next+=width;
       }
       const fields=[];
@@ -175,12 +239,21 @@ export function importSvd(xml:string){
         if(mode&&!key)throw Error("Unsupported access: "+mode);
         const owner=ancestry.find(f=>children(f,"enumeratedValues").length);
         const entries=new Map<string,string>();
+        const patterns=new Map<string,string|null>();
         for(const group of owner?children(owner,"enumeratedValues"):[]){
           const source=lineage(group).find(v=>children(v,"enumeratedValue").length);
           if(!source)throw Error("Missing enumerated values");
           for(const value of children(source,"enumeratedValue")){
             const label=id(get(value,"name")??"");
-            const number=BigInt((get(value,"value")??"invalid").replace(/^#/,"0b")).toString();
+            const raw=get(value,"value");
+            if(/^(true|1)$/.test(get(value,"isDefault")??"")){
+              patterns.set(label,null);continue;
+            }
+            if(raw&&/^#[01xX]+$/.test(raw)&&/[xX]/.test(raw)){
+              if(raw.length>width+1)throw Error("Invalid enum pattern");
+              patterns.set(label,raw);continue;
+            }
+            const number=BigInt((raw??"invalid").replace(/^#/,"0b")).toString();
             if(entries.has(label)&&entries.get(label)!==number)throw Error("Ambiguous enumerated value");
             entries.set(label,number);
           }
@@ -188,7 +261,7 @@ export function importSvd(xml:string){
         const modifiedWriteValues=property(ancestry,"modifiedWriteValues")??prop("modifiedWriteValues");
         const readAction=property(ancestry,"readAction")??prop("readAction");
         fieldEffects(modifiedWriteValues,readAction);
-        add(width,{name,access:key,modifiedWriteValues,readAction,enum:entries.size?Object.fromEntries(entries):undefined});
+        add(width,{name,access:key,enumPatterns:patterns.size?Object.fromEntries(patterns):undefined,writeConstraint:constraint(ancestry,width),modifiedWriteValues,readAction,enum:entries.size?Object.fromEntries(entries):undefined});
       }
       if(!next&&(prop("access")||prop("readAction")||prop("modifiedWriteValues"))){
         const mode=prop("access");
@@ -201,7 +274,12 @@ export function importSvd(xml:string){
       const offset=property(chain,"addressOffset");
       if(!offset)throw Error("Missing addressOffset");
       for(const item of indexedNames(r)){
-        const block="~~~wavedrom\n"+JSON.stringify({name:prefix+item.name,base,offset:String(BigInt(offset)+item.delta),config:{bits},reg},null,2)+"\n~~~";
+        const alt=get(r,"alternateRegister");
+        const group=get(r,"alternateGroup");
+        const alternateRegister=alt?prefix+id(alt):undefined;
+        const alternateGroup=group?prefix+id(group):undefined;
+        const writeConstraint=constraint(chain,bits);
+        const block="~~~wavedrom\n"+JSON.stringify({name:prefix+item.name,alternateRegister,alternateGroup,writeConstraint,base,offset:String(BigInt(offset)+item.delta),config:{bits},reg},null,2)+"\n~~~";
         if(blocks.length>=1024||(remaining-=block.length)<0)throw Error("Expanded SVD limit exceeded");
         blocks.push(block);
       }

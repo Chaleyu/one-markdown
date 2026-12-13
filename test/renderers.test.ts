@@ -700,3 +700,36 @@ test("SVD side effects survive WaveDrom round trips without accepting XML inject
  assert.match(xml,/<readAction>clear</);
  assert.throws(()=>exportSvd(text.replace('access:"RC"','readAction:"<bad>"')),/readAction/);
 });
+
+test("SVD preserves original device extensions and projects alternate views, write ranges and partial masks",()=>{
+ const xml='<device><width>8</width><peripherals><peripheral><name>IO</name><baseAddress>0</baseAddress><registers>'+
+ '<register><name>DATA</name><addressOffset>0</addressOffset><resetValue>5</resetValue><resetMask>7</resetMask>'+
+ '<writeConstraint><writeAsRead>true</writeAsRead></writeConstraint><fields><field><name>VAL</name><bitOffset>0</bitOffset><bitWidth>8</bitWidth>'+
+ '<writeConstraint><range><minimum>1</minimum><maximum>6</maximum></range></writeConstraint></field></fields></register>'+
+ '<register><name>VIEW</name><alternateRegister>DATA</alternateRegister><addressOffset>0</addressOffset></register>'+
+ '</registers></peripheral></peripherals><vendorExtensions><tool>备注</tool></vendorExtensions></device>';
+ const md=importSvd(xml);
+ assert.equal(exportSvd(md),xml);
+ assert.deepEqual(registerMap(md).map(r=>r.known),[7n,0n]);
+ const flat=exportSvd(md,true);
+ assert.match(flat,/<alternateRegister>DATA/);
+ assert.match(flat,/<maximum>6/);
+ assert.match(flat,/<writeAsRead>true/);
+ assert.equal(registerMap(importSvd(flat))[0]?.known,7n);
+ const edited=md.replace('"VAL"','"VALUE"');
+ assert.throws(()=>exportSvd(edited),/Registers changed/);
+ assert.match(exportSvd(edited,true),/<name>VALUE/);
+ assert.throws(()=>importSvd(xml.replace("maximum>6","maximum>256")),/range/);
+ assert.throws(()=>importSvd(xml.replace(">DATA</alternate",">NONE</alternate")),/alternate/);
+});
+
+test("SVD wildcard and default enums never become misleading fixed constants",()=>{
+ const xml='<device><width>8</width><peripherals><peripheral><baseAddress>0</baseAddress><registers><register><name>R</name><addressOffset>0</addressOffset><fields><field><name>STATE</name><bitRange>[2:0]</bitRange><enumeratedValues>'+
+ '<enumeratedValue><name>Special</name><value>#1xx</value></enumeratedValue><enumeratedValue><name>Other</name><isDefault>true</isDefault></enumeratedValue>'+
+ '</enumeratedValues></field></fields></register></registers></peripheral></peripherals></device>';
+ const md=importSvd(xml);
+ assert.equal(exportSvd(md),xml);
+ assert.match(exportSvd(md,true),/<value>#1xx/);
+ assert.match(exportSvd(md,true),/<isDefault>true/);
+ assert.doesNotMatch(mapOutput(md,"c"),/SPECIAL|OTHER/);
+});

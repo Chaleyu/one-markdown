@@ -34,6 +34,10 @@ export function parseWaveForm(text: string) {
   for (const row of rows) {
     if(kind==="reg"){
       validateField(row);
+      if(row.resetMask!=null){
+        if(row.reset==null)throw Error("Missing masked reset");
+        validateField({bits:row.bits,reset:row.resetMask});
+      }
       if(row.enum!=null){
         if(typeof row.enum!=="object"||Array.isArray(row.enum))throw Error("Invalid enum");
         for(const v of Object.values(row.enum)){
@@ -302,6 +306,7 @@ export function registerCode(source:string,language:"c"|"sv"){
     declare(key+"_SHIFT",BigInt(low));
     declare(key+"_MASK",((1n<<BigInt(field.bits))-1n)<<BigInt(low));
     if(field.reset!=null)declare(key+"_RESET",BigInt(field.reset)<<BigInt(low));
+    if(field.resetMask!=null)declare(key+"_KNOWN",BigInt(field.resetMask)<<BigInt(low));
     if(field.enum!=null){
       if(typeof field.enum!=="object"||Array.isArray(field.enum))throw Error("Expected enum object");
       for(const [label,value] of Object.entries(field.enum)){
@@ -418,7 +423,7 @@ export function registerMap(source:string){
   const names=new Set<string>();
   for(const token of parser.parse(blankFrontMatterLines(source),{})){
     if(token.type!=="fence"||token.level||!/^wavedrom(?:\s|$)/i.test(token.info))continue;
-    const {reg,config,name,base=0,offset}=parseWaveForm(token.content);
+    const {reg,config,name,base=0,offset,alternateRegister,alternateGroup}=parseWaveForm(token.content);
     if(!reg)continue;
     if(typeof name!=="string"||!/^[a-zA-Z]\w*$/.test(name)||names.has(name.toUpperCase()))throw Error("Expected distinct register name at line "+(token.map![0]+1));
     names.add(name.toUpperCase());
@@ -432,13 +437,33 @@ export function registerMap(source:string){
       const field=reg[i];
       if(field.reset!=null){
         reset|=BigInt(field.reset)<<BigInt(low);
-        known|=((1n<<BigInt(field.bits))-1n)<<BigInt(low);
+        known|=BigInt(field.resetMask??((1n<<BigInt(field.bits))-1n))<<BigInt(low);
       }
     });
-    entries.push({address,end,name:name.toUpperCase(),bits,reset,known,free:bits-total,text:token.content});
+    for(const alias of [alternateRegister,alternateGroup])if(alias!=null&&(typeof alias!=="string"||!/^[A-Za-z_]\w*$/.test(alias)))throw Error("Invalid register alias");
+    entries.push({address,end,alternateRegister:alternateRegister?.toUpperCase(),alternateGroup,name:name.toUpperCase(),bits,reset,known,free:bits-total,text:token.content});
   }
   entries.sort((a,b)=>a.address<b.address?-1:a.address>b.address?1:0);
-  for(let i=1;i<entries.length;i++)if(entries[i]!.address<entries[i-1]!.end)throw Error("Address overlap: "+entries[i-1]!.name+", "+entries[i]!.name);
+  const byName=new Map(entries.map(r=>[r.name,r]));
+  const groups=new Map<string,bigint>();
+  for(const r of entries){
+    if(r.alternateRegister){
+      const original=byName.get(r.alternateRegister);
+      if(!original||original===r||original.address!==r.address||original.bits!==r.bits||original.alternateRegister)throw Error("Invalid alternateRegister");
+    }
+    if(r.alternateGroup){
+      const address=groups.get(r.alternateGroup);
+      if(address!==undefined&&address!==r.address)throw Error("Invalid alternateGroup");
+      groups.set(r.alternateGroup,r.address);
+    }
+  }
+  for(let i=1;i<entries.length;i++){
+    const a=entries[i-1]!,b=entries[i]!;
+    if(b.address>=a.end)continue;
+    const same=(a.alternateRegister??a.name)===(b.alternateRegister??b.name);
+    if(a.address!==b.address||a.bits!==b.bits||!(same||a.alternateGroup&&a.alternateGroup===b.alternateGroup))
+      throw Error("Address overlap: "+a.name+", "+b.name);
+  }
   if(!entries.length)throw Error("Expected WaveDrom registers with name, base and offset");
   return entries;
 }
