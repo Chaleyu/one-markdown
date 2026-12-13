@@ -132,3 +132,31 @@ test("preserves CRLF when continuing a source list item", () => {
     "\r\n2. "
   );
 });
+
+test("renumbering does not consume task syntax when spacing differs", () => {
+  const line = "8. [X]   keep";
+  const edit = planOrderedListRenumber("1. first\n" + line)[0]!;
+  assert.equal(edit.newText + line.slice(edit.endCharacter), "2. [X]   keep");
+});
+
+import { lineNumberAt } from "../src/document/list-editing";
+test("CRLF boundaries never redirect Enter to a different item", () => {
+  const text = "- abc\r\n- xyz";
+  assert.equal(planListEnter(text, 6), undefined);
+  assert.equal(planListEnter(text, NaN), undefined);
+  assert.equal(lineNumberAt(text, 6), 0);
+  assert.equal(lineNumberAt(text, 7), 1);
+});
+
+test("ordered lists never generate invalid ten-digit markers", () => {
+  const line = "999999999. item";
+  assert.equal(planListEnter(line, line.length)?.newText, "\n999999999. ");
+  assert.equal(parseListMarker("1000000000. invalid"), undefined);
+  assert.deepEqual(planOrderedListRenumber(line + "\n1. end"), []);
+});
+
+test("nested CRLF scopes renumber only the anchored siblings", () => {
+  const source = "1. parent\r\n   1. first\r\n   9. second\r\n8. next";
+  assert.deepEqual(planOrderedListRenumber(source, 2).map(e => [e.line, e.newText]), [[2, "2. "]]);
+  assert.deepEqual(planOrderedListRenumber(source, 3).map(e => [e.line, e.newText]), [[3, "2. "]]);
+});

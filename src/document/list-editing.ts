@@ -1,3 +1,4 @@
+import { splitTextLines as splitLines } from "./text-lines";
 import MarkdownIt from "markdown-it";
 import type Token from "markdown-it/lib/token.mjs";
 
@@ -32,9 +33,7 @@ export interface LineTextEdit {
 interface LineBounds {
   readonly start: number;
   readonly contentEnd: number;
-  readonly end: number;
   readonly text: string;
-  readonly number: number;
 }
 
 const markdownParser = new MarkdownIt({ html: true });
@@ -44,7 +43,7 @@ export function parseListMarker(line: string): ParsedListMarker | undefined {
     return undefined;
   }
   const match =
-    /^(\s*)([-+*]|\d+[.)])(\s+)(?:(\[[ xX]\])(\s+))?(.*)$/.exec(line);
+    /^(\s*)([-+*]|\d{1,9}[.)])(\s+)(?:(\[[ xX]\])(\s+))?(.*)$/.exec(line);
   if (
     !match ||
     match[1] === undefined ||
@@ -55,15 +54,13 @@ export function parseListMarker(line: string): ParsedListMarker | undefined {
   }
   const marker = match[2];
   const orderedMatch = /^(\d+)([.)])$/.exec(marker);
-  const task = match[4]?.toLowerCase() === "[x]"
-    ? match[4] as "[x]" | "[X]"
-    : match[4] as "[ ]" | undefined;
+  const task = match[4] as ParsedListMarker["task"];
   return {
     indentation: match[1],
     marker,
     ordered: Boolean(orderedMatch),
     delimiter: orderedMatch?.[2] as "." | ")" | undefined,
-    spacing: match[5] ?? match[3],
+    spacing: match[3],
     task,
     body: match[6] ?? "",
     markerEnd: match[0].length - (match[6]?.length ?? 0)
@@ -84,11 +81,7 @@ export function planListEnter(
   if (!marker) {
     return undefined;
   }
-  const lineBeforeCursor = text.slice(
-    bounds.start,
-    Math.min(cursorOffset, bounds.contentEnd)
-  );
-  if (lineBeforeCursor.length < marker.markerEnd) {
+  if (cursorOffset - bounds.start < marker.markerEnd) {
     return undefined;
   }
 
@@ -142,7 +135,7 @@ export function planListIndent(
   if (!primary) {
     return undefined;
   }
-  const marker = parseListMarker(primary.text);
+  const marker = parseListMarker(primary.content);
   if (!marker) {
     return undefined;
   }
@@ -152,17 +145,17 @@ export function planListIndent(
   const edits: LineTextEdit[] = [];
   for (const lineNumber of new Set(requested)) {
     const line = lines[lineNumber];
-    if (!line || line.text.length === 0) {
+    if (!line || line.content.length === 0) {
       continue;
     }
     const next = direction === "indent"
-      ? `${indentUnit}${line.text}`
-      : removeIndent(line.text, indentUnit);
-    if (next !== line.text) {
+      ? `${indentUnit}${line.content}`
+      : removeIndent(line.content, indentUnit);
+    if (next !== line.content) {
       edits.push({
         line: lineNumber,
         startCharacter: 0,
-        endCharacter: line.text.length,
+        endCharacter: line.content.length,
         newText: next
       });
     }
@@ -174,26 +167,34 @@ export function planOrderedListRenumber(
   text: string,
   anchorLine?: number
 ): readonly LineTextEdit[] {
-  const protectedLines = findProtectedLines(text);
+  const normalized = blankFrontMatterLines(text);
+  const tokens = markdownParser.parse(normalized, {});
+  const scopes = findOrderedListScopes(tokens);
+  if (!scopes.length) return [];
   const lines = splitLines(text);
-  const scopes = findOrderedListScopes(text);
-  const candidates = anchorLine === undefined
-    ? scopes
-    : scopes.filter(scope =>
-        anchorLine >= scope.startLine && anchorLine < scope.endLine
-      ).sort((left, right) =>
-        right.startLine - left.startLine ||
-        (left.endLine - left.startLine) - (right.endLine - right.startLine)
-      ).slice(0, 1);
+  const protectedLines = findProtectedLines(text, tokens, lines);
+  let candidates = scopes;
+  if (anchorLine !== undefined) {
+    let closest: (typeof scopes)[number] | undefined;
+    for (const scope of scopes) {
+      if (anchorLine < scope.startLine || anchorLine >= scope.endLine) continue;
+      if (!closest || scope.startLine > closest.startLine ||
+          (scope.startLine === closest.startLine && scope.endLine < closest.endLine)) closest = scope;
+    }
+    if (!closest) return [];
+    candidates = [closest];
+  }
   const edits: LineTextEdit[] = [];
 
+  const markers = new Map<number, ParsedListMarker | undefined>();
   for (const scope of candidates) {
     const items = [];
     for (let index = scope.startLine; index < scope.endLine; index += 1) {
       if (protectedLines.has(index)) {
         continue;
       }
-      const marker = parseListMarker(lines[index]?.text ?? "");
+      if (!markers.has(index)) markers.set(index, parseListMarker(lines[index]?.content ?? ""));
+      const marker = markers.get(index);
       if (marker?.ordered) {
         items.push({
           line: index,
@@ -206,24 +207,19 @@ export function planOrderedListRenumber(
     if (!items.length) {
       continue;
     }
-    const siblingIndent = Math.min(...items.map(item =>
-      item.indentationWidth
-    ));
+    const siblingIndent = items.reduce((width, item) => Math.min(width, item.indentationWidth), Infinity);
     const siblings = items.filter(item =>
       item.indentationWidth === siblingIndent
     );
     const firstNumber = orderedNumber(siblings[0]?.marker.marker);
-    if (firstNumber === undefined) {
+    if (firstNumber === undefined || firstNumber + siblings.length - 1 > 999_999_999) {
       continue;
     }
     for (let index = 0; index < siblings.length; index += 1) {
       const item = siblings[index]!;
       const desired = firstNumber + index;
-      const match = /^(\d+)([.)])$/.exec(item.marker.marker);
-      if (!match?.[1] || !match[2] || match[1] === String(desired)) {
-        continue;
-      }
-      const listMarker = `${desired}${match[2]}`;
+      const listMarker = String(desired) + item.marker.delimiter!;
+      if (listMarker === item.marker.marker) continue;
       const markerStart = item.marker.indentation.length;
       const endCharacter = markerStart +
         item.marker.marker.length +
@@ -252,17 +248,17 @@ export function isLineInCodeContext(
 }
 
 export function lineNumberAt(text: string, offset: number): number {
-  return findLineBounds(text, offset)?.number ?? 0;
+  if (!Number.isSafeInteger(offset) || offset < 0 || offset > text.length) return 0;
+  let number = 0;
+  for (let i = text.indexOf("\n"); i >= 0 && i < offset; i = text.indexOf("\n", i + 1)) number++;
+  return number;
 }
 
 export function continuationMarker(marker: ParsedListMarker): string {
-  let listMarker = marker.marker;
-  if (marker.ordered) {
-    const match = /^(\d+)([.)])$/.exec(marker.marker);
-    if (match?.[1] && match[2]) {
-      listMarker = `${Number(match[1]) + 1}${match[2]}`;
-    }
-  }
+  const number = marker.ordered ? orderedNumber(marker.marker) : undefined;
+  const listMarker = number !== undefined && number < 999_999_999 && marker.delimiter
+    ? String(number + 1) + marker.delimiter
+    : marker.marker;
   const task = marker.task ? "[ ] " : "";
   const spacing = " ".repeat(Math.max(
     1,
@@ -285,55 +281,20 @@ function removeIndent(value: string, indentUnit: string): string {
 }
 
 function findLineBounds(text: string, offset: number): LineBounds | undefined {
-  if (offset < 0 || offset > text.length) {
-    return undefined;
-  }
-  const lines = splitLines(text);
-  const line = lines.find(item =>
-    offset >= item.start && offset <= item.contentEnd
-  ) ?? lines.at(-1);
-  if (!line) {
-    return undefined;
-  }
-  return {
-    start: line.start,
-    contentEnd: line.contentEnd,
-    end: line.end,
-    text: line.text,
-    number: line.number
-  };
+  if (!Number.isSafeInteger(offset) || offset < 0 || offset > text.length) return;
+  const start = offset ? text.lastIndexOf("\n", offset - 1) + 1 : 0;
+  const newline = text.indexOf("\n", offset);
+  const end = newline < 0 ? text.length : newline;
+  const contentEnd = end > start && text[end - 1] === "\r" ? end - 1 : end;
+  if (offset > contentEnd) return;
+  return { start, contentEnd, text: text.slice(start, contentEnd) };
 }
 
-function splitLines(text: string): Array<{
-  readonly number: number;
-  readonly start: number;
-  readonly contentEnd: number;
-  readonly end: number;
-  readonly text: string;
-}> {
-  const lines = [];
-  let start = 0;
-  let number = 0;
-  for (let index = 0; index <= text.length; index += 1) {
-    if (index !== text.length && text[index] !== "\n") {
-      continue;
-    }
-    const contentEnd =
-      index > start && text[index - 1] === "\r" ? index - 1 : index;
-    lines.push({
-      number,
-      start,
-      contentEnd,
-      end: index,
-      text: text.slice(start, contentEnd)
-    });
-    start = index + 1;
-    number += 1;
-  }
-  return lines;
-}
-
-function findProtectedLines(text: string): ReadonlySet<number> {
+function findProtectedLines(
+  text: string,
+  tokens = markdownParser.parse(blankFrontMatterLines(text), {}),
+  lines = splitLines(text)
+): ReadonlySet<number> {
   const result = new Set<number>();
   const frontMatter = findFrontMatterRange(text);
   if (frontMatter) {
@@ -341,9 +302,6 @@ function findProtectedLines(text: string): ReadonlySet<number> {
       result.add(line);
     }
   }
-  const normalized = blankFrontMatterLines(text);
-  const lines = splitLines(normalized);
-  const tokens = markdownParser.parse(normalized, {});
   for (const token of tokens) {
     if (
       (
@@ -363,7 +321,7 @@ function findProtectedLines(text: string): ReadonlySet<number> {
       token.children?.some(child => child.type === "code_inline")
     ) {
       markInlineCodeLines(
-        normalized,
+        text,
         lines,
         token as Token & { map: [number, number] },
         result
@@ -373,19 +331,16 @@ function findProtectedLines(text: string): ReadonlySet<number> {
   return result;
 }
 
-function findOrderedListScopes(text: string): Array<{
+function findOrderedListScopes(tokens: readonly Token[]): Array<{
   readonly startLine: number;
   readonly endLine: number;
 }> {
-  const normalized = blankFrontMatterLines(text);
-  return markdownParser.parse(normalized, {})
-    .filter((token): token is Token & { map: [number, number] } =>
-      token.type === "ordered_list_open" && Boolean(token.map)
-    )
-    .map(token => ({
-      startLine: token.map[0],
-      endLine: token.map[1]
-    }));
+  const scopes = [];
+  for (const token of tokens) {
+    if (token.type !== "ordered_list_open" || !token.map) continue;
+    scopes.push({ startLine: token.map[0], endLine: token.map[1] });
+  }
+  return scopes;
 }
 
 function markInlineCodeLines(
@@ -400,25 +355,21 @@ function markInlineCodeLines(
     return;
   }
   const openByLength = new Map<number, number>();
-  for (let index = blockStart; index < blockEnd; index += 1) {
-    if (source[index] !== "`") {
-      continue;
-    }
+  let line = token.map[0];
+  let index = blockStart;
+  while ((index = source.indexOf("`", index)) >= 0 && index < blockEnd) {
     const runStart = index;
+    while (lines[line + 1] && lines[line + 1]!.start <= runStart) line++;
     while (index < blockEnd && source[index] === "`") {
       index += 1;
     }
     const length = index - runStart;
     const open = openByLength.get(length);
     if (open === undefined) {
-      openByLength.set(length, runStart);
+      openByLength.set(length, line);
       continue;
     }
-    const startLine = lineNumberAt(source, open);
-    const endLine = lineNumberAt(source, index);
-    for (let line = startLine; line <= endLine; line += 1) {
-      result.add(line);
-    }
+    for (let covered = open; covered <= line; covered++) result.add(covered);
     openByLength.delete(length);
   }
 }
