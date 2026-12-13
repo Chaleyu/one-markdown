@@ -3,6 +3,7 @@ import MarkdownIt from "markdown-it";
 import footnote from "markdown-it-footnote";
 import type Token from "markdown-it/lib/token.mjs";
 
+import { ChapterLinks, type ChapterTargets } from "./chapter-links";
 import { equationCaptions } from "../document/equations";
 import { installTableBreaks } from "../document/table-break";
 import { blankFrontMatterLines } from "../document/frontmatter";
@@ -74,6 +75,8 @@ interface BuilderContext {
   readonly parser: MarkdownIt;
   readonly equations: ReadonlyMap<Token, { id: string; number: number }>;
   readonly labelPrefix: string;
+  readonly book?: ChapterLinks;
+  readonly targets?: ChapterTargets;
   readonly equationIds: ReadonlySet<string>;
   readonly footnotes: Map<string, FootnoteDefinition>;
   readonly mathMacros?: MathMacroConfig;
@@ -142,26 +145,39 @@ export async function markdownToTypst(
   };
   const bodies: string[] = [];
   const hash = createHash("sha256");
-  for (const [index, chapter] of chapters.entries()) {
+  const book = chapters.length > 1 ? new ChapterLinks() : undefined;
+  // Build the index before rendering so forward links work as well as backlinks.
+  const prepared = chapters.map((chapter, index) => {
+    const prefix = book ? `chapter-${index + 1}-` : "";
+    try {
+      const tokens = markdown.parse(blankFrontMatterLines(chapter.markdown), {});
+      const captions = [...equationCaptions(tokens).values()];
+      const targets = book?.add(chapter.documentUri, prefix, tokens, captions);
+      return { chapter, tokens, captions, prefix, targets };
+    } catch (error) {
+      if (book && error instanceof Error) error.message = `Chapter ${index + 1} (${chapter.documentUri}): ${error.message}`;
+      throw error;
+    }
+  });
+  for (const [index, { chapter, tokens, captions, prefix, targets }] of prepared.entries()) {
     // Chapter-local parsers keep duplicate footnote names, anchors and relative
     // image paths independent. The entire volume shares one resource budget.
     if (chapters.length > 1) hash.update(JSON.stringify([chapter.documentUri, chapter.markdown.length]));
     hash.update(chapter.markdown);
-    const tokens = markdown.parse(blankFrontMatterLines(chapter.markdown), {});
-    const captions = [...equationCaptions(tokens).values()];
     const context: BuilderContext = {
       ...shared,
       source: chapter,
-      labelPrefix: chapters.length > 1 ? `chapter-${index + 1}-` : "",
+      labelPrefix: prefix, book, targets,
       equations: new Map(captions.map(item => [item.token, item])),
       equationIds: new Set(captions.map(item => item.id)),
       footnotes: new Map(collectFootnotes(tokens)),
       imageCache: new Map()
     };
     try {
-      bodies.push(await renderBlocks(tokens, 0, tokens.length, context, {
+      const body = await renderBlocks(tokens, 0, tokens.length, context, {
         availableWidthPt: markdownMathPageContentWidthPt(context.paper)
-      }));
+      });
+      bodies.push(targets ? `#metadata(none) <${targets.start}>\n\n${body}` : body);
     } catch (error) {
       if (chapters.length === 1 || !(error instanceof Error)) throw error;
       error.message = `Chapter ${index + 1} (${chapter.documentUri}): ${error.message}`;
@@ -242,6 +258,7 @@ async function renderBlocks(
       const mathArea = containsInlineMath(children)
         ? "mde-inline-heading-area"
         : undefined;
+      const label = token.level === 0 && line !== undefined ? context.targets?.headings.get(line) : undefined;
       const rendered = `${"=".repeat(level)} ${await renderInline(
         children,
         line,
@@ -249,7 +266,7 @@ async function renderBlocks(
         layout,
         false,
         mathArea ? `${mathArea}.width` : undefined
-      )}`;
+      )}${label ? ` <${label}>` : ""}`;
       blocks.push(
         mathArea
           ? renderMeasuredInlineLayout(rendered, mathArea)
@@ -1039,8 +1056,10 @@ async function renderInline(
         break;
       case "link_open": {
         const href = token.attrGet("href") ?? "";
-        const destination = href.startsWith("#") && context.equationIds.has(href.slice(1))
-          ? `<${context.labelPrefix}${href.slice(1)}>` : quoteTypst(validateLink(href));
+        const target = context.book?.resolve(context.source.documentUri, href) ??
+          (href.startsWith("#") && context.equationIds.has(href.slice(1))
+            ? context.labelPrefix + href.slice(1) : undefined);
+        const destination = target ? `<${target}>` : quoteTypst(validateLink(href));
         output.push(`#link(${destination})[`);
         break;
       }

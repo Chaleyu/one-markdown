@@ -412,3 +412,46 @@ test("formats page numbers as Page N of M", {
     await typst.dispose();
   }
 });
+
+test("combined PDF links reach the selected chapter, duplicate Unicode heading and equation", async t => {
+  const typst = createTypstRuntime({ readAsset: file => readFile(file) });
+  t.after(() => typst.dispose());
+  const result = await markdownToPdf({
+    source: {
+      documentUri: "file:///book/a.md",
+      markdown: [
+        "# First", "[Chapter](next/B%20C.md)", "[Heading](next/B%20C.md#测试-1)",
+        "[Equation](next/B%20C.md#eq-1)", "[External](https://example.com/)"
+      ].join("\n\n")
+    },
+    chapters: [{
+      documentUri: "file:///book/next/B%20C.md",
+      markdown: '# 测试\n\n[Back](../a.md#first)\n\n## 测试\n\n<a id="eq-1"></a> **(1)**\n\n$$x$$'
+    }],
+    resources: { async readImage() { throw new Error("Unexpected image read"); } },
+    typst
+  });
+  const moduleName = "pdfjs-dist/legacy/build/pdf.mjs";
+  const pdfjs = await import(moduleName) as typeof import("pdfjs-dist/legacy/build/pdf.mjs");
+  const loading = pdfjs.getDocument({ data: result.pdf.slice() });
+  t.after(() => loading.destroy());
+  const pdf = await loading.promise;
+  assert.equal(pdf.numPages, 2);
+  const destinations: number[][] = [];
+  const urls: string[] = [];
+  for (const page of [1, 2]) {
+    for (const annotation of await (await pdf.getPage(page)).getAnnotations()) {
+      if (annotation.url) {
+        urls.push(annotation.url);
+        continue;
+      }
+      const dest = typeof annotation.dest === "string"
+        ? await pdf.getDestination(annotation.dest) : annotation.dest;
+      assert.ok(dest, "Every internal link must resolve");
+      destinations.push([await pdf.getPageIndex(dest[0]) + 1, dest[3]]);
+    }
+  }
+  assert.deepEqual(urls, ["https://example.com/"]);
+  assert.deepEqual(destinations.map(d => d[0]), [2, 2, 2, 1]);
+  assert.ok(destinations[0]![1]! > destinations[1]![1]! && destinations[1]![1]! > destinations[2]![1]!);
+});

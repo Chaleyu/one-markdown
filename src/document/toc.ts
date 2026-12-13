@@ -1,4 +1,5 @@
 import MarkdownIt from "markdown-it";
+import type Token from "markdown-it/lib/token.mjs";
 
 import { blankFrontMatterLines } from "./frontmatter";
 import {
@@ -158,6 +159,10 @@ export function collectHeadings(
 ): TocHeading[] {
   const maxDepth = normalizeTocOptions(options).maxDepth;
   const tokens = tocParser.parse(blankFrontMatterLines(content), {});
+  return headingsFromTokens(tokens, maxDepth);
+}
+
+export function headingsFromTokens(tokens: readonly Token[], maxDepth = 6): TocHeading[] {
   const usedSlugs = new Set<string>();
   const headings: TocHeading[] = [];
 
