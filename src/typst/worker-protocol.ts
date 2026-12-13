@@ -88,6 +88,7 @@ export interface WorkerSerializedError {
   readonly stack?: string;
   readonly code?: string;
   readonly line?: number;
+  readonly column?: number;
 }
 
 export type HostToWorkerMessage =
@@ -109,6 +110,7 @@ export function serializeWorkerError(error: unknown): WorkerSerializedError {
     stack?: string;
     code?: string;
     line?: number;
+    column?: number;
   } = error instanceof Error
     ? {
       name: error.name,
@@ -129,6 +131,8 @@ export function serializeWorkerError(error: unknown): WorkerSerializedError {
   ) {
     serialized.line = record.line;
   }
+  if(typeof record?.column==="number" && Number.isSafeInteger(record.column) && record.column>=0)
+    serialized.column=record.column;
   return serialized;
 }
 
@@ -138,6 +142,7 @@ export function deserializeWorkerError(
   const error = new Error(value.message) as Error & {
     code?: string;
     line?: number;
+    column?: number;
   };
   error.name = value.name;
   if (value.code) {
@@ -150,6 +155,8 @@ export function deserializeWorkerError(
   ) {
     error.line = value.line;
   }
+  if(typeof value.column==="number" && Number.isSafeInteger(value.column) && value.column>=0)
+    error.column=value.column;
   if (value.stack) {
     error.stack = value.stack;
   }

@@ -518,3 +518,35 @@ test("maps a real Typst compiler failure to the correct chapter and source block
   }),(e:any)=>e.line===4&&e.message.startsWith("Chapter 2 (file:///b.md)")&&e.message.includes("omMissingFunction"));
  }finally{await runtime.dispose();}
 });
+
+import {serializeWorkerError,deserializeWorkerError} from "../src/typst/worker-protocol";
+test("compiler column maps Unicode, Markdown emphasis and escaped Typst punctuation through the worker",async()=>{
+  const runtime=createTypstRuntime({readAsset:f=>readFile(f)});
+  const target="中文😀 @ **Alpha BADNAME**";
+  try{
+    await assert.rejects(markdownToPdf({
+      source:{documentUri:"file:///one.md",markdown:"# One"},
+      chapters:[{documentUri:"file:///two.md",markdown:"# Two\r\n\r\nIntro\r\n"+target}],
+      resources:{async readImage(){throw Error();}},
+      typst:{compilePdf(source,options){
+        return runtime.compilePdf(source.replace("BADNAME","#BADNAME()"),options);
+      }}
+    }),(error:any)=>{
+      const result=deserializeWorkerError(serializeWorkerError(error)) as any;
+      assert.equal(result.line,3,result.message);
+      assert.equal(result.column,target.indexOf("BADNAME"),result.message);
+      return true;
+    });
+  }finally{await runtime.dispose();}
+});
+
+test("a generated heading prefix has no invented Markdown column",async()=>{
+  await assert.rejects(markdownToPdf({
+    source:{documentUri:"file:///one.md",markdown:"# Hello"},
+    resources:{async readImage(){throw Error();}},
+    typst:{async compilePdf(source){
+      const line=source.split("\n").findIndex(s=>s==="= Hello")+1;
+      throw Error("error: layout\ndocument.typ:"+line+":1");
+    }}
+  }),(error:any)=>error.line===0&&error.column===undefined);
+});

@@ -137,7 +137,7 @@ export class MarkdownExportError extends Error {
   readonly code: string;
   readonly line?: number;
 
-  constructor(code: string, message: string, line?: number) {
+  constructor(code: string, message: string, line?: number,readonly column?:number) {
     super(message);
     this.name = "MarkdownExportError";
     this.code = code;

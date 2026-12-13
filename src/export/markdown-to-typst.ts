@@ -100,7 +100,7 @@ interface TableCell {
   readonly alignment: string;
 }
 
-export type SourceBlock={chapter:number;line:number;start:number;end:number};
+export type SourceBlock={chapter:number;line:number;start:number;end:number;tokens:readonly Token[];index:number};
 function lineCount(text:string){
   let n=1;
   for(let i=text.indexOf("\n");i>=0;i=text.indexOf("\n",i+1))n++;
@@ -260,7 +260,7 @@ async function renderBlocks(
     if(trace){
       const line=tokens[index]?.map?.[0];
       const end=generated+lineCount(text)-1;
-      if(line!==undefined)trace.blocks.push({chapter:trace.chapter,line,start:generated,end});
+      if(line!==undefined)trace.blocks.push({chapter:trace.chapter,line,start:generated,end,tokens,index});
       generated=end+2;
     }
     blocks.push(text);
@@ -1813,7 +1813,7 @@ function detectImageType(
   return /^(?:<\?xml[^>]*>\s*)?<svg\b/i.test(prefix) ? "svg" : undefined;
 }
 
-function escapeTypstText(value: string): string {
+export function escapeTypstText(value: string): string {
   return value.replace(/([\\#$*_`\[\]@<>])/g, "\\$1");
 }
 

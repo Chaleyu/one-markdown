@@ -1284,7 +1284,8 @@ async function showExportFailure(
     return;
   }
   const line = typeof record.line === "number" ? record.line : undefined;
-  const location = line === undefined ? "" : ` at line ${line + 1}`;
+  const column=typeof record.column==="number" && Number.isSafeInteger(record.column) && record.column>=0 ? record.column : undefined;
+  const location = line === undefined ? "" : ` at line ${line + 1}`+(column===undefined?"":", column "+(column+1));
   const reason = exportErrorText(error);
   const showSource = vscode.env.language==="zh-cn"?"显示源位置":"Show Source";
   const choice = await vscode.window.showErrorMessage(
@@ -1300,7 +1301,7 @@ async function showExportFailure(
   const target = Math.min(Math.max(0, line), Math.max(0, document.lineCount - 1));
   const position = new vscode.Position(
     target,
-    document.lineAt(target).range.end.character
+    Math.min(column??document.lineAt(target).range.end.character,document.lineAt(target).range.end.character)
   );
   editor.selection = new vscode.Selection(position, position);
   editor.revealRange(
