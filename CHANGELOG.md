@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.4.3 - 2026-12-13
+
+- Reuse unchanged disk snapshots during workspace scans and cancel superseded Explorer work.
+
 ## 0.4.2 - 2026-12-13
 
 - Undo and redo grid edits, recover closed drafts and restore unchanged link snapshots after failed image renames.

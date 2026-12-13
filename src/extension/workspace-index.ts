@@ -3,7 +3,7 @@ import { CatalogCache } from "../document/catalog";
 import { analyze } from "./writing-worker";
 import * as vscode from "vscode";
 import path from "node:path";
-import { realpath } from "node:fs/promises";
+import { realpath, stat } from "node:fs/promises";
 import { boundedFile, inside } from "../document/local-files";
 import { incoming, updateIncoming } from "../document/backlinks";
 import { sectionIndex, sectionAt, renameHeading } from "../document/sections";
@@ -98,15 +98,29 @@ export async function scanWorkspace(root:string,token:vscode.CancellationToken,t
       "**/*.{md,markdown,markdn,mdtext,mdtxt,mdwn,mkd,mkdn,mdown,workbook,MD,MARKDOWN}"), "**/{.git,node_modules}/**", 501, token);
     const files = new Set([...(target ? [target] : []),...found.map(f => f.fsPath)]);
     if (files.size > 500) throw limit();
+    const cacheKey=async (file:string)=>{
+      const info=await stat(file,{bigint:true});
+      return [info.dev,info.ino,info.size,info.mtimeNs,info.ctimeNs].join("/");
+    };
     let remaining = 16 * 1024 * 1024;
     for (const file of files) {
       if (token.isCancellationRequested) throw new vscode.CancellationError();
       if (!inside(root,file) || path.relative(await realpath(file),file)) throw stale();
       const opened = buffers.get(file);
-      const text = (opened && !opened.isClosed ? opened.getText() : undefined) ?? new TextDecoder("utf-8",{fatal:true}).decode(
-        await boundedFile(root,file,Math.min(remaining, 2 * 1024 * 1024)));
+      let text:string, stamp:string|undefined;
+      if(opened && !opened.isClosed) text=opened.getText();
+      else {
+        stamp=await cacheKey(file);
+        const cached=catalog.diskText(file,stamp);
+        if(cached!==undefined)text=cached;
+        else {
+          text=new TextDecoder("utf-8",{fatal:true}).decode(await boundedFile(root,file,Math.min(remaining,2*1024*1024)));
+          if(stamp!==await cacheKey(file))throw stale();
+        }
+      }
+      if (token.isCancellationRequested) throw new vscode.CancellationError();
       if ((remaining -= Buffer.byteLength(text)) < 0 || Buffer.byteLength(text) > 2 * 1024 * 1024) throw limit();
-      const entry = await catalog.get(file,text,() => analyze("catalog",text,token));
+      const entry = await catalog.get(file,text,() => analyze("catalog",text,token),stamp);
       records.push({file,text,entry});
     }
     if (token.isCancellationRequested) throw new vscode.CancellationError();

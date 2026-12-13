@@ -7,7 +7,7 @@ export function catalogEntry(text:string) {
 }
 
 export class CatalogCache {
-  private readonly entries = new Map<string,{text:string;value:ReturnType<typeof catalogEntry>;weight:number}>();
+  private readonly entries = new Map<string,{stamp?:string;text:string;value:ReturnType<typeof catalogEntry>;weight:number}>();
   private size = 0;
   constructor(private readonly budget = 24 * 1024 * 1024) {}
   invalidate(file:string) {
@@ -15,11 +15,15 @@ export class CatalogCache {
     if (old) this.size -= old.weight;
     this.entries.delete(file);
   }
-  async get(file:string,text:string,parse:()=>Promise<ReturnType<typeof catalogEntry>>) {
+  diskText(file:string,stamp:string) {
+    const item=this.entries.get(file);
+    return item?.stamp===stamp ? item.text : undefined;
+  }
+  async get(file:string,text:string,parse:()=>Promise<ReturnType<typeof catalogEntry>>,stamp?:string) {
     const old = this.entries.get(file);
     if (old?.text === text) {
       this.entries.delete(file);
-      this.entries.set(file,old);
+      this.entries.set(file,{...old,stamp});
       return old.value;
     }
     const value = await parse();
@@ -29,7 +33,7 @@ export class CatalogCache {
       while (this.size + weight > this.budget || this.entries.size >= 500) {
         this.invalidate(this.entries.keys().next().value!);
       }
-      this.entries.set(file,{value,text,weight});
+      this.entries.set(file,{value,text,weight,stamp});
       this.size += weight;
     }
     return value;

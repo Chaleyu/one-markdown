@@ -600,3 +600,15 @@ test("rename updates explicit self links preserving paths and queries",()=>{
   assert.equal(applyReplacementEdits(text,renameHeading(text,0,"New",undefined,"/docs/a b.md")!),
     "# New\n\n[a](./a%20b.md?raw#new) [b](other.md#a) [c](#new)");
 });
+
+test("catalog only reuses unchanged disk snapshots, never an editor overlay",async()=>{
+  const cache=new CatalogCache();
+  const text="# Disk";
+  await cache.get("a",text,async()=>catalogEntry(text),"1");
+  assert.equal(cache.diskText("a","1"),text);
+  assert.equal(cache.diskText("a","2"),undefined);
+  await cache.get("a",text,async()=>{throw Error("reparse");});
+  assert.equal(cache.diskText("a","1"),undefined);
+  await cache.get("a","# Dirty",async()=>catalogEntry("# Dirty"));
+  assert.equal(cache.diskText("a","1"),undefined);
+});

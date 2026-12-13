@@ -67,6 +67,7 @@ export function registerExplorer(context:vscode.ExtensionContext) {
   };
   const view = vscode.window.createTreeView("oneMarkdown.outline",{treeDataProvider:provider});
   function refresh() {
+    job?.cancel();
     clearTimeout(timer);
     if (view.visible) timer=setTimeout(()=>change.fire(undefined),650);
     else job?.cancel();
