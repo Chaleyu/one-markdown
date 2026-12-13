@@ -390,3 +390,23 @@ function selectedText(
     Math.max(selection.anchor, selection.active)
   );
 }
+
+test("quick styles protect ellipsis-delimited front matter", () => {
+  const source = "---\ntitle: text\n...\nbody";
+  const result = planMarkdownEditing({ source, selections: [range(11, 15)], operation: inline("bold") });
+  assert.equal(result.ok, false);
+});
+
+test("heading changes stop before the trailing line at column zero", () => {
+  const text = "one\r\ntwo\r\nthree";
+  const change = plan(text, [range(0, text.indexOf("three"))], { kind: "heading", direction: "up" });
+  assert.equal(applyEdits(text, change), "# one\r\n# two\r\nthree");
+});
+
+test("opposite selections retain direction after independent inline changes", () => {
+  const text = "one two";
+  const change = plan(text, [range(3, 0), range(4, 7)], inline("bold"));
+  assert.equal(applyEdits(text, change), "**one** **two**");
+  assert.ok(change.selections[0]!.anchor > change.selections[0]!.active);
+  assert.ok(change.selections[1]!.anchor < change.selections[1]!.active);
+});

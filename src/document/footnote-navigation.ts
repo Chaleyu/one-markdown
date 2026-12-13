@@ -1,4 +1,4 @@
-import { createMathInlineRule, installMathBlockRule } from "./markdown-math-block";
+import { isEscaped, createMathInlineRule, installMathBlockRule } from "./markdown-math-block";
 import { blankFrontMatterLines, findFrontMatterRange } from "./frontmatter";
 import MarkdownIt from "markdown-it";
 
@@ -576,18 +576,6 @@ function pointInMaskedRange(
   ranges: readonly MaskedRange[]
 ): boolean {
   return ranges.some(range => range.start <= offset && offset < range.end);
-}
-
-function isEscaped(source: string, offset: number): boolean {
-  let backslashes = 0;
-  for (
-    let index = offset - 1;
-    index >= 0 && source[index] === "\\";
-    index -= 1
-  ) {
-    backslashes += 1;
-  }
-  return backslashes % 2 === 1;
 }
 
 function runLength(

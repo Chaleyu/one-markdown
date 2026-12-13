@@ -1,3 +1,6 @@
+import { splitTextLines, type TextLine as SourceLine } from "./text-lines";
+import { findFrontMatterRange, blankFrontMatterLines } from "./frontmatter";
+import { isEscaped } from "./markdown-math-block";
 import MarkdownIt from "markdown-it";
 
 export type MarkdownInlineStyle =
@@ -99,13 +102,6 @@ interface InlineCodeRange extends OffsetRange {
   readonly closed: boolean;
 }
 
-interface SourceLine extends OffsetRange {
-  readonly number: number;
-  readonly contentEnd: number;
-  readonly content: string;
-  readonly ending: string;
-}
-
 interface LineBounds extends OffsetRange {
   readonly contentEnd: number;
 }
@@ -198,7 +194,8 @@ export function planMarkdownEditing(
   }
 
   const sourceLines = splitLines(request.source);
-  const blockRanges = collectBlockRanges(request.source, sourceLines);
+  const tokens = editingTokens(request.source);
+  const blockRanges = collectBlockRanges(request.source, sourceLines, tokens);
   const inlineCodeRanges = collectInlineCodeRanges(
     request.source,
     blockRanges
@@ -213,78 +210,36 @@ export function planMarkdownEditing(
     nextEditId: 1
   };
 
-  if (request.operation.kind === "inline") {
-    const result = planInline(
-      builder,
-      normalizedSelections,
-      request.operation.style,
-      blockRanges,
-      inlineCodeRanges
-    );
-    if (result) {
-      return result;
-    }
-  } else if (request.operation.kind === "heading") {
-    const result = planHeading(
-      builder,
-      normalizedSelections,
-      request.operation.direction,
-      request.source,
-      sourceLines,
-      blockRanges,
-      inlineCodeRanges
-    );
-    if (result) {
-      return result;
-    }
-  } else if (request.operation.kind === "codeBlock") {
-    const result = planCodeBlock(
-      builder,
-      normalizedSelections,
-      sourceLines,
-      blockRanges,
-      inlineCodeRanges,
-      eol
-    );
-    if (result) {
-      return result;
-    }
-  } else if (request.operation.kind === "link") {
-    const result = planLink(
-      builder,
-      normalizedSelections,
-      sourceLines,
-      blockRanges,
-      inlineCodeRanges
-    );
-    if (result) {
-      return result;
-    }
-  } else {
-    const result = planTaskList(
-      builder,
-      normalizedSelections,
-      request.source,
-      sourceLines,
-      blockRanges,
-      inlineCodeRanges
-    );
-    if (result) {
-      return result;
-    }
+  const operation = request.operation;
+  let refusalResult: MarkdownEditingPlanResult | undefined;
+  switch (operation.kind) {
+    case "inline":
+      refusalResult = planInline(builder, normalizedSelections, operation.style,
+        collectInlineContainerRanges(sourceLines, tokens), blockRanges, inlineCodeRanges);
+      break;
+    case "heading":
+      refusalResult = planHeading(builder, normalizedSelections, operation.direction, sourceLines, blockRanges, inlineCodeRanges);
+      break;
+    case "codeBlock":
+      refusalResult = planCodeBlock(builder, normalizedSelections, sourceLines, blockRanges, inlineCodeRanges, eol);
+      break;
+    case "link":
+      refusalResult = planLink(builder, normalizedSelections, sourceLines, blockRanges, inlineCodeRanges);
+      break;
+    default:
+      refusalResult = planTaskList(builder, normalizedSelections, sourceLines, blockRanges, inlineCodeRanges);
   }
-
-  return finalizePlan(builder);
+  return refusalResult ?? finalizePlan(builder);
 }
 
 function planInline(
   builder: EditBuilder,
   selections: readonly NormalizedSelection[],
   style: MarkdownInlineStyle,
+  inlineContainers: readonly OffsetRange[],
   blocks: readonly BlockRange[],
   inlineCode: readonly InlineCodeRange[]
 ): MarkdownEditingPlanResult | undefined {
-  const inlineContainers = collectInlineContainerRanges(builder.source);
   for (let index = 0; index < selections.length; index += 1) {
     const selection = selections[index];
     if (!selection) {
@@ -428,7 +383,6 @@ function planHeading(
   builder: EditBuilder,
   selections: readonly NormalizedSelection[],
   direction: "up" | "down",
-  source: string,
   lines: readonly SourceLine[],
   blocks: readonly BlockRange[],
   inlineCode: readonly InlineCodeRange[]
@@ -442,7 +396,7 @@ function planHeading(
       "Heading changes are disabled inside Markdown literal contexts."
     );
   }
-  const lineNumbers = selectedLineNumbers(source, selections);
+  const lineNumbers = selectedLineNumbers(lines, selections);
   for (const lineNumber of lineNumbers) {
     const line = lines[lineNumber];
     if (!line) {
@@ -628,7 +582,7 @@ function planLink(
         "Link changes are disabled inside front matter, HTML, or code."
       );
     }
-    const existing = findInlineLink(builder.source, lines, selection, blocks);
+    const existing = findInlineLink(lines, selection, blocks);
     if (existing) {
       if (existing.image) {
         return refusal(
@@ -682,7 +636,6 @@ function planLink(
 function planTaskList(
   builder: EditBuilder,
   selections: readonly NormalizedSelection[],
-  source: string,
   lines: readonly SourceLine[],
   blocks: readonly BlockRange[],
   inlineCode: readonly InlineCodeRange[]
@@ -697,7 +650,7 @@ function planTaskList(
     );
   }
 
-  const candidates = selectedLineNumbers(source, selections)
+  const candidates = selectedLineNumbers(lines, selections)
     .map(lineNumber => {
       const line = lines[lineNumber];
       const match = line
@@ -916,16 +869,14 @@ function listBodyRange(
 }
 
 function findInlineLink(
-  source: string,
   lines: readonly SourceLine[],
   selection: NormalizedSelection,
   blocks: readonly BlockRange[]
 ): LinkRange | undefined {
-  for (const line of lines) {
-    if (line.end < selection.start || line.start > selection.end) {
-      continue;
-    }
-    if (isProtectedLine(line.number, blocks)) {
+  const last = lineNumberAt(lines, selection.end);
+  for (let number = lineNumberAt(lines, selection.start); number <= last; number++) {
+    const line = lines[number]!;
+    if (isProtectedLine(number, blocks)) {
       continue;
     }
     for (let index = 0; index < line.content.length; index += 1) {
@@ -1011,31 +962,28 @@ function findBalancedParenthesis(
   return -1;
 }
 
+function editingTokens(source: string) {
+  try {
+    return markdownParser.parse(blankFrontMatterLines(source), {});
+  } catch {
+    return [];
+  }
+}
+
 function collectBlockRanges(
   source: string,
-  lines: readonly SourceLine[]
+  lines: readonly SourceLine[],
+  tokens: ReturnType<typeof editingTokens>
 ): BlockRange[] {
   const ranges: BlockRange[] = [];
-  const frontMatterEnd = findFrontMatterEndLine(lines);
-  if (frontMatterEnd !== undefined) {
-    const endLine = lines[frontMatterEnd];
-    if (endLine) {
-      ranges.push({
-        kind: "frontMatter",
-        start: 0,
-        end: endLine.contentEnd,
-        startLine: 0,
-        endLine: frontMatterEnd + 1
-      });
-    }
+  const header = findFrontMatterRange(source);
+  if (header) {
+    ranges.push({
+      kind: "frontMatter", start: 0, end: header.endOffset,
+      startLine: 0, endLine: header.endLine + 1
+    });
   }
 
-  let tokens: ReturnType<MarkdownIt["parse"]>;
-  try {
-    tokens = markdownParser.parse(source, {});
-  } catch {
-    tokens = [];
-  }
   for (const token of tokens) {
     if (!token.map || (
       token.type !== "fence" &&
@@ -1073,14 +1021,9 @@ function collectBlockRanges(
   return ranges.sort((left, right) => left.start - right.start);
 }
 
-function collectInlineContainerRanges(source: string): OffsetRange[] {
-  const lines = splitLines(source);
-  let tokens: ReturnType<MarkdownIt["parse"]>;
-  try {
-    tokens = markdownParser.parse(source, {});
-  } catch {
-    return [];
-  }
+function collectInlineContainerRanges(
+  lines: readonly SourceLine[], tokens: ReturnType<typeof editingTokens>
+): OffsetRange[] {
   const ranges: OffsetRange[] = [];
   for (const token of tokens) {
     if (token.type !== "inline" || !token.map) {
@@ -1104,6 +1047,7 @@ function collectInlineHtmlRanges(
   blocks: readonly BlockRange[]
 ): BlockRange[] {
   const result: BlockRange[] = [];
+  if (!source.includes("<")) return result;
   const candidates: OffsetRange[] = [];
   const tagPattern =
     /<\/?[A-Za-z][A-Za-z0-9-]*(?:\s[^<>]*|\/?)>/g;
@@ -1135,9 +1079,9 @@ function collectInlineHtmlRanges(
     )) {
       continue;
     }
-    const startLine = countNewlinesBeforeOffset(source, candidate.start);
-    const endLine = countNewlinesBeforeOffset(
-      source,
+    const startLine = lineNumberAt(lines, candidate.start);
+    const endLine = lineNumberAt(
+      lines,
       Math.max(candidate.start, candidate.end - 1)
     );
     if (!lines[startLine] || !lines[endLine]) {
@@ -1160,7 +1104,7 @@ function collectInlineCodeRanges(
 ): InlineCodeRange[] {
   const ranges: InlineCodeRange[] = [];
   let offset = 0;
-  while (offset < source.length) {
+  while ((offset = source.indexOf("`", offset)) >= 0) {
     const block = blocks.find(candidate =>
       candidate.start <= offset && offset < candidate.end
     );
@@ -1168,14 +1112,14 @@ function collectInlineCodeRanges(
       offset = Math.max(offset + 1, block.end);
       continue;
     }
-    if (source[offset] !== "`" || isEscaped(source, offset)) {
+    if (isEscaped(source, offset)) {
       offset += 1;
       continue;
     }
     const markerLength = runLength(source, offset, "`");
     let search = offset + markerLength;
     let closeStart = -1;
-    while (search < source.length) {
+    while ((search = source.indexOf("`", search)) >= 0) {
       const skipBlock = blocks.find(candidate =>
         candidate.start <= search && search < candidate.end
       );
@@ -1183,7 +1127,7 @@ function collectInlineCodeRanges(
         search = Math.max(search + 1, skipBlock.end);
         continue;
       }
-      if (source[search] !== "`" || isEscaped(source, search)) {
+      if (isEscaped(source, search)) {
         search += 1;
         continue;
       }
@@ -1244,39 +1188,17 @@ function finalizePlan(builder: EditBuilder): MarkdownEditingPlanResult {
 
   const selections = builder.selections.map((selection, index) => {
     const bindings = builder.bindings.get(index);
-    const collapsed = selection.anchor === selection.active;
-    const start = Math.min(selection.anchor, selection.active);
-    const end = Math.max(selection.anchor, selection.active);
-    const anchor = projectEndpoint(
-      builder.source,
-      selection.anchor,
-      edits,
-      bindings?.anchor,
-      collapsed
-        ? "after"
-        : selection.anchor === start
-          ? "before"
-          : "after"
-    );
-    const active = projectEndpoint(
-      builder.source,
-      selection.active,
-      edits,
-      bindings?.active,
-      collapsed
-        ? "after"
-        : selection.active === end
-          ? "after"
-          : "before"
-    );
+    const anchor = projectEndpoint(selection.anchor, edits, bindings?.anchor,
+      selection.anchor < selection.active ? "before" : "after");
+    const active = projectEndpoint(selection.active, edits, bindings?.active,
+      selection.active < selection.anchor ? "before" : "after");
     return { anchor, active };
   });
 
   return {
     ok: true,
     plan: {
-      changed: edits.length > 0 &&
-        edits.some(edit => edit.newText !==
+      changed: edits.some(edit => edit.newText !==
           builder.source.slice(edit.start, edit.end)),
       edits: edits.map(({ start, end, newText }) => ({
         start,
@@ -1289,7 +1211,6 @@ function finalizePlan(builder: EditBuilder): MarkdownEditingPlanResult {
 }
 
 function projectEndpoint(
-  source: string,
   offset: number,
   edits: readonly InternalEdit[],
   binding: EndpointBinding | undefined,
@@ -1421,62 +1342,16 @@ function addEdit(
 }
 
 function splitLines(source: string): SourceLine[] {
-  const lines: SourceLine[] = [];
-  let start = 0;
-  let number = 0;
-  if (source.length === 0) {
-    return [{
-      number: 0,
-      start: 0,
-      end: 0,
-      contentEnd: 0,
-      content: "",
-      ending: ""
-    }];
-  }
-  while (start < source.length) {
-    const newline = source.indexOf("\n", start);
-    if (newline < 0) {
-      lines.push({
-        number,
-        start,
-        end: source.length,
-        contentEnd: source.length,
-        content: source.slice(start),
-        ending: ""
-      });
-      break;
-    }
-    const contentEnd =
-      newline > start && source[newline - 1] === "\r"
-        ? newline - 1
-        : newline;
-    lines.push({
-      number,
-      start,
-      end: newline + 1,
-      contentEnd,
-      content: source.slice(start, contentEnd),
-      ending: source.slice(contentEnd, newline + 1)
-    });
-    start = newline + 1;
-    number += 1;
-  }
-  if (source.endsWith("\n")) {
-    lines.push({
-      number,
-      start: source.length,
-      end: source.length,
-      contentEnd: source.length,
-      content: "",
-      ending: ""
-    });
+  const lines = splitTextLines(source);
+  if (!source || source.endsWith("\n")) {
+    const end = source.length;
+    lines.push({ start: end, contentEnd: end, end, content: "", ending: "" });
   }
   return lines;
 }
 
 function lineAtOffset(source: string, offset: number): LineBounds {
-  let start = source.lastIndexOf("\n", Math.max(0, offset - 1)) + 1;
+  const start = offset === 0 ? 0 : source.lastIndexOf("\n", offset - 1) + 1;
   const newline = source.indexOf("\n", offset);
   const end = newline < 0 ? source.length : newline;
   const contentEnd = end > start && source[end - 1] === "\r" ? end - 1 : end;
@@ -1544,17 +1419,14 @@ function rangesIntersect(left: OffsetRange, right: OffsetRange): boolean {
 }
 
 function selectedLineNumbers(
-  source: string,
+  lines: readonly SourceLine[],
   selections: readonly NormalizedSelection[]
 ): number[] {
   const result = new Set<number>();
   for (const selection of selections) {
-    const startLine = countNewlinesBeforeOffset(source, selection.start);
-    const endLine = effectiveSelectionEndLine(
-      source,
-      selection.end,
-      selection.start === selection.end
-    );
+    const startLine = lineNumberAt(lines, selection.start);
+    // The final line is excluded if the selection ends at its first character.
+    const endLine = lineNumberAt(lines, Math.max(selection.start, selection.end - 1));
     for (let line = startLine; line <= endLine; line += 1) {
       result.add(line);
     }
@@ -1562,47 +1434,14 @@ function selectedLineNumbers(
   return [...result].sort((left, right) => left - right);
 }
 
-function effectiveSelectionEndLine(
-  source: string,
-  endOffset: number,
-  collapsed: boolean
-): number {
-  if (collapsed) {
-    return countNewlinesBeforeOffset(source, endOffset);
+function lineNumberAt(lines: readonly SourceLine[], offset: number): number {
+  let low = 0, high = lines.length;
+  while (low + 1 < high) {
+    const mid = (low + high) >>> 1;
+    if (lines[mid]!.start <= offset) low = mid;
+    else high = mid;
   }
-  let line = countNewlinesBeforeOffset(source, endOffset);
-  if (
-    endOffset > 0 &&
-    source.slice(0, endOffset).endsWith("\n") &&
-    line > 0
-  ) {
-    line -= 1;
-  }
-  return line;
-}
-
-function countNewlinesBeforeOffset(source: string, offset: number): number {
-  let count = 0;
-  for (let index = 0; index < offset; index += 1) {
-    if (source[index] === "\n") {
-      count += 1;
-    }
-  }
-  return count;
-}
-
-function findFrontMatterEndLine(
-  lines: readonly SourceLine[]
-): number | undefined {
-  if (lines[0]?.content.trim() !== "---") {
-    return undefined;
-  }
-  for (let index = 1; index < lines.length; index += 1) {
-    if (lines[index]?.content.trim() === "---") {
-      return index;
-    }
-  }
-  return undefined;
+  return low;
 }
 
 function isProtectedLine(
@@ -1674,18 +1513,6 @@ function runLength(
     end += 1;
   }
   return end - start;
-}
-
-function isEscaped(source: string, offset: number): boolean {
-  let backslashes = 0;
-  for (
-    let index = offset - 1;
-    index >= 0 && source[index] === "\\";
-    index -= 1
-  ) {
-    backslashes += 1;
-  }
-  return backslashes % 2 === 1;
 }
 
 function escapeRegExp(value: string): string {
