@@ -51,3 +51,17 @@ export function outline(root:string, records:RecordEntry[], target?:string) {
   }
   return {tasks,backlinks};
 }
+
+import { isSupportedImagePath } from "./image-insertion";
+export function imageReferences(root:string, records:RecordEntry[]) {
+  const images = new Map<string,{file:string;line:number;label:string}[]>();
+  for (const {file,entry} of records) for (const link of entry.links) {
+    if (!link.file) continue;
+    const target = localTarget(file,root,link);
+    if (!target || !isSupportedImagePath(target)) continue;
+    const refs = images.get(target) ?? [];
+    refs.push({file,line:link.line,label:link.href});
+    images.set(target,refs);
+  }
+  return images;
+}

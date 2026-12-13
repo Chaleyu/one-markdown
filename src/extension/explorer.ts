@@ -1,6 +1,7 @@
 import * as vscode from "vscode";
 import path from "node:path";
-import { outline } from "../document/catalog";
+import { realpath,stat } from "node:fs/promises";
+import { outline,imageReferences } from "../document/catalog";
 
 type Node = vscode.TreeItem & {children?:Node[]};
 
@@ -42,7 +43,21 @@ export function registerExplorer(context:vscode.ExtensionContext) {
           doc.command = leaf({label:title,file,line:0}).command;
           return doc;
         });
-        return [branch(vscode.l10n.t("Documents"),docs),
+        const images:Node[] = [];
+        for (const [file,refs] of imageReferences(root,records)) {
+          if (current.token.isCancellationRequested) return [];
+          const image = branch(path.relative(root,file),refs.map(leaf));
+          if (images.length < 150 && /\.(jpg|jpeg|png|webp)$/i.test(file)) {
+            try {
+              const info = await stat(file);
+              if (info.isFile() && info.size <= 1024*1024 && !path.relative(await realpath(file),file)) {
+                image.iconPath = vscode.Uri.file(file);
+              }
+            } catch { /* Retain references to missing files. */ }
+          }
+          images.push(image);
+        }
+        return [branch(vscode.l10n.t("Documents"),docs),branch(vscode.l10n.t("Referenced images"),images),
           branch(vscode.l10n.t("Open tasks"),tasks.map(leaf)),branch(vscode.l10n.t("Backlinks"),backlinks.map(leaf))];
       } catch(error) {
         return error instanceof vscode.CancellationError ? [] : [{label:String(error)}];

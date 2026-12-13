@@ -1,4 +1,5 @@
 import { imagePrefix } from "../document/png";
+import { renameImage } from "./rename-image";
 import { workspaceIndex } from "./workspace-index";
 import path from "node:path";
 import { realpath } from "node:fs/promises";
@@ -29,7 +30,7 @@ function check(token: vscode.CancellationToken) {
 }
 
 export async function runResourceCommand(
-  document: vscode.TextDocument, action: "links" | "images" | "organize" | "batch" | "headings" | "backlinks" | "rename"
+  document: vscode.TextDocument, action: "links" | "images" | "organize" | "batch" | "headings" | "backlinks" | "rename" | "renameImage"
 ) {
   try {
     if (!vscode.workspace.isTrusted || document.uri.scheme !== "file") {
@@ -40,8 +41,9 @@ export async function runResourceCommand(
     if (path.relative(await realpath(root), root)) {
       throw new Error(vscode.l10n.t("Open the real folder instead of a symbolic link."));
     }
-    if (action === "headings" || action === "backlinks" || action === "rename") {
+    if (action === "renameImage" || action === "headings" || action === "backlinks" || action === "rename") {
       if (!folder || folder.uri.scheme !== "file") throw new Error(vscode.l10n.t("Open a trusted local workspace folder."));
+      if (action === "renameImage") return await renameImage(root);
       return await workspaceIndex(document, root, action);
     }
     if (action === "organize" || action === "batch") {

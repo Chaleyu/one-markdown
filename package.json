@@ -3,7 +3,7 @@
   "displayName": "One Markdown",
   "icon": "media/icon.png",
   "description": "%description%",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "l10n": "./l10n",
   "publisher": "chale",
   "license": "MIT",
@@ -114,7 +114,8 @@
     "onCommand:mde.writing.captions",
     "onCommand:mde.writing.crossReference",
     "onCommand:mde.actions",
-    "onView:oneMarkdown.outline"
+    "onView:oneMarkdown.outline",
+    "onCommand:mde.images.rename"
   ],
   "main": "./out/extension.cjs",
   "contributes": {
@@ -132,6 +133,12 @@
       "./out/preview.js"
     ],
     "commands": [
+      {
+        "command": "mde.images.rename",
+        "title": "%command.images.rename%",
+        "category": "One Markdown",
+        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
+      },
       {
         "command": "mde.actions",
         "title": "%command.actions%",
@@ -649,6 +656,10 @@
     ],
     "menus": {
       "commandPalette": [
+        {
+          "command": "mde.images.rename",
+          "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
+        },
         {
           "command": "mde.actions",
           "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"

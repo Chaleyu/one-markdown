@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.3.4 - 2026-12-13
+
+- Show referenced images and their source locations in Explorer. Rename a local image and update indexed Markdown links with confirmation.
+
 ## 0.3.3 - 2026-12-13
 
 - Browse Markdown files, headings, incoming links and unfinished tasks in the Explorer view. Refresh visible results on source or file changes.

@@ -147,5 +147,6 @@
   "setting.mde.export.watermark": "每页 PDF 的斜向文字水印。",
   "setting.mde.export.numberHeadings": "自动为 PDF 章节编号，保留 Markdown 源码。",
   "command.actions": "打开 One Markdown 操作面板",
-  "setting.pinnedActions": "置顶在 One Markdown 操作面板中的命令 ID 列表。"
+  "setting.pinnedActions": "置顶在 One Markdown 操作面板中的命令 ID 列表。",
+  "command.images.rename": "重命名图片并更新工作区链接"
 }

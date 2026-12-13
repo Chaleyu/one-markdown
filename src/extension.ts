@@ -169,6 +169,10 @@ export function activate(context: vscode.ExtensionContext): MdeExtensionApi {
       const document = await resolveMarkdownDocument(undefined);
       if (document) await runResourceCommand(document, "rename");
     }),
+    vscode.commands.registerCommand("mde.images.rename", async () => {
+      const document = await resolveMarkdownDocument(undefined);
+      if (document) await runResourceCommand(document, "renameImage");
+    }),
     vscode.commands.registerCommand("mde.links.check", async (argument?: unknown) => {
       const document = await resolveMarkdownDocument(argument);
       if (document) await runResourceCommand(document, "links");

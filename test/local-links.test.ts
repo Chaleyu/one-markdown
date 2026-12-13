@@ -266,3 +266,14 @@ test("backlinks update shared definitions once and preserve explicit anchors, qu
   assert.equal(plan.length,1);
   assert.equal(applyIncoming(source,plan),source.replace("?q=1#a","?q=1#b"));
 });
+
+import { imageChanges } from "../src/document/backlinks";
+import { imageReferences, catalogEntry } from "../src/document/catalog";
+test("image rename handles shared references and encoded paths without changing code",()=>{
+  const root=path.resolve("docs"),file=path.join(root,"sub","a.md"),from=path.join(root,"a b.png");
+  const text='![pic][p] [link][p] `![](../a%20b.png)`\n\n[p]: ../a%20b.png?x#y "title"';
+  assert.equal(imageReferences(root,[{file,entry:catalogEntry(text)}]).get(from)?.length,2);
+  const edits=imageChanges(root,file,text,from,path.join(root,"b.png"))!;
+  assert.equal(edits.length,1);
+  assert.equal(applyIncoming(text,edits),text.replace("a%20b.png?","b.png?"));
+});

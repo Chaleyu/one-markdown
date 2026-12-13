@@ -22,6 +22,10 @@ export function updateIncoming(text: string, refs: ReturnType<typeof incoming>,
       changes.set(index, anchorDestination(link.href, next));
     }
   }
+  return verifiedDestinations(text,links,changes);
+}
+
+export function verifiedDestinations(text:string,links:ReturnType<typeof localLinks>,changes:Map<number,string>) {
   if (!changes.size) return [];
   const locations = destinationRanges(text, links, new Set(Array.from(changes.keys(), i => links[i]!.href)), true);
   const edits = new Map<number,ReplacementEdit>();
@@ -35,4 +39,14 @@ export function updateIncoming(text: string, refs: ReturnType<typeof incoming>,
   const after = localLinks(applyReplacementEdits(text,plan));
   if (after.length === links.length && after.every((l,i) => l.image === links[i]!.image &&
     l.href === (changes.get(i) ?? links[i]!.href))) return plan;
+}
+
+import { linkPath } from "./local-links";
+export function imageChanges(root:string,file:string,text:string,from:string,to:string) {
+  const links = localLinks(text);
+  const changes = new Map<number,string>();
+  for (const [i,link] of links.entries()) {
+    if (localTarget(file,root,link) === from) changes.set(i,linkPath(file,to)+link.suffix);
+  }
+  return verifiedDestinations(text,links,changes);
 }

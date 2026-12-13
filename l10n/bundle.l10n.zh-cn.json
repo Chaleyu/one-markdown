@@ -227,5 +227,11 @@
   "Documents": "文档",
   "Open tasks": "未完成任务",
   "Backlinks": "反向链接",
-  "Open a local folder to browse Markdown.": "请打开本地文件夹以浏览 Markdown。"
+  "Open a local folder to browse Markdown.": "请打开本地文件夹以浏览 Markdown。",
+  "Referenced images": "已引用图片",
+  "Choose a referenced local image": "选择已引用的本地图片",
+  "New filename without extension": "新文件名（不含扩展名）",
+  "Rename image": "重命名图片",
+  "Rename {0} to {1} and update {2} files? Only indexed Markdown links are included.": "将 {0} 更名为 {1} 并更新 {2} 个文件？仅包含已索引的 Markdown 链接。",
+  "Image changed, is linked or is not a regular file.": "图片已更改、存在文件系统链接或不是普通文件。"
 }
