@@ -7,7 +7,7 @@ const vscode = require("vscode");
 const EXTENSION_ID = "chale.one-markdown";
 const EDIT_COUNT = 60;
 const OPTIONAL_MODULE_PATTERN =
-  /(?:diagram-runtime|typst-converter|markdownlint-service|export-host|export-worker|formatting-service|typst-compiler\.wasm)/i;
+  /(?:diagram-runtime|typst-converter|markdownlint-service|resource-commands|export-host|export-worker|formatting-service|typst-compiler\.wasm)/i;
 const PDF_MODULE_PATTERN =
   /(?:export-host|export-worker|typst-compiler\.wasm)/i;
 

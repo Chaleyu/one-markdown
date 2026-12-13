@@ -30,7 +30,6 @@ import { editEquations } from "./extension/equations";
 import { registerSpreadsheet } from "./extension/spreadsheet";
 import { registerWaveInput } from "./extension/wave-input";
 import { exportHtml } from "./extension/html-export";
-import { runResourceCommand } from "./extension/resource-commands";
 import { ImageService } from "./extension/image-service";
 import { FootnoteNavigationHost } from "./extension/footnote-navigation-service";
 import { TableEditingHost } from "./extension/table-editing-host";
@@ -120,6 +119,12 @@ const pdfExportService = new PdfExportService({
 });
 
 export function activate(context: vscode.ExtensionContext): MdeExtensionApi {
+  const runResourceCommand: typeof import("./extension/resource-commands").runResourceCommand =
+    (document, action) => {
+      const modulePath = vscode.Uri.joinPath(context.extensionUri, "out", "resource-commands.cjs").fsPath;
+      const resources = require(modulePath) as typeof import("./extension/resource-commands");
+      return resources.runResourceCommand(document, action);
+    };
   exportHostContext = context;
   markdownlintHost = new LazyMarkdownlintHost(
     () => getMarkdownlintService(context)

@@ -1,7 +1,7 @@
 import MarkdownIt from "markdown-it";
 import type Token from "markdown-it/lib/token.mjs";
 import { blankFrontMatterLines } from "./frontmatter";
-import { localLinks, replaceDestination } from "./local-links";
+import { localLinks, destinationRanges } from "./local-links";
 import { installMathBlockRule } from "./markdown-math-block";
 import { preferredLineEnding, splitTextLines, type ReplacementEdit } from "./text-lines";
 
@@ -82,18 +82,14 @@ export function numberEquations(source: string): ReplacementEdit[] {
     edits.push({ start, end: start, newText: gap + marker("eq-" + next++, number) + eol + eol });
   }
 
-  // Reparse only candidate references. A matching string in a code span must
-  // never be renumbered. Keep work bounded on generated documents.
-  let probes = 0;
   if (changes.size) {
     const links = localLinks(source);
+    const targets = new Set([...changes.keys()].map(id => "#" + id));
+    const locations = destinationRanges(source, links, targets);
     for (const [index, link] of links.entries()) {
       const value = changes.get(link.fragment);
       if (!value || link.image || link.href !== "#" + link.fragment) continue;
-      if (++probes * source.length > 8 * 1024 * 1024 || probes > 200) {
-        throw new Error("Too many equation references to update safely in one pass.");
-      }
-      const location = replaceDestination(source, index, "#mde-probe");
+      const location = locations.get(index);
       if (!location) continue;
       const label = /\[\((\d+)\)\]\($/.exec(source.slice(Math.max(0, location.start - 30), location.start));
       if (label && label[1] !== String(value)) {

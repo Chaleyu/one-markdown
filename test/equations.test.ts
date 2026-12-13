@@ -58,3 +58,10 @@ test("HTML and real PDF preserve equation targets and references", async () => {
     typst.dispose();
   }
 });
+
+test("renumbers dense equation references without changing literal examples", () => {
+  const sample = "[(1)](#eq-1)";
+  const before = "$$new$$\n\n" + number("$$x$$") + "\n\n" + (sample + " ").repeat(250) + "`" + sample + "`";
+  const after = number(before);
+  assert.ok(after.endsWith("[(2)](#eq-1) ".repeat(250) + "`" + sample + "`"));
+});

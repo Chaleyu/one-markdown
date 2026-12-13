@@ -110,6 +110,14 @@ const buildResults = await Promise.all([
   }),
   build({
     ...sharedOptions,
+    entryPoints: ["src/extension/resource-commands.ts"],
+    external: ["vscode"],
+    format: "cjs",
+    outfile: path.join(outputDirectory, "resource-commands.cjs"),
+    platform: "node"
+  }),
+  build({
+    ...sharedOptions,
     entryPoints: ["src/extension/markdownlint-service.ts"],
     external: ["vscode"],
     format: "cjs",

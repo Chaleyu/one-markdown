@@ -3,9 +3,8 @@ import { mkdir, realpath, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import { isSupportedImagePath } from "./image-insertion";
-import { inside, linkPath, localLinks, localTarget, replaceDestination } from "./local-links";
+import { inside, linkPath, localLinks, localTarget, replaceDestinations } from "./local-links";
 import { boundedFile, maxMediaBytes } from "./resource-audit";
-import type { ReplacementEdit } from "./text-lines";
 
 interface ImageCopy {
   readonly from: string;
@@ -16,14 +15,16 @@ interface ImageCopy {
 export async function planImages(
   root: string, document: string, source: string, check: () => void
 ) {
+  check();
   const directory = path.join(path.dirname(document), "assets");
-  const edits: ReplacementEdit[] = [];
+  const changes = new Map<number, string>();
   const copies = new Map<string, ImageCopy>();
   const targets = new Map<string, string>();
+  if (Buffer.byteLength(source) > 512 * 1024) throw new Error("Image organization limit is 512 KiB.");
   const images = localLinks(source);
   let skipped = 0;
   let bytes = 0;
-  if (images.filter(link => link.image).length > 100 || Buffer.byteLength(source) > 512 * 1024) {
+  if (images.filter(link => link.image).length > 100) {
     throw new Error("Organize up to 100 images in a document of at most 512 KiB.");
   }
   for (const [index, link] of images.entries()) {
@@ -45,13 +46,11 @@ export async function planImages(
       if (file !== to) copies.set(to, { from: file, to, data });
     }
     if (file === to) continue;
-    const edit = replaceDestination(source, index, linkPath(document, to) + link.suffix);
-    if (!edit) {
-      skipped++;
-      continue;
-    }
-    edits.push(edit);
+    changes.set(index, linkPath(document, to) + link.suffix);
   }
+  check();
+  const edits = replaceDestinations(source, images, changes);
+  skipped += changes.size - edits.length;
   const used = new Set(edits.map(edit => edit.newText.split(/[?#]/)[0]));
   return {
     edits, directory, skipped,

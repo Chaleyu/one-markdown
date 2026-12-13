@@ -105,6 +105,12 @@ async function run() {
     }
 
     const equationEditor = await openText(workspacePath, "formula.md", "$$x=1$$\n\nSee ");
+    const resourceLoaded = () => Object.keys(require.cache).some(name =>
+      name.endsWith(path.sep + "resource-commands.cjs"));
+    if (resourceLoaded()) throw new Error("Resource commands loaded before first use.");
+    await vscode.commands.executeCommand("mde.links.check", equationEditor.document.uri);
+    result.editorApi.lazyResourceCommands = resourceLoaded();
+    if (!result.editorApi.lazyResourceCommands) throw new Error("Packaged resource commands did not load.");
     await vscode.commands.executeCommand("mde.equations.number");
     const equationEnd = equationEditor.document.positionAt(equationEditor.document.getText().length);
     equationEditor.selection = new vscode.Selection(equationEnd, equationEnd);

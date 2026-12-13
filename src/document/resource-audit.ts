@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { lstat, realpath, stat } from "node:fs/promises";
 import path from "node:path";
 
+import { collectImageReferences } from "./image-references";
 import { numberedEquations } from "./equations";
 import { inside, localLinks, localTarget, type LocalLink } from "./local-links";
 import { collectHeadings, type TocHeading } from "./toc";
@@ -81,10 +82,7 @@ export async function imageInventory(
       if (text === undefined) continue;
       bytes += Buffer.byteLength(text);
       if (bytes > 32 * 1024 * 1024) throw new Error("Markdown scan exceeds 32 MiB.");
-      for (const link of localLinks(text)) {
-        const target = localTarget(file, root, link);
-        if (target) references.add(target.normalize().toLowerCase());
-      }
+      await collectImageReferences(file, root, text, references);
     }
   }
   const hashes = new Map<string, string[]>();

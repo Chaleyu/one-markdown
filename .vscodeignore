@@ -19,6 +19,7 @@
 !out/diagram-runtime.cjs
 !out/typst-converter.cjs
 !out/markdownlint-service.cjs
+!out/resource-commands.cjs
 !assets/typst/typst-compiler.wasm
 !assets/typst/LICENSE-typst.ts.txt
 !assets/licenses/MathJax-LICENSE.txt

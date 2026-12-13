@@ -96,3 +96,41 @@ test("organizes repeated local images without changing source literals or overwr
   await assert.rejects(copyImages(plan, () => {}), /not overwrite/);
   assert.equal(await readFile(dest, "utf8"), "different");
 });
+
+test("organizes 100 identical inline destinations in one paragraph without editing lookalikes", async t => {
+  const root = await realpath(await mkdtemp(path.join(os.tmpdir(), "mde-repeat-")));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await writeFile(path.join(root, "p.png"), "pixel");
+  const literal = "`![literal](p.png)` ".repeat(42) + "\\[ignored](p.png) ";
+  const paragraph = Array.from({ length: 100 }, (_, i) => '![pic' + i + '](p.png "keep")').join(" ");
+  const source = literal + paragraph + "\r\n";
+  const plan = await planImages(root, path.join(root, "index.md"), source, () => {});
+  assert.equal(plan.copies.length, 1);
+  assert.equal(plan.edits.length, 100);
+  assert.equal(plan.skipped, 0);
+  const target = plan.edits[0]!.newText;
+  const result = plan.edits.reduceRight((s, edit) =>
+    s.slice(0, edit.start) + edit.newText + s.slice(edit.end), source);
+  assert.equal(result, literal + paragraph.replaceAll("p.png", target) + "\r\n");
+  assert.equal(replaceDestination(source, 99, "last.png")?.start, source.lastIndexOf("p.png"));
+  await assert.rejects(planImages(root, path.join(root, "index.md"), source + "![over](p.png)", () => {}), /100/);
+});
+
+test("keeps HTML and YAML image paths on disk and in unsaved Markdown, ignoring code examples", async t => {
+  const root = await realpath(await mkdtemp(path.join(os.tmpdir(), "mde-preserve-")));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const doc = path.join(root, "a.md");
+  const files = ["a b", "c&d", "dirty", "nested", "small", "big", "example"].map(x => path.join(root, x + ".png"));
+  for (const f of files) await writeFile(f, f);
+  await writeFile(doc, [
+    "\uFEFF---", "cover: 'a b.png'", "gallery:", "  - image: /nested.png", "---", "",
+    'Text <IMG alt="1 > 0" SRC="c&amp;d.png?size=2">.', "",
+    '<picture>', '<source srcset="small.png 1x, big.png 2x">', "</picture>", "",
+    '`<img src="example.png">`', "", "~~~html", '<img src="example.png">', "~~~"
+  ].join("\r\n"));
+  const open = new Map([[doc, "<div>\n<img\n src=dirty.png#frag>\n</div>"]]);
+  const result = await imageInventory(root, [doc], files, open, () => {});
+  assert.deepEqual(result.candidates, [files.at(-1)]);
+  open.set(doc, "---\ncover: [broken\n---\n");
+  await assert.rejects(imageInventory(root, [doc], files, open, () => {}), /invalid YAML/);
+});

@@ -127,7 +127,7 @@ async function reviewImages(root: string) {
   const report = await inventory(root);
   const items = [
     ...report.candidates.map(file => ({
-      file, label: path.relative(root, file), description: "No Markdown link found", candidate: true
+      file, label: path.relative(root, file), description: "No recognized image reference", candidate: true
     })),
     ...report.duplicates.flatMap((group, index) => group.map(file => ({
       file, label: path.relative(root, file), description: "Identical content · group " + (index + 1), candidate: false
@@ -146,7 +146,7 @@ async function reviewImages(root: string) {
   const confirm = await vscode.window.showWarningMessage(
     "Move this image to Trash?", {
       modal: true,
-      detail: chosen.label + "\nOnly Markdown links in this folder were checked. HTML, other projects and ignored directories may still use it."
+      detail: chosen.label + "\nOnly Markdown files in this folder were checked. Scripts, external files and ignored directories may still use it."
     }, "Move to Trash"
   );
   if (!confirm) return;
