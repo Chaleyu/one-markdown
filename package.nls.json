@@ -119,5 +119,7 @@
   "command.table.summary": "Summarize Numeric Column",
   "command.table.importFile": "Import CSV or TSV File",
   "command.table.exportFile": "Export Table to New CSV or TSV File",
-  "command.images.batchName": "Batch Name and Consolidate Images"
+  "command.images.batchName": "Batch Name and Consolidate Images",
+  "command.equations.goTo": "Go to Equation",
+  "command.equations.check": "Check Equation Numbers and References"
 }

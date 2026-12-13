@@ -168,5 +168,11 @@
   "Count {0}, sum {1}, average {2}, min {3}, max {4}, skipped {5}": "计数 {0}，总和 {1}，平均值 {2}，最小值 {3}，最大值 {4}，跳过 {5} 项",
   "Enter a filename prefix for numbered image copies": "输入图片编号副本的文件名前缀",
   "Use letters, numbers, hyphens or underscores (1–48 characters).": "请输入 1 至 48 个字母、数字、连字符或下划线。",
-  "{0} unique files, {1} bytes of image data": "共 {0} 个不同文件，{1} 字节图片数据"
+  "{0} unique files, {1} bytes of image data": "共 {0} 个不同文件，{1} 字节图片数据",
+  "Equation": "公式",
+  "Duplicate number or anchor": "编号或锚点重复",
+  "Unnumbered equation": "未编号的公式",
+  "Outdated number": "编号已过期",
+  "Missing equation": "公式不存在",
+  "No matching equations or references.": "没有匹配的公式或引用。"
 }

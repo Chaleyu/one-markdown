@@ -5,6 +5,8 @@ const path = require("node:path");
 const vscode = require("vscode");
 
 const commandIds = [
+  "mde.equations.check",
+  "mde.equations.goTo",
   "mde.images.batchName",
   "mde.table.exportFile",
   "mde.table.importFile",

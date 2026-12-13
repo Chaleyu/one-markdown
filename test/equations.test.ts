@@ -65,3 +65,12 @@ test("renumbers dense equation references without changing literal examples", ()
   const after = number(before);
   assert.ok(after.endsWith("[(2)](#eq-1) ".repeat(250) + "`" + sample + "`"));
 });
+
+import { equationReview } from "../src/document/equations";
+
+test("equation review finds duplicate, stale, unnumbered and missing references", () => {
+  const source = ['<a id="eq-1"></a> **(1)**', "$$x$$", '<a id="eq-2"></a> **(1)**',
+    "$$y$$", "$$z$$", "[(3)](#eq-1) [(9)](#eq-9)", "~~~", "$$code$$", "~~~"].join("\n\n");
+  assert.deepEqual(equationReview(source).map(x => x.kind), ["formula","duplicate","unnumbered","stale","missing"]);
+  assert.deepEqual(equationReview(number("$$a$$\n\n$$b$$")).map(x=>x.kind), ["formula","formula"]);
+});

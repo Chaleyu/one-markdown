@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.1.18 - 2026-12-13
+
+- Find display equations and check missing references, duplicate numbers and stale labels. Run Number Display Equations to refresh managed captions and links. Manual TeX tags are excluded.
+
 ## 0.1.17 - 2026-12-13
 
 - Batch Name Images creates numbered copies under assets, sharing one target for identical content of the same format. The preview shows changed paths and byte totals. Originals are retained for other documents and undo.

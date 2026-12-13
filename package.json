@@ -3,7 +3,7 @@
   "displayName": "One Markdown",
   "icon": "media/icon.png",
   "description": "%description%",
-  "version": "0.1.17",
+  "version": "0.1.18",
   "l10n": "./l10n",
   "publisher": "chale",
   "license": "MIT",
@@ -98,7 +98,9 @@
     "onCommand:mde.table.summary",
     "onCommand:mde.table.importFile",
     "onCommand:mde.table.exportFile",
-    "onCommand:mde.images.batchName"
+    "onCommand:mde.images.batchName",
+    "onCommand:mde.equations.goTo",
+    "onCommand:mde.equations.check"
   ],
   "main": "./out/extension.cjs",
   "contributes": {
@@ -116,6 +118,18 @@
       "./out/preview.js"
     ],
     "commands": [
+      {
+        "command": "mde.equations.check",
+        "title": "%command.equations.check%",
+        "category": "One Markdown",
+        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
+      },
+      {
+        "command": "mde.equations.goTo",
+        "title": "%command.equations.goTo%",
+        "category": "One Markdown",
+        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
+      },
       {
         "command": "mde.images.batchName",
         "title": "%command.images.batchName%",
@@ -543,6 +557,14 @@
     ],
     "menus": {
       "commandPalette": [
+        {
+          "command": "mde.equations.check",
+          "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
+        },
+        {
+          "command": "mde.equations.goTo",
+          "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
+        },
         {
           "command": "mde.images.batchName",
           "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"

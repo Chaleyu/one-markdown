@@ -114,3 +114,37 @@ export function referenceAt(source: string, offset: number, item: Equation) {
   if (matches.length !== before.length + 1) throw new Error("Insert the equation link in Markdown prose.");
   return text;
 }
+
+export function equationReview(source: string) {
+  const tokens = parser.parse(blankFrontMatterLines(source), {});
+  const entries: {line: number; text: string; kind: "formula" | "duplicate" | "missing" | "stale" | "unnumbered"}[] = [];
+  const ids = new Map<string, number>();
+  const numbers = new Set<number>();
+  let expected = 0;
+  for (const [i, token] of tokens.entries()) {
+    if (token.type !== "math_block" || !token.map || token.level || /\\tag\*?\s*\{/.test(token.content)) continue;
+    expected++;
+    const previous = tokens[i-2];
+    const match = previous?.type === "inline" && tokens[i-3]?.type === "paragraph_open"
+      ? caption.exec(previous.content) : null;
+    const id = match?.[1];
+    const value = Number(match?.[2]);
+    const kind = !id ? "unnumbered" : ids.has(id) || numbers.has(value) ? "duplicate"
+      : value !== expected ? "stale" : "formula";
+    entries.push({ line: token.map[0], kind, text: (id ? "(" + value + ") " + id + " · " : "") + token.content.slice(0, 100) });
+    if (id) { ids.set(id, value); numbers.add(value); }
+  }
+  const links = localLinks(source);
+  const wanted = new Set(links.filter(link => !link.image && /^#eq-[1-9]\d*$/.test(link.href)).map(link => link.href));
+  const ranges = destinationRanges(source, links, wanted);
+  for (const [i, link] of links.entries()) {
+    if (link.image || !wanted.has(link.href)) continue;
+    const number = ids.get(link.fragment);
+    const start = ranges.get(i)?.start;
+    const label = start && /\[\((\d+)\)\]\($/.exec(source.slice(Math.max(0, start - 30), start));
+    if (!number || (label && Number(label[1]) !== number)) {
+      entries.push({ line: link.line, kind: number ? "stale" : "missing", text: link.href });
+    }
+  }
+  return entries.sort((a,b) => a.line - b.line);
+}

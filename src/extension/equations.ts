@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import { referenceAt, numberedEquations, numberEquations } from "../document/equations";
+import { equationReview, referenceAt, numberedEquations, numberEquations } from "../document/equations";
 import { activeSourceEditor } from "./table-editing-service";
 
 export async function editEquations(insert: boolean, id?: unknown) {
@@ -39,4 +39,27 @@ export async function editEquations(insert: boolean, id?: unknown) {
   } catch (error) {
     void vscode.window.showWarningMessage("one-markdown: " + (error instanceof Error ? error.message : String(error)));
   }
+}
+
+export async function navigateEquations(problemsOnly: boolean) {
+  const editor = activeSourceEditor();
+  if (!editor) return;
+  const {document} = editor;
+  const version = document.version;
+  const types = {
+    formula: vscode.l10n.t("Equation"), duplicate: vscode.l10n.t("Duplicate number or anchor"),
+    unnumbered: vscode.l10n.t("Unnumbered equation"), stale: vscode.l10n.t("Outdated number"),
+    missing: vscode.l10n.t("Missing equation")
+  };
+  const entries = equationReview(document.getText()).filter(e => !problemsOnly || e.kind !== "formula");
+  if (!entries.length) {
+    void vscode.window.showInformationMessage(vscode.l10n.t("No matching equations or references."));
+    return;
+  }
+  const pick = await vscode.window.showQuickPick(entries.map(e => ({
+    label: e.text, line: e.line, description: types[e.kind] + " · " + vscode.l10n.t("Line {0}", e.line + 1)
+  })), { matchOnDescription: true });
+  if (!pick || version !== document.version || editor !== activeSourceEditor()) return;
+  editor.selection = new vscode.Selection(pick.line, 0, pick.line, 0);
+  editor.revealRange(editor.selection);
 }
