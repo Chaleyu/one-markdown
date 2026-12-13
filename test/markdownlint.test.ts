@@ -261,3 +261,34 @@ test("preserves tabs inside literal HTML blocks", async () => {
   assert.ok(result.errors.some(error => error.ruleNames.includes("MD010")));
   assert.equal(result.output, source);
 });
+
+test("independent same-line fixes apply in one pass without shifting offsets", async () => {
+  const config = { default: false, MD010: true };
+  const first = await applySafeMarkdownlintFixes("a\tb\tc\r\n", config);
+  assert.equal(first.edits.length, 1);
+  assert.match(first.output, /^a +b +c\r\n$/);
+  assert.deepEqual((await applySafeMarkdownlintFixes(first.output, config)).edits, []);
+});
+
+test("lint fixes leave YAML and block math bytes intact while fixing prose", async () => {
+  const literal = "---\r\nkey: a\tb\r\n...\r\n\r\n$$\r\nx\ty\r\n$$\r\n\r\n";
+  const result = await applySafeMarkdownlintFixes(literal + "p\tq\r\n", { default: false, MD010: true });
+  assert.ok(result.output.startsWith(literal));
+  assert.match(result.output.slice(literal.length), /^p +q\r\n$/);
+});
+
+test("invalid and duplicated fix coordinates cannot corrupt adjacent text", async () => {
+  const source = "a\tb\n";
+  const [valid] = (await analyzeMarkdown(source, { default: false, MD010: true })).safeFixableErrors;
+  assert.ok(valid);
+  for (const editColumn of [-1, 0, 3.5, 200]) {
+    const invalid: import("markdownlint").LintError = { ...valid, fixInfo: { ...valid.fixInfo, editColumn } };
+    assert.deepEqual(createSafeFixEdits(source, [invalid]), []);
+  }
+  assert.deepEqual(createSafeFixEdits(source, [valid, valid]), createSafeFixEdits(source, [valid]));
+});
+
+test("same-line text on both sides of inline code can be fixed", async () => {
+  const result = await applySafeMarkdownlintFixes("a\tb `c\td` e\tf\n", { default: false, MD010: true });
+  assert.match(result.output, /^a +b `c\td` e +f\n$/);
+});

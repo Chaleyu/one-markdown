@@ -4,6 +4,8 @@ import {
   type LintError
 } from "markdownlint";
 import { lint } from "markdownlint/promise";
+import { blankFrontMatterLines, findFrontMatterRange } from "./frontmatter";
+import { installMathBlockRule, isEscaped } from "./markdown-math-block";
 import MarkdownIt from "markdown-it";
 
 import {
@@ -20,6 +22,7 @@ interface SourceRange {
 }
 
 const sourceParser = new MarkdownIt({ html: true });
+installMathBlockRule(sourceParser);
 
 export const SAFE_FIX_RULES = new Set([
   "MD009",
@@ -73,6 +76,7 @@ export async function analyzeMarkdown(
     noInlineConfig: false
   });
   const errors = Object.values(result).flat();
+  if (!errors.some(isSafeFixable)) return { errors, safeFixableErrors: [], appliedRules: [] };
   const lines = splitTextLines(content);
   const protectedRanges = findProtectedRanges(content, lines);
   const safeErrors = errors.filter(error =>
@@ -91,7 +95,7 @@ export async function applySafeMarkdownlintFixes(
   config: MarkdownlintConfig
 ): Promise<SafeFixResult> {
   const analysis = await analyzeMarkdown(content, config);
-  const edits = createSafeFixEdits(content, analysis.safeFixableErrors);
+  const edits = buildSafeEdits(content, analysis.safeFixableErrors);
   return {
     ...analysis,
     output: applyReplacementEdits(content, edits),
@@ -103,20 +107,24 @@ export function createSafeFixEdits(
   content: string,
   errors: readonly LintError[]
 ): ReplacementEdit[] {
+  if (!errors.length) return [];
   const lines = splitTextLines(content);
   const protectedRanges = findProtectedRanges(content, lines);
+  return buildSafeEdits(content, errors.filter(error =>
+    isSafeFixable(error) && !isFixInProtectedRange(error, lines, protectedRanges)), lines);
+}
+
+// Call only with errors checked against this exact source and its protected ranges.
+function buildSafeEdits(
+  content: string, errors: readonly LintError[], lines?: ReturnType<typeof splitTextLines>
+): ReplacementEdit[] {
+  if (!errors.length) return [];
+  lines ??= splitTextLines(content);
   const lineEnding = preferredLineEnding(content);
   const fixesByLine = new Map<number, NormalizedFixInfo[]>();
 
   for (const error of errors) {
-    const fixInfo = error.fixInfo;
-    if (
-      !fixInfo ||
-      !isSafeFixable(error) ||
-      isFixInProtectedRange(error, lines, protectedRanges)
-    ) {
-      continue;
-    }
+    const fixInfo = error.fixInfo!;
     const normalized: NormalizedFixInfo = {
       lineNumber: fixInfo.lineNumber ?? error.lineNumber,
       editColumn: fixInfo.editColumn ?? 1,
@@ -135,19 +143,7 @@ export function createSafeFixEdits(
       continue;
     }
 
-    const deduplicated = lineFixes
-      .filter((fix, index, values) => values.findIndex(other =>
-        other.editColumn === fix.editColumn &&
-        other.deleteCount === fix.deleteCount &&
-        other.insertText === fix.insertText
-      ) === index)
-      .sort((left, right) =>
-        Number(left.deleteCount === -1) - Number(right.deleteCount === -1) ||
-        right.editColumn - left.editColumn ||
-        right.insertText.length - left.insertText.length
-      );
-
-    if (deduplicated.some(fix => fix.deleteCount === -1)) {
+    if (lineFixes.some(fix => fix.deleteCount === -1)) {
       edits.push({
         start: line.start,
         end: line.end,
@@ -157,18 +153,13 @@ export function createSafeFixEdits(
     }
 
     let replacement: string | null = line.content;
-    let lastEditIndex = -1;
-    for (const fix of deduplicated) {
+    let lastEditIndex = Infinity;
+    lineFixes.sort((a, b) => b.editColumn - a.editColumn || b.insertText.length - a.insertText.length);
+    for (const fix of lineFixes) {
       const editIndex = fix.editColumn - 1;
-      if (
-        editIndex + fix.deleteCount <=
-        lastEditIndex - (fix.deleteCount > 0 ? 0 : 1)
-      ) {
-        continue;
-      }
-      replacement = replacement === null
-        ? null
-        : applyFix(replacement, fix, lineEnding);
+      if (editIndex + fix.deleteCount > lastEditIndex || editIndex === lastEditIndex) continue;
+      replacement = applyFix(replacement, fix, lineEnding);
+      if (replacement === null) break;
       lastEditIndex = editIndex;
     }
 
@@ -190,18 +181,24 @@ export function isSafeFixable(error: LintError): boolean {
 }
 
 export function uniqueRules(errors: readonly LintError[]): string[] {
-  return Array.from(new Set(errors.flatMap(error => error.ruleNames))).sort();
+  const names = new Set<string>();
+  for (const error of errors) for (const name of error.ruleNames) names.add(name);
+  return [...names].sort();
 }
 
 function applyReplacementEdits(
   content: string,
   edits: readonly ReplacementEdit[]
 ): string {
-  let output = content;
-  for (const edit of [...edits].sort((left, right) => right.start - left.start)) {
-    output = output.slice(0, edit.start) + edit.newText + output.slice(edit.end);
+  if (!edits.length) return content;
+  const parts: string[] = [];
+  let start = 0;
+  for (const edit of edits) {
+    parts.push(content.slice(start, edit.start), edit.newText);
+    start = edit.end;
   }
-  return output;
+  parts.push(content.slice(start));
+  return parts.join("");
 }
 
 function findProtectedRanges(
@@ -209,9 +206,12 @@ function findProtectedRanges(
   lines: ReturnType<typeof splitTextLines>
 ): SourceRange[] {
   const ranges: SourceRange[] = [];
-  for (const token of sourceParser.parse(content, {})) {
+  const header = findFrontMatterRange(content);
+  if (header) ranges.push({ start: 0, end: lines[header.endLine]!.end });
+  for (const token of sourceParser.parse(header ? blankFrontMatterLines(content) : content, {})) {
     if (
-      (token.type === "fence" ||
+      (token.type === "math_block" ||
+        token.type === "fence" ||
         token.type === "code_block" ||
         token.type === "html_block") &&
       token.map
@@ -224,10 +224,15 @@ function findProtectedRanges(
     }
   }
 
-  for (const line of lines) {
-    ranges.push(...findInlineCodeRanges(line.content, line.start));
+  if (content.includes("`")) {
+    for (const line of lines) {
+      if (!line.content.includes("`")) continue;
+      for (const range of findInlineCodeRanges(line.content, line.start)) ranges.push(range);
+    }
   }
-  ranges.push(...findHtmlRanges(content));
+  if (content.includes("<")) {
+    for (const range of findHtmlRanges(content)) ranges.push(range);
+  }
   return mergeRanges(ranges);
 }
 
@@ -255,14 +260,12 @@ function findInlineCodeRanges(
       if (candidate < 0) {
         break;
       }
-      if (
-        !isEscaped(line, candidate) &&
-        countRun(line, candidate, "`") === markerLength
-      ) {
+      const length = countRun(line, candidate, "`");
+      if (!isEscaped(line, candidate) && length === markerLength) {
         closing = candidate;
         break;
       }
-      search = candidate + countRun(line, candidate, "`");
+      search = candidate + length;
     }
     if (closing < 0) {
       index += markerLength;
@@ -281,7 +284,7 @@ function findHtmlRanges(content: string): SourceRange[] {
   const ranges: SourceRange[] = [];
   const patterns = [
     /<!--[\s\S]*?-->/g,
-    /<(?:pre|code|kbd|samp|script|style|textarea)\b[^>]*>[\s\S]*?<\/[^>]+>/gi,
+    /<(pre|code|kbd|samp|script|style|textarea)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,
     /<[A-Za-z][^>]*>/g
   ];
   for (const pattern of patterns) {
@@ -312,23 +315,23 @@ function isFixInProtectedRange(
     return true;
   }
 
-  if (fix.deleteCount === -1) {
-    return ranges.some(range =>
-      line.start < range.end && line.end > range.start
-    );
+  const wholeLine = fix.deleteCount === -1;
+  const start = wholeLine ? line.start : line.start + (fix.editColumn ?? 1) - 1;
+  const end = wholeLine ? line.end : start + (fix.deleteCount ?? 0);
+  if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) ||
+      start < line.start || end < start || (!wholeLine && end > line.contentEnd)) return true;
+  let lo = 0, hi = ranges.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    if (ranges[mid]!.end <= start) lo = mid + 1;
+    else hi = mid;
   }
-
-  const start = line.start + Math.max(0, (fix.editColumn ?? 1) - 1);
-  const deleteCount = Math.max(0, fix.deleteCount ?? 0);
-  if (deleteCount === 0) {
-    return ranges.some(range => start > range.start && start < range.end);
-  }
-  const end = start + deleteCount;
-  return ranges.some(range => start < range.end && end > range.start);
+  const next = ranges[lo];
+  return !!next && next.start < end;
 }
 
-function mergeRanges(ranges: readonly SourceRange[]): SourceRange[] {
-  const sorted = [...ranges].sort((left, right) => left.start - right.start);
+function mergeRanges(ranges: SourceRange[]): SourceRange[] {
+  const sorted = ranges.sort((left, right) => left.start - right.start);
   const merged: SourceRange[] = [];
   for (const range of sorted) {
     const previous = merged[merged.length - 1];
@@ -350,12 +353,4 @@ function countRun(value: string, start: number, character: string): number {
     end++;
   }
   return end - start;
-}
-
-function isEscaped(value: string, index: number): boolean {
-  let backslashes = 0;
-  for (let cursor = index - 1; cursor >= 0 && value[cursor] === "\\"; cursor--) {
-    backslashes++;
-  }
-  return backslashes % 2 === 1;
 }
