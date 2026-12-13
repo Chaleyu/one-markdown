@@ -4,6 +4,10 @@ Updated: 2026-12-13 (Asia/Shanghai)
 
 See [0.1.0 verification](acceptance/release-0.1.0.md) for the offline Linux host results, macOS focus issue and remaining desktop checks.
 
+## 0.9.1 verification
+
+Offline Linux arm64 writing tests passed on VS Code 1.147, 1.150 and 1.151 Insiders. An isolated high-contrast session pasted a clipboard PNG. macOS tests applied all three new repairs. The explicit-break fixture rendered 2214 pages. See the [0.9.1 guide](acceptance/release-0.9.1.md) for timing, test scope and remaining gaps.
+
 ## 0.9.0 verification
 
 Both offline Linux arm64 writing suites and isolated macOS tests passed, including a chapter-aware Quick Fix. The explicit-break fixture rendered 2214 pages. See the [0.9.0 guide](acceptance/release-0.9.0.md) for scope, limitations and the example workspace.
@@ -150,6 +154,8 @@ checks 100 repeated images interleaved with literal examples and preserved
 titles. It also checks that the 101st image triggers the existing input limit.
 
 ## Local package evidence
+
+- **0.9.1** · One Markdown (`chale.one-markdown`) · 1084 tests and 12 supplementary checks passed · SHA-256 `f15aba286f08dc265bd2077260d4fa8c170b724f520d3fad021dcadaba43a54a`
 
 - **0.9.0** · One Markdown (`chale.one-markdown`) · 1079 tests and 12 supplementary checks passed · SHA-256 `cf17d7108cc6d4c195fc1bcc97e80982b46141a1d88ec03ded751f69000b2fc9`
 
