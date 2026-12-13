@@ -7,8 +7,8 @@ window.addEventListener("message",({data})=>{
   const order:number[]=data.order ?? values[0]!.map((_,i)=>i);
   const past:string[]=[],future:string[]=[];
   const snapshot=()=>JSON.stringify({values,order,anchor,end});
-  function save(){
-    const state=snapshot();
+  function cellState(r:number,c:number){return JSON.stringify({r,c,value:values[r]![c]});}
+  function save(state=snapshot()){
     past.push(state);
     while(past.length>40 || (past.length>1 && past.reduce((n,s)=>n+s.length,0)>4000000)) past.shift();
     future.length=0;
@@ -17,14 +17,20 @@ window.addEventListener("message",({data})=>{
   function restore(from:string[],to:string[]){
     const state=from.pop();
     if(!state)return;
-    to.push(snapshot());
     const item=JSON.parse(state);
+    if("r" in item){
+      const {r,c,value}=item;
+      to.push(cellState(r,c));values[r]![c]=value;
+      cells[r]![c]!.value=value;cells[r]![c]!.focus();
+      host.postMessage({type:"cell",r,c,value});return;
+    }
+    to.push(snapshot());
     values.splice(0,values.length,...item.values);
     order.splice(0,order.length,...item.order);
     anchor=item.anchor;end=item.end;draw();
   }
   window.addEventListener("keydown",e=>{
-    if(nav.contains(e.target as Node)||e.isComposing || !(e.ctrlKey||e.metaKey) || !["z","y"].includes(e.key.toLowerCase()))return;
+    if(nav.contains(e.target as Node)||(e.target as HTMLElement).closest?.("th")||e.isComposing || !(e.ctrlKey||e.metaKey) || !["z","y"].includes(e.key.toLowerCase()))return;
     e.preventDefault();
     if(e.shiftKey||e.key.toLowerCase()==="y")restore(future,past);else restore(past,future);
   });
@@ -62,6 +68,7 @@ window.addEventListener("message",({data})=>{
   button(zh?"转置（重置对齐）":"Transpose (reset alignment)",()=>{
     if(values.length>64||values.length<2){error.textContent=zh?"需要 2–64 行":"Requires 2–64 rows";return;}
     save();
+    filters.clear();
     const result=order.map((_,i)=>values.map(row=>row[i]!));
     values.splice(0,values.length,...result);
     order.splice(0,order.length,...result[0]!.map(()=>-1));
@@ -124,7 +131,15 @@ window.addEventListener("message",({data})=>{
   const filter=document.createElement("input");
   filter.placeholder=zh?"筛选行":"Filter rows";
   nav.append(filter);
-  function visible(r:number){return !r || !filter.value || values[r]!.some(v=>v.toLowerCase().includes(filter.value.toLowerCase()));}
+  const filters=new Map<number,string>();
+  function visible(r:number){
+    if(!r)return true;
+    for(const [c,term] of filters)if(!values[r]![c]?.toLowerCase().includes(term))return false;
+    return !filter.value||values[r]!.some(v=>v.toLowerCase().includes(filter.value.toLowerCase()));
+  }
+  button(zh?"清除筛选":"Reset filters",()=>{filters.clear();filter.value="";draw();});
+  button(zh?"冻结首列":"Freeze first column",()=>table.classList.toggle("freeze"));
+  new ResizeObserver(()=>table.style.setProperty("--top",nav.offsetHeight+"px")).observe(nav);
   function filterRows(){values.forEach((_,r)=>table.rows[r+1]!.hidden=!visible(r));}
   filter.oninput=filterRows;
   document.oncopy=e=>{
@@ -140,16 +155,40 @@ window.addEventListener("message",({data})=>{
     error.textContent="";cells.length=0;table.replaceChildren();
     const head=table.insertRow();
     handle(head,"",-1,"");
-    order.forEach((_,i)=>handle(head,"column",i,String(i+1)));
+    order.forEach((_,i)=>{
+      handle(head,"column",i,String(i+1));
+      const search=document.createElement("input");search.type="search";
+      search.placeholder=(zh?"筛选 ":"Filter ")+values[0]![i];search.value=filters.get(i)??"";
+      search.oninput=()=>{if(search.value)filters.set(i,search.value.toLowerCase());else filters.delete(i);filterRows();highlight();};
+      head.lastElementChild!.append(search);
+    });
     values.forEach((row,r)=>{
       const tr=table.insertRow();handle(tr,"row",r?r:-1,r?String(r):"H");
       cells[r]=row.map((value,c)=>{
         const el=document.createElement("input");el.value=value;
         el.setAttribute("aria-label",(zh?"行 ":"Row ")+r+(zh?" 列 ":" Column ")+(c+1));
-        el.oninput=()=>{save();row[c]=el.value;host.postMessage({type:"cell",r,c,value:el.value});};
+        el.oninput=()=>{save(cellState(r,c));row[c]=el.value;host.postMessage({type:"cell",r,c,value:el.value});};
         el.onfocus=()=>{anchor=end=[r,c];highlight();};
         el.onmousedown=e=>{if(e.shiftKey){e.preventDefault();end=[r,c];highlight();}};
-        el.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();cells[r+(e.shiftKey?-1:1)]?.[c]?.focus();}};
+        el.onkeydown=e=>{
+          if(e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;
+          let next=r,col=c;
+          const direction=e.shiftKey?-1:1;
+          if(e.key==="Enter")next+=direction;
+          else if(e.key==="ArrowUp")next--;
+          else if(e.key==="ArrowDown")next++;
+          else if(e.key==="Tab"){
+            col+=direction;
+            if(col<0||col>=order.length){next+=direction;col=col<0?order.length-1:0;}
+          }else if(!e.shiftKey&&el.selectionStart===el.selectionEnd){
+            if(e.key==="ArrowLeft"&&el.selectionStart===0)col--;
+            else if(e.key==="ArrowRight"&&el.selectionEnd===el.value.length)col++;
+            else return;
+          }else return;
+          while(next!==r&&cells[next]&&table.rows[next+1]!.hidden)next+=Math.sign(next-r);
+          const target=cells[next]?.[col];
+          if(target){e.preventDefault();target.focus();target.select();}
+        };
         el.onpaste=e=>{
           const text=e.clipboardData?.getData("text/plain")??"";
           if(!/[\t\r\n]/.test(text))return;
@@ -176,7 +215,7 @@ window.addEventListener("message",({data})=>{
         cell.append(el,grip);return el;
       });
     });
-    filterRows();highlight();if(initialized)draft();initialized=true;
+    table.style.setProperty("--head",head.offsetHeight+"px");filterRows();highlight();if(initialized)draft();initialized=true;
   }
   draw();
 },{once:true});

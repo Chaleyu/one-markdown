@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.6.2 - 2026-12-13
+
+- Navigate visible cells, filter multiple columns, freeze headers and undo cell deltas.
+
 ## 0.6.1 - 2026-12-13
 
 - Protect filtered rows and native undo, reuse an open grid, preserve equation whitespace and register width.

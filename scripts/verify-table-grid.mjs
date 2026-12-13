@@ -18,13 +18,13 @@ const acquireVsCodeApi=()=>({postMessage(m){
     setTimeout(()=>{
       const clip=new DataTransfer();
       clip.setData("text/plain","x\\ty\\r\\nu\\tv");
-      document.querySelectorAll("table input")[2].dispatchEvent(new ClipboardEvent("paste",{clipboardData:clip}));
-      if(document.querySelectorAll("table input.selected").length!==4)throw Error("paste");
+      document.querySelectorAll("td input")[2].dispatchEvent(new ClipboardEvent("paste",{clipboardData:clip}));
+      if(document.querySelectorAll("td input.selected").length!==4)throw Error("paste");
       document.querySelectorAll("button")[1].click();
-      if(document.querySelectorAll("table input")[2].value!=="1")throw Error("undo");
+      if(document.querySelectorAll("td input")[2].value!=="1")throw Error("undo");
       document.querySelectorAll("button")[2].click();
-      if(document.querySelectorAll("table input")[2].value!=="x")throw Error("redo");
-      const cells=()=>document.querySelectorAll("table input");
+      if(document.querySelectorAll("td input")[2].value!=="x")throw Error("redo");
+      const cells=()=>document.querySelectorAll("td input");
       cells()[2].focus();
       cells()[5].dispatchEvent(new MouseEvent("mousedown",{shiftKey:true}));
       const copy=new DataTransfer();
@@ -47,9 +47,14 @@ const acquireVsCodeApi=()=>({postMessage(m){
       cells()[4].closest("td").dispatchEvent(new DragEvent("drop"));
       if(cells()[4].value!=="x")throw Error("fill");
       document.querySelectorAll("button")[1].click();
+      const columns=document.querySelectorAll("th input");
+      columns[0].value="u";columns[0].dispatchEvent(new Event("input"));
+      cells()[0].focus();cells()[0].dispatchEvent(new KeyboardEvent("keydown",{key:"ArrowDown"}));
+      if(document.activeElement!==cells()[4])throw Error("keyboard");
+      columns[0].value="";columns[0].dispatchEvent(new Event("input"));
       const transpose=[...document.querySelectorAll("button")].find(b=>b.textContent.includes("转置"));
       transpose.click();
-      if(document.querySelectorAll("table input")[1].value!=="x")throw Error("transpose");
+      if(document.querySelectorAll("td input")[1].value!=="x")throw Error("transpose");
       document.querySelectorAll("button")[1].click();
       const header=document.querySelectorAll("th");
       header[1].dispatchEvent(new DragEvent("dragstart"));
