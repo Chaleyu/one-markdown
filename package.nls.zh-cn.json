@@ -98,5 +98,7 @@
   "wave.axiRead": "WaveDrom · AXI 读操作",
   "command.writing.stats": "查看写作统计",
   "command.tasks.goTo": "跳转到任务",
-  "command.tasks.toggle": "从列表切换任务状态"
+  "command.tasks.toggle": "从列表切换任务状态",
+  "command.heading.copyLink": "复制标题链接",
+  "command.heading.insertLink": "插入标题链接"
 }

@@ -133,5 +133,8 @@
   "{0} of {1} tasks completed": "已完成 {0} / {1} 项任务",
   "Choose a task to toggle": "选择要切换完成状态的任务",
   "Go to a task": "跳转到任务",
-  "The editor rejected the change.": "编辑器拒绝了此次修改。"
+  "The editor rejected the change.": "编辑器拒绝了此次修改。",
+  "Use a single cursor or a single-line selection.": "请使用单个光标或单行选区。",
+  "Select a heading to link to": "选择要链接的标题",
+  "Copied the Markdown heading link.": "已复制 Markdown 标题链接。"
 }

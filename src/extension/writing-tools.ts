@@ -1,9 +1,12 @@
+import { collectHeadings } from "../document/toc";
 import * as vscode from "vscode";
-import { documentTasks, writingStats } from "../document/writing-tools";
+import { documentTasks, headingLink, writingStats } from "../document/writing-tools";
 import { activeSourceEditor } from "./table-editing-service";
 
 export function registerWritingTools() {
   return vscode.Disposable.from(
+    vscode.commands.registerCommand("mde.heading.insertLink", (slug?: unknown) => chooseHeading(false, slug)),
+    vscode.commands.registerCommand("mde.heading.copyLink", () => chooseHeading(true)),
     vscode.commands.registerCommand("mde.tasks.toggle", () => reviewTasks(true)),
     vscode.commands.registerCommand("mde.tasks.goTo", () => reviewTasks(false)),
     vscode.commands.registerCommand("mde.writing.stats", showStats),
@@ -67,4 +70,37 @@ async function reviewTasks(toggle: boolean) {
     }
   }
   if (activeSourceEditor() === editor) reveal(editor, line, column);
+}
+
+async function chooseHeading(copy: boolean, slug?: unknown) {
+  const editor = activeSourceEditor();
+  if (!editor) return;
+  const { document, selection } = editor;
+  const version = document.version;
+  if (!copy && (editor.selections.length !== 1 || !selection.isSingleLine)) {
+    void vscode.window.showInformationMessage(vscode.l10n.t("Use a single cursor or a single-line selection."));
+    return;
+  }
+  const headings = collectHeadings(document.getText());
+  if (!headings.length) {
+    void vscode.window.showInformationMessage(vscode.l10n.t("one-markdown: no Markdown headings were found."));
+    return;
+  }
+  const target = typeof slug === "string" ? headings.find(item => item.slug === slug)
+    : (await vscode.window.showQuickPick(headings.map(heading => ({
+      label: "#".repeat(heading.level) + " " + heading.text,
+      description: "#" + heading.slug + " · " + vscode.l10n.t("Line {0}", heading.line + 1),
+      heading
+    })), { placeHolder: vscode.l10n.t("Select a heading to link to"), matchOnDescription: true }))?.heading;
+  if (!target || !current(editor, version)) return;
+  if (copy) {
+    await vscode.env.clipboard.writeText(headingLink(target));
+    void vscode.window.showInformationMessage(vscode.l10n.t("Copied the Markdown heading link."));
+    return;
+  }
+  if (editor.selections.length !== 1 || !selection.isEqual(editor.selection)) return;
+  const link = headingLink(target, document.getText(selection));
+  if (!await editor.edit(edit => edit.replace(selection, link))) {
+    void vscode.window.showWarningMessage(vscode.l10n.t("The editor rejected the change."));
+  }
 }

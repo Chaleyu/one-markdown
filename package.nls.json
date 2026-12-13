@@ -98,5 +98,7 @@
   "wave.axiRead": "WaveDrom · AXI read",
   "command.writing.stats": "Show Writing Statistics",
   "command.tasks.goTo": "Go to a Task",
-  "command.tasks.toggle": "Toggle Task from List"
+  "command.tasks.toggle": "Toggle Task from List",
+  "command.heading.copyLink": "Copy Heading Link",
+  "command.heading.insertLink": "Insert Heading Link"
 }

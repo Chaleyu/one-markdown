@@ -1,3 +1,4 @@
+import type { TocHeading } from "./toc";
 import MarkdownIt from "markdown-it";
 import { blankFrontMatterLines } from "./frontmatter";
 import { installMathBlockRule } from "./markdown-math-block";
@@ -58,4 +59,10 @@ export function documentTasks(source: string): MarkdownTask[] {
     });
   }
   return tasks;
+}
+
+export function headingLink(heading: TocHeading, label = ""): string {
+  const text = label || heading.text || heading.slug;
+  const escaped = text.replace(/([\\[\]*_`<>~|])/g, "\\$1");
+  return "[" + escaped + "](#" + heading.slug + ")";
 }

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.1.7 - 2026-12-13
+
+- Insert Heading Link uses the selected text or heading title as the label. Copy Heading Link copies a same-document Markdown link. Both use the table of contents anchor rules.
+
 ## 0.1.6 - 2026-12-13
 
 - Go to a Task and Toggle Task from List show completion counts and searchable source lines. Toggling edits only the checkbox character.

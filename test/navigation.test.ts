@@ -341,3 +341,18 @@ test("task index ignores metadata, examples, math, indented code and plain marke
   const text = "---\n- [ ] meta\n---\n~~~\n- [x] code\n~~~\n\n    - [x] literal\n\n$$\n- [x] math\n$$\n\n[ ] plain\n\n- [x]invalid";
   assert.deepEqual(documentTasks(text), []);
 });
+
+import { headingLink } from "../src/document/writing-tools";
+
+test("heading links use the TOC anchors for setext and repeated Unicode headings", () => {
+  const heads = collectHeadings("示例\n====\n\n~~~\n# 示例\n~~~\n\n## 示例");
+  assert.deepEqual(heads.map(h => headingLink(h)), ["[示例](#示例)", "[示例](#示例-1)"]);
+});
+
+test("selected link labels round-trip as literal text", () => {
+  const label = "a [b] *c* <d> | \\";
+  const link = headingLink(collectHeadings("# Target")[0]!, label);
+  const children = new MarkdownIt().parseInline(link, {})[0]!.children!;
+  assert.deepEqual(children.map(child => child.type), ["link_open", "text", "link_close"]);
+  assert.equal(children[1]!.content, label);
+});
