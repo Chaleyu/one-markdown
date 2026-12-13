@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.7.3 - 2026-12-13
+
+- Import sampled scalar VCD signals, shift digital groups and preview local waveform windows.
+
 ## 0.7.2 - 2026-12-13
 
 - Resize columns, inspect numeric selection statistics and insert or remove multiple rows and columns with undo.

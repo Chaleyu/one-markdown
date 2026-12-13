@@ -296,3 +296,56 @@ export function registerCode(source:string,language:"c"|"sv"){
   });
   return out.join("\n")+"\n";
 }
+
+export function importVcd(text:string,first:number,step:number,count:number){
+  if(text.length>4194304||![first,step,count,first+step*count].every(Number.isSafeInteger)||first<0||step<1||count<1||count>1024)throw Error("Invalid VCD window");
+  const split=text.split(/\$enddefinitions\s+\$end/);
+  if(split.length!==2)throw Error("Missing VCD definitions");
+  const vars=new Map<string,{name:string;wave:string;value:string;prev:string}>();
+  const scope:string[]=[];
+  for(const [,cmd,args] of split[0]!.matchAll(/\$(scope|upscope|var)\s+([\s\S]*?)\$end/g)){
+    const parts=args!.trim().split(/\s+/);
+    if(cmd==="scope")scope.push(parts[1]??"");
+    else if(cmd==="upscope")scope.pop();
+    else if(parts[1]==="1"&&parts[2]&&parts[3]&&!vars.has(parts[2])){
+      if(vars.size>=64)throw Error("Select a VCD with at most 64 scalar signals");
+      vars.set(parts[2],{name:[...scope,parts[3]].join("."),wave:"",value:"x",prev:""});
+    }
+  }
+  if(!vars.size)throw Error("No scalar VCD signals");
+  let index=0,time=0;
+  function emit(until:number){
+    while(index<count&&first+index*step<until){
+      for(const v of vars.values()){
+        v.wave+=v.prev===v.value?".":v.value;v.prev=v.value;
+      }
+      index++;
+    }
+  }
+  for(const word of split[1]!.replace(/\$comment\b[\s\S]*?\$end/g,"").split(/\s+/)){
+    if(word.startsWith("#")){
+      const next=Number(word.slice(1));
+      if(!Number.isSafeInteger(next)||next<time)throw Error("Invalid VCD timestamp");
+      emit(next);time=next;if(index===count)break;
+    }else if(/^[01xz]/i.test(word)){
+      const v=vars.get(word.slice(1));if(v)v.value=word[0]!.toLowerCase();
+    }
+  }
+  emit(Infinity);
+  const scale=split[0]!.match(/\$timescale\s+(\d+\s*[fpnum]?s)/)?.[1]??"tick";
+  const model={head:{text:"VCD "+scale+" · start "+first+" · step "+step},signal:Array.from(vars.values(),({name,wave})=>({name,wave}))};
+  parseWaveForm(JSON.stringify(model));
+  return model;
+}
+
+export function waveWindow(rows:{wave:string;name?:string;data?:string|string[]}[],start:number){
+  return rows.map(row=>{
+    const previous=row.wave.slice(0,start);
+    const state=previous.replace(/[.|]+$/,"").slice(-1)||"x";
+    const wave=row.wave.slice(start,start+64)||"x";
+    const labels=typeof row.data==="string"?row.data.split(/\s+/):row.data;
+    const inherited=wave.startsWith(".")?state:"";
+    const skip=(previous.match(/[=2-9]/g)?.length??0)-Number(/[=2-9]/.test(inherited));
+    return {name:row.name,wave:inherited?state+wave.slice(1):wave,data:labels?.slice(Math.max(0,skip))};
+  });
+}

@@ -589,3 +589,11 @@ test("repeated equations locate by token position",()=>{
   assert.deepEqual(formulaAt("$x$ $x$",5),{start:4,end:7});
   assert.equal(formulaAt("\x60$x$\x60 $x$",2),undefined);
 });
+
+import {importVcd,waveWindow} from "../src/document/wave-form";
+test("VCD samples retain values across skipped ticks",()=>{
+ const src="$scope module top $end $var wire 1 ! clk $end $enddefinitions $end\n#0 0! #2 1! #5 0!";
+ assert.deepEqual(importVcd(src,1,2,4).signal,[{name:"top.clk",wave:"010."}]);
+ assert.throws(()=>importVcd(src,1,0,4));
+ assert.equal(waveWindow([{wave:"01..."}],3)[0]!.wave,"1.");
+});

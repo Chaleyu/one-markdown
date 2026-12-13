@@ -1,5 +1,5 @@
 import { renderWaveDrom } from "../renderers/wavedrom";
-import { validateField, timedClock, protocolLanes, moveEdge, busLane, laneTime, editPeriods, parseWaveForm, nextLogic, fieldRanges } from "../document/wave-form";
+import { waveWindow,validateField, timedClock, protocolLanes, moveEdge, busLane, laneTime, editPeriods, parseWaveForm, nextLogic, fieldRanges } from "../document/wave-form";
 declare function acquireVsCodeApi(): {postMessage(data: unknown): void};
 const host = acquireVsCodeApi();
 const apply = document.querySelector<HTMLButtonElement>("#apply")!;
@@ -98,7 +98,7 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
   }
   const unit=document.createElement("select");
   if(signal){
-    for(const u of [zh?"周期":"cycles","ps","ns","µs","ms","s"])unit.add(new Option(u,u));
+    for(const u of [zh?"周期":"cycles","fs","ps","ns","µs","ms","s"])unit.add(new Option(u,u));
     unit.onchange=()=>grid();
     unit.title=zh?"每基础周期的单位":"Unit per base cycle";
     const cycles=document.createElement("input"),period=document.createElement("input"),bus=document.createElement("input");
@@ -140,7 +140,7 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
       for(let n=1;n<=items.length;n++){
         const i=(found+n)%items.length;
         if(items[i]!.value.toLowerCase().includes(search.value.trim().toLowerCase())){
-          found=i;firstRow=24*Math.floor(i/24);grid();items[i]!.focus();items[i]!.select();measurement.textContent=items[i]!.value;return;
+          found=i;firstRow=24*Math.floor(i/24);preview();items[i]!.focus();items[i]!.select();measurement.textContent=items[i]!.value;return;
         }
       }
       measurement.textContent=zh?"未找到信号":"No matching signal";
@@ -156,6 +156,17 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
     });
     const warn=()=>document.querySelector("output")!.textContent=zh?
       "请检查选区、波形长度和 data/node 标注。":"Check selection, wave length and data/node labels.";
+    for(const delta of [-1,1])tool("shift"+delta,delta<0?"← −1":"→ +1",()=>{
+      const box=bounds();if(!box)return warn();
+      const group=leaves().slice(box.top,box.bottom+1);
+      if(group.some(r=>r.node||r.data||!/^[01xz][01xz.]+$/.test(r.wave)))return warn();
+      record();
+      for(const lane of group){
+        const w=lane.wave;
+        lane.wave=delta>0?"x"+w.slice(0,-1):(w[1]==="."?w[0]:w[1])+w.slice(2)+".";
+      }
+      draw();
+    });
     tool("copy",zh?"复制波形":"Copy wave",()=>{
       const box=bounds();
       if(!box)return warn();
@@ -177,8 +188,8 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
       origin=cursor=undefined;
       draw();
     });
-    tool("upRows",zh?"上 24 行":"↑ 24 rows",()=>{firstRow=Math.max(0,firstRow-24);grid();});
-    tool("downRows",zh?"下 24 行":"↓ 24 rows",()=>{firstRow+=24;grid();});
+    tool("upRows",zh?"上 24 行":"↑ 24 rows",()=>{firstRow=Math.max(0,firstRow-24);preview();});
+    tool("downRows",zh?"下 24 行":"↓ 24 rows",()=>{firstRow+=24;preview();});
     tool("prev","◀ 64",()=>{start=Math.max(0,start-64);preview();});
     tool("next","64 ▶",()=>{start+=64;preview();});
     for(const step of [-20,20]) tool(step>0?"in":"out",step>0?"+":"−",()=>{
@@ -327,8 +338,11 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
       grid();
       parseWaveForm(text);
       if(signal && (text.length>100000 || leaves().reduce((n,r)=>n+r.wave.length*(r.period??1),0)>16384)){
-        image.removeAttribute("src");
-        status.textContent=zh?"大型波形仅显示分区网格，未验证完整 SVG":"Large waveform: grid only, full SVG not validated";
+        const windowed=waveWindow(leaves().slice(firstRow,firstRow+24),start);
+        const local=renderWaveDrom(JSON.stringify({signal:windowed}),{idPrefix:"local",theme:"light"});
+        if(local.ok)image.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(local.svg);
+        else image.removeAttribute("src");
+        status.textContent=zh?"局部逻辑预览，省略时序缩放、相位和连线":"Local logic preview without scaling, phase or edges";
         apply.disabled=false;
         return;
       }

@@ -11,7 +11,7 @@ import { writingStatus } from "./writing-status";
 import { navigateEquations } from "./equations";
 import { spreadsheetFile } from "./spreadsheet";
 import { editSourceTable } from "./table-editing-service";
-import {registerCode,waveBody, registerTable, tableRegister} from "../document/wave-form";
+import {importVcd,registerCode,waveBody, registerTable, tableRegister} from "../document/wave-form";
 import { gridSnapshot, activeCell, columnSummary } from "../document/table-editing";
 import { sectionCommand } from "./sections";
 import { anchorDestination, planLinkRepair } from "../document/local-links";
@@ -27,6 +27,7 @@ import { showActions } from "./actions";
 
 export function registerWritingTools(context: vscode.ExtensionContext,exportSource:()=>Promise<void>) {
   return vscode.Disposable.from(
+    vscode.commands.registerCommand("mde.wavedrom.importVcd", vcdWindow),
     registerImagePaste(),
     vscode.commands.registerCommand("mde.wavedrom.exportRegister", exportRegister),
     vscode.commands.registerCommand("mde.exportSource", exportSource),
@@ -468,4 +469,19 @@ async function exportRegister(){
     const content=registerCode(body.text,c?"c":"sv");
     await vscode.window.showTextDocument(await vscode.workspace.openTextDocument({language:c?"c":"systemverilog",content}),vscode.ViewColumn.Beside);
   }catch(error){void vscode.window.showWarningMessage(String(error));}
+}
+
+async function vcdWindow(){
+  const uri=(await vscode.window.showOpenDialog({filters:{VCD:["vcd"]},canSelectMany:false}))?.[0];
+  if(uri?.scheme!=="file")return;
+  const input=await vscode.window.showInputBox({title:vscode.env.language==="zh-cn"?"起始时间、步长、采样点数（最多 1024）":"Start tick, step, samples (max 1024)",value:"0,1,64"});
+  if(!input)return;
+  try{
+    if(!/^\d+\s*,\s*\d+\s*,\s*\d+$/.test(input))throw Error("Expected start,step,count");
+    if((await vscode.workspace.fs.stat(uri)).size>4194304)throw Error("VCD limit 4 MiB");
+    const [a,b,c]=input.split(",").map(Number);
+    const model=importVcd(new TextDecoder().decode(await vscode.workspace.fs.readFile(uri)),a!,b!,c!);
+    const content="~~~wavedrom\n"+JSON.stringify(model,null,2)+"\n~~~";
+    await vscode.window.showTextDocument(await vscode.workspace.openTextDocument({language:"markdown",content}),vscode.ViewColumn.Beside);
+  }catch(e){void vscode.window.showWarningMessage(String(e));}
 }

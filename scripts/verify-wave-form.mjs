@@ -61,7 +61,7 @@ const acquireVsCodeApi = () => ({postMessage(m) {
   } else {
     const result = JSON.parse(m.text);
     if(result.signal?.length===100){
-      if(result.signal[99].wave.at(-1)==="x"&&result.signal[98].wave.at(-1)===".")document.title="pass";
+      if(document.querySelector("img").naturalWidth&&result.signal[99].wave.at(-1)==="x"&&result.signal[98].wave.at(-1)===".")document.title="pass";
       return;
     }
     const ok = result.signal ? result.signal[0][1].wave === "111." :
