@@ -155,5 +155,6 @@
   "setting.chineseHints": "Check plain Chinese prose, units and preferred terms. Apply suggestions individually with Quick Fix.",
   "command.exportPreview": "Preview PDF without Saving",
   "setting.mde.export.figureList": "Include a linked directory of numbered figures and tables in the PDF.",
-  "setting.mde.export.chapterFigures": "Number PDF figures and tables within each top-level chapter."
+  "setting.mde.export.chapterFigures": "Number PDF figures and tables within each top-level chapter.",
+  "command.exportProfiles": "Manage PDF Layout Profiles"
 }

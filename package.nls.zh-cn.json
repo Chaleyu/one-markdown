@@ -155,5 +155,6 @@
   "setting.chineseHints": "检查纯文本中的中文混排、单位和术语。通过快速修复逐项应用。",
   "command.exportPreview": "预览 PDF（不保存）",
   "setting.mde.export.figureList": "在 PDF 中加入带链接的图表目录。",
-  "setting.mde.export.chapterFigures": "按一级标题分别为 PDF 图表编号。"
+  "setting.mde.export.chapterFigures": "按一级标题分别为 PDF 图表编号。",
+  "command.exportProfiles": "管理 PDF 排版方案"
 }

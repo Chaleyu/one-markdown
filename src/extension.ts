@@ -121,6 +121,7 @@ const pdfExportService = new PdfExportService({
 });
 
 import { chineseHints } from "./extension/chinese-hints";
+import { activeLayout,layouts } from "./extension/profile";
 import { previewPdf } from "./extension/pdf-preview";
 import { registerExplorer } from "./extension/explorer";
 
@@ -143,6 +144,7 @@ export function activate(context: vscode.ExtensionContext): MdeExtensionApi {
     registerWaveInput(context),
     vscode.commands.registerCommand("mde.wavedrom.editForm", () => editWaveForm(context)),
     registerWritingTools(context),
+    vscode.commands.registerCommand("mde.exportProfiles",()=>layouts(context.workspaceState,exportPaperOverrides)),
     vscode.commands.registerCommand("mde.exportPreview", async () => {
       const document = await resolveMarkdownDocument(undefined);
       if(!document)return;
@@ -633,7 +635,7 @@ function exportPdfWithHost(
   const host = getExportHost(exportHostContext ?? currentContext());
   return host.exportPdf(
     document,
-    exportPaperOverrides(),
+    {...exportPaperOverrides(),...activeLayout(exportHostContext?.workspaceState)},
     {
       token,
       chapters,

@@ -1,3 +1,4 @@
+import { reviewChanges } from "./diff";
 import { CatalogCache } from "../document/catalog";
 import { analyze } from "./writing-worker";
 import * as vscode from "vscode";
@@ -72,10 +73,8 @@ export async function workspaceIndex(document: vscode.TextDocument, root: string
     return;
   }
   const accept = vscode.l10n.t("Apply workspace edit");
-  const choice = await vscode.window.showWarningMessage(
-    vscode.l10n.t("Apply changes to {0} of {1} indexed files? Excluded files are not checked.",changes.size,count),
-    {modal:true,detail:[...changes].map(([file,p]) => path.relative(root,file) + " (" + p.edits.length + ")").join("\n")},accept);
-  if (choice !== accept) return;
+  if (!await reviewChanges(root,[...changes].map(([file,data])=>({file,...data})),
+    vscode.l10n.t("Apply changes to {0} of {1} indexed files? Excluded files are not checked.",changes.size,count),accept)) return;
   const edit = new vscode.WorkspaceEdit();
   const opened = [];
   for (const [file,{text,edits}] of changes) {

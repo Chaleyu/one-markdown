@@ -28,6 +28,7 @@ test("contributes the expected commands and Markdown Editor menus", async () => 
   assert.deepEqual(
     manifest.contributes.commands.map(item => item.command),
     [
+      "mde.exportProfiles",
       "mde.exportPreview",
       "mde.table.grid",
       "mde.wavedrom.removeTemplate",
@@ -596,4 +597,12 @@ test("checks runtime translation coverage and formatting arguments", async () =>
     assert.ok(messages[key]?.trim(), key);
     assert.deepEqual(args(messages[key]), args(key), key);
   }
+});
+
+test("optional PDF and grid bundles fit their independent budgets and ship notices",async()=>{
+  for(const [asset,limit] of [["pdf-preview.mjs",2*1024*1024],["table-grid.js",32*1024]] as const){
+    assert.ok((await readFile("out/"+asset)).length<=limit,asset);
+  }
+  assert.match(await readFile("assets/licenses/PDF.js-LICENSE.txt","utf8"),/Apache License/);
+  assert.ok((await readFile(".vscodeignore","utf8")).includes("!assets/licenses/PDF.js-LICENSE.txt"));
 });

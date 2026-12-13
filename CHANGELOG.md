@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.3.10 - 2026-12-13
+
+- Inspect planned Markdown changes in native diffs. Save and select workspace PDF layout profiles. Improve keyboard labels and verify optional bundle sizes.
+
 ## 0.3.9 - 2026-12-13
 
 - Preview compiled PDFs offline in memory. Export linked lists of managed captions, chapter-relative figure numbers and explicit page breaks.

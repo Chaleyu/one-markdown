@@ -248,5 +248,13 @@
   "Number and unit spacing": "数值和单位间距",
   "Chinese punctuation": "中文标点",
   "Preferred terminology": "推荐术语",
-  "PDF preview": "PDF 预览"
+  "PDF preview": "PDF 预览",
+  "Preview changes": "预览修改",
+  "Apply all changes": "应用全部修改",
+  "Review proposed changes": "检查拟修改内容",
+  "Save layout from current settings": "从当前设置保存排版方案",
+  "Follow current settings": "跟随当前设置",
+  "Delete a layout": "删除排版方案",
+  "Name this layout": "为排版方案命名",
+  "Active PDF layout: {0}": "当前 PDF 排版方案为 {0}"
 }

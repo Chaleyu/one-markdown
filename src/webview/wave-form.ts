@@ -271,6 +271,7 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
         for (const delta of [-1, 1, 0]) {
           const button = document.createElement("button");
           button.textContent = delta === -1 ? "↑" : delta ? "↓" : zh ? "删除" : "Remove";
+          button.setAttribute("aria-label",(delta===-1 ? zh?"上移":"Move up" : delta ? zh?"下移":"Move down" : zh?"删除":"Remove")+" "+(row.name||i+1));
           button.disabled = i + delta < Number(depth > 0) || i + delta >= rows.length || rows.length === 1 + Number(depth > 0);
           button.onclick = () => {
             rows.splice(i, 1);

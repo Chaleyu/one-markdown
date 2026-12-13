@@ -1,3 +1,4 @@
+import { reviewChanges } from "./diff";
 import * as vscode from "vscode";
 import path from "node:path";
 import { lstat, realpath } from "node:fs/promises";
@@ -36,8 +37,8 @@ export async function renameImage(root:string) {
     return {file,text,edits};
   });
   const ok = vscode.l10n.t("Rename image");
-  if (await vscode.window.showWarningMessage(vscode.l10n.t("Rename {0} to {1} and update {2} files? Only indexed Markdown links are included.",
-    path.basename(from),path.basename(to),plans.length),{modal:true,detail:plans.map(p=>path.relative(root,p.file)).join("\n")},ok)!==ok) return;
+  if (!await reviewChanges(root,plans,vscode.l10n.t("Rename {0} to {1} and update {2} files? Only indexed Markdown links are included.",
+    path.basename(from),path.basename(to),plans.length),ok)) return;
   const edit = new vscode.WorkspaceEdit();
   const docs = [];
   for (const {file,text,edits} of plans) {

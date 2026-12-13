@@ -26,6 +26,21 @@ window.addEventListener("message",({data})=>{
     const th=document.createElement("th");row.append(th);th.textContent=label;
     if(n<0)return;
     th.draggable=true;
+    th.tabIndex=0;
+    th.title=zh?"Alt 加方向键移动":"Alt + arrow keys to move";
+    th.onkeydown=e=>{
+      const move=axis==="row"?["ArrowUp","ArrowDown"]:["ArrowLeft","ArrowRight"];
+      const direction=move.indexOf(e.key);
+      if(!e.altKey || direction<0)return;
+      const to=n+(direction===0?-1:1);
+      if(to<(axis==="row"?1:0) || to>=(axis==="row"?values.length:order.length))return;
+      e.preventDefault();
+      function swap<T>(items:T[]){[items[n],items[to]]=[items[to]!,items[n]!];}
+      if(axis==="row")swap(values);
+      else{swap(order);values.forEach(swap);}
+      draw();
+      (axis==="row"?table.rows[to+1]?.cells[0]:table.rows[0]?.cells[to+1])?.focus();
+    };
     th.ondragstart=e=>{drag={axis,n};e.dataTransfer?.setData("text/plain",label);};
     th.ondragend=()=>{drag=undefined;};
     th.ondragover=e=>{if(drag?.axis===axis)e.preventDefault();};
