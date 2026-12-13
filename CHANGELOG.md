@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.6.4 - 2026-12-13
+
+- Pad reserved bits, edit register enums and generate C or SystemVerilog constants.
+
 ## 0.6.3 - 2026-12-13
 
 - Shift-drag binary edges, configure clock high time and phase and insert five protocol examples.

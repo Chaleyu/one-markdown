@@ -1,5 +1,5 @@
 import { renderWaveDrom } from "../renderers/wavedrom";
-import { timedClock, protocolLanes, moveEdge, busLane, laneTime, editPeriods, parseWaveForm, nextLogic, fieldRanges } from "../document/wave-form";
+import { validateField, timedClock, protocolLanes, moveEdge, busLane, laneTime, editPeriods, parseWaveForm, nextLogic, fieldRanges } from "../document/wave-form";
 declare function acquireVsCodeApi(): {postMessage(data: unknown): void};
 const host = acquireVsCodeApi();
 const apply = document.querySelector<HTMLButtonElement>("#apply")!;
@@ -11,7 +11,7 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
   const identity = new WeakMap<object,number>();
   const leaves = () => rows.flat(Infinity).filter(row => typeof row === "object");
   leaves().forEach((row,i) => identity.set(row,i));
-  const columns = signal ? ["name", "wave", "data", "node", "period", "phase"] : ["name", "bits", "access","reset"];
+  const columns = signal ? ["name", "wave", "data", "node", "period", "phase"] : ["name", "bits", "access","reset","enum"];
   document.getElementById("note")!.textContent = zh ? "结构修改需确认重排。数组形式的 data 使用 JSON 数组。" :
     "Structural changes require confirmation. Enter array data as a JSON array.";
   apply.textContent = zh ? "应用到源码" : "Apply to source";
@@ -79,6 +79,22 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
     if(!origin||!cursor)return;
     return {top:Math.min(origin[0],cursor[0]),bottom:Math.max(origin[0],cursor[0]),
       left:Math.min(origin[1],cursor[1]),right:Math.max(origin[1],cursor[1])};
+  }
+  if(!signal){
+    const width=document.createElement("select");
+    for(const n of [8,16,32,64])width.add(new Option(n+" bit",String(n)));
+    width.value=String(initial.config?.bits??32);
+    toolbar.append(width);
+    tool("reserved",zh?"补齐保留位":"Pad reserved bits",()=>{
+      const bits=Number(width.value);
+      if(!bits||rows.some(row=>!Number.isInteger(row.bits)||row.bits<1))return;
+      const remaining=bits-fieldRanges(rows).total;
+      if(remaining<0||remaining>0&&rows.length>=128){
+        document.querySelector("output")!.textContent=zh?"字段超出容量":"Fields exceed capacity";return;
+      }
+      if(remaining)rows.push({name:"Reserved",access:"reserved",bits:remaining});
+      initial.config={...initial.config,bits};draw();
+    });
   }
   const unit=document.createElement("select");
   if(signal){
@@ -361,10 +377,21 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
           if (key === "wave" || key === "bits") input.dataset[key] = "";
           input.type = numeric ? "number" : "text";
           input.step = key === "bits" ? "1" : "any";
-          input.value = Array.isArray(row[key]) ? JSON.stringify(row[key]) : String(row[key] ?? "");
+          input.value = (key==="enum"&&row[key]!=null)||Array.isArray(row[key]) ? JSON.stringify(row[key]) : String(row[key] ?? "");
           input.oninput = () => {
             input.setCustomValidity("");
-            if (key === "data" && input.value.trimStart().startsWith("[")) {
+            if(key==="enum"){
+              if(!input.value.trim())delete row.enum;
+              else try{
+                const parsed=JSON.parse(input.value);
+                if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))throw Error();
+                for(const v of Object.values(parsed)){
+                  if(typeof v!=="number"&&typeof v!=="string"||!Number.isInteger(row.bits)||row.bits<1||row.bits>1024)throw Error();
+                  validateField({bits:row.bits,reset:v});
+                }
+                row.enum=parsed;
+              }catch{input.setCustomValidity(zh?"请输入位宽内的 JSON 枚举对象":"Enter a JSON enum within field width");input.reportValidity();apply.disabled=true;return;}
+            }else if (key === "data" && input.value.trimStart().startsWith("[")) {
               try {
                 const data = JSON.parse(input.value);
                 if (!Array.isArray(data) || !data.every(x => typeof x === "string")) throw new Error();

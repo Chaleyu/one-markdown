@@ -5,6 +5,7 @@ const path = require("node:path");
 const vscode = require("vscode");
 
 const commandIds = [
+  "mde.wavedrom.exportRegister",
   "mde.exportSource",
   "mde.workspace.bookTools",
   "mde.images.convert",

@@ -173,5 +173,6 @@
   "command.equations.edit": "编辑或插入 LaTeX 公式",
   "command.images.convert": "批量缩放与转换本地图片",
   "command.workspace.bookTools": "管理章节和全书引用",
-  "command.exportSource": "导出 Typst 源码和资源"
+  "command.exportSource": "导出 Typst 源码和资源",
+  "command.wavedrom.exportRegister": "生成寄存器代码常量"
 }

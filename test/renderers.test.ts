@@ -558,3 +558,11 @@ for(const p of ["SPI","I2C","UART","AXI","APB"])test(p+" timing example",()=>{
   parseWaveForm(text);
   assert.ok(renderWaveDrom(text,{idPrefix:"bus"}).ok);
 });
+
+import {registerCode} from "../src/document/wave-form";
+test("register constants preserve wide masks, offsets and enumerations",()=>{
+  const text="{config:{bits:64},reg:[{bits:60,name:'Reserved'},{name:'mode',bits:4,enum:{run:3}}]}";
+  assert.match(registerCode(text,"c"),/REG_MODE_MASK UINT64_C\(0xF000000000000000\)/);
+  assert.match(registerCode(text,"sv"),/REG_MODE_RUN = 64'h3000000000000000/);
+  assert.throws(()=>registerCode(text.replace("run:3","run:16"),"sv"));
+});

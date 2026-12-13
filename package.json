@@ -3,7 +3,7 @@
   "displayName": "One Markdown",
   "icon": "media/icon.png",
   "description": "%description%",
-  "version": "0.6.3",
+  "version": "0.6.4",
   "l10n": "./l10n",
   "publisher": "chale",
   "license": "MIT",
@@ -129,7 +129,8 @@
     "onCommand:mde.equations.edit",
     "onCommand:mde.images.convert",
     "onCommand:mde.workspace.bookTools",
-    "onCommand:mde.exportSource"
+    "onCommand:mde.exportSource",
+    "onCommand:mde.wavedrom.exportRegister"
   ],
   "main": "./out/extension.cjs",
   "contributes": {
@@ -147,6 +148,12 @@
       "./out/preview.js"
     ],
     "commands": [
+      {
+        "command": "mde.wavedrom.exportRegister",
+        "title": "%command.wavedrom.exportRegister%",
+        "category": "One Markdown",
+        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
+      },
       {
         "command": "mde.exportSource",
         "title": "%command.exportSource%",
@@ -754,6 +761,10 @@
     ],
     "menus": {
       "commandPalette": [
+        {
+          "command": "mde.wavedrom.exportRegister",
+          "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
+        },
         {
           "command": "mde.exportSource",
           "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"

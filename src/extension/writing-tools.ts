@@ -11,7 +11,7 @@ import { writingStatus } from "./writing-status";
 import { navigateEquations } from "./equations";
 import { spreadsheetFile } from "./spreadsheet";
 import { editSourceTable } from "./table-editing-service";
-import {waveBody, registerTable, tableRegister} from "../document/wave-form";
+import {registerCode,waveBody, registerTable, tableRegister} from "../document/wave-form";
 import { gridSnapshot, activeCell, columnSummary } from "../document/table-editing";
 import { sectionCommand } from "./sections";
 import { anchorDestination, planLinkRepair } from "../document/local-links";
@@ -27,6 +27,7 @@ import { showActions } from "./actions";
 
 export function registerWritingTools(context: vscode.ExtensionContext,exportSource:()=>Promise<void>) {
   return vscode.Disposable.from(
+    vscode.commands.registerCommand("mde.wavedrom.exportRegister", exportRegister),
     vscode.commands.registerCommand("mde.exportSource", exportSource),
     vscode.commands.registerCommand("mde.workspace.bookTools", ()=>bookTools(context.workspaceState)),
     vscode.commands.registerCommand("mde.images.convert", ()=>convertImages(context)),
@@ -451,5 +452,19 @@ async function convertRegister(){
     const wave=waveBody(text,active.line);
     const content=wave?registerTable(wave.text):tableRegister(gridSnapshot(text,document.offsetAt(active))?.values??[]);
     await vscode.window.showTextDocument(await vscode.workspace.openTextDocument({language:"markdown",content}),vscode.ViewColumn.Beside);
+  }catch(error){void vscode.window.showWarningMessage(String(error));}
+}
+
+async function exportRegister(){
+  const editor=activeSourceEditor();
+  if(!editor)return;
+  try{
+    const body=waveBody(editor.document.getText(),editor.selection.active.line);
+    if(!body)throw Error("Expected WaveDrom register");
+    const language=await vscode.window.showQuickPick(["C Header","SystemVerilog"]);
+    if(!language)return;
+    const c=language==="C Header";
+    const content=registerCode(body.text,c?"c":"sv");
+    await vscode.window.showTextDocument(await vscode.workspace.openTextDocument({language:c?"c":"systemverilog",content}),vscode.ViewColumn.Beside);
   }catch(error){void vscode.window.showWarningMessage(String(error));}
 }

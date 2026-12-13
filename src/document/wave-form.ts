@@ -252,3 +252,38 @@ export function protocolLanes(name:string){
     default:throw Error("Unknown protocol");
   }
 }
+
+export function registerCode(source:string,language:"c"|"sv"){
+  const {reg,config}=parseWaveForm(source);
+  if(!reg)throw Error("Expected register");
+  const {total,fields}=fieldRanges(reg);
+  const width=config?.bits??total;
+  if(!Number.isInteger(width)||width>64||width<total)throw Error("Code export requires a register of 1–64 bits");
+  const ids=new Set<string>();
+  const out=language==="c"?["#pragma once","#include <stdint.h>"]:[];
+  function declare(name:string,value:bigint){
+    if(ids.has(name))throw Error("Duplicate field or enum: "+name);
+    ids.add(name);
+    const hex=value.toString(16).toUpperCase();
+    out.push(language==="c"?"#define "+name+" UINT64_C(0x"+hex+")":
+      "localparam logic ["+(width-1)+":0] "+name+" = "+width+"'h"+hex+";");
+  }
+  fields.forEach(({low},i)=>{
+    const field=reg[i];
+    if(/^reserved$/i.test(field.access)||/^reserved$/i.test(field.name))return;
+    if(typeof field.name!=="string"||!/^[a-zA-Z]\w*$/.test(field.name))throw Error("Use ASCII field identifiers");
+    const key="REG_"+field.name.toUpperCase();
+    declare(key+"_SHIFT",BigInt(low));
+    declare(key+"_MASK",((1n<<BigInt(field.bits))-1n)<<BigInt(low));
+    if(field.reset!=null)declare(key+"_RESET",BigInt(field.reset)<<BigInt(low));
+    if(field.enum!=null){
+      if(typeof field.enum!=="object"||Array.isArray(field.enum))throw Error("Expected enum object");
+      for(const [label,value] of Object.entries(field.enum)){
+        if(!/^[A-Za-z]\w*$/.test(label)||typeof value!=="number"&&typeof value!=="string")throw Error("Invalid enum");
+        validateField({bits:field.bits,reset:value});
+        declare(key+"_"+label.toUpperCase(),BigInt(value)<<BigInt(low));
+      }
+    }
+  });
+  return out.join("\n")+"\n";
+}
