@@ -3,7 +3,7 @@
   "displayName": "One Markdown",
   "icon": "media/icon.png",
   "description": "%description%",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "l10n": "./l10n",
   "publisher": "chale",
   "license": "MIT",
@@ -81,7 +81,9 @@
     "onCommand:mde.heading.copyLink",
     "onCommand:mde.heading.insertLink",
     "onCommand:mde.section.up",
-    "onCommand:mde.section.down"
+    "onCommand:mde.section.down",
+    "onCommand:mde.table.sortAscending",
+    "onCommand:mde.table.sortDescending"
   ],
   "main": "./out/extension.cjs",
   "contributes": {
@@ -99,6 +101,18 @@
       "./out/preview.js"
     ],
     "commands": [
+      {
+        "command": "mde.table.sortDescending",
+        "title": "%command.table.sortDescending%",
+        "category": "One Markdown",
+        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
+      },
+      {
+        "command": "mde.table.sortAscending",
+        "title": "%command.table.sortAscending%",
+        "category": "One Markdown",
+        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
+      },
       {
         "command": "mde.section.down",
         "title": "%command.section.down%",
@@ -425,6 +439,14 @@
     "menus": {
       "commandPalette": [
         {
+          "command": "mde.table.sortDescending",
+          "when": "oneMarkdown.tableEditingContext"
+        },
+        {
+          "command": "mde.table.sortAscending",
+          "when": "oneMarkdown.tableEditingContext"
+        },
+        {
           "command": "mde.section.down",
           "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
         },
@@ -693,6 +715,14 @@
         },
         {
           "command": "mde.table.alignRight",
+          "when": "oneMarkdown.tableEditingContext"
+        },
+        {
+          "command": "mde.table.sortAscending",
+          "when": "oneMarkdown.tableEditingContext"
+        },
+        {
+          "command": "mde.table.sortDescending",
           "when": "oneMarkdown.tableEditingContext"
         }
       ],

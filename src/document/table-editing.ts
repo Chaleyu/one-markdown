@@ -7,6 +7,7 @@ import { preferredLineEnding, splitTextLines, type ReplacementEdit } from "./tex
 
 export type TableAlignment = "left" | "center" | "right";
 export type TableEditOperation =
+  | { readonly kind: "sort"; readonly direction: "ascending" | "descending" }
   | { readonly kind: "insert-row"; readonly side: "before" | "after" }
   | { readonly kind: "delete-row" }
   | { readonly kind: "insert-column"; readonly side: "before" | "after" }
@@ -318,7 +319,35 @@ export function planTableEdit(
   const { row, column, columnCount } = context;
   let cursorRow = row;
   let cursorColumn = column;
+  let sortedLines: string[] | undefined;
   switch (operation.kind) {
+    case "sort": {
+      if (operation.direction !== "ascending" && operation.direction !== "descending") {
+        return reject("Invalid sort direction.");
+      }
+      const direction = operation.direction === "ascending" ? 1 : -1;
+      const body = rows.slice(2).map((entry, index) => ({
+        entry, index: index + 2, key: entry.cells[column]!.trim()
+      }));
+      const numeric = body.every(({ key }) =>
+        !key || (/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(key) && Number.isFinite(Number(key))));
+      const collator = new Intl.Collator("en", { numeric: true, sensitivity: "accent" });
+      body.sort((a, b) => {
+        if (!a.key || !b.key) return Number(!a.key) - Number(!b.key);
+        const comparison = numeric ? Number(a.key) - Number(b.key) : collator.compare(a.key, b.key);
+        return direction * comparison;
+      });
+      const lines = splitTextLines(text);
+      sortedLines = lines.slice(table.startLine, table.endLine).map(line => line.content);
+      for (const [index, item] of body.entries()) {
+        const target = index + 2;
+        if (row === item.index) cursorRow = target;
+        const original = lines[table.startLine + item.index]!.content;
+        sortedLines[target] = rows[target]!.prefix + original.slice(item.entry.prefix.length);
+        rows[target] = { prefix: rows[target]!.prefix, cells: item.entry.cells };
+      }
+      break;
+    }
     case "insert-row": {
       if (operation.side !== "before" && operation.side !== "after") return reject("Invalid row insertion side.");
       if (rows.length >= MAX_TABLE_LINES) return reject(`Tables are limited to ${MAX_TABLE_LINES} editable source lines.`);
@@ -361,14 +390,21 @@ export function planTableEdit(
   const first = lines[table.startLine]!;
   const last = lines[table.endLine - 1]!;
   const eol = first.ending || preferredLineEnding(text);
-  const logical = rows.map(value => `| ${value.cells.join(" | ")} |`).join(eol);
-  const formatted = formatMarkdownTables(logical);
-  if (formatted.tableCount !== 1 || formatted.skippedTableCount !== 0) {
-    return reject("The table formatter cannot safely format this table.");
+  let replacement: string;
+  if (sortedLines) {
+    replacement = sortedLines.map((value, index) =>
+      value + (index + 1 === rows.length ? "" : lines[table.startLine + index]!.ending)
+    ).join("");
+  } else {
+    const logical = rows.map(value => `| ${value.cells.join(" | ")} |`).join(eol);
+    const formatted = formatMarkdownTables(logical);
+    if (formatted.tableCount !== 1 || formatted.skippedTableCount !== 0) {
+      return reject("The table formatter cannot safely format this table.");
+    }
+    const formattedLines = splitTextLines(formatted.text);
+    if (formattedLines.length !== rows.length) return reject("Formatting changed the table row structure.");
+    replacement = formattedLines.map((line, index) => rows[index]!.prefix + line.content).join(eol);
   }
-  const formattedLines = splitTextLines(formatted.text);
-  if (formattedLines.length !== rows.length) return reject("Formatting changed the table row structure.");
-  const replacement = formattedLines.map((line, index) => rows[index]!.prefix + line.content).join(eol);
   const next = text.slice(0, first.start) + replacement + text.slice(last.contentEnd);
   const checked = parseTables(next);
   const nextTable = checked?.tables.find(value => value.startLine === table.startLine);

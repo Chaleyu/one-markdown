@@ -315,3 +315,27 @@ test("updates a cached table from one bounded local edit without a full reparse"
     }
   ), false);
 });
+
+test("stable numeric column sort preserves raw rows, header, alignment and cursor identity", () => {
+  const header = "| Name | n |\r\n|:---|---:|\r\n";
+  const body = ["|a| 10 |", "|b | -2.5 |", "| c |10.0|", "| d | |"];
+  const { output, result } = edit(header + body.join("\r\n"), "10 ", { kind: "sort", direction: "ascending" });
+  assert.equal(output, header + [body[1], body[0], body[2], body[3]].join("\r\n"));
+  assert.equal(result.context.row, 3);
+  const descending = edit(output, " n ", { kind: "sort", direction: "descending" });
+  assert.equal(descending.output, header + [body[0], body[2], body[1], body[3]].join("\r\n"));
+});
+
+test("natural sort keeps escaped pipes and ignores surrounding source", () => {
+  const source = "# T\n\n|id|value|\n|---|---|\n|file10|a\\|b|\n|file2|c|\n\nend";
+  const sort = { kind: "sort", direction: "ascending" } as const;
+  const { output } = edit(source, "file10", sort);
+  assert.equal(output, source.replace("|file10|a\\|b|\n|file2|c|", "|file2|c|\n|file10|a\\|b|"));
+  assert.deepEqual(edit(output, "file2", sort).result.edits, []);
+});
+
+test("sorting refuses fenced table examples", () => {
+  const text = "~~~\n" + fixture + "\n~~~";
+  const start = text.indexOf("one");
+  assert.equal(planTableEdit(text, { start, end: start }, { kind: "sort", direction: "ascending" }).ok, false);
+});

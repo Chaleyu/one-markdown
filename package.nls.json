@@ -102,5 +102,7 @@
   "command.heading.copyLink": "Copy Heading Link",
   "command.heading.insertLink": "Insert Heading Link",
   "command.section.up": "Move Section Up",
-  "command.section.down": "Move Section Down"
+  "command.section.down": "Move Section Down",
+  "command.table.sortAscending": "Sort Table by Column Ascending",
+  "command.table.sortDescending": "Sort Table by Column Descending"
 }

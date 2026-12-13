@@ -102,5 +102,7 @@
   "command.heading.copyLink": "复制标题链接",
   "command.heading.insertLink": "插入标题链接",
   "command.section.up": "上移当前章节",
-  "command.section.down": "下移当前章节"
+  "command.section.down": "下移当前章节",
+  "command.table.sortAscending": "按当前列升序排列表格",
+  "command.table.sortDescending": "按当前列降序排列表格"
 }
