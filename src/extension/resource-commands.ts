@@ -1,3 +1,4 @@
+import { imageReferences } from "../document/catalog";
 import { imagePrefix } from "../document/png";
 import { renameImage } from "./rename-image";
 import { reviewChanges } from "./diff";
@@ -278,3 +279,35 @@ async function organize(document: vscode.TextDocument, root: string, prefix?: st
 }
 
 export { scanWorkspace } from "./workspace-index";
+
+export async function browseImages(document:vscode.TextDocument){
+  const folder=vscode.workspace.getWorkspaceFolder(document.uri);
+  if(!vscode.workspace.isTrusted||folder?.uri.scheme!=="file")return vscode.window.showWarningMessage(vscode.l10n.t("Open a trusted local workspace folder."));
+  const root=folder.uri.fsPath,zh=vscode.env.language==="zh-cn";
+  try{
+    const report=await inventory(root);
+    const records=await scan(vscode.l10n.t("Indexing Markdown files"),token=>scanWorkspace(root,token));
+    const index=imageReferences(root,records),unused=new Set(report.candidates),duplicates=new Set(report.duplicates.flat());
+    const files=[...new Set([...report.sizes.keys(),...index.keys()])];
+    const items=files.map(file=>{
+      const refs=index.get(file)??[],size=report.sizes.get(file);
+      const categories=[true,refs.some(r=>r.file===document.uri.fsPath),duplicates.has(file),unused.has(file),size===undefined,(size??0)>=1048576];
+      return {file,refs,size,categories,label:path.relative(root,file),description:(size===undefined?"?":(size/1024).toFixed(1)+" KiB")+" · "+refs.length+(zh?" 处引用":" references"),
+        iconPath:size!==undefined&&size<=1048576&&/\.(png|jpe?g|webp)$/i.test(file)?vscode.Uri.file(file):undefined};
+    }).sort((a,b)=>(b.size??0)-(a.size??0));
+    const names=zh?["全部图片","当前文档","重复图片","可能未使用","未索引或缺失","大于等于 1 MiB"]:["All images","Current document","Duplicates","Possibly unused","Missing or unindexed","At least 1 MiB"];
+    const category=await vscode.window.showQuickPick(names.map((label,i)=>({label,i,description:String(items.filter(r=>r.categories[i]).length)})));
+    if(!category)return;
+    const choices=items.filter(r=>r.categories[category.i]).map((r,i)=>i<150?r:{...r,iconPath:undefined});
+    const item=await vscode.window.showQuickPick(choices,{title:category.label,matchOnDescription:true});
+    if(!item||!vscode.workspace.isTrusted)return;
+    const pick=await vscode.window.showQuickPick([
+      ...(item.size===undefined?[]:[{label:zh?"预览图片":"Open preview",line:-1,file:item.file}]),
+      ...item.refs.map(r=>({label:path.relative(root,r.file)+" · "+(r.line+1),file:r.file,line:r.line}))
+    ],{title:item.label});
+    if(!pick||!vscode.workspace.isTrusted||!inside(root,await realpath(pick.file)))return;
+    const uri=vscode.Uri.file(pick.file);
+    if(pick.line<0)await vscode.commands.executeCommand("vscode.open",uri);
+    else await vscode.window.showTextDocument(uri,{selection:new vscode.Range(pick.line,0,pick.line,0)});
+  }catch(error){void vscode.window.showWarningMessage(String(error));}
+}

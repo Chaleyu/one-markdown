@@ -282,7 +282,7 @@ same selection. This covers the source editor only.
 
 ## Current baseline
 
-The current version is **0.7.5**, targeting **VS Code 1.147** and later.
+The current version is **0.7.6**, targeting **VS Code 1.147** and later.
 The project keeps `@types/vscode` **1.146.0** as a conservative API check.
 The registry skipped 1.147 through 1.149. The 1.150 types can expose newer
 APIs that are unavailable on the minimum host.
