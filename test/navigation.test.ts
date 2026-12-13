@@ -529,3 +529,15 @@ test("section worker reuses a document and invalidates same-length changes", asy
     assert.equal((await request(text.replace("# A", "# B"))).references.length, 0);
   } finally { await worker.terminate(); }
 });
+
+import { chapters, figurePlan, terminology } from "../src/document/technical";
+test("technical references keep stable targets on insertion and skip code and math", () => {
+  const text = "# A\n## B\n# C\n\n![x](x.png)\n\n| T |\n|---|\n| x |\n\n~~~\n![ignore](x.png)\n~~~";
+  assert.deepEqual(chapters(text).map(h => h.label), ["1 A","1.1 B","2 C"]);
+  const out = applyReplacementEdits(text,figurePlan(text,false).edits);
+  assert.deepEqual(figurePlan(out,false).edits,[]);
+  assert.match(out,/Table 1/);
+  const shifted = "![new](new.png)\n\n" + out + "\n\n[Figure 1](#om-fig-1)";
+  assert.match(applyReplacementEdits(shifted,figurePlan(shifted,false).edits),/\[Figure 2\]\(#om-fig-1\)/);
+  assert.deepEqual(terminology("Old\n\n$Old$ \x60Old\x60\n\n~~~\nOld\n~~~",["Old=New"]).map(i => i.line),[0]);
+});

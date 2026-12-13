@@ -1,0 +1,88 @@
+import { proseTokens } from "./writing-tools";
+import { collectHeadings } from "./toc";
+import { documentAnchors } from "./anchors";
+import { destinationRanges, localLinks } from "./local-links";
+import { preferredLineEnding, splitTextLines, type ReplacementEdit } from "./text-lines";
+
+export function chapters(source: string) {
+  const counts: number[] = [];
+  return collectHeadings(source).map(h => {
+    counts.length = Math.min(counts.length,h.level);
+    while (counts.length < h.level - 1) counts.push(1);
+    counts[h.level - 1] = (counts[h.level - 1] ?? 0) + 1;
+    return {line:h.line, label:counts.join(".") + " " + h.text, slug:h.slug};
+  });
+}
+
+export function terminology(source: string, rules: string[]) {
+  const pairs = rules.slice(0,100).flatMap(rule => {
+    const [from,to] = rule.split("=").map(v => v.trim());
+    return from && to && from !== to ? [{from,to}] : [];
+  });
+  const results = [];
+  for (const token of proseTokens(source)) {
+    if (token.type !== "inline" || !token.map) continue;
+    let line = token.map[0];
+    for (const child of token.children ?? []) {
+      if (child.type === "text") {
+        for (const {from,to} of pairs) {
+          if (child.content.includes(from)) results.push({line,label:from + " → " + to,slug:""});
+          if (results.length === 500) return results;
+        }
+      }
+      if (child.type === "hardbreak" || child.type === "softbreak") line++;
+    }
+  }
+  return results;
+}
+
+const caption = /^<a id="(om-(fig|tab)-\d+)"><\/a> \*\*(Figure|Table|图|表) (\d+)\*\*$/;
+export function figurePlan(source: string, chinese: boolean) {
+  const lines = splitTextLines(source), eol = preferredLineEnding(source);
+  const anchors = documentAnchors(source);
+  const reserved = new Set(anchors.targets.map(h => h.slug));
+  const labels = new Map<string,string>();
+  const existing = [];
+  const edits: ReplacementEdit[] = [];
+  const counts = {fig:0,tab:0};
+  let next = 1;
+  const tokens = proseTokens(source);
+  for (const [i,t] of tokens.entries()) {
+    if (t.level || !t.map) continue;
+    const content = tokens[i+1];
+    const figure = (t.type === "fence" && /^(mermaid|wavedrom)(\s|$)/i.test(t.info.trim())) ||
+      (t.type === "paragraph_open" && content?.children?.length === 1 && content.children[0]!.type === "image");
+    if (!figure && t.type !== "table_open") continue;
+    const kind = figure ? "fig" : "tab";
+    const line = t.map[0];
+    const prev = lines[line-2];
+    const match = prev && !lines[line-1]!.content.trim() && caption.exec(prev.content);
+    const prefix = "om-" + kind + "-";
+    const old = match && match[2] === kind ? match : undefined;
+    while (reserved.has(prefix + next)) next++;
+    const id = old?.[1] ?? prefix + next++;
+    if (anchors.duplicates.some(h => h.slug === id)) throw new Error("Duplicate anchor: " + id);
+    const label = (old?.[3] ?? (figure ? chinese ? "图" : "Figure" : chinese ? "表" : "Table")) + " " + ++counts[kind];
+    const marker = '<a id="' + id + '"></a> **' + label + '**';
+    if (old && prev) {
+      existing.push({slug:id,label,line:line-2});
+      labels.set(id,label);
+      if (marker !== prev.content) edits.push({start:prev.start,end:prev.contentEnd,newText:marker});
+    } else {
+      const start = lines[line]!.start;
+      const gap = lines[line-1]?.content.trim() ? eol : "";
+      edits.push({start,end:start,newText:gap + marker + eol + eol});
+    }
+  }
+  const links = localLinks(source);
+  const ranges = destinationRanges(source,links,new Set([...labels.keys()].map(id => "#" + id)));
+  for (const [i,link] of links.entries()) {
+    const range = ranges.get(i), label = labels.get(link.fragment);
+    if (link.image || !range || !label) continue;
+    const match = /\[((?:Figure|Table|图|表) \d+)\]\($/.exec(source.slice(Math.max(0,range.start-40),range.start));
+    if (match && match[1] !== label) {
+      edits.push({start:range.start-match[0].length+1,end:range.start-2,newText:label});
+    }
+  }
+  return {edits,existing};
+}

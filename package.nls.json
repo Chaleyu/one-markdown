@@ -136,5 +136,10 @@
   "command.table.sortKeys": "Sort Table by Multiple Columns",
   "command.workspace.headings": "Browse Workspace Headings",
   "command.workspace.backlinks": "Show Document Backlinks",
-  "command.workspace.rename": "Rename Heading across Workspace"
+  "command.workspace.rename": "Rename Heading across Workspace",
+  "command.writing.terms": "Review Terminology",
+  "command.writing.chapters": "Browse Numbered Chapters",
+  "command.writing.captions": "Number Figures and Tables",
+  "command.writing.crossReference": "Insert Chapter or Figure Reference",
+  "setting.terms": "Terminology pairs in the form old=preferred. Matches are literal and case sensitive."
 }

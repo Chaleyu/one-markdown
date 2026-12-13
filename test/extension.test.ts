@@ -28,6 +28,10 @@ test("contributes the expected commands and Markdown Editor menus", async () => 
   assert.deepEqual(
     manifest.contributes.commands.map(item => item.command),
     [
+      "mde.writing.crossReference",
+      "mde.writing.captions",
+      "mde.writing.chapters",
+      "mde.writing.terms",
       "mde.workspace.rename",
       "mde.workspace.backlinks",
       "mde.workspace.headings",

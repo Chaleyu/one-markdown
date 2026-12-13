@@ -5,6 +5,10 @@ const path = require("node:path");
 const vscode = require("vscode");
 
 const commandIds = [
+  "mde.writing.crossReference",
+  "mde.writing.captions",
+  "mde.writing.chapters",
+  "mde.writing.terms",
   "mde.workspace.rename",
   "mde.workspace.backlinks",
   "mde.workspace.headings",

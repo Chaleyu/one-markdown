@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.2.8 - 2026-12-13
+
+- Add numbered chapter navigation, figure and table captions with stable links and a configurable terminology review.
+
 ## 0.2.7 - 2026-12-13
 
 - Index local Markdown headings and backlinks on demand. Preview and apply workspace heading renames with a single workspace edit.

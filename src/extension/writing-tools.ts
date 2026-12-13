@@ -1,3 +1,4 @@
+import { technical } from "./technical";
 import { analyze } from "./writing-worker";
 import { writingStatus } from "./writing-status";
 import { navigateEquations } from "./equations";
@@ -16,6 +17,10 @@ import { activeSourceEditor } from "./table-editing-service";
 
 export function registerWritingTools() {
   return vscode.Disposable.from(
+    vscode.commands.registerCommand("mde.writing.crossReference", () => technical("reference")),
+    vscode.commands.registerCommand("mde.writing.captions", () => technical("captions")),
+    vscode.commands.registerCommand("mde.writing.chapters", () => technical("chapters")),
+    vscode.commands.registerCommand("mde.writing.terms", () => technical("terms")),
     vscode.commands.registerCommand("mde.table.sortKeys", () => tableInput("sort")),
     vscode.commands.registerCommand("mde.table.fill", () => tableInput("fill")),
     vscode.commands.registerCommand("mde.table.cell", () => tableInput("cell")),

@@ -13,7 +13,7 @@ installMathBlockRule(parser);
 
 // Keep the heading and link parsers independent of prose counting.
 let proseParser: MarkdownIt | undefined;
-function proseTokens(source: string) {
+export function proseTokens(source: string) {
   if (!proseParser) {
     proseParser = new MarkdownIt({ html: true });
     installMathBlockRule(proseParser);

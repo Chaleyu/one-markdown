@@ -3,7 +3,7 @@
   "displayName": "One Markdown",
   "icon": "media/icon.png",
   "description": "%description%",
-  "version": "0.2.7",
+  "version": "0.2.8",
   "l10n": "./l10n",
   "publisher": "chale",
   "license": "MIT",
@@ -108,7 +108,11 @@
     "onCommand:mde.table.sortKeys",
     "onCommand:mde.workspace.headings",
     "onCommand:mde.workspace.backlinks",
-    "onCommand:mde.workspace.rename"
+    "onCommand:mde.workspace.rename",
+    "onCommand:mde.writing.terms",
+    "onCommand:mde.writing.chapters",
+    "onCommand:mde.writing.captions",
+    "onCommand:mde.writing.crossReference"
   ],
   "main": "./out/extension.cjs",
   "contributes": {
@@ -126,6 +130,30 @@
       "./out/preview.js"
     ],
     "commands": [
+      {
+        "command": "mde.writing.crossReference",
+        "title": "%command.writing.crossReference%",
+        "category": "One Markdown",
+        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
+      },
+      {
+        "command": "mde.writing.captions",
+        "title": "%command.writing.captions%",
+        "category": "One Markdown",
+        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
+      },
+      {
+        "command": "mde.writing.chapters",
+        "title": "%command.writing.chapters%",
+        "category": "One Markdown",
+        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
+      },
+      {
+        "command": "mde.writing.terms",
+        "title": "%command.writing.terms%",
+        "category": "One Markdown",
+        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
+      },
       {
         "command": "mde.workspace.rename",
         "title": "%command.workspace.rename%",
@@ -613,6 +641,22 @@
     ],
     "menus": {
       "commandPalette": [
+        {
+          "command": "mde.writing.crossReference",
+          "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
+        },
+        {
+          "command": "mde.writing.captions",
+          "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
+        },
+        {
+          "command": "mde.writing.chapters",
+          "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
+        },
+        {
+          "command": "mde.writing.terms",
+          "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
+        },
         {
           "command": "mde.workspace.rename",
           "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
@@ -1372,6 +1416,16 @@
           "type": "boolean",
           "default": false,
           "description": "%setting.images.compressPng%"
+        },
+        "oneMarkdown.terms": {
+          "type": "array",
+          "default": [],
+          "description": "%setting.terms%",
+          "items": {
+            "type": "string",
+            "maxLength": 140
+          },
+          "maxItems": 100
         }
       }
     },
