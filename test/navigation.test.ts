@@ -809,3 +809,26 @@ test("locators preserve exact repair spans and aliases produce a single referenc
   assert.deepEqual(repairs.map(r=>text.slice(r.start,r.end)),["absent"]);
   assert.equal(references("[-@old, p. 5; @main, ch. 1]",db),"- **main** Example");
 });
+
+test("keeps multiline Setext titles and underlines intact when inserting a TOC", () => {
+  for (const eol of ["\n", "\r\n"]) {
+    const title = ["First", "second", "======"].join(eol);
+    const result = createOrUpdateToc(title);
+    assert.ok(result.text.startsWith(title + eol + eol + "<!-- mde:toc -->"));
+    assert.equal(inspectToc(result.text).outdated, false);
+    assert.equal(createOrUpdateToc(result.text).edit, undefined);
+  }
+});
+
+test("does not consume intervening prose across nested TOC start markers", () => {
+  const text = "# First\n<!-- mde:toc -->\nkeep\n<!-- mde:toc -->\n<!-- /mde:toc -->";
+  assert.throws(() => createOrUpdateToc(text), /marker/);
+  assert.equal(inspectToc(text).endLine, undefined);
+});
+
+test("TOC labels retain literal code punctuation without creating formatting or HTML", () => {
+  const result = createOrUpdateToc("# `<em>*x*</em> &amp;`");
+  const html = new MarkdownIt({ html: true }).render(result.text);
+  assert.match(html, /<a href="[^"]+">&lt;em&gt;\*x\*&lt;\/em&gt; &amp;amp;<\/a>/);
+  assert.equal(inspectToc(result.text).outdated, false);
+});

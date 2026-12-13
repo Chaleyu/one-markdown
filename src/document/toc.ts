@@ -53,8 +53,9 @@ export function createOrUpdateToc(
   const normalized = normalizeTocOptions(options);
   const lines = splitTextLines(content);
   const eol = preferredLineEnding(content);
-  const headings = collectHeadings(content, normalized);
-  const existing = findTocRange(content);
+  const tokens = parseTocTokens(content);
+  const headings = headingsFromTokens(tokens, normalized.maxDepth);
+  const existing = findTocRange(lines, tokens);
   if (!headings.length) {
     if (existing?.endLine === undefined) {
       return {
@@ -129,10 +130,10 @@ export function createOrUpdateToc(
     };
   }
 
-  const firstHeadingLine = headings[0]?.line;
-  const anchor = firstHeadingLine === undefined
-    ? undefined
-    : lines[firstHeadingLine];
+  // A Setext heading spans the entire paragraph and its underline.
+  const headingEnd = tokens.find(token => token.type === "heading_open" &&
+    token.level === 0 && token.map?.[0] === headings[0]!.line)?.map?.[1];
+  const anchor = headingEnd === undefined ? undefined : lines[headingEnd - 1];
   const insertion = anchor
     ? {
         start: anchor.end,
@@ -216,8 +217,9 @@ export function inspectToc(
 ): TocInspection {
   const normalized = normalizeTocOptions(options);
   const lines = splitTextLines(content);
-  const headings = collectHeadings(content, normalized);
-  const existing = findTocRange(content);
+  const tokens = parseTocTokens(content);
+  const headings = headingsFromTokens(tokens, normalized.maxDepth);
+  const existing = findTocRange(lines, tokens);
   if (!existing) {
     return {
       hasToc: false,
@@ -281,7 +283,7 @@ function inlineText(tokens: readonly { type: string; content: string }[]): strin
 }
 
 function escapeLinkText(text: string): string {
-  return text.replace(/([\\[\]])/g, "\\$1");
+  return text.replace(/([\\[\]`*_~<>&$])/g, "\\$1");
 }
 
 interface TocRange {
@@ -289,12 +291,8 @@ interface TocRange {
   readonly endLine?: number;
 }
 
-function findTocRange(content: string): TocRange | undefined {
-  const lines = splitTextLines(content);
-  const startLines = new Set<number>();
-  const endLines = new Set<number>();
-  const tokens = tocParser.parse(blankFrontMatterLines(content), {});
-
+function findTocRange(lines: ReturnType<typeof splitTextLines>, tokens: readonly Token[]): TocRange | undefined {
+  let startLine: number | undefined;
   for (const token of tokens) {
     if (
       token.type !== "html_block" ||
@@ -310,22 +308,14 @@ function findTocRange(content: string): TocRange | undefined {
       continue;
     }
     if (marker === TOC_START) {
-      startLines.add(token.map[0]);
-    } else if (marker === TOC_END) {
-      endLines.add(token.map[0]);
+      // Treat an ambiguous span as unclosed rather than overwriting prose.
+      if (startLine !== undefined) return { startLine };
+      startLine = token.map[0];
+    } else if (marker === TOC_END && startLine !== undefined) {
+      return { startLine, endLine: token.map[0] };
     }
   }
-
-  const startLine = [...startLines].sort((left, right) => left - right)[0];
-  if (startLine === undefined) {
-    return undefined;
-  }
-  const endLine = [...endLines]
-    .filter(line => line > startLine)
-    .sort((left, right) => left - right)[0];
-  return endLine === undefined
-    ? { startLine }
-    : { startLine, endLine };
+  return startLine === undefined ? undefined : { startLine };
 }
 
 function buildTocBlock(
@@ -333,10 +323,10 @@ function buildTocBlock(
   eol: string,
   options: Required<TocOptions>
 ): string {
-  const minimumLevel = Math.min(...headings.map(heading => heading.level));
   const title = options.title.trim();
   const titleLines = title ? [title, ""] : [];
   if (!options.numbered) {
+    const minimumLevel = headings.reduce((min, heading) => Math.min(min, heading.level), 6);
     return [
       TOC_START,
       ...titleLines,
