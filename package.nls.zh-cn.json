@@ -126,5 +126,6 @@
   "setting.mde.export.preset": "报告启用封面、目录、页码和章节分页。紧凑使用 12mm 边距及 9pt 字号。自定义使用已有设置。",
   "setting.mde.export.cover": "生成含标题和作者的 PDF 封面。",
   "setting.mde.export.contents": "按大纲深度生成 PDF 目录页。",
-  "setting.mde.export.breakBeforeH1": "PDF 中的每个顶层一级标题另起一页。"
+  "setting.mde.export.breakBeforeH1": "PDF 中的每个顶层一级标题另起一页。",
+  "setting.writingStatus": "在 Markdown 源码编辑器状态栏显示字数、阅读时间和任务进度。"
 }

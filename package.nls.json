@@ -126,5 +126,6 @@
   "setting.mde.export.preset": "Report enables cover, contents, page numbers and chapter breaks. Compact uses 12mm margins and 9pt text. Custom uses the settings below.",
   "setting.mde.export.cover": "Generate a PDF cover with the configured title and author.",
   "setting.mde.export.contents": "Insert a PDF contents page using the configured outline depth.",
-  "setting.mde.export.breakBeforeH1": "Start each top-level H1 on a new PDF page."
+  "setting.mde.export.breakBeforeH1": "Start each top-level H1 on a new PDF page.",
+  "setting.writingStatus": "Show writing statistics and task progress in the Markdown source status bar."
 }

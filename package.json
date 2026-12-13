@@ -3,7 +3,7 @@
   "displayName": "One Markdown",
   "icon": "media/icon.png",
   "description": "%description%",
-  "version": "0.1.20",
+  "version": "0.1.21",
   "l10n": "./l10n",
   "publisher": "chale",
   "license": "MIT",
@@ -1280,6 +1280,11 @@
           "type": "boolean",
           "default": false,
           "description": "%setting.mde.export.breakBeforeH1%"
+        },
+        "oneMarkdown.writingStatus": {
+          "type": "boolean",
+          "default": false,
+          "description": "%setting.writingStatus%"
         }
       }
     },

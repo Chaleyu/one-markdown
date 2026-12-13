@@ -175,5 +175,11 @@
   "Outdated number": "编号已过期",
   "Missing equation": "公式不存在",
   "No matching equations or references.": "没有匹配的公式或引用。",
-  "Place the cursor inside a closed top-level WaveDrom fence.": "请将光标移到已闭合的顶层 WaveDrom 代码块内。"
+  "Place the cursor inside a closed top-level WaveDrom fence.": "请将光标移到已闭合的顶层 WaveDrom 代码块内。",
+  "Show statistics for the selection or document": "查看选区或文档统计",
+  "{0} Han · {1} words · {2} min": "{0} 汉字 · {1} 词 · {2} 分钟",
+  "Choose a local .csv or .tsv file.": "请选择本地 CSV 或 TSV 文件。",
+  "File exceeds 2 MiB.": "文件超过 2 MiB。",
+  "Choose a new filename. The existing file was not overwritten.": "请选择新的文件名。已有文件未被覆盖。",
+  "Exported table to {0}": "表格已导出到 {0}"
 }

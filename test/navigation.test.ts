@@ -477,3 +477,9 @@ test("rename preserves duplicate heading identity, reference titles and code", (
   assert.equal(renameHeading("# **A**", 0, "T"), undefined);
   assert.equal(renameHeading("# A\n\n<a id=\"b\"></a>", 0, "B"), undefined);
 });
+
+import { writingSummary } from "../src/document/writing-tools";
+test("writing status combines prose counts with actual task progress", () => {
+  const s = writingSummary("标题\n\n- [X] done\n- [ ] later\n\n~~~\n- [ ] ignore\n~~~");
+  assert.deepEqual([s.han, s.words, s.total, s.completed], [2, 2, 2, 1]);
+});

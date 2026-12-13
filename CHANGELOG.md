@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.1.21 - 2026-12-13
+
+- Enable oneMarkdown.writingStatus for live word counts, estimated reading time and task progress in the source editor. Click the status item for selection statistics. Automatic updates are limited to 512 Ki characters.
+
 ## 0.1.20 - 2026-12-13
 
 - PDF report and compact presets, optional title and contents pages, and page breaks before top-level H1 headings are available under mde.export. Combined PDF remembers the order of reselected files in this workspace. HTML has script-free light and dark reading modes.

@@ -47,7 +47,7 @@ export async function spreadsheetFile(output: boolean) {
     const uri = output ? await vscode.window.showSaveDialog({ filters }) :
       (await vscode.window.showOpenDialog({ filters, canSelectMany: false }))?.[0];
     if (!uri) return;
-    if (!/\.(csv|tsv)$/i.test(uri.path) || uri.scheme !== "file") throw new Error("Choose a local .csv or .tsv file.");
+    if (!/\.(csv|tsv)$/i.test(uri.path) || uri.scheme !== "file") throw new Error(vscode.l10n.t("Choose a local .csv or .tsv file."));
     const separator = /\.csv$/i.test(uri.path) ? "," : "\t";
     const valid = () => activeSourceEditor() === editor && document.version === version &&
       editor.selections.length === 1 && editor.selection.isEqual(selection);
@@ -55,10 +55,16 @@ export async function spreadsheetFile(output: boolean) {
     if (output) {
       const text = copySpreadsheet(document.getText(), selection.active.line, separator);
       const { writeFile } = await import("node:fs/promises");
-      await writeFile(uri.fsPath, text, { flag: "wx" });
+      try {
+        await writeFile(uri.fsPath, text, { flag: "wx" });
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+        throw new Error(vscode.l10n.t("Choose a new filename. The existing file was not overwritten."));
+      }
+      void vscode.window.showInformationMessage(vscode.l10n.t("Exported table to {0}", uri.fsPath));
       return;
     }
-    if ((await vscode.workspace.fs.stat(uri)).size > 2 * 1024 * 1024) throw new Error("File exceeds 2 MiB.");
+    if ((await vscode.workspace.fs.stat(uri)).size > 2 * 1024 * 1024) throw new Error(vscode.l10n.t("File exceeds 2 MiB."));
     const data = new TextDecoder("utf-8", { fatal: true }).decode(await vscode.workspace.fs.readFile(uri));
     if (!valid()) return;
     const edit = tableInsertion(document.getText(), document.offsetAt(selection.start),

@@ -156,14 +156,15 @@ export async function standaloneHtml(request: HtmlRequest, diagram: typeof rende
     start = index + 3;
   }
   parts.push(md.renderer.render(tokens.slice(start), md.options, env), "</details>".repeat(levels.length));
+  const chinese = /^zh/i.test(paper.language);
   const html = `<!doctype html>
 <html lang="${escape(paper.language || "und")}"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${escape(title)}</title><style>${styles(paper)}</style></head>
-<body><aside aria-label="Theme"><label><input type="radio" name="theme" checked>Original</label>
-<label><input type="radio" name="theme" id="mde-day">Light</label>
-<label><input type="radio" name="theme" id="mde-night">Dark</label></aside>${nav ? '<nav aria-label="Contents"><strong>Contents</strong>' + nav + '</nav>' : ""}
+<body><aside aria-label="Theme"><label><input type="radio" name="theme" checked>${chinese ? "原始" : "Original"}</label>
+<label><input type="radio" name="theme" id="mde-day">${chinese ? "浅色" : "Light"}</label>
+<label><input type="radio" name="theme" id="mde-night">${chinese ? "深色" : "Dark"}</label></aside>${nav ? '<nav aria-label="Contents"><strong>Contents</strong>' + nav + '</nav>' : ""}
 <main>${parts.join("")}</main></body></html>`;
   if (Buffer.byteLength(html) > 56 * 1024 * 1024) throw new Error("HTML output exceeds 56 MiB.");
   return html;

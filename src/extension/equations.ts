@@ -13,7 +13,7 @@ export async function editEquations(insert: boolean, id?: unknown) {
       if (!selection.isEmpty) throw new Error(vscode.l10n.t("Place a cursor where the reference should go."));
       const items = numberedEquations(source).map(equation => ({
         label: "(" + equation.number + ") " + equation.preview,
-        description: "Line " + (equation.line + 1), equation
+        description: vscode.l10n.t("Line {0}", equation.line + 1), equation
       }));
       if (!items.length) throw new Error(vscode.l10n.t("Run Number Display Equations first."));
       const target = items.find(item => item.equation.id === id) ??

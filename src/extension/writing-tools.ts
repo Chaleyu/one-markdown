@@ -1,3 +1,4 @@
+import { writingStatus } from "./writing-status";
 import { navigateEquations } from "./equations";
 import { spreadsheetFile } from "./spreadsheet";
 import { editSourceTable } from "./table-editing-service";
@@ -14,6 +15,7 @@ import { activeSourceEditor } from "./table-editing-service";
 
 export function registerWritingTools() {
   return vscode.Disposable.from(
+    writingStatus(),
     vscode.commands.registerCommand("mde.equations.check", () => navigateEquations(true)),
     vscode.commands.registerCommand("mde.equations.goTo", () => navigateEquations(false)),
     vscode.commands.registerCommand("mde.table.exportFile", () => spreadsheetFile(true)),

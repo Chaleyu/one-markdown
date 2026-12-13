@@ -240,3 +240,8 @@ export function brokenDocumentLinks(
   const issues = candidates.filter(({ link }) => !anchors.has(link.fragment));
   return { links, issues, targets: anchors.targets };
 }
+
+export function writingSummary(source: string) {
+  const tasks = documentTasks(source);
+  return { ...writingStats(source), total: tasks.length, completed: tasks.filter(task => task.done).length };
+}
