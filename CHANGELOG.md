@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.3.1 - 2026-12-13
+
+- Move leading JSON5 comments with waveform rows and refuse ambiguous rewrites. Keep captions stable across extra blank lines and skip unfinished diagram fences.
+
 ## 0.3.0 - 2026-12-13
 
 - Integrate the workspace, writing, table, image, diagram and publishing workflows. Verify manifest command coverage, worker reuse, localized actions and offline browser interactions.

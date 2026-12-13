@@ -8,6 +8,9 @@ const root = document.querySelector("main")!;
 window.addEventListener("message", ({data: {initial, zh}}) => {
   const signal = !!initial.signal;
   const rows: any[] = initial.signal ?? initial.reg;
+  const identity = new WeakMap<object,number>();
+  const leaves = () => rows.flat(Infinity).filter(row => typeof row === "object");
+  leaves().forEach((row,i) => identity.set(row,i));
   const columns = signal ? ["name", "wave", "data", "node", "period", "phase"] : ["name", "bits"];
   document.getElementById("note")!.textContent = zh ? "结构修改需确认重排。数组形式的 data 使用 JSON 数组。" :
     "Structural changes require confirmation. Enter array data as a JSON array.";
@@ -171,7 +174,7 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
     add.disabled = root.querySelectorAll("section").length >= 128;
     preview();
   }
-  apply.onclick = () => host.postMessage({ type: "apply", text: JSON.stringify(initial) });
+  apply.onclick = () => host.postMessage({ type: "apply", order: leaves().map(row => identity.get(row) ?? -1), text: JSON.stringify(initial) });
   add.onclick = () => { rows.push(signal ? {name:"sig", wave:"0.1."} : {name:"FIELD", bits:1}); draw(); };
   draw();
 }, { once: true });

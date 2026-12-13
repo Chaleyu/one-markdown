@@ -50,13 +50,20 @@ export function figurePlan(source: string, chinese: boolean) {
   for (const [i,t] of tokens.entries()) {
     if (t.level || !t.map) continue;
     const content = tokens[i+1];
+    if (t.type === "fence") {
+      const close = lines[t.map[1]-1]?.content ?? "";
+      if (t.map[1] <= t.map[0]+1 || !/^ {0,3}(?:~+|\x60+)[ \t]*$/.test(close) ||
+          !close.trim().startsWith(t.markup)) continue;
+    }
     const figure = (t.type === "fence" && /^(mermaid|wavedrom)(\s|$)/i.test(t.info.trim())) ||
       (t.type === "paragraph_open" && content?.children?.length === 1 && content.children[0]!.type === "image");
     if (!figure && t.type !== "table_open") continue;
     const kind = figure ? "fig" : "tab";
     const line = t.map[0];
-    const prev = lines[line-2];
-    const match = prev && !lines[line-1]!.content.trim() && caption.exec(prev.content);
+    let previous = line - 1;
+    while (previous >= 0 && !lines[previous]!.content.trim()) previous--;
+    const prev = lines[previous];
+    const match = prev && caption.exec(prev.content);
     const prefix = "om-" + kind + "-";
     const old = match && match[2] === kind ? match : undefined;
     while (reserved.has(prefix + next)) next++;
@@ -65,7 +72,7 @@ export function figurePlan(source: string, chinese: boolean) {
     const label = (old?.[3] ?? (figure ? chinese ? "图" : "Figure" : chinese ? "表" : "Table")) + " " + ++counts[kind];
     const marker = '<a id="' + id + '"></a> **' + label + '**';
     if (old && prev) {
-      existing.push({slug:id,label,line:line-2});
+      existing.push({slug:id,label,line:previous});
       labels.set(id,label);
       if (marker !== prev.content) edits.push({start:prev.start,end:prev.contentEnd,newText:marker});
     } else {

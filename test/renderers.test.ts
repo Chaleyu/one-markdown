@@ -448,3 +448,13 @@ test("wave grid logic and register bit ranges handle boundaries", () => {
   assert.equal(fieldRanges([{bits:9}], 8).overflow, true);
   assert.throws(() => fieldRanges([{bits:0}]));
 });
+
+test("row reordering carries JSON5 comments with signal identity even after value edits", () => {
+  const src = "{signal:[/* CLK */{name:'CLK',wave:'p...'},/* DATA */{name:'DATA',wave:'x3..'}]}";
+  const model = parseWaveForm(src);
+  model.signal.reverse();
+  assert.equal(patchWave(src,model),"{signal:[/* DATA */{name:'DATA',wave:'x3..'},/* CLK */{name:'CLK',wave:'p...'}]}");
+  model.signal[0].wave = "x4..";
+  assert.match(patchWave(src,model,[1,0])!,/DATA \*\/\{name:'DATA',wave:"x4../);
+  assert.equal(patchWave(src,model,[0,0]),undefined);
+});

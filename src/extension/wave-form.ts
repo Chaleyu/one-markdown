@@ -49,7 +49,7 @@ export function editWaveForm(context: vscode.ExtensionContext) {
     try {
       const eol = document.eol === vscode.EndOfLine.CRLF ? "\r\n" : "\n";
       const next = parseWaveForm(event.text);
-      let text = patchWave(document.getText().slice(body.start, body.end), next);
+      let text = patchWave(document.getText().slice(body.start, body.end), next, event.order);
       if (text === undefined) {
         const accept = vscode.l10n.t("Reformat as JSON");
         const answer = await vscode.window.showWarningMessage(

@@ -57,10 +57,48 @@ function signalRows(rows: unknown[], depth = 0): unknown[] {
 }
 
 // Only replace scalar tokens when the complete parse round-trips to the requested model.
-export function patchWave(source: string, next: unknown) {
+export function patchWave(source: string, next: unknown, order?: number[]) {
   const tokens = (s: string) => [...s.matchAll(/\/\/[^\r\n]*|\/\*[\s\S]*?\*\/|"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|[{}[\],:]|[^\s{}[\],:/"']+/g)]
     .filter(t => !t[0].startsWith("/"));
   try {
+    const rows = (value: ReturnType<typeof parseWaveForm>) =>
+      (value.signal ?? value.reg).flat(Infinity).filter((row: unknown) => typeof row === "object") as object[];
+    const before = rows(parseWaveForm(source));
+    const after = rows(next);
+    if (before.length !== after.length) return;
+    if (!order) {
+      const keys = before.map(row => JSON.stringify(row));
+      const inferred = after.map(row => keys.indexOf(JSON.stringify(row)));
+      order = inferred.every(i => i >= 0) && new Set(inferred).size === before.length
+        ? inferred : before.map((_,i) => i);
+    }
+    if (!Array.isArray(order) || order.length !== before.length || new Set(order).size !== before.length ||
+        order.some(i => !Number.isInteger(i) || i < 0 || i >= before.length)) return;
+    if (order.some((n,i) => n !== i)) {
+      // Locate row objects in the signal/reg array, including nested groups.
+      const spans: {start:number;end:number}[] = [];
+      const lex = tokens(source);
+      let braces = 0, depth = 0, start = 0;
+      for (const [i,t] of lex.entries()) {
+        const s = t[0];
+        if (s === "[" && braces === 1 && (depth || /^(signal|reg)$/.test(lex[i-2]?.[0].replace(/['"]/g,"") ?? ""))) depth++;
+        if (s === "]" && braces === 1 && depth) depth--;
+        if (s === "{" && ++braces === 2 && depth) start = lex[i-1]!.index! + 1;
+        if (s === "}" && --braces === 1 && depth) {
+          const end = lex[i+1]!.index!;
+          const chunk = source.slice(start,end);
+          if (JSON.stringify(JSON5.parse(chunk)) !== JSON.stringify(before[spans.length])) return;
+          if (source[start-1] === "," && /^[ \t]*\/\//.test(chunk)) return;
+          spans.push({start,end});
+        }
+      }
+      if (spans.length !== before.length) return;
+      const original = source;
+      for (let i = spans.length-1; i >= 0; i--) {
+        const dest = spans[i]!, src = spans[order[i]!]!;
+        source = source.slice(0,dest.start) + original.slice(src.start,src.end) + source.slice(dest.end);
+      }
+    }
     const from = tokens(source);
     const to = tokens(JSON.stringify(next));
     const structural = (s: string) => /^[{}\[\],:]$/.test(s);

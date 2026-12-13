@@ -541,3 +541,13 @@ test("technical references keep stable targets on insertion and skip code and ma
   assert.match(applyReplacementEdits(shifted,figurePlan(shifted,false).edits),/\[Figure 2\]\(#om-fig-1\)/);
   assert.deepEqual(terminology("Old\n\n$Old$ \x60Old\x60\n\n~~~\nOld\n~~~",["Old=New"]).map(i => i.line),[0]);
 });
+
+test("caption refresh tolerates blank lines and skips unclosed diagrams", () => {
+  const input = '<a id="om-fig-1"></a> **Figure 1**\r\n\r\n \r\n\r\n![x](a.png)';
+  assert.deepEqual(figurePlan(input,false).edits,[]);
+  assert.equal(figurePlan(input,false).existing[0]!.line,0);
+  for (const src of ["~~~mermaid\nflowchart LR","~~~wavedrom\n{}\n  ~~~x","~~~mermaid"]) {
+    assert.deepEqual(figurePlan(src,false).edits,[]);
+  }
+  assert.equal(figurePlan("~~~mermaid\nflowchart LR\n~~~~",false).edits.length,1);
+});
