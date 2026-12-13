@@ -394,6 +394,10 @@ test("keeps optional heavy runtimes in packaged lazy chunks", async () => {
   const markdownlint = await readFile("out/markdownlint-service.cjs", "utf8");
   const ignore = await readFile(".vscodeignore", "utf8");
 
+  for (const asset of ["out/wave-form.js", "out/writing-worker.cjs"]) {
+    assert.ok(ignore.split(/\r?\n/).includes("!" + asset));
+    assert.ok((await readFile(asset)).length > 0);
+  }
   const htmlParser = await readFile("out/html-parser.cjs", "utf8");
   const resources = await readFile("out/resource-commands.cjs", "utf8");
   assert.match(htmlParser, /parseFragment/);

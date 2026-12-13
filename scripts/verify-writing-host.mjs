@@ -268,7 +268,7 @@ async function runActivationProbeProfiles() {
     .toUpperCase();
   if (candidateSha256 !== expectedSha256) {
     throw new Error(
-      `Activation probe expected fixed 0.0.5 SHA ${expectedSha256}, ` +
+      `Activation probe expected ${expectedVersion} SHA ${expectedSha256}, ` +
       `received ${candidateSha256}.`
     );
   }

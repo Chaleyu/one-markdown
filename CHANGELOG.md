@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.2.0 - 2026-12-13
+
+- Consolidate the writing, diagrams and export tools. Test section selection, table undo and large-document review in the packaged extension and verify offline HTML theme switching.
+
 ## 0.1.22 - 2026-12-13
 
 - Large export reviews run in a cancellable worker. Live statistics reuse a single parse, cache by document version and update individual checkbox edits incrementally. Structural edits trigger a fresh scan.

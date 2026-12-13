@@ -469,6 +469,13 @@ test("review tracks hidden newlines, duplicate anchors and literal formulas", ()
 import { sectionAt, renameHeading } from "../src/document/sections";
 import { applyReplacementEdits } from "../src/document/table-formatter";
 
+test("exact HTML ids take priority over case-folded heading links", () => {
+  const source = '# A\n\n<a id="A"></a>\n\n[html](#A) [heading](#a)';
+  assert.equal(sectionAt(source, 0)!.references.length, 1);
+  assert.equal(applyReplacementEdits(source, renameHeading(source, 0, "B")!),
+    '# B\n\n<a id="A"></a>\n\n[html](#A) [heading](#b)');
+});
+
 test("rename preserves duplicate heading identity, reference titles and code", () => {
   const src = "# A\r\n## Child\r\n# A\r\n[first](#a) [next][r] `[a](#a)`\r\n\r\n[r]: #a-1 \"keep\"";
   assert.equal(src.slice(0, sectionAt(src, 0)!.end), "# A\r\n## Child\r\n");

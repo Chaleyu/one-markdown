@@ -32,43 +32,21 @@ See [CHANGELOG.md](CHANGELOG.md) for the complete release history.
 
 ## Source editor tools
 
-Run these commands from the Command Palette in a Markdown source editor. They operate locally on demand.
+Open a Markdown file as text and search the Command Palette for **One Markdown**.
+The native visual Markdown Editor has separate controls for inserting diagram blocks.
 
-- **0.1.5** Show Writing Statistics counts Han characters, other words, headings, tables and fences for the document or primary selection, with estimated reading time at 400 Han characters or 200 words per minute.
+| Task | How to use it |
+| --- | --- |
+| Revise a section | Place the cursor under its heading. Select the section including children, move it among siblings, find references or rename a plain heading. Rename updates same-document link destinations in one edit. Refresh generated contents afterwards. |
+| Check a draft | Show Writing Statistics measures the selection or document. Enable `oneMarkdown.writingStatus` for reading time and task progress. Select several tasks to complete or reopen them together. |
+| Prepare a table | Import UTF-8 CSV or TSV on a blank line. Sort a column, summarize decimal values, number rows or transpose the table. Transpose resets alignment. Export to a new file. |
+| Gather images | Review unused and duplicate images. Batch Name and Consolidate Images copies into `assets`, shares identical files of the same format and keeps originals. |
+| Review equations | Number display equations, insert a reference, jump to a formula or check for missing and outdated numbers. |
+| Edit a waveform | Run Edit WaveDrom Visually inside a top-level block. Preview flat signal or register rows before applying. Saving rewrites JSON5 as JSON and removes comments. |
+| Prepare a release | Review Before Export checks links, duplicate anchors, headings, tasks and more. Cycle through issues or repair a document link. Large reviews can be cancelled. |
+| Share | Choose `report`, `compact` or `custom` in `mde.export.preset` for PDF. Standalone HTML supports light and dark themes offline. |
 
-- **0.1.6** Go to a Task and Toggle Task from List show completion counts and searchable source lines. Toggling edits only the checkbox character.
-
-- **0.1.7** Insert Heading Link uses the selected text or heading title as the label. Copy Heading Link copies a same-document Markdown link. Both use the table of contents anchor rules.
-
-- **0.1.8** Move Section Up or Down swaps the current section and its children with an adjacent sibling in one edit. Moves that change heading anchors are refused. Refresh any generated TOC afterwards.
-
-- **0.1.9** Sort Table by Column in the Edit Table menu orders data rows by the active column. Decimal columns sort numerically, text uses natural ordering, ties remain stable and empty cells stay last.
-
-- **0.1.10** Review Before Export lists skipped heading levels, empty Markdown image alt text, unfinished tasks, stale generated contents and missing or duplicate footnotes. Select a result to jump to its source. This optional check never blocks export.
-
-- **0.1.11** Go to Next Unfinished Task wraps at the end of the document. Complete Selected Tasks and Reopen Selected Tasks update the selected lines in one undo step. Empty cursors are ignored, as is the last line when the selection ends at column zero.
-
-- **0.1.12** Go to Next Export Review Line cycles through flagged lines. Review Before Export checks same-document Markdown links against headings and HTML anchors, including numbered equations. File and web links stay outside this offline check.
-
-- **0.1.13** Repair Broken Document Link lets you choose a heading or HTML anchor in the current Markdown source, including unsaved files. Preview the destination and confirm to update it in one undo step.
-
-- **0.1.14** Correct source lines after multiline code and link titles, ignore formula contents in review, flag duplicate anchors and speed up footnote indexing.
-
-- **0.1.15** Select the current section, find heading references and rename plain headings with same-document link updates in one edit. Refresh generated TOC labels separately.
-
-- **0.1.16** Transpose a table (resetting alignment), add a numbered column or summarize decimal cells. Import UTF-8 CSV/TSV on a blank line and export to a new file using the same clipboard safeguards.
-
-- **0.1.17** Batch Name Images creates numbered copies under assets, sharing one target for identical content of the same format. The preview shows changed paths and byte totals. Originals are retained for other documents and undo.
-
-- **0.1.18** Find display equations and check missing references, duplicate numbers and stale labels. Run Number Display Equations to refresh managed captions and links. Manual TeX tags are excluded.
-
-- **0.1.19** Edit flat WaveDrom signal and register rows with a live SVG preview, reordering, period and phase controls. Apply rewrites the fence body as JSON without comments. JSON5 syntax errors reveal their source location. UART and SPI mode 3 templates are included.
-
-- **0.1.20** PDF report and compact presets, optional title and contents pages, and page breaks before top-level H1 headings are available under mde.export. Combined PDF remembers the order of reselected files in this workspace. HTML has script-free light and dark reading modes.
-
-- **0.1.21** Enable oneMarkdown.writingStatus for live word counts, estimated reading time and task progress in the source editor. Click the status item for selection statistics. Automatic updates are limited to 512 Ki characters.
-
-- **0.1.22** Large export reviews run in a cancellable worker. Live statistics reuse a single parse, cache by document version and update individual checkbox edits incrementally. Structural edits trigger a fresh scan.
+中文使用说明见 [0.2.0 使用与验收记录](docs/acceptance/release-0.2.0.md)。
 
 ## Versioning
 
@@ -666,15 +644,15 @@ The extension ID is `chale.one-markdown`. If you installed the earlier
 duplicate commands. Update any `editor.defaultFormatter` entries using the old ID.
 
 The packaged extension is written to
-`dist/one-markdown-0.1.22.vsix`. Install it with:
+`dist/one-markdown-0.2.0.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.1.22.vsix
+code --install-extension dist/one-markdown-0.2.0.vsix
 ```
 
 `pnpm package` keeps only the current candidate in `dist`: after a successful
 package it removes older `one-markdown-*.vsix` and checksum files and writes a
-fresh `<name>-<version>.vsix.sha256`. Current version: 0.1.22. Historical package hashes in project
+fresh `<name>-<version>.vsix.sha256`. Current version: 0.2.0. Historical package hashes in project
 reports remain as evidence, but old VSIX files are no longer retained.
 
 ## Scope

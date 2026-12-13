@@ -5,7 +5,9 @@ import { splitTextLines, type ReplacementEdit } from "./text-lines";
 import { applyReplacementEdits } from "./table-formatter";
 
 export function sectionAt(source: string, line: number) {
-  const headings = collectHeadings(source);
+  const anchors = documentAnchors(source);
+  const headings = anchors.targets.filter(h => h.level > 0);
+  const explicit = new Set(anchors.targets.filter(h => h.level === 0).map(h => h.slug));
   const index = headings.findLastIndex(h => h.line <= line);
   const heading = headings[index];
   if (!heading) return;
@@ -13,8 +15,8 @@ export function sectionAt(source: string, line: number) {
   const lines = splitTextLines(source);
   const links = localLinks(source);
   const references = links.filter(l => !l.image && l.href.startsWith("#") &&
-    l.fragment.toLowerCase() === heading.slug);
-  return { heading, headings, index, links, references, start: lines[heading.line]!.start,
+    !explicit.has(l.fragment) && l.fragment.toLowerCase() === heading.slug);
+  return { anchors, explicit, heading, headings, index, links, references, start: lines[heading.line]!.start,
     end: next ? lines[next.line]!.start : source.length };
 }
 
@@ -33,11 +35,11 @@ export function renameHeading(source: string, line: number, name: string): Repla
   const next = collectHeadings(changed);
   if (next.length !== headings.length || next[index]?.text !== name.trim() ||
       next.some((h, i) => h.level !== headings[i]!.level || h.line !== headings[i]!.line) ||
-      documentAnchors(changed).duplicates.length || documentAnchors(source).duplicates.length) return;
+      documentAnchors(changed).duplicates.length || section.anchors.duplicates.length) return;
   const remap = new Map(headings.map((h, i) => [h.slug, next[i]!.slug]));
   const updates = new Map<number, string>();
   for (const [i, link] of links.entries()) {
-    if (link.image || !link.href.startsWith("#")) continue;
+    if (link.image || section.explicit.has(link.fragment) || !link.href.startsWith("#")) continue;
     const old = link.fragment.toLowerCase();
     const slug = remap.get(old);
     if (slug && slug !== old) updates.set(i, anchorDestination("#", slug));

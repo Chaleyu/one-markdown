@@ -39,7 +39,11 @@ frame.onload = () => {
   const images = Array.from(doc.images);
   const section = doc.querySelector('details');
   section.querySelector('summary').click();
-  const ok = !section.open && images.length === 3 &&
+  doc.getElementById("mde-night").click();
+  const dark = doc.defaultView.getComputedStyle(doc.body).backgroundColor;
+  doc.getElementById("mde-day").click();
+  const light = doc.defaultView.getComputedStyle(doc.body).backgroundColor;
+  const ok = dark !== light && !section.open && images.length === 3 &&
     images.every(i => i.src.startsWith('data:') && i.naturalWidth > 0) &&
     doc.querySelector('nav a[href="#timing"]') && doc.querySelector('math') &&
     !doc.querySelector('script');

@@ -166,6 +166,30 @@ async function run() {
     commandResult(repairEditor.document.getText(), text => text === brokenSource);
     result.editorApi.linkRepair = true;
 
+    const sections = await openText(workspacePath, "sections-v2.md", "# A\n\n## Child\n\n# B");
+    sections.selection = new vscode.Selection(0, 0, 0, 0);
+    await vscode.commands.executeCommand("mde.section.select");
+    await delay(100);
+    commandResult(sections.document.getText(sections.selection), text => text.trim() === "# A\n\n## Child");
+    result.editorApi.sectionSelection = true;
+
+    const grid = "| Key | N |\n| --- | --- |\n| a | 2 |\n| b | 3 |";
+    const matrix = await openText(workspacePath, "matrix-v2.md", grid);
+    matrix.selection = new vscode.Selection(2, 2, 2, 2);
+    await vscode.commands.executeCommand("mde.table.transpose");
+    await delay(150);
+    commandResult(matrix.document.getText(), text => /Key\s*\|\s*a\s*\|\s*b/.test(text));
+    await vscode.commands.executeCommand("undo");
+    await delay(150);
+    commandResult(matrix.document.getText(), text => text === grid);
+    result.editorApi.transposeUndo = true;
+
+    const large = await openText(workspacePath, "large-review.md",
+      "# Title\n\n" + "word ".repeat(14000) + "\n\n- [ ] pending");
+    await vscode.commands.executeCommand("mde.writing.nextReview");
+    if (large.selection.active.line !== 4) throw new Error("Worker missed the open task");
+    result.editorApi.largeReview = true;
+
     const taskSource = "# Tasks\n- [ ] A\n- [X] B\n- [ ] C\n- [ ] D";
     const tasks = await openText(workspacePath, "task-actions.md", taskSource);
     await vscode.commands.executeCommand("mde.tasks.next");
