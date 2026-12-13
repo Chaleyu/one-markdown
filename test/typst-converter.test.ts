@@ -231,3 +231,27 @@ test("Typst preview rejects unsupported commands and converts simple fractions",
  assert.equal(typstPreview("\\frac{1}{2}"),"1/2");
  assert.equal(typstPreview("\\href{file:x}{y}"),undefined);
 });
+
+test("empty argument slots never disappear during conversion", () => {
+  for (const source of ["sqrt(,x)", "frac(x,,y)", "vec(a,,b)", "max(a, )"]) {
+    rejected(convertTypstMath(source), "unsupported-syntax");
+  }
+});
+
+test("each argument and matrix cell has its own operator boundaries", () => {
+  for (const source of ["frac(x+,2)", "vec(a,=b)", "mat(1,2+;3,4)"]) {
+    rejected(convertTypstMath(source), "unsupported-syntax");
+  }
+});
+
+test("signed decimals and nested argument lists still convert", () => {
+  success(convertTypstMath("frac(-1.5, 2)"));
+  success(convertTypstMath("mat(-1, frac(1, 2); 3, -4)"));
+});
+
+test("matrix conversion fails atomically when the cell budget is exceeded", () => {
+  const source = "mat(" + Array(17).fill(Array(16).fill("1").join(",")).join(";") + ")";
+  const result = convertTypstMath(source);
+  rejected(result, "unsupported-syntax");
+  assert.equal(result.markdown, null);
+});

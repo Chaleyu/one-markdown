@@ -95,13 +95,13 @@ export function convertTypstMath(input: string): TypstMathConversionResult {
     );
   }
 
-  const delimiters = delimitersFor(candidate.kind);
+  const delimiter = candidate.kind === "display" ? "$$" : "$";
   return {
     ok: true,
     source: input,
     kind: candidate.kind,
     latex,
-    markdown: `${delimiters.open}${latex}${delimiters.close}`
+    markdown: `${delimiter}${latex}${delimiter}`
   };
 }
 
@@ -118,60 +118,27 @@ interface CandidateFailure {
 }
 
 function parseCandidate(input: string): Candidate | CandidateFailure {
-  if (typeof input !== "string") {
-    return {
-      ok: false,
-      kind: "bare",
-      message: "Typst math input must be a string."
-    };
-  }
-  if (input.length > TYPST_MATH_MAX_INPUT_LENGTH) {
-    return {
-      ok: false,
-      kind: "bare",
-      message: `Typst math input exceeds ${TYPST_MATH_MAX_INPUT_LENGTH} characters.`
-    };
-  }
-
+  const invalid = (message: string): CandidateFailure => ({ ok: false, kind: "bare", message });
+  if (typeof input !== "string") return invalid("Typst math input must be a string.");
+  if (input.length > TYPST_MATH_MAX_INPUT_LENGTH)
+    return invalid("Typst math input exceeds " + TYPST_MATH_MAX_INPUT_LENGTH + " characters.");
   const trimmed = input.trim();
-  if (trimmed.length === 0) {
-    return {
-      ok: false,
-      kind: "bare",
-      message: "Typst math input is empty."
-    };
-  }
-
-  if (trimmed.startsWith("$$")) {
-    if (
-      trimmed.length < 4 ||
-      !trimmed.endsWith("$$") ||
-      trimmed.slice(2, -2).includes("$")
-    ) {
-      return {
-        ok: false,
-        kind: "display",
-        message:
-          "Display input must contain one complete $$...$$ Typst formula."
-      };
-    }
-    return candidateBody("display", trimmed.slice(2, -2));
-  }
+  if (!trimmed) return invalid("Typst math input is empty.");
 
   if (trimmed.startsWith("$")) {
-    if (
-      trimmed.length < 2 ||
-      !trimmed.endsWith("$") ||
-      trimmed.slice(1, -1).includes("$")
-    ) {
+    const display = trimmed.startsWith("$$");
+    const kind = display ? "display" : "inline";
+    const width = display ? 2 : 1;
+    const body = trimmed.slice(width, -width);
+    if (trimmed.length < 2 * width || !trimmed.endsWith(display ? "$$" : "$") || body.includes("$")) {
       return {
-        ok: false,
-        kind: "inline",
-        message:
-          "Inline input must contain one complete $...$ Typst formula."
+        ok: false, kind,
+        message: display
+          ? "Display input must contain one complete $$...$$ Typst formula."
+          : "Inline input must contain one complete $...$ Typst formula."
       };
     }
-    return candidateBody("inline", trimmed.slice(1, -1));
+    return candidateBody(kind, body);
   }
 
   if (trimmed.endsWith("$")) {
@@ -206,46 +173,6 @@ function candidateBody(
   }
   return { ok: true, kind, body };
 }
-
-const FUNCTION_WORDS = new Set([
-  "arccos",
-  "arcsin",
-  "arctan",
-  "bb",
-  "binom",
-  "cal",
-  "ceil",
-  "cos",
-  "cosh",
-  "cot",
-  "csc",
-  "det",
-  "dot",
-  "exp",
-  "floor",
-  "frac",
-  "fraktur",
-  "gcd",
-  "hat",
-  "ln",
-  "log",
-  "macron",
-  "mat",
-  "max",
-  "min",
-  "norm",
-  "overline",
-  "root",
-  "sec",
-  "sin",
-  "sinh",
-  "sqrt",
-  "tan",
-  "tanh",
-  "tilde",
-  "underline",
-  "vec"
-]);
 
 const OPERATOR_WORDS = new Set([
   "dif",
@@ -322,12 +249,6 @@ const SYMBOL_WORDS = new Set([
   "zeta"
 ]);
 
-const ALLOWED_WORDS = new Set([
-  ...FUNCTION_WORDS,
-  ...OPERATOR_WORDS,
-  ...SYMBOL_WORDS
-]);
-
 const UNARY_FUNCTION_WORDS = new Set([
   "arccos",
   "arcsin",
@@ -374,6 +295,9 @@ const VARIADIC_FUNCTION_WORDS = new Set([
   "vec"
 ]);
 
+const FUNCTION_WORDS = new Set([...UNARY_FUNCTION_WORDS, ...BINARY_FUNCTION_WORDS, ...VARIADIC_FUNCTION_WORDS]);
+const ALLOWED_WORDS = new Set([...FUNCTION_WORDS, ...OPERATOR_WORDS, ...SYMBOL_WORDS]);
+
 const ALLOWED_SYMBOLS = new Set([
   " ",
   "\t",
@@ -407,13 +331,7 @@ function validateSupportedSubset(body: string): string | null {
   for (const match of words) {
     const word = match[0];
     const offset = match.index;
-    if (offset === undefined) {
-      continue;
-    }
-
-    if (/^[A-Za-z]$/.test(word)) {
-      continue;
-    }
+    if (word.length === 1) continue;
     if (!ALLOWED_WORDS.has(word)) {
       return `Unsupported Typst identifier "${word}". Use a single-letter variable or a documented math command.`;
     }
@@ -426,16 +344,8 @@ function validateSupportedSubset(body: string): string | null {
         return `Function "${word}" must use parentheses.`;
       }
       functionCalls.set(callIndex, word);
-    } else if (
-      ["(", "_", "^"].includes(
-        nextNonWhitespaceCharacter(body, offset + word.length) ?? ""
-      )
-    ) {
-      if (
-        nextNonWhitespaceCharacter(body, offset + word.length) === "("
-      ) {
-        return `Symbol or operator "${word}" cannot be called as a function.`;
-      }
+    } else if (body[skipWhitespace(body, offset + word.length)] === "(") {
+      return `Symbol or operator "${word}" cannot be called as a function.`;
     }
   }
 
@@ -453,18 +363,9 @@ function validateSupportedSubset(body: string): string | null {
     return `Unsupported Typst syntax character "${character}".`;
   }
 
-  for (let index = 0; index < body.length; index += 1) {
-    if (
-      body[index] === "." &&
-      !(
-        index > 0 &&
-        index + 1 < body.length &&
-        /[0-9]/.test(body[index - 1] ?? "") &&
-        /[0-9]/.test(body[index + 1] ?? "")
-      )
-    ) {
+  for (let i = body.indexOf("."); i >= 0; i = body.indexOf(".", i + 1)) {
+    if (!/\d/.test(body[i - 1] ?? "") || !/\d/.test(body[i + 1] ?? ""))
       return "Dots are only supported inside decimal numbers.";
-    }
   }
 
   const boundaryError = validateOperatorBoundaries(body);
@@ -493,21 +394,10 @@ function validateSupportedSubset(body: string): string | null {
       if (frame === undefined) {
         return "Unmatched closing parenthesis in Typst math.";
       }
-      const groupBoundaryError = validateOperatorBoundaries(
-        body.slice(frame.start + 1, index)
-      );
-      if (groupBoundaryError !== null) {
-        return groupBoundaryError;
-      }
-      if (frame.name !== null) {
-        const argumentError = validateFunctionArguments(
-          frame.name,
-          body.slice(frame.start + 1, index)
-        );
-        if (argumentError !== null) {
-          return argumentError;
-        }
-      }
+      const inner = body.slice(frame.start + 1, index);
+      const error = validateOperatorBoundaries(inner) ??
+        (frame.name === null ? null : validateFunctionArguments(frame.name, inner));
+      if (error) return error;
       continue;
     }
     if (
@@ -538,10 +428,10 @@ function validateOperatorBoundaries(source: string): string | null {
 
   const first = trimmed[0] ?? "";
   const last = trimmed[trimmed.length - 1] ?? "";
-  if (["!", "=", "*", "/", "<", ">"].includes(first)) {
+  if ("!=*/<>".includes(first)) {
     return `Formula cannot start with "${first}".`;
   }
-  if (["+", "-", "*", "/", "=", "<", ">"].includes(last)) {
+  if ("+-*/=<>".includes(last)) {
     return `Formula cannot end with "${last}".`;
   }
   return null;
@@ -553,33 +443,30 @@ function validateFunctionArguments(name: string, inner: string): string | null {
   }
 
   if (name === "mat") {
-    const rows = splitTopLevel(inner, ";").map(row =>
-      splitTopLevel(row, ",")
-    );
-    const cells = rows.flat();
-    if (
-      rows.length === 0 ||
-      rows.some(row => row.length === 0 || row.some(cell => cell.trim() === ""))
-    ) {
-      return "Matrix requires non-empty cells.";
-    }
-    if (cells.length > MAX_MATRIX_CELLS) {
-      return `Matrix exceeds ${MAX_MATRIX_CELLS} cells.`;
-    }
-    const columns = rows[0]?.length ?? 0;
-    if (rows.some(row => row.length !== columns)) {
-      return "Matrix rows must have the same number of cells.";
+    let columns: number | undefined;
+    let count = 0;
+    for (const row of splitTopLevel(inner, ";")) {
+      const cells = splitTopLevel(row, ",");
+      if (cells.some(cell => !cell.trim())) return "Matrix requires non-empty cells.";
+      for (const cell of cells) {
+        const error = validateOperatorBoundaries(cell);
+        if (error) return error;
+      }
+      count += cells.length;
+      if (count > MAX_MATRIX_CELLS) return "Matrix exceeds " + MAX_MATRIX_CELLS + " cells.";
+      columns ??= cells.length;
+      if (cells.length !== columns) return "Matrix rows must have the same number of cells.";
     }
     return null;
   }
 
-  const argumentsCount =
-    name === "vec"
-      ? splitTopLevel(inner, ",").length
-      : splitTopLevel(inner, ",").filter(
-          argument => argument.trim().length > 0
-        ).length;
-
+  const args = splitTopLevel(inner, ",");
+  if (args.some(argument => !argument.trim())) return "Function arguments cannot be empty.";
+  for (const argument of args) {
+    const error = validateOperatorBoundaries(argument);
+    if (error) return error;
+  }
+  const argumentsCount = args.length;
   if (argumentsCount > MAX_MATRIX_CELLS) {
     return `Function "${name}" has too many arguments.`;
   }
@@ -590,10 +477,6 @@ function validateFunctionArguments(name: string, inner: string): string | null {
   if (BINARY_FUNCTION_WORDS.has(name) && argumentsCount !== 2) {
     return `Function "${name}" requires exactly two arguments.`;
   }
-  if (VARIADIC_FUNCTION_WORDS.has(name) && argumentsCount < 1) {
-    return `Function "${name}" requires at least one argument.`;
-  }
-
   return null;
 }
 
@@ -654,14 +537,8 @@ function skipWhitespace(source: string, index: number): number {
   return cursor;
 }
 
-function nextNonWhitespaceCharacter(
-  source: string,
-  index: number
-): string | undefined {
-  return source[skipWhitespace(source, index)];
-}
-
 function splitTopLevel(source: string, separator: string): string[] {
+  if (!source.includes("(")) return source.split(separator);
   const parts: string[] = [];
   let depth = 0;
   let start = 0;
@@ -698,26 +575,13 @@ function failure(
   };
 }
 
-function delimitersFor(kind: TypstMathKind): {
-  readonly open: string;
-  readonly close: string;
-} {
-  if (kind === "display") {
-    return { open: "$$", close: "$$" };
-  }
-  if (kind === "inline") {
-    return { open: "$", close: "$" };
-  }
-  return { open: "$", close: "$" };
-}
-
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
 // Only offer a preview for expressions accepted in both directions.
 export function typstPreview(tex:string){
-  if(!tex.trim()||tex.length>2048||/[#$%]|\\(?:def|newcommand|renewcommand|href|html|url|include)/i.test(tex))return;
+  if(tex.length>2048||!tex.trim()||/[#$%]|\\(?:def|newcommand|renewcommand|href|html|url|include)/i.test(tex))return;
   try{
     katex.renderToString(tex,{trust:false,maxExpand:200,maxSize:20});
     const value=tex2typst(tex);
