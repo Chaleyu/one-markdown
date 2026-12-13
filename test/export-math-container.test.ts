@@ -39,6 +39,9 @@ const RASTER_TESTS_AVAILABLE = (() => {
   });
   return probe.error === undefined && probe.status === 0;
 })();
+if (process.env.ONE_MARKDOWN_REQUIRE_RASTER === "1" && !RASTER_TESTS_AVAILABLE) {
+  throw new Error("PDF raster checks require pdftoppm on PATH.");
+}
 const rasterTest = RASTER_TESTS_AVAILABLE ? test : test.skip;
 
 const BOUNDARY_FORMULA = [

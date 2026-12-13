@@ -21,7 +21,7 @@ jobs:
         run: npm install --global "$(node -p 'require("./package.json").packageManager')"
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
-      - uses: typst-community/setup-typst@0215a551fa8714b290af7956b9973d010f1a5187
+      - uses: typst-community/setup-typst@fbac17edf51dfb2f55acc53e0519c58fc4c9f597 # v5.3.3
         with:
           typst-version: v0.14.2
       - run: pnpm package
@@ -38,6 +38,24 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Writing suite failed" }
           node scripts/verify-writing-host.mjs --publication-repairs
       - if: ${{ !cancelled() }}
-        run: pnpm test
+        name: Run all regressions with PDF raster checks enabled
+        shell: pwsh
+        env:
+          ONE_MARKDOWN_REQUIRE_RASTER: "1"
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'poppler.zip'
+          $dir = Join-Path $env:RUNNER_TEMP 'poppler'
+          curl.exe --fail --location --retry 3 https://github.com/oschwartz10612/poppler-windows/releases/download/v26.09.0-0/Release-26.09.0-0.zip -o $zip
+          if ($LASTEXITCODE -ne 0) { throw "Poppler download failed" }
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne '7a6f256a0ddf7536182246a5733331bf4677cbcc34f4663774947ad34556c8d0') {
+            throw "Poppler checksum mismatch"
+          }
+          Expand-Archive $zip $dir
+          $tools = @(Get-ChildItem $dir -Filter pdftoppm.exe -File -Recurse)
+          if ($tools.Count -ne 1) { throw "Expected one pdftoppm.exe" }
+          $env:PATH = "$($tools[0].DirectoryName);$env:PATH"
+          pdftoppm.exe -v
+          if ($LASTEXITCODE -ne 0) { throw "Poppler probe failed" }
+          pnpm test
       - if: ${{ !cancelled() }}
         run: node --test test/compat/contract.test.mjs test/large-document/fixture.test.mjs
