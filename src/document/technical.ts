@@ -187,3 +187,19 @@ export function bookReport(files:{file:string;text:string;rules:string[]}[],zh:b
     return report.sort((a,b)=>a.line-b.line);
   });
 }
+
+import {parseWaveForm} from "./wave-form";
+export function publicationIssues(text:string,zh:boolean){
+  const issues=technicalReport(text,zh).filter(r=>r.column===undefined).map(r=>({...r,code:"publishing"}));
+  for(const token of proseTokens(text)){
+    if(token.type!=="fence"||!token.map||!/^wavedrom(?:\s|$)/i.test(token.info.trim()))continue;
+    try{
+      // Validate only the models supported by the form.
+      parseWaveForm(token.content);
+    }catch(error){
+      const line=Math.min(token.map[1]-1,token.map[0]+Number((error as {lineNumber?:number}).lineNumber??1));
+      issues.push({line,label:"WaveDrom · "+String(error).slice(0,240),code:"wave"});
+    }
+  }
+  return issues.sort((a,b)=>a.line-b.line).slice(0,300);
+}

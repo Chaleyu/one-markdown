@@ -177,5 +177,7 @@
   "command.wavedrom.exportRegister": "生成寄存器代码常量",
   "setting.oneMarkdown.images.pasteCompressed": "为本地 Markdown 的粘贴方式提供 PNG 无损压缩选项。",
   "command.wavedrom.importVcd": "导入 VCD 标量波形窗口",
-  "command.wavedrom.registerMap": "生成寄存器地址表与代码"
+  "command.wavedrom.registerMap": "生成寄存器地址表与代码",
+  "setting.oneMarkdown.technicalDiagnostics": "在问题面板检查活动 Markdown 文档的技术出版问题（最多 256 Ki 字符）。",
+  "setting.oneMarkdown.ignoredChecks": "要隐藏的检查，以逗号分隔，可选 prose、wave、publishing。"
 }

@@ -15,6 +15,7 @@ export function disposeAnalysis() {
 }
 
 type Result = {
+  publication:ReturnType<typeof import("../document/technical").publicationIssues>;
   catalog: ReturnType<typeof import("../document/catalog").catalogEntry>;
   lookup: ReturnType<typeof lookupSection>;
   rename: ReturnType<typeof renameHeading>;
@@ -23,7 +24,7 @@ type Result = {
 };
 
 export async function analyze<T extends keyof Result>(action: T, source: string,
-  token: vscode.CancellationToken, options?: TocOptions | {line: number; name?: string; file?: string}): Promise<Result[T]> {
+  token: vscode.CancellationToken, options?: {zh:boolean}|TocOptions | {line: number; name?: string; file?: string}): Promise<Result[T]> {
   if (token.isCancellationRequested) throw new vscode.CancellationError();
   clearTimeout(expiry);
   const worker = idle ?? new Worker(path.join(__dirname, "writing-worker.cjs"), {

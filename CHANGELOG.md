@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.7.9 - 2026-12-13
+
+- Report active document publishing and waveform issues in Problems, with configurable groups and prose quick fixes.
+
 ## 0.7.8 - 2026-12-13
 
 - Pick chapter equations and captions, insert BibTeX citations, build references and insert a Git short ID on request.

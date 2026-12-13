@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import {analyze} from "./writing-worker";
 import {proseHints} from "../document/chinese-hints";
 
 export function chineseHints() {
@@ -7,27 +8,48 @@ export function chineseHints() {
   const names={space:vscode.l10n.t("Chinese and Latin spacing"),unit:vscode.l10n.t("Number and unit spacing"),
     punctuation:vscode.l10n.t("Chinese punctuation"),term:vscode.l10n.t("Preferred terminology")};
   let timer:NodeJS.Timeout|undefined;
+  let pending:vscode.CancellationTokenSource|undefined;
   function schedule(){
+    pending?.cancel();pending?.dispose();pending=undefined;
     clearTimeout(timer);
     collection.clear();
     const doc=vscode.window.activeTextEditor?.document;
     if(doc?.languageId!=="markdown")return;
     const config=vscode.workspace.getConfiguration("oneMarkdown",doc.uri);
-    if(!config.get("chineseHints",false))return;
-    timer=setTimeout(()=>{
+    const technical=config.get<boolean>("technicalDiagnostics",false);
+    const ignored=new Set(config.get<string>("ignoredChecks","").split(",").map(s=>s.trim()));
+    const prose=(technical||config.get("chineseHints",false))&&!ignored.has("prose");
+    if(!technical&&!prose)return;
+    timer=setTimeout(async()=>{
       if(doc.isClosed || doc!==vscode.window.activeTextEditor?.document)return;
-      collection.set(doc.uri,proseHints(doc.getText(),config.get<string[]>("terms",[])).map(h=>{
+      const text=doc.getText(),version=doc.version;
+      if(text.length>256*1024)return;
+      const diagnostics=prose?proseHints(text,config.get<string[]>("terms",[])).map(h=>{
         const range=new vscode.Range(doc.positionAt(h.start),doc.positionAt(h.end));
         const diagnostic=new vscode.Diagnostic(h.start===h.end ?
           new vscode.Range(range.start,doc.positionAt(h.start+1)):range,names[h.kind],vscode.DiagnosticSeverity.Hint);
-        diagnostic.source="One Markdown";
+        diagnostic.source="One Markdown";diagnostic.code="prose";
         fixes.set(diagnostic,{version:doc.version,range,text:h.replacement});
         return diagnostic;
-      }));
+      }):[];
+      collection.set(doc.uri,diagnostics);
+      if(!technical)return;
+      const task=pending=new vscode.CancellationTokenSource();
+      try{
+        const issues=await analyze("publication",text,task.token,{zh:vscode.env.language==="zh-cn"});
+        if(task!==pending||doc.isClosed||doc.version!==version||doc!==vscode.window.activeTextEditor?.document)return;
+        const extra=issues.filter(i=>!ignored.has(i.code)).map(i=>{
+          const line=doc.lineAt(Math.max(0,Math.min(doc.lineCount-1,i.line)));
+          const d=new vscode.Diagnostic(line.range,i.label,i.code==="wave"?vscode.DiagnosticSeverity.Warning:vscode.DiagnosticSeverity.Information);
+          d.code=i.code;d.source="One Markdown";return d;
+        });
+        collection.set(doc.uri,[...diagnostics,...extra]);
+      }catch(error){if(task===pending&&!task.token.isCancellationRequested)console.warn("Publication checks unavailable",String(error));}
+      finally{if(task===pending){pending=undefined;task.dispose();}}
     },500);
   }
   schedule();
-  return vscode.Disposable.from(collection,new vscode.Disposable(()=>clearTimeout(timer)),
+  return vscode.Disposable.from(collection,new vscode.Disposable(()=>{clearTimeout(timer);pending?.cancel();pending?.dispose();pending=undefined;}),
     vscode.window.onDidChangeActiveTextEditor(schedule),
     vscode.workspace.onDidChangeTextDocument(e=>{if(e.contentChanges.length && e.document===vscode.window.activeTextEditor?.document)schedule();}),
     vscode.workspace.onDidChangeConfiguration(e=>{if(e.affectsConfiguration("oneMarkdown"))schedule();}),
@@ -35,6 +57,11 @@ export function chineseHints() {
       provideCodeActions(doc,range){
         const actions:vscode.CodeAction[]=[];
         for(const d of collection.get(doc.uri)??[]){
+          if(d.code==="wave"&&d.range.intersection(range)){
+            const title=vscode.env.language==="zh-cn"?"检查波形字段":"Review waveform fields";
+            const action=new vscode.CodeAction(title,vscode.CodeActionKind.QuickFix);
+            action.command={title,command:"mde.wavedrom.editForm"};action.diagnostics=[d];actions.push(action);
+          }
           const fix=fixes.get(d);
           if(!fix || fix.version!==doc.version || !d.range.intersection(range))continue;
           const action=new vscode.CodeAction(fix.text===" "?vscode.l10n.t("Insert a space"):

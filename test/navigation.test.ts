@@ -702,3 +702,9 @@ test("BibTeX supports braced titles, deduplication and ignores code",()=>{
   assert.equal(references(source,entries),"- **demo** Jo. Using RTL. 2025");
   assert.throws(()=>references("[@absent]",entries));
 });
+
+import {publicationIssues} from "../src/document/technical";
+test("publication issues map invalid register enums to their fence and ignore literal examples",()=>{
+ const text="~~~wavedrom\n{reg:[{bits:1,enum:{x:2}}]}\n~~~\n\n~~~~\n~~~wavedrom\nbad\n~~~\n~~~~";
+ assert.deepEqual(publicationIssues(text,false).filter(i=>i.code==="wave").map(i=>i.line),[1]);
+});
