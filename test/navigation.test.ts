@@ -693,3 +693,12 @@ test("book preflight respects continuous equation numbers",()=>{
 test("unit findings carry unique source columns",()=>{
   assert.deepEqual(technicalReport("10MHz 5V",true).map(r=>r.column),[2,7]);
 });
+
+import {bibEntries,citedKeys,references} from "../src/document/bibliography";
+test("BibTeX supports braced titles, deduplication and ignores code",()=>{
+  const entries=bibEntries('@article{demo, title={Using {RTL}}, author="Jo", year=2025}');
+  const source="See [@demo] and [@demo].\n\n~~~\n[@code]\n~~~";
+  assert.deepEqual(citedKeys(source),["demo"]);
+  assert.equal(references(source,entries),"- **demo** Jo. Using RTL. 2025");
+  assert.throws(()=>references("[@absent]",entries));
+});

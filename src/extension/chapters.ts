@@ -1,6 +1,7 @@
 import path from "node:path";
 import { realpath } from "node:fs/promises";
-import { inside } from "../document/local-files";
+import {bibEntries,references} from "../document/bibliography";
+import {boundedFile, inside } from "../document/local-files";
 import * as vscode from "vscode";
 import { markdownFile, maxDocumentBytes } from "../document/resource-audit";
 
@@ -79,7 +80,7 @@ export async function chooseChapters(state: vscode.Memento): Promise<vscode.Text
 }
 
 import {reviewChanges} from "./diff";
-import {bookNumbering,bookReport,chapters as outline} from "../document/technical";
+import {figurePlan,equationTargets,bookNumbering,bookReport,chapters as outline} from "../document/technical";
 import {anchorDestination} from "../document/local-links";
 import {activeSourceEditor} from "./table-editing-service";
 
@@ -89,6 +90,9 @@ export async function bookTools(state:vscode.Memento){
   const {document,selection}=editor,version=document.version,zh=vscode.env.language==="zh-cn";
   try{
     const mode=await vscode.window.showQuickPick([
+      {label:zh?"插入 BibTeX 引文":"Insert BibTeX citation",type:"cite"},
+      {label:zh?"生成已引用文献列表":"Generate cited references",type:"bib"},
+      {label:zh?"插入 Git 提交短标识":"Insert short Git commit ID",type:"version"},
       {label:zh?"插入跨章引用":"Insert chapter reference",type:"link"},
       {label:zh?"插入全书编号目录":"Insert numbered book contents",type:"index"},
       {label:zh?"全书连续编号（图、表、公式）":"Number book figures, tables and equations",type:"number"},
@@ -96,6 +100,30 @@ export async function bookTools(state:vscode.Memento){
       {label:zh?"保存章节顺序到工作区文件夹":"Save chapter order to workspace folder",type:"save"}
     ]);
     if(!mode)return;
+    if(!vscode.workspace.isTrusted)throw Error(vscode.l10n.t("Select files in a trusted workspace."));
+    if(["version","cite","bib"].includes(mode.type)){
+      let value:string;
+      if(mode.type==="version"){
+        type Git={getAPI(v:number):{getRepository(uri:vscode.Uri):{state:{HEAD?:{commit?:string}}}|null}};
+        const api=(await vscode.extensions.getExtension<Git>("vscode.git")?.activate())?.getAPI(1);
+        const hash=api?.getRepository(document.uri)?.state.HEAD?.commit;
+        if(!hash||!/^[\da-f]{40,64}$/i.test(hash))throw Error("No Git commit available");
+        value=hash.slice(0,12);
+      }else{
+        const uri=(await vscode.window.showOpenDialog({filters:{BibTeX:["bib"]},canSelectMany:false}))?.[0];
+        if(uri?.scheme!=="file")return;
+        const entries=bibEntries((await boundedFile(await realpath(path.dirname(uri.fsPath)),uri.fsPath,1048576)).toString("utf8"));
+        if(mode.type==="cite"){
+          const pick=await vscode.window.showQuickPick([...entries].map(([label,description])=>({label,description})),{matchOnDescription:true});
+          if(!pick)return;
+          value="[@"+pick.label+"]";
+        }else value="\n\n"+references(document.getText(),entries)+"\n";
+      }
+      if(!vscode.workspace.isTrusted||document.version!==version||activeSourceEditor()!==editor||!editor.selection.isEqual(selection))
+        throw Error(vscode.l10n.t("The editor changed. Run the command again."));
+      if(!await editor.edit(b=>b.replace(selection,value)))throw Error(vscode.l10n.t("The editor rejected the change."));
+      return;
+    }
     const docs=await chooseChapters(state);
     if(!docs)return;
     if(mode.type==="save"){
@@ -128,7 +156,11 @@ export async function bookTools(state:vscode.Memento){
       const href=rel.split(path.sep).map(p=>encodeURIComponent(p).replaceAll("(","%28").replaceAll(")","%29")).join("/");
       const source=doc.getText();
       if(mode.type==="report")return reports[i]!.map(h=>({...h,doc,description:rel,link:""}));
-      return outline(source).map(h=>{
+      const targets=outline(source);
+      if(mode.type==="link"){
+        targets.push(...equationTargets(source),...figurePlan(source,zh).existing);
+      }
+      return targets.map(h=>{
         const label=(i+1)+"."+h.label;
         const link="["+label.replace(/[\\[\]*_~\x60<>]/g,"\\$&")+"]("+anchorDestination(href,h.slug)+")";
         return {label,line:h.line,doc,description:rel,link};
