@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.7.2 - 2026-12-13
+
+- Resize columns, inspect numeric selection statistics and insert or remove multiple rows and columns with undo.
+
 ## 0.7.1 - 2026-12-13
 
 - Align filtered edits with displayed rows, validate enums after resizing and locate repeated equations, book numbers and unit issues accurately.

@@ -74,7 +74,7 @@ export function openGrid(context:vscode.ExtensionContext) {
     if(message?.type==="draft" && !busy && document.version===version){
       usingOriginal=false;
       if(!message.delta){
-        structural=message.order.some((n:number,i:number)=>n!==i);
+        structural=values.length!==message.values.length||values[0]!.length!==message.order.length||message.order.some((n:number,i:number)=>n!==i);
         dirty.clear();
         if(!structural)message.values.forEach((row:string[],r:number)=>row.forEach((v,c)=>{
           if(values[r]?.[c]!==v)dirty.add(r+","+c);

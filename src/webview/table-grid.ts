@@ -21,13 +21,13 @@ window.addEventListener("message",({data})=>{
     if("r" in item){
       const {r,c,value}=item;
       to.push(cellState(r,c));values[r]![c]=value;
-      hydrate(r);cells[r]![c]!.value=value;cells[r]![c]!.focus();
+      filterRows();hydrate(r);cells[r]![c]!.value=value;highlight();cells[r]![c]!.focus();
       host.postMessage({type:"cell",r,c,value});return;
     }
     to.push(snapshot());
     values.splice(0,values.length,...item.values);
     order.splice(0,order.length,...item.order);
-    anchor=item.anchor;end=item.end;draw();
+    anchor=item.anchor;end=item.end;filters.clear();draw();
   }
   window.addEventListener("keydown",e=>{
     if(nav.contains(e.target as Node)||(e.target as HTMLElement).closest?.("th")||e.isComposing || !(e.ctrlKey||e.metaKey) || !["z","y"].includes(e.key.toLowerCase()))return;
@@ -44,9 +44,17 @@ window.addEventListener("message",({data})=>{
     for(let r=Math.min(anchor[0]!,end[0]!);r<=Math.max(anchor[0]!,end[0]!);r++)
       for(let c=Math.min(anchor[1]!,end[1]!);c<=Math.max(anchor[1]!,end[1]!);c++)if(visible(r))fn(r,c);
   }
+  const widths=new Map<number,number>();
+  const summary=document.createElement("span");
   function highlight(){
     table.querySelectorAll(".selected").forEach(el=>el.classList.remove("selected"));
-    selected((r,c)=>cells[r]?.[c]?.classList.add("selected"));
+    let count=0,sum=0,min=Infinity,max=-Infinity;
+    selected((r,c)=>{
+      cells[r]?.[c]?.classList.add("selected");
+      const s=values[r]![c]!.trim(),n=Number(s);
+      if(s&&Number.isFinite(n)){count++;sum+=n;min=Math.min(min,n);max=Math.max(max,n);}
+    });
+    summary.textContent=count?" n="+count+" Σ="+sum+" μ="+(sum/count)+" min="+min+" max="+max:"";
   }
   button(zh?"应用到源码":"Apply",()=>host.postMessage({type:"apply",values,order}));
   button(zh?"撤销":"Undo",()=>restore(past,future));
@@ -96,6 +104,38 @@ window.addEventListener("message",({data})=>{
     order.splice(0,order.length,...result[0]!.map(()=>-1));
     anchor=end=[0,0];draw();
   });
+  const size=document.createElement("input");
+  size.type="number";size.min="4";size.max="80";size.value="16";size.title=zh?"列宽（字符）":"Width in characters";
+  nav.append(size,summary);
+  for(const auto of [false,true])button(auto?(zh?"自适应列宽":"Auto width"):(zh?"设置列宽":"Set width"),()=>{
+    for(let i=Math.min(anchor[1]!,end[1]!);i<=Math.max(anchor[1]!,end[1]!);i++){
+      const width=auto?Math.max(...values.map(row=>Array.from(row[i]!).reduce((n,ch)=>n+(ch.charCodeAt(0)>255?2:1),0))):Number(size.value);
+      widths.set(i,Math.max(4,Math.min(80,width)));
+    }
+    draw();
+  });
+  for(const column of [false,true])for(const remove of [false,true]){
+    const label=column?(remove?(zh?"删除所选列":"Delete columns"):(zh?"插入等量列":"Insert columns")):
+      (remove?(zh?"删除所选行":"Delete rows"):(zh?"插入等量行":"Insert rows"));
+    button(label,()=>{
+      const index=column?1:0;
+      const start=Math.min(anchor[index]!,end[index]!),last=Math.max(anchor[index]!,end[index]!);
+      const ids=Array.from({length:last-start+1},(_,j)=>j+start).filter(i=>column||i>0&&visible(i));
+      const n=ids.length,delta=remove?-n:n;
+      const height=values.length+(column?0:delta),width=order.length+(column?delta:0);
+      if(!n||height>999||width>64||width<2||height*width>50000){
+        error.textContent=zh?"请检查选区及表格大小":"Check selection and grid limits";return;
+      }
+      save();
+      if(column){
+        filters.clear();widths.clear();
+        order.splice(start,remove?n:0,...Array(remove?0:n).fill(-1));
+        values.forEach(row=>row.splice(start,remove?n:0,...Array(remove?0:n).fill("")));
+      }else if(remove)for(const i of ids.reverse())values.splice(i,1);
+      else values.splice(ids[0]!,0,...ids.map(()=>order.map(()=>"")));
+      anchor=end=[0,0];draw();
+    });
+  }
   const find=document.createElement("input"),replace=document.createElement("input");
   find.placeholder=zh?"查找":"Find";replace.placeholder=zh?"替换为":"Replace with";
   find.maxLength=replace.maxLength=256;
@@ -206,9 +246,9 @@ window.addEventListener("message",({data})=>{
       const row=values[r]!,tr=rows[r]!;
       handle(tr,"row",r?r:-1,r?String(r):"H");
       cells[r]=row.map((value,c)=>{
-        const el=document.createElement("input");el.value=value;
+        const el=document.createElement("input");el.value=value;el.size=widths.get(c)??20;
         el.setAttribute("aria-label",(zh?"行 ":"Row ")+r+(zh?" 列 ":" Column ")+(c+1));
-        el.oninput=()=>{save(cellState(r,c));row[c]=el.value;host.postMessage({type:"cell",r,c,value:el.value});};
+        el.oninput=()=>{save(cellState(r,c));row[c]=el.value;highlight();host.postMessage({type:"cell",r,c,value:el.value});};
         el.onblur=e=>{
           if(e.relatedTarget instanceof Node&&tr.contains(e.relatedTarget))return;
           if(!matches(r))tr.hidden=true;

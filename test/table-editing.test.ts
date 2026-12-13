@@ -381,3 +381,10 @@ test("grid transpose accepts only matching dimensions and preserves trailing tex
   assert.deepEqual(tableGrid(result,2),values);
   assert.ok(result.endsWith("\n\nafter"));
 });
+
+test("grid bulk resize validates column identities and round trips",()=>{
+  const values=[["a","new","c"],["1","","3"]];
+  const output=edit(fixture,"one",{kind:"grid",order:[0,-1,2],values}).output;
+  assert.deepEqual(tableGrid(output,2),values);
+  assert.equal(planTableEdit(fixture,{start:2,end:2},{kind:"grid",order:[0,0,2],values}).ok,false);
+});
