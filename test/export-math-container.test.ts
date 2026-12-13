@@ -625,29 +625,7 @@ async function inspectPgm(
   const bodyLeftPx = marginPx;
   const bodyRightPx =
     (pageWidthPt - 18 * 72 / 25.4) * raster.width / pageWidthPt;
-  let maxX = -1;
-  let maxLongRuns = 0;
-  let formulaBandY = -1;
-  for (let y = 0; y < raster.height; y += 1) {
-    let run = 0;
-    let runs = 0;
-    for (let x = 0; x < raster.width; x += 1) {
-      const dark = raster.pixels[y * raster.width + x]! < 245;
-      if (dark) {
-        run += 1;
-        maxX = Math.max(maxX, x);
-      } else {
-        if (run >= minimumRunPixels) {
-          runs += 1;
-        }
-        run = 0;
-      }
-    }
-    if (runs > maxLongRuns) {
-      maxLongRuns = runs;
-      formulaBandY = y;
-    }
-  }
+  const { maxX, maxLongRuns, formulaBandY } = scanRadicals(raster, minimumRunPixels);
   let formulaLeft = raster.width;
   let formulaRight = -1;
   for (
@@ -691,6 +669,45 @@ async function inspectPgm(
     effectiveBaseFontPt: fitted.effectiveBaseFontPt
   };
 }
+
+// Poppler can snap adjacent overbars to opposite sides of a pixel
+// boundary. Project each two-row band onto x so a thick bar counts once.
+function scanRadicals(raster: ReturnType<typeof parsePgm>, minimumRunPixels: number) {
+  const { pixels, width, height } = raster;
+  let maxX = -1, maxLongRuns = 0, formulaBandY = -1;
+  for (let y = 0; y < height; y++) {
+    let run = 0, runs = 0;
+    const start = y * width;
+    for (let x = 0; x < width; x++) {
+      if (pixels[start + x]! < 245 || (y + 1 < height && pixels[start + width + x]! < 245)) {
+        if (++run === minimumRunPixels) runs++;
+        maxX = Math.max(maxX, x);
+      } else {
+        run = 0;
+      }
+    }
+    if (runs > maxLongRuns) {
+      maxLongRuns = runs;
+      formulaBandY = y;
+    }
+  }
+  return { maxX, maxLongRuns, formulaBandY };
+}
+
+test("radical counting tolerates a one-pixel baseline split but detects missing overbars", () => {
+  const width = 240, height = 6;
+  const pixels = Buffer.alloc(width * height, 255);
+  const raster = { width, height, pixels };
+  for (let i = 0; i < 6; i++) {
+    const start = (2 + i % 2) * width + i * 40;
+    pixels.fill(0, start, start + 26);
+  }
+  assert.equal(scanRadicals(raster, 24).maxLongRuns, 6);
+  pixels.fill(255, 3 * width + 200, 3 * width + 226);
+  assert.equal(scanRadicals(raster, 24).maxLongRuns, 5);
+  pixels.fill(0, 5 * width + 200, 5 * width + 226);
+  assert.equal(scanRadicals(raster, 24).maxLongRuns, 5);
+});
 
 function parsePgm(buffer: Buffer): {
   readonly width: number;
