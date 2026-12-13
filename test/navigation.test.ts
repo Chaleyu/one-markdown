@@ -708,3 +708,21 @@ test("publication issues map invalid register enums to their fence and ignore li
  const text="~~~wavedrom\n{reg:[{bits:1,enum:{x:2}}]}\n~~~\n\n~~~~\n~~~wavedrom\nbad\n~~~\n~~~~";
  assert.deepEqual(publicationIssues(text,false).filter(i=>i.code==="wave").map(i=>i.line),[1]);
 });
+
+test("literal citations do not need bibliography entries",()=>{
+ assert.deepEqual(citedKeys("\\[@sample] <code>[@example]</code> [@real]"),["real"]);
+});
+test("diagnostics respect previous chapter numbering",()=>{
+ const a=["![a](a.png)\n\n$$a$$","![b](b.png)\n\n$$b$$"];
+ const plans=bookNumbering(a,false);
+ const [first,second]=a.map((s,i)=>applyReplacementEdits(s,plans[i]!));
+ assert.deepEqual(publicationIssues(second!,false,[first!]),[]);
+});
+test("book numbering updates generated chapter labels only",()=>{
+ const a=["[2.图 2](b.md#om-fig-1)\n\n[手写](b.md#om-fig-1)\n\n![new](new.png)\n\n![a](a.png)",'<a id="om-fig-1"></a> **图 2**\n\n![b](b.png)'];
+ const plans=bookNumbering(a,true,["a.md","b.md"]);
+ const changed=a.map((s,i)=>applyReplacementEdits(s,plans[i]!));
+ assert.match(changed[0]!,/^\[2\.图 3\]/);
+ assert.match(changed[0]!,/\[手写\]/);
+ assert.deepEqual(bookNumbering(changed,true,["a.md","b.md"]),[[],[]]);
+});

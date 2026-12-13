@@ -150,18 +150,46 @@ export function equationTargets(source:string){
   return numberedEquations(source).map(eq=>({slug:eq.id,label:"("+eq.number+")",line:eq.line}));
 }
 
-export function bookNumbering(sources:string[],zh:boolean){
+export function chapterOffsets(sources:string[],zh:boolean){
+  const offsets=[{fig:0,tab:0,eq:0}];
+  for(const text of sources){
+    const previous=offsets.at(-1)!;
+    const counts=figurePlan(text,zh,previous).counts;
+    offsets.push({...counts,eq:previous.eq+numberedEquations(text).length});
+  }
+  return offsets;
+}
+
+export function bookNumbering(sources:string[],zh:boolean,files?:string[]){
   const offset={fig:0,tab:0,eq:0};
-  return sources.map(source=>{
+  const targets=new Map<string,Map<string,string>>();
+  const plans=sources.map((source,index)=>{
     const edits=technicalEdits(source,zh,offset);
     const after=applyReplacementEdits(source,edits);
-    for(const item of figurePlan(after,zh,offset).existing){
+    const captions=figurePlan(after,zh,offset).existing;
+    if(files)targets.set(path.resolve(files[index]!),new Map([...captions,...equationTargets(after)].map(item=>[item.slug,(index+1)+"."+item.label])));
+    for(const item of captions){
       if(item.slug.startsWith("om-fig-"))offset.fig++;
       else offset.tab++;
     }
     offset.eq+=numberedEquations(after).length;
     return edits;
   });
+  if(files)sources.forEach((source,i)=>{
+    const links=localLinks(source);
+    const ranges=destinationRanges(source,links,new Set(links.filter(l=>!l.image&&l.fragment).map(l=>l.href)));
+    for(const [index,link] of links.entries()){
+      const range=ranges.get(index);
+      if(!range||link.image||path.isAbsolute(link.file))continue;
+      const file=link.file?path.resolve(path.dirname(files[i]!),link.file):path.resolve(files[i]!);
+      const label=targets.get(file)?.get(link.fragment);
+      if(!label)continue;
+      const match=/\[(\d+\.(?:(?:Figure|Table|图|表) \d+|\(\d+\)))\]\($/.exec(source.slice(Math.max(0,range.start-80),range.start));
+      if(match&&match[1]!==label)plans[i]!.push({start:range.start-match[0].length+1,end:range.start-2,newText:label});
+    }
+    plans[i]!.sort((a,b)=>a.start-b.start);
+  });
+  return plans;
 }
 
 import {proseHints} from "./chinese-hints";
@@ -189,8 +217,8 @@ export function bookReport(files:{file:string;text:string;rules:string[]}[],zh:b
 }
 
 import {parseWaveForm} from "./wave-form";
-export function publicationIssues(text:string,zh:boolean){
-  const issues=technicalReport(text,zh).filter(r=>r.column===undefined).map(r=>({...r,code:"publishing"}));
+export function publicationIssues(text:string,zh:boolean,prior:string[]=[]){
+  const issues=technicalReport(text,zh,[],chapterOffsets(prior,zh).at(-1)!).filter(r=>r.column===undefined).map(r=>({...r,code:"publishing"}));
   for(const token of proseTokens(text)){
     if(token.type!=="fence"||!token.map||!/^wavedrom(?:\s|$)/i.test(token.info.trim()))continue;
     try{

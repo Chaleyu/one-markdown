@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.8.1 - 2026-12-13
+
+- Preserve register metadata, isolate vector identifiers, reconcile book diagnostics and references and skip literal citations.
+
 ## 0.8.0 - 2026-12-13
 
 - Create unsaved technical Markdown documents from bilingual starters and link diagnostic settings from Actions.

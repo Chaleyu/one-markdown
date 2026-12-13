@@ -617,3 +617,15 @@ test("technical starters produce usable maps in both locales",()=>{
     assert.match(report!.content,/- \[ \]/);
   }
 });
+
+test("vector identifiers do not mutate VCD scalars",()=>{
+ const input="$var wire 1 ! flag $end\n$var wire 8 1! bus [7:0] $end\n$enddefinitions $end\n#0\n0!\nb00000000 1!\n#1\n";
+ assert.equal(importVcd(input,0,1,2).signal[0]!.wave,"0.");
+});
+test("register table roundtrip preserves addressing and enum values",()=>{
+ const body="{name:'CTRL',base:'0x1000',offset:4,config:{bits:8},reg:[{name:'MODE',bits:8,enum:{idle:0,run:1},reset:0}]}";
+ const rows=gridSnapshot(registerTable(body),3)!.values;
+ const back=tableRegister(rows);
+ assert.equal(registerMap(back)[0]!.address,4100n);
+ assert.match(mapOutput(back,"c"),/REG_CTRL_MODE_RUN/);
+});

@@ -80,7 +80,7 @@ export async function chooseChapters(state: vscode.Memento): Promise<vscode.Text
 }
 
 import {reviewChanges} from "./diff";
-import {figurePlan,equationTargets,bookNumbering,bookReport,chapters as outline} from "../document/technical";
+import {chapterOffsets,figurePlan,equationTargets,bookNumbering,bookReport,chapters as outline} from "../document/technical";
 import {anchorDestination} from "../document/local-links";
 import {activeSourceEditor} from "./table-editing-service";
 
@@ -138,7 +138,7 @@ export async function bookTools(state:vscode.Memento){
     const versions=docs.map(d=>d.version);
     if(mode.type==="number"){
       const sources=docs.map(d=>d.getText());
-      const changes=bookNumbering(sources,zh);
+      const changes=bookNumbering(sources,zh,docs.map(d=>d.uri.fsPath));
       const plans=docs.map((d,i)=>({file:d.uri.fsPath,text:sources[i]!,edits:changes[i]!})).filter(p=>p.edits.length);
       if(!plans.length)return vscode.window.showInformationMessage(zh?"编号已是最新":"Numbering is current");
       if(!await reviewChanges(path.dirname(document.uri.fsPath),plans,mode.label,vscode.l10n.t("Apply all changes")))return;
@@ -150,6 +150,7 @@ export async function bookTools(state:vscode.Memento){
     }
     const reports=mode.type==="report"?bookReport(docs.map(doc=>({file:doc.uri.fsPath,text:doc.getText(),
       rules:vscode.workspace.getConfiguration("oneMarkdown",doc.uri).get<string[]>("terms",[])})),zh):[];
+    const offsets=mode.type==="link"?chapterOffsets(docs.map(d=>d.getText()),zh):[];
     const items=docs.flatMap((doc,i)=>{
       const rel=path.relative(path.dirname(document.uri.fsPath),doc.uri.fsPath);
       if(path.isAbsolute(rel))throw Error(vscode.l10n.t("Choose distinct local chapter paths inside this folder."));
@@ -158,7 +159,7 @@ export async function bookTools(state:vscode.Memento){
       if(mode.type==="report")return reports[i]!.map(h=>({...h,doc,description:rel,link:""}));
       const targets=outline(source);
       if(mode.type==="link"){
-        targets.push(...equationTargets(source),...figurePlan(source,zh).existing);
+        targets.push(...equationTargets(source),...figurePlan(source,zh,offsets[i]).existing);
       }
       return targets.map(h=>{
         const label=(i+1)+"."+h.label;

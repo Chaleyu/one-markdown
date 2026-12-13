@@ -204,7 +204,7 @@ export function validateField(row:{bits:number;access?:string;reset?:string|numb
 }
 const header=["Name","Bits","Access","Reset","MSB","LSB"];
 export function registerTable(text:string){
-  const {reg,config}=parseWaveForm(text);
+  const {reg,config,...extra}=parseWaveForm(text);
   if(!reg)throw Error("Expected a register");
   const {fields}=fieldRanges(reg);
   const rows=fields.map(({low,high},i)=>{
@@ -214,20 +214,33 @@ export function registerTable(text:string){
   });
   const columns=config?.bits!=null?[...header,"Width"]:header;
   if(config?.bits!=null)for(const row of rows)row.push(config.bits);
+  // URI-encoded JSON stays in one Markdown cell, including pipes and backslashes.
+  const {bits:unused,...layout}=config??{};
+  const metadataFields=reg.map(({name,bits,access,reset,...rest}:Record<string,unknown>)=>rest);
+  if(Object.keys(extra).length||Object.keys(layout).length||metadataFields.some((x:object)=>Object.keys(x).length)){
+    columns.push("WaveDrom");
+    rows.forEach((row,i)=>row.push(encodeURIComponent(JSON.stringify({extra,layout,field:metadataFields[i]}))));
+  }
   return [columns,columns.map(()=>"---"),...rows].map(cols=>"| "+cols.join(" | ")+" |").join("\n");
 }
 export function tableRegister(rows:string[][]){
+  const extended=rows[0]?.at(-1)==="WaveDrom";
+  const metadata=extended?rows.slice(1).map(row=>JSON.parse(decodeURIComponent(row.at(-1)!))):[];
+  if(extended){
+    if(metadata.some(m=>!m?.field||!m.extra||!m.layout||JSON.stringify([m.extra,m.layout])!==JSON.stringify([metadata[0].extra,metadata[0].layout])))throw Error("Inconsistent register metadata");
+    rows=rows.map(row=>row.slice(0,-1));
+  }
   const wide=rows[0]?.join(",")===[...header,"Width"].join(",");
   if(!wide && rows[0]?.join(",")!==header.join(","))throw Error("Expected "+header.join(", "));
   let next=0;
-  const reg=rows.slice(1).map(([name,bits,access,reset,high,low])=>{
+  const reg=rows.slice(1).map(([name,bits,access,reset,high,low],index)=>{
     if(low!==String(next)||high!==String(next+Number(bits)-1))throw Error("Inconsistent bit ranges");
     next+=Number(bits);
-    return {name,bits:Number(bits),access:access||undefined,reset:reset||undefined};
+    return {...metadata[index]?.field,name,bits:Number(bits),access:access||undefined,reset:reset||undefined};
   });
   const width=wide?Number(rows[1]?.[6]):next;
   if(!Number.isSafeInteger(width)||width<next||wide&&rows.slice(1).some(row=>row[6]!==String(width)))throw Error("Invalid register width");
-  const text=JSON.stringify({reg,config:{bits:width}},null,2);
+  const text=JSON.stringify({...metadata[0]?.extra,reg,config:{...metadata[0]?.layout,bits:width}},null,2);
   parseWaveForm(text);
   return "~~~wavedrom\n"+text+"\n~~~";
 }
@@ -322,7 +335,11 @@ export function importVcd(text:string,first:number,step:number,count:number){
       index++;
     }
   }
+  let vectorId=false;
   for(const word of split[1]!.replace(/\$comment\b[\s\S]*?\$end/g,"").split(/\s+/)){
+    if(!word)continue;
+    if(vectorId){vectorId=false;continue;}
+    if(/^[br]/i.test(word)){vectorId=true;continue;}
     if(word.startsWith("#")){
       const next=Number(word.slice(1));
       if(!Number.isSafeInteger(next)||next<time)throw Error("Invalid VCD timestamp");

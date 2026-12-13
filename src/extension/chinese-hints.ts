@@ -2,6 +2,31 @@ import * as vscode from "vscode";
 import {analyze} from "./writing-worker";
 import {proseHints} from "../document/chinese-hints";
 
+import path from "node:path";
+import {boundedFile,inside} from "../document/local-files";
+import {markdownFile} from "../document/resource-audit";
+
+async function previousChapters(doc:vscode.TextDocument,token:vscode.CancellationToken){
+  const root=vscode.workspace.getWorkspaceFolder(doc.uri)?.uri;
+  if(!vscode.workspace.isTrusted||doc.uri.scheme!=="file"||root?.scheme!=="file")return [];
+  const names=vscode.workspace.getConfiguration("oneMarkdown",doc.uri).get<string[]>("book.chapters",[]);
+  if(!Array.isArray(names)||names.length>64)return [];
+  const files=names.map(name=>path.resolve(root.fsPath,name));
+  const index=files.indexOf(doc.uri.fsPath);
+  if(index<=0)return [];
+  let budget=10*1024*1024;
+  const prior:string[]=[];
+  for(const file of files.slice(0,index)){
+    if(token.isCancellationRequested)throw new vscode.CancellationError();
+    if(!inside(root.fsPath,file)||!markdownFile.test(file))throw Error("Invalid chapter");
+    const open=vscode.workspace.textDocuments.find(d=>d.uri.scheme==="file"&&d.uri.fsPath===file);
+    const text=open?.getText()??(await boundedFile(root.fsPath,file,2097152)).toString("utf8");
+    if((budget-=Buffer.byteLength(text))<0)throw Error("Book exceeds 10 MiB");
+    prior.push(text);
+  }
+  return prior;
+}
+
 export function chineseHints() {
   const collection=vscode.languages.createDiagnosticCollection("oneMarkdown.prose");
   const fixes=new WeakMap<vscode.Diagnostic,{version:number;range:vscode.Range;text:string}>();
@@ -36,7 +61,8 @@ export function chineseHints() {
       if(!technical)return;
       const task=pending=new vscode.CancellationTokenSource();
       try{
-        const issues=await analyze("publication",text,task.token,{zh:vscode.env.language==="zh-cn"});
+        const prior=await previousChapters(doc,task.token);
+        const issues=await analyze("publication",text,task.token,{prior,zh:vscode.env.language==="zh-cn"});
         if(task!==pending||doc.isClosed||doc.version!==version||doc!==vscode.window.activeTextEditor?.document)return;
         const extra=issues.filter(i=>!ignored.has(i.code)).map(i=>{
           const line=doc.lineAt(Math.max(0,Math.min(doc.lineCount-1,i.line)));

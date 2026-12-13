@@ -26,9 +26,15 @@ export function bibEntries(text:string){
 }
 export function citedKeys(source:string){
   const keys=new Set<string>();
-  for(const token of proseTokens(source)){
+  let literal=0;
+  for(const token of proseTokens(source.replace(/(\\+)\[/g,(all,slashes)=>slashes.length%2?" ":all))){
     if(token.type!=="inline")continue;
-    for(const t of token.children??[])if(t.type==="text"){
+    for(const t of token.children??[]){
+      if(t.type==="html_inline"){
+        if(/^<(?:code|pre|kbd|samp)\b/i.test(t.content))literal++;
+        if(/^<\/(?:code|pre|kbd|samp)>/i.test(t.content))literal=Math.max(0,literal-1);
+      }
+      if(literal||t.type!=="text")continue;
       for(const m of t.content.matchAll(/\[@([\w:.-]+)\]/g))keys.add(m[1]!);
     }
   }
