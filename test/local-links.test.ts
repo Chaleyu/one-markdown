@@ -296,3 +296,24 @@ test("image rename handles shared references and encoded paths without changing 
   assert.equal(edits.length,1);
   assert.equal(applyIncoming(text,edits),text.replace("a%20b.png?","b.png?"));
 });
+
+test("local fragments preserve later hashes and escaped path delimiters", () => {
+  const link = localLinks("[x](a%23b.md?q=1#one#two)")[0]!;
+  assert.equal(link.file, "a#b.md");
+  assert.equal(link.fragment, "one#two");
+  assert.equal(anchorDestination(link.href, "a(b)"), "a%23b.md?q=1#a%28b%29");
+});
+
+test("HTML callbacks still receive documents without Markdown links", () => {
+  const blocks: string[] = [];
+  assert.deepEqual(localLinks('<img src="photo.png">', html => blocks.push(html)), []);
+  assert.equal(blocks.length, 1);
+});
+
+import { verifiedDestinations as verifyTargets } from "../src/document/backlinks";
+test("stale destination indices and conflicting shared edits fail closed", () => {
+  const source = "[a][x] [b][x]\n\n[x]: old.md";
+  const links = localLinks(source);
+  assert.equal(verifyTargets(source, links, new Map([[2, "x.md"]])), undefined);
+  assert.equal(verifyTargets(source, links, new Map([[0, "a.md"], [1, "b.md"]])), undefined);
+});

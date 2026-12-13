@@ -7,7 +7,8 @@ import { applyReplacementEdits } from "./table-formatter";
 export function sectionIndex(source: string) {
   const anchors = documentAnchors(source);
   const headings = anchors.targets.filter(h => h.level > 0);
-  const explicit = new Set(anchors.targets.filter(h => h.level === 0).map(h => h.slug));
+  const explicit = new Set<string>();
+  for (const target of anchors.targets) if (!target.level) explicit.add(target.slug);
   return { headings, explicit, ambiguous: !!anchors.duplicates.length, lines: splitTextLines(source), links: localLinks(source) };
 }
 
@@ -42,17 +43,25 @@ export function renameHeading(source: string, line: number, name: string, data =
   if (next.length !== headings.length || next[index]?.text !== name.trim() ||
       next.some((h, i) => h.level !== headings[i]!.level || h.line !== headings[i]!.line) ||
       anchors.duplicates.length || section.ambiguous) return;
-  const remap = new Map(headings.map((h, i) => [h.slug, next[i]!.slug]));
+  const remap = new Map<string, string>();
+  for (const [i, heading] of headings.entries()) {
+    const slug = next[i]!.slug;
+    if (slug !== heading.slug) remap.set(heading.slug, slug);
+  }
   const updates = new Map<number, string>();
+  const wanted = new Set<string>();
   for (const [i, link] of links.entries()) {
     const self = file && link.file && !path.isAbsolute(link.file) &&
       path.relative(file,path.resolve(path.dirname(file),link.file)) === "";
     if (link.image || section.explicit.has(link.fragment) || (!self && !link.href.startsWith("#"))) continue;
     const old = link.fragment.toLowerCase();
     const slug = remap.get(old);
-    if (slug && slug !== old) updates.set(i, anchorDestination(link.href, slug));
+    if (slug) {
+      wanted.add(link.href);
+      updates.set(i, anchorDestination(link.href, slug));
+    }
   }
-  const ranges = destinationRanges(source, links, new Set([...updates.keys()].map(i => links[i]!.href)), true);
+  const ranges = destinationRanges(source, links, wanted, true);
   const edits = new Map<number, ReplacementEdit>([[start, first]]);
   for (const [i, newText] of updates) {
     const range = ranges.get(i);

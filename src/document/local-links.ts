@@ -28,6 +28,8 @@ export function localLinks(
   source: string, onHtml?: (html: string, unescape: (value: string) => string) => void
 ): LocalLink[] {
   const links: LocalLink[] = [];
+  // Autolinks are remote. HTML consumers still need the full token stream.
+  if (!onHtml && !source.includes("]")) return links;
   for (const block of parser.parse(blankFrontMatterLines(source), {})) {
     if (block.type === "html_block") onHtml?.(block.content, parser.utils.unescapeAll);
     if (block.type !== "inline" || !block.map) continue;
@@ -39,8 +41,10 @@ export function localLinks(
       if (!image && token.type !== "link_open") continue;
       const href = token.attrGet(image ? "src" : "href");
       if (!href || /^(?:[a-z][\w+.-]*:|\/\/)/i.test(href)) continue;
-      const file = href.split(/[?#]/, 1)[0]!;
-      const fragment = href.split("#").slice(1).join("#");
+      const separator = href.search(/[?#]/);
+      const file = separator < 0 ? href : href.slice(0, separator);
+      const hash = href.indexOf("#");
+      const fragment = hash < 0 ? "" : href.slice(hash + 1);
       links.push({
         href, image, line: token.meta?.sourceLine === undefined ? line : block.map[0] + token.meta.sourceLine, endLine: block.map[1],
         file: decode(file), fragment: decode(fragment), suffix: href.slice(file.length)
@@ -51,6 +55,7 @@ export function localLinks(
 }
 
 function decode(value: string): string {
+  if (!value.includes("%")) return value;
   try {
     return decodeURIComponent(value);
   } catch {
@@ -131,6 +136,7 @@ export function replaceDestinations(
     const link = links[index];
     if (link && text !== link.href && !/[\s<>]/.test(text)) wanted.add(link.href);
   }
+  if (!wanted.size) return [];
   const locations = destinationRanges(source, links, wanted);
   const edits: ReplacementEdit[] = [];
   const expected = new Map<number, string>();
@@ -159,13 +165,15 @@ export function replaceDestinations(
 export function replaceDestination(
   source: string, index: number, replacement: string
 ): ReplacementEdit | undefined {
+  if (!Number.isSafeInteger(index) || index < 0) return;
   return replaceDestinations(source, localLinks(source), new Map([[index, replacement]]))[0];
 }
 
 export function anchorDestination(href: string, slug: string): string {
   // Parentheses are legal in an HTML id but may close a Markdown destination.
   const fragment = encodeURIComponent(slug).replaceAll("(", "%28").replaceAll(")", "%29");
-  return href.split("#", 1)[0] + "#" + fragment;
+  const hash = href.indexOf("#");
+  return (hash < 0 ? href : href.slice(0, hash)) + "#" + fragment;
 }
 
 // A shared definition maps several parsed occurrences to one source range.
