@@ -10,18 +10,31 @@ installMathBlockRule(md);
 
 export function spreadsheetTable(text: string, separator: Separator, eol = "\n") {
   const rows = parseRows(text, separator);
-  const lines = rows.map(row => "| " + row.map(escapeCell).join(" | ") + " |");
-  lines.splice(1, 0, "| " + rows[0]!.map(() => "---").join(" | ") + " |");
-  const result = lines.join(eol);
-  if (result.length > 1024 * 1024) throw new Error("The escaped table exceeds 1 Mi characters.");
-  return result;
+  const lines: string[] = [];
+  let length = 0;
+  const append = (line: string) => {
+    length += line.length + (lines.length ? eol.length : 0);
+    if (length > 1024 * 1024) throw new Error("The escaped table exceeds 1 Mi characters.");
+    lines.push(line);
+  };
+  for (const row of rows) {
+    append("| " + row.map(escapeCell).join(" | ") + " |");
+    if (lines.length === 1) append("| " + row.map(() => "---").join(" | ") + " |");
+  }
+  return lines.join(eol);
 }
 
 export function tableInsertion(source: string, start: number, end: number, data: string, separator: Separator) {
   if (source.length > 2 * 1024 * 1024) throw new Error("Document exceeds the table editing limit.");
+  if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) ||
+      start < 0 || start > end || end > source.length) throw new Error("Invalid table selection.");
   const lines = splitTextLines(source);
-  const first = source.slice(0, start).split("\n").length - 1;
-  const last = source.slice(0, end).split("\n").length - 1;
+  const lineAt = (offset: number, index = 0) => {
+    while (index < lines.length && lines[index]!.ending && lines[index]!.end <= offset) index++;
+    return index;
+  };
+  const first = lineAt(start);
+  const last = lineAt(end, first);
   const finalBreak = end > start && source[end - 1] === "\n";
   if (first <= (findFrontMatterRange(source)?.endLine ?? -1) ||
       source.slice(lines[first]?.start ?? start, start).trim() ||
@@ -49,7 +62,7 @@ export function tableInsertion(source: string, start: number, end: number, data:
 
 function field(value: string, separator: Separator) {
   // Quoting alone does not prevent spreadsheet applications from evaluating formulas.
-  const formula = /^[\s\uFEFF]*[=+@-]/.test(value) && !/^-\d+(?:\.\d+)?$/.test(value);
+  const formula = /^[\s\uFEFF]*[=+@＝＋＠－-]/.test(value) && !/^-\d+(?:\.\d+)?$/.test(value);
   const safe = formula || /^[\t\r\n]/.test(value) ? "'" + value : value;
   return safe.includes(separator) || /["\r\n]/.test(safe) ? '"' + safe.replaceAll('"', '""') + '"' : safe;
 }
@@ -62,7 +75,8 @@ export function copySpreadsheet(source: string, line: number, separator: Separat
   if (start < 0) throw new Error("Place the cursor in a top-level Markdown table.");
   const rows: string[] = [];
   let row: string[] = [];
-  for (const token of tokens.slice(start + 1)) {
+  for (let i = start + 1; i < tokens.length; i++) {
+    const token = tokens[i]!;
     if (token.type === "table_close") break;
     if (token.type === "tr_open") row = [];
     if (token.type === "inline") {

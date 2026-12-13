@@ -33,3 +33,31 @@ test("rejects partial selections, malformed rows, front matter and literal fence
   assert.throws(() => tableInsertion("```\n\n```", 4, 4, "a,b", ","), /literal/);
   assert.throws(() => copySpreadsheet("```\na|b\n---|---\n```", 1, "\t"), /top-level/);
 });
+
+test("preserves Unicode padding, internal spaces and literal characters in cells", () => {
+  const csv = "name,value\r\n\u3000中文\u00a0,alpha" + " ".repeat(40000) + "omega";
+  assert.equal(copySpreadsheet(spreadsheetTable(csv, ","), 1, ","), csv);
+});
+
+test("rejects invalid selection offsets without expanding them into a whole line", () => {
+  for (const [start, end] of [[-1, 0], [4, 3], [0, 20], [1.5, 2], [NaN, 0]] as const)
+    assert.throws(() => tableInsertion("    ", start, end, "x,y", ","), /selection/i);
+});
+
+test("keeps the escaped table budget inclusive of delimiters and CRLF", () => {
+  assert.throws(() => spreadsheetTable("a,b\n" + "&".repeat(220000) + ",x", ",", "\r\n"), /1 Mi/);
+});
+
+test("avoids formula evaluation for fullwidth prefixes without changing ordinary text", () => {
+  const table = spreadsheetTable("a,b,c,d\n＝1,＋x,＠x,中文", ",");
+  assert.equal(copySpreadsheet(table, 1, ","), "a,b,c,d\r\n'＝1,'＋x,'＠x,中文");
+});
+
+test("handles blank final lines with and without a terminating newline", () => {
+  for (const source of ["title\r\n", "title\r\n  "]) {
+    const edit = tableInsertion(source, source.length, source.length, 'x,"a\tb"', ",");
+    assert.equal(edit.start, 7);
+    assert.equal(edit.end, source.length);
+    assert.match(edit.newText, /a&#9;b/);
+  }
+});

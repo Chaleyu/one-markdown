@@ -39,10 +39,15 @@ export function parseRows(text: string, separator: Separator, minColumns = 2) {
 }
 
 export function escapeCell(value: string) {
-  return value.replace(/[&<>\\`*_~$[\]|\t\n]|^ +| +$/g, char => {
+  return value.replace(/[&<>\\`*_~$[\]|\t\n]|[^\S\t\n]+/g, (char: string, offset: number) => {
     if (char === "\n") return "<br>";
     if (char === "|") return "\\|";
-    if (char.startsWith(" ")) return "&#32;".repeat(char.length);
+    // Consume a space run once, even in a long unpadded field.
+    if (char !== "\t" && /^\s/.test(char)) {
+      if (offset && offset + char.length !== value.length) return char;
+      if (/^ +$/.test(char)) return "&#32;".repeat(char.length);
+      return char.replace(/./gsu, c => "&#" + c.charCodeAt(0) + ";");
+    }
     return "&#" + char.charCodeAt(0) + ";";
   });
 }
