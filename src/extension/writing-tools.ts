@@ -11,7 +11,7 @@ import { writingStatus } from "./writing-status";
 import { navigateEquations } from "./equations";
 import { spreadsheetFile } from "./spreadsheet";
 import { editSourceTable } from "./table-editing-service";
-import {importVcd,registerCode,waveBody, registerTable, tableRegister} from "../document/wave-form";
+import {mapOutput,importVcd,registerCode,waveBody, registerTable, tableRegister} from "../document/wave-form";
 import { gridSnapshot, activeCell, columnSummary } from "../document/table-editing";
 import { sectionCommand } from "./sections";
 import { anchorDestination, planLinkRepair } from "../document/local-links";
@@ -27,6 +27,7 @@ import { showActions } from "./actions";
 
 export function registerWritingTools(context: vscode.ExtensionContext,exportSource:()=>Promise<void>) {
   return vscode.Disposable.from(
+    vscode.commands.registerCommand("mde.wavedrom.registerMap", showMap),
     vscode.commands.registerCommand("mde.wavedrom.importVcd", vcdWindow),
     registerImagePaste(),
     vscode.commands.registerCommand("mde.wavedrom.exportRegister", exportRegister),
@@ -484,4 +485,15 @@ async function vcdWindow(){
     const content="~~~wavedrom\n"+JSON.stringify(model,null,2)+"\n~~~";
     await vscode.window.showTextDocument(await vscode.workspace.openTextDocument({language:"markdown",content}),vscode.ViewColumn.Beside);
   }catch(e){void vscode.window.showWarningMessage(String(e));}
+}
+
+async function showMap(){
+  const document=activeSourceEditor()?.document;
+  if(!document)return;
+  const format=await vscode.window.showQuickPick(["markdown","c","sv","rust"] as const,{title:vscode.env.language==="zh-cn"?"寄存器地址表与代码":"Register map and constants"});
+  if(format!=="c"&&format!=="sv"&&format!=="rust"&&format!=="markdown")return;
+  try{
+    const content=mapOutput(document.getText(),format);
+    await vscode.window.showTextDocument(await vscode.workspace.openTextDocument({content,language:format==="sv"?"systemverilog":format}),vscode.ViewColumn.Beside);
+  }catch(error){void vscode.window.showWarningMessage(String(error));}
 }

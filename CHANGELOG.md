@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.7.4 - 2026-12-13
+
+- Build document register maps with overlap checks and generate C, SystemVerilog or Rust constants.
+
 ## 0.7.3 - 2026-12-13
 
 - Import sampled scalar VCD signals, shift digital groups and preview local waveform windows.

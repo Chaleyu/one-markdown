@@ -176,5 +176,6 @@
   "command.exportSource": "Export Typst Source and Assets",
   "command.wavedrom.exportRegister": "Generate Register Constants",
   "setting.oneMarkdown.images.pasteCompressed": "Offer lossless PNG compression in Paste As for local Markdown files.",
-  "command.wavedrom.importVcd": "Import Scalar VCD Window"
+  "command.wavedrom.importVcd": "Import Scalar VCD Window",
+  "command.wavedrom.registerMap": "Generate Register Map"
 }

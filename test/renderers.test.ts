@@ -597,3 +597,13 @@ test("VCD samples retain values across skipped ticks",()=>{
  assert.throws(()=>importVcd(src,1,0,4));
  assert.equal(waveWindow([{wave:"01..."}],3)[0]!.wave,"1.");
 });
+
+import {mapOutput,registerMap} from "../src/document/wave-form";
+test("register map checks byte ranges and retains unknown reset bits",()=>{
+  const reg=(name:string,n:number)=>"~~~wavedrom\n{name:'"+name+"',base:'0x1000',offset:"+n+",config:{bits:32},reg:[{bits:2,name:'MODE',reset:3}]}\n~~~\n";
+  const source=reg("STATUS",4)+reg("CTRL",0);
+  assert.equal(registerMap(source)[0]!.known,3n);
+  assert.match(mapOutput(source,"rust"),/REG_STATUS_ADDR: u64 = 0x1004/);
+  assert.match(mapOutput(source,"sv"),/REG_CTRL_MODE_MASK/);
+  assert.throws(()=>registerMap(reg("A",0)+reg("B",2)),/overlap/);
+});

@@ -349,3 +349,60 @@ export function waveWindow(rows:{wave:string;name?:string;data?:string|string[]}
     return {name:row.name,wave:inherited?state+wave.slice(1):wave,data:labels?.slice(Math.max(0,skip))};
   });
 }
+
+function addressPart(value:unknown){
+  if(typeof value!=="string"&&typeof value!=="number"||typeof value==="number"&&!Number.isSafeInteger(value)||
+    !/^(?:0x[\da-f]{1,16}|\d{1,20})$/i.test(String(value)))throw Error("Invalid register address");
+  return BigInt(value);
+}
+export function registerMap(source:string){
+  const entries=[];
+  const names=new Set<string>();
+  for(const token of parser.parse(blankFrontMatterLines(source),{})){
+    if(token.type!=="fence"||token.level||!/^wavedrom(?:\s|$)/i.test(token.info))continue;
+    const {reg,config,name,base=0,offset}=parseWaveForm(token.content);
+    if(!reg)continue;
+    if(typeof name!=="string"||!/^[a-zA-Z]\w*$/.test(name)||names.has(name.toUpperCase()))throw Error("Expected distinct register name at line "+(token.map![0]+1));
+    names.add(name.toUpperCase());
+    const {fields,total}=fieldRanges(reg);
+    const bits=config?.bits??total;
+    if(![8,16,32,64].includes(bits))throw Error("Expected 8/16/32/64 bits");
+    const address=addressPart(base)+addressPart(offset),end=address+BigInt(bits/8);
+    if(end>1n<<64n)throw Error("Address overflow");
+    let reset=0n,known=0n;
+    fields.forEach(({low},i)=>{
+      const field=reg[i];
+      if(field.reset!=null){
+        reset|=BigInt(field.reset)<<BigInt(low);
+        known|=((1n<<BigInt(field.bits))-1n)<<BigInt(low);
+      }
+    });
+    entries.push({address,end,name:name.toUpperCase(),bits,reset,known,free:bits-total,text:token.content});
+  }
+  entries.sort((a,b)=>a.address<b.address?-1:a.address>b.address?1:0);
+  for(let i=1;i<entries.length;i++)if(entries[i]!.address<entries[i-1]!.end)throw Error("Address overlap: "+entries[i-1]!.name+", "+entries[i]!.name);
+  if(!entries.length)throw Error("Expected WaveDrom registers with name, base and offset");
+  return entries;
+}
+
+export function mapOutput(source:string,format:"markdown"|"c"|"sv"|"rust"){
+  const rows=registerMap(source),hex=(n:bigint)=>"0x"+n.toString(16).toUpperCase();
+  if(format==="markdown")return ["| Register | Address | Bits | Reset | Known mask | Unused bits |","|---|---|---|---|---|---|",
+    ...rows.map(r=>"| "+[r.name,hex(r.address),r.bits,hex(r.reset),hex(r.known),r.free].join(" | ")+" |")].join("\n");
+  const lines=format==="c"?["#pragma once","#include <stdint.h>"]:format==="sv"?["package register_map;"]:[];
+  const symbols=new Set<string>();
+  for(const row of rows){
+    const constants=registerCode(row.text,"c");
+    const items:[string,bigint][]=[["ADDR",row.address],["RESET",row.reset],["KNOWN",row.known]];
+    for(const match of constants.matchAll(/^#define REG_(\w+) UINT64_C\((0x[\dA-F]+)\)$/gm))items.push([match[1]!,BigInt(match[2]!)]);
+    for(const [key,value] of items){
+      const name="REG_"+row.name+"_"+key;
+      if(symbols.has(name))throw Error("Duplicate symbol: "+name);
+      symbols.add(name);
+      lines.push(format==="c"?"#define "+name+" UINT64_C("+hex(value)+")":format==="rust"?"pub const "+name+": u64 = "+hex(value)+";":
+        "  localparam logic [63:0] "+name+" = 64'h"+hex(value).slice(2)+";");
+    }
+  }
+  if(format==="sv")lines.push("endpackage");
+  return lines.join("\n")+"\n";
+}
