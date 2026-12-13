@@ -33,12 +33,16 @@ export class ChapterLinks {
   }
 
   resolve(from: string, href: string): string | undefined {
-    if (!href || /^(?:[a-z][\w+.-]*:|[/\\])/i.test(href) || href.split("#", 1)[0]!.includes("?")) return;
+    if (!href || /^(?:[a-z][\w+.-]*:|[/\\])/i.test(href)) return;
+    const query = href.indexOf("?");
+    if (query >= 0 && !href.slice(0, query).includes("#")) return;
     try {
       const uri = new URL(href, from);
       const target = this.chapters.get(chapterKey(uri));
       if (!uri.hash) return target?.start;
-      return target?.fragments.get(decodeURIComponent(uri.hash.slice(1)).normalize("NFKC").toLowerCase());
+      if (!target) return;
+      const id = decodeURIComponent(uri.hash.slice(1));
+      return target.fragments.get(id) ?? target.fragments.get(id.normalize("NFKC").toLowerCase());
     } catch {
       return;
     }

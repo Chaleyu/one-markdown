@@ -265,3 +265,41 @@ test("odd and even headers and column directives compile without executing user 
   assert.ok((await typst.compilePdf(r.typstSource)).data.length);
  }finally{await typst.dispose();}
 });
+
+import { ChapterLinks } from "../src/export/chapter-links";
+test("chapter targets prefer explicit spelling and ignore queries only before fragments", () => {
+  const book = new ChapterLinks(), uri = "file:///doc/book.md";
+  book.add(uri, "ch-", [], [{ id: "abc" }, { id: "ABC" }, { id: "a?b" }]);
+  assert.equal(book.resolve(uri, "#ABC"), "ch-ABC");
+  assert.equal(book.resolve(uri, "#Abc"), "ch-abc");
+  assert.equal(book.resolve(uri, "#a?b"), "ch-a?b");
+  assert.equal(book.resolve(uri, "book.md?q=1#ABC"), undefined);
+  assert.equal(book.resolve(uri, "#%zz"), undefined);
+});
+
+test("PDF table fast paths preserve code, empty cells and rich formatting", async () => {
+  const result = await markdownToTypst({
+    source: { documentUri: "file:///table.md", markdown: "| A | B |\n|---|---|\n| `x` | **rich** |\n| | tail |" },
+    resources: { async readImage() { throw Error("no images"); } },
+    typst: createTypstRuntime({ readAsset: path => readFile(path) })
+  });
+  assert.match(result.typstSource, /#mde-table-wrap\("x", .*code: true\)/);
+  assert.match(result.typstSource, /#mde-table-atom\(\[\*rich\*\]/);
+  assert.match(result.typstSource, /#mde-table-wrap\(" ",/);
+});
+
+test("tracing across chapters preserves output and table source lines", async () => {
+  const options = {
+    source: { documentUri: "file:///part-a.md", markdown: "# A\n\nFirst" },
+    chapters: [{ documentUri: "file:///part-b.md", markdown: "# B\n\n| H | V |\n|---|---|\n| name | 42 |" }],
+    resources: { async readImage() { throw Error("no images"); } },
+    typst: createTypstRuntime({ readAsset: path => readFile(path) })
+  };
+  const blocks: import("../src/export/markdown-to-typst").SourceBlock[] = [];
+  const plain = await markdownToTypst(options);
+  const traced = await markdownToTypst(options, blocks);
+  assert.equal(traced.typstSource, plain.typstSource);
+  const table = blocks.find(b => b.chapter === 1 && b.line === 2)!;
+  assert.ok(table.start > blocks[0]!.end);
+  assert.match(traced.typstSource.split("\n").slice(table.start - 1, table.end + 1).join("\n"), /#mde-table-wrap\("name"/);
+});

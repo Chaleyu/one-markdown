@@ -103,9 +103,9 @@ interface TableCell {
 }
 
 export type SourceBlock={chapter:number;line:number;start:number;end:number;tokens:readonly Token[];index:number;inlineTrace?:InlineTrace};
-function lineCount(text:string){
+function lineCount(text: string, end = text.length) {
   let n=1;
-  for(let i=text.indexOf("\n");i>=0;i=text.indexOf("\n",i+1))n++;
+  for(let i=text.indexOf("\n");i >= 0 && i < end;i=text.indexOf("\n",i+1))n++;
   return n;
 }
 
@@ -194,13 +194,18 @@ export async function markdownToTypst(
     // image paths independent. The entire volume shares one resource budget.
     if (chapters.length > 1) hash.update(JSON.stringify([chapter.documentUri, chapter.markdown.length]));
     hash.update(chapter.markdown);
+    const equations = new Map<Token, { id: string; number: number }>();
+    const equationIds = new Set<string>();
+    for (const item of captions) {
+      equations.set(item.token, item);
+      equationIds.add(item.id);
+    }
     const context: BuilderContext = {
       ...shared,
       source: chapter,
       labelPrefix: prefix, book, targets, figures,
-      equations: new Map(captions.map(item => [item.token, item])),
-      equationIds: new Set(captions.map(item => item.id)),
-      footnotes: new Map(collectFootnotes(tokens)),
+      equations, equationIds,
+      footnotes: collectFootnotes(tokens),
       imageCache: new Map()
     };
     try {
@@ -226,10 +231,11 @@ export async function markdownToTypst(
   const combined=bodies.join(separator);
   const typstSource = buildDocument(combined, shared.paper,directory);
   if(locations){
-    let line=lineCount(typstSource.slice(0,typstSource.length-combined.length-1));
+    let line=lineCount(typstSource, typstSource.length - combined.length - 1);
+    const separatorBreaks = lineCount(separator) - 1;
     const starts=bodies.map(body=>{
       const start=line;
-      line+=lineCount(body)+lineCount(separator)-2;
+      line += lineCount(body) - 1 + separatorBreaks;
       return start;
     });
     for(const map of maps){
@@ -521,7 +527,6 @@ async function renderBlocks(
 
   return blocks
     .filter(Boolean)
-    .map(block => block.trim())
     .join("\n\n");
 }
 
@@ -583,7 +588,12 @@ async function renderTable(
   layoutContext: MarkdownLayout
 ): Promise<string> {
   const line = tokens[start - 1]?.map?.[0];
-  const columnCount = tokens.slice(start, end).filter(token => token.type === "th_open").length;
+  let columnCount = 0;
+  for (let i = start; i < end; i++) {
+    const type = tokens[i]!.type;
+    if (type === "thead_close") break;
+    if (type === "th_open") columnCount++;
+  }
   const layout = planExportTableLayout(columnCount, context.paper, line);
   const cellLayout: MarkdownLayout = {
     ...layoutContext,
@@ -594,6 +604,7 @@ async function renderTable(
   const rows: TableCell[][] = [];
   let row: TableCell[] | undefined;
   let rowLine = line;
+  let failure = "";
   let cellAlignment = "left";
   let index = start;
   while (index < end) {
@@ -604,6 +615,7 @@ async function renderTable(
     if (token.type === "tr_open") {
       row = [];
       rowLine = token.map?.[0] ?? line;
+      failure = "";
       cellAlignment = "left";
     } else if (token.type === "th_open" || token.type === "td_open") {
       cellAlignment =
@@ -612,14 +624,16 @@ async function renderTable(
     } else if (token.type === "inline" && row) {
       const children = token.children ?? [];
       for (const child of children) assertSupportedTableText(child.content, rowLine);
-      const message = `PDF table cell${rowLine === undefined ? "" : ` at Markdown line ${rowLine + 1}`} cannot fit its column without overlap. Use fewer columns, a larger page, or move wide rich content outside the table.`;
-      const failure = tableLayoutFailureMessage(message, rowLine);
+      if (!failure) {
+        const message = `PDF table cell${rowLine === undefined ? "" : ` at Markdown line ${rowLine + 1}`} cannot fit its column without overlap. Use fewer columns, a larger page, or move wide rich content outside the table.`;
+        failure = quoteTypst(tableLayoutFailureMessage(message, rowLine));
+      }
       const plain = children.every(child => ["text", "text_special", "entity", "softbreak"].includes(child.type));
       const code = children.length === 1 && children[0]?.type === "code_inline";
-      const mathWidthExpression = containsInlineMath(children)
+      const mathWidthExpression = !plain && !code && containsInlineMath(children)
         ? "mde-table-width"
         : undefined;
-      const inline = await renderInline(
+      const inline = plain || code ? "" : await renderInline(
         children,
         rowLine,
         context,
@@ -627,9 +641,14 @@ async function renderTable(
         false,
         mathWidthExpression
       );
+      const cellText = plain || code
+        ? (children.length === 1 && children[0]!.type !== "softbreak"
+          ? children[0]!.content
+          : children.map(child => child.type === "softbreak" ? " " : child.content).join(""))
+        : "";
       const content = plain || code
-        ? `#mde-table-wrap(${quoteTypst(children.map(child => child.type === "softbreak" ? " " : child.content).join("") || " ")}, ${quoteTypst(failure)}${code ? ", code: true" : ""})`
-        : `#mde-table-atom([${inline}], ${quoteTypst(failure)})`;
+        ? `#mde-table-wrap(${quoteTypst(cellText || " ")}, ${failure}${code ? ", code: true" : ""})`
+        : `#mde-table-atom([${inline}], ${failure})`;
       if(plain||code)context.inlineTrace?.set(children,{pieces:[content],table:true});
       row.push({
         content,
@@ -645,7 +664,7 @@ async function renderTable(
   if (rows.length < 1) {
     throw new MarkdownExportError("invalid-table", "A Markdown table has no rows.");
   }
-  const columns = Math.max(...rows.map(value => value.length));
+  const columns = rows.reduce((max, row) => Math.max(max, row.length), 0);
   if (columns < 1) {
     throw new MarkdownExportError(
       "invalid-table",
@@ -653,16 +672,13 @@ async function renderTable(
     );
   }
   const columnSpec = Array.from({ length: columns }, () => "1fr").join(", ");
-  const renderedRows = rows.map(values =>
-    Array.from({ length: columns }, (_, column) => {
-      const value = values[column] ?? { content: "", alignment: "left" };
-      return `table.cell(align: ${value.alignment})[${value.content || " "}]`;
-    })
-  );
-  const header = `table.header(repeat: true, ${
-    (renderedRows.shift() ?? []).join(", ")
-  })`;
-  const cells = [header, ...renderedRows.flat()];
+  const cells = rows.map((values, index) => {
+    const row = Array.from({ length: columns }, (_, column) => {
+      const value = values[column];
+      return `table.cell(align: ${value?.alignment ?? "left"})[${value?.content || " "}]`;
+    });
+    return index ? row.join(",\n") : `table.header(repeat: true, ${row.join(", ")})`;
+  });
 
   return [
     "#align(center)[",
@@ -1043,7 +1059,7 @@ function lineAtOffset(
   if (baseLine === undefined) {
     return undefined;
   }
-  return baseLine + (content.slice(0, offset).match(/\n/g)?.length ?? 0);
+  return baseLine + lineCount(content, offset) - 1;
 }
 
 async function renderFence(
@@ -1106,7 +1122,8 @@ async function renderInline(
   mathWidthExpression?: string
 ): Promise<string> {
   const output: string[] = [];
-  for (const token of tokens) {
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i]!;
     switch (token.type) {
       case "text":
       case "text_special":
@@ -1144,13 +1161,14 @@ async function renderInline(
         break;
       case "link_open": {
         const href = token.attrGet("href") ?? "";
+        const fragment = href.startsWith("#") ? href.slice(1) : undefined;
+        const figure = fragment && context.figures.get(fragment);
         const target = context.book?.resolve(context.source.documentUri, href) ??
-          (href.startsWith("#") && (context.equationIds.has(href.slice(1)) || context.figures.has(href.slice(1)))
-            ? context.labelPrefix + href.slice(1) : undefined);
-        if(href.startsWith("#") && context.figures.has(href.slice(1))){
-          const i=tokens.indexOf(token), label=tokens[i+1];
-          if(label?.type==="text" && /^(Figure|Table|图|表) \d+$/.test(label.content) && tokens[i+2]?.type==="link_close")
-            label.content=context.figures.get(href.slice(1))!;
+          (fragment && (figure || context.equationIds.has(fragment)) ? context.labelPrefix + fragment : undefined);
+        if (figure) {
+          const label = tokens[i + 1];
+          if (label?.type === "text" && /^(Figure|Table|图|表) \d+$/.test(label.content) &&
+              tokens[i + 2]?.type === "link_close") label.content = figure;
         }
         const destination = target ? `<${target}>` : quoteTypst(validateLink(href));
         output.push(`#link(${destination})[`);
@@ -1727,7 +1745,7 @@ function taskListDefinitions(paper: ExportPaperTheme): string[] {
 
 function collectFootnotes(
   tokens: readonly Token[]
-): ReadonlyMap<string, FootnoteDefinition> {
+): Map<string, FootnoteDefinition> {
   const definitions = new Map<string, FootnoteDefinition>();
   let current:
     | { readonly label: string; readonly start: number }
