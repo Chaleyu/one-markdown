@@ -58,7 +58,13 @@ export function planTypstFormulaConversion(
   if (!selections.length) {
     return { ok: false, message: "Select a Typst formula first." };
   }
-  if (hasOverlappingSelections(selections)) {
+  if (!selections.every(validRange)) {
+    return { ok: false, message: "Invalid formula selection range." };
+  }
+  const ordered = selections.some((item, i) => i > 0 && item.start < selections[i - 1]!.start)
+    ? [...selections].sort((left, right) => left.start - right.start)
+    : selections;
+  if (hasOverlappingSelections(ordered)) {
     return {
       ok: false,
       message: "Overlapping selections cannot be converted safely."
@@ -66,14 +72,7 @@ export function planTypstFormulaConversion(
   }
 
   const replacements: TypstFormulaReplacement[] = [];
-  for (const selection of selections) {
-    if (selection.start < 0 || selection.end < selection.start) {
-      return {
-        ok: false,
-        message: "Each formula selection must contain Typst source."
-      };
-    }
-
+  for (const selection of ordered) {
     let result: TypstMathConversionResult;
     try {
       result = convert(selection.conversionInput);
@@ -113,51 +112,46 @@ export function planTypstFormulaConversion(
     });
   }
 
-  const ordered = [...replacements].sort((left, right) => left.start - right.start);
+  let delta = 0;
   return {
     ok: true,
     plan: {
-      replacements: ordered,
-      cursorEnds: ordered.map((replacement, index) => {
-        const previousDelta = ordered
-          .slice(0, index)
-          .reduce(
-            (total, item) =>
-              total + item.newText.length - (item.end - item.start),
-            0
-          );
-        return replacement.start + previousDelta + replacement.newText.length;
+      replacements,
+      cursorEnds: replacements.map(({ start, end, newText }) => {
+        delta += newText.length - (end - start);
+        return end + delta;
       })
     }
   };
 }
 
-export function textStillMatches(
-  text: string,
-  selections: ReadonlyArray<
-    Pick<TypstFormulaSelection, "start" | "end" | "originalSelectedText">
-  >
-): boolean {
-  return selections.every(
-    selection =>
-      selection.start <= text.length &&
-      selection.end <= text.length &&
-      (
-        selection.start === selection.end ||
-        text.slice(selection.start, selection.end) ===
-          selection.originalSelectedText
-      )
-  );
+type SelectionSnapshot = Pick<TypstFormulaSelection, "start" | "end" | "originalSelectedText">;
+
+function validRange({ start, end, originalSelectedText }: SelectionSnapshot): boolean {
+  return Number.isSafeInteger(start) && Number.isSafeInteger(end) &&
+    start >= 0 && end - start === originalSelectedText.length;
+}
+
+function safeBoundary(text: string, offset: number): boolean {
+  const before = text.charCodeAt(offset - 1);
+  const after = text.charCodeAt(offset);
+  if (before === 13 && after === 10) return false;
+  return !(before >= 0xd800 && before <= 0xdbff && after >= 0xdc00 && after <= 0xdfff);
+}
+
+export function textStillMatches(text: string, selections: readonly SelectionSnapshot[]): boolean {
+  return selections.every(item => validRange(item) && item.end <= text.length &&
+    safeBoundary(text, item.start) && safeBoundary(text, item.end) &&
+    text.startsWith(item.originalSelectedText, item.start));
 }
 
 function hasOverlappingSelections(
-  selections: readonly TypstFormulaSelection[]
+  ordered: readonly TypstFormulaSelection[]
 ): boolean {
-  const ordered = [...selections].sort((left, right) => left.start - right.start);
   for (let index = 1; index < ordered.length; index += 1) {
     const previous = ordered[index - 1];
     const current = ordered[index];
-    if (previous && current && current.start < previous.end) {
+    if (previous && current && (current.start === previous.start || current.start < previous.end)) {
       return true;
     }
   }
@@ -183,13 +177,14 @@ function validateMarkdownMath(markdown: string): string | undefined {
   if (!inner.trim()) {
     return "The converter returned empty Markdown math.";
   }
-  if (hasUnescapedDollar(inner)) {
-    return "The converted Markdown math contains an unescaped dollar sign.";
+  if (invalidDollarBoundary(inner)) {
+    return "The converted Markdown math has an invalid dollar delimiter.";
   }
   return undefined;
 }
 
-function hasUnescapedDollar(value: string): boolean {
+function invalidDollarBoundary(value: string): boolean {
+  if (!value.includes("$") && !value.endsWith("\\")) return false;
   let backslashes = 0;
   for (const character of value) {
     if (character === "\\") {
@@ -201,5 +196,5 @@ function hasUnescapedDollar(value: string): boolean {
     }
     backslashes = 0;
   }
-  return false;
+  return backslashes % 2 !== 0;
 }

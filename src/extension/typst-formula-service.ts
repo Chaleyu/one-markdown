@@ -151,9 +151,10 @@ async function applyConversion(
     return;
   }
 
+  const documentLength = document.getText().length;
   editor.selections = planned.plan.cursorEnds.map(offset => {
     const position = document.positionAt(
-      Math.min(Math.max(offset, 0), document.getText().length)
+      Math.min(Math.max(offset, 0), documentLength)
     );
     return new vscode.Selection(position, position);
   });

@@ -108,7 +108,7 @@ test("rejects the whole batch when one selected formula is unsupported", () => {
     },
     {
       start: 9,
-      end: 20,
+      end: 9 + "$table()$".length,
       originalSelectedText: "$table()$",
       conversionInput: "$table()$"
     }
@@ -173,4 +173,48 @@ test("rejects overlapping source selections and changed source", () => {
     end: 3,
     originalSelectedText: "$x$"
   }]), false);
+});
+
+const insertion = { start: 0, end: 0, originalSelectedText: "", conversionInput: "x" };
+
+test("invalid ranges prevent conversion of even earlier valid selections", () => {
+  let calls = 0;
+  for (const offset of [NaN, Infinity, -1, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
+    const result = planTypstFormulaConversion([insertion, { ...insertion, start: offset, end: offset }],
+      input => { calls++; return convertTypstMath(input); });
+    assert.equal(result.ok, false);
+  }
+  assert.equal(calls, 0);
+});
+
+test("duplicate insertion points conflict with insertions and replacements", () => {
+  const span = { ...insertion, end: 1, originalSelectedText: "x" };
+  for (const pair of [[insertion, insertion], [span, insertion], [insertion, span]]) {
+    assert.equal(planTypstFormulaConversion(pair, convertTypstMath).ok, false);
+  }
+});
+
+test("cursor ends account for shrinking and growing edits in document order", () => {
+  const items = [{ ...insertion, start: 6, end: 6 },
+    { ...insertion, end: 5, originalSelectedText: "abcde" },
+    { ...insertion, start: 5, end: 6, originalSelectedText: "f" }];
+  const result = planTypstFormulaConversion(items, convertTypstMath);
+  assert.ok(result.ok);
+  assert.deepEqual(result.plan.cursorEnds, [3, 6, 9]);
+  assert.equal(items[0]?.start, 6);
+});
+
+test("snapshot checks preserve intact characters and CRLF", () => {
+  for (const text of ["😀", "\r\n"]) {
+    assert.equal(textStillMatches(text, [{ ...insertion, start: 1, end: 1 }]), false);
+    assert.ok(textStillMatches(text, [{ start: 0, end: 2, originalSelectedText: text }]));
+    assert.equal(textStillMatches(text, [{ ...insertion, originalSelectedText: text }]), false);
+  }
+});
+
+test("math delimiters respect backslash parity", () => {
+  const valid = (markdown: string) => planTypstFormulaConversion([insertion], source =>
+    ({ ok: true, kind: "bare", source, latex: "x", markdown })).ok;
+  for (const value of ["$x\\$", "$$x\\$$", "$x\\\\$y$"]) assert.equal(valid(value), false);
+  for (const value of ["$x\\\\$", "$x\\$y$", "$$x$$"]) assert.ok(valid(value));
 });
