@@ -61,7 +61,7 @@ export function registerWritingTools(context: vscode.ExtensionContext,exportSour
     vscode.commands.registerCommand("mde.table.sortKeys", () => tableInput("sort")),
     vscode.commands.registerCommand("mde.table.fill", () => tableInput("fill")),
     vscode.commands.registerCommand("mde.table.cell", () => tableInput("cell")),
-    vscode.commands.registerCommand("mde.images.manage", manageImages),
+    vscode.commands.registerCommand("mde.images.manage", ()=>manageImages(context)),
     new vscode.Disposable(disposeAnalysis),
     writingStatus(),
     vscode.commands.registerCommand("mde.equations.check", () => navigateEquations(true)),
@@ -404,7 +404,7 @@ function summarizeColumn() {
     s.count, s.sum, s.mean, s.min, s.max, s.skipped) : vscode.l10n.t("Choose a numeric table column."));
 }
 
-async function manageImages() {
+async function manageImages(context:vscode.ExtensionContext) {
   const editor = activeSourceEditor();
   if (!editor) return;
   const item = await vscode.window.showQuickPick([
@@ -418,7 +418,7 @@ async function manageImages() {
     {label: vscode.l10n.t("Configure image copies"), command: "workbench.action.openSettings"}
   ]);
   if (item && activeSourceEditor() === editor) {
-    if(item.command==="history")return conversionHistory();
+    if(item.command==="history")return conversionHistory(context);
     if(item.command==="browse"){
       const resources=require(require("node:path").join(__dirname,"resource-commands.cjs")) as typeof import("./resource-commands");
       await resources.browseImages(editor.document);return;
