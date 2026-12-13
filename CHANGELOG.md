@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.8.2 - 2026-12-13
+
+- Find and replace visible cells, highlight duplicates and invalid values, remember widths and preview file imports.
+
 ## 0.8.1 - 2026-12-13
 
 - Preserve register metadata, isolate vector identifiers, reconcile book diagnostics and references and skip literal citations.

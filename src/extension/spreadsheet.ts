@@ -69,6 +69,8 @@ export async function spreadsheetFile(output: boolean) {
     if (!valid()) return;
     const edit = tableInsertion(document.getText(), document.offsetAt(selection.start),
       document.offsetAt(selection.end), data, separator);
+    const label=vscode.env.language==="zh-cn"?"导入":"Import";
+    if(await vscode.window.showInformationMessage(uri.fsPath,{modal:true,detail:edit.newText.slice(0,1200)+(edit.newText.length>1200?"…":"")},label)!==label||!valid())return;
     if (!await editor.edit(b => b.replace(new vscode.Range(document.positionAt(edit.start),
       document.positionAt(edit.end)), edit.newText))) throw new Error(vscode.l10n.t("The table edit was rejected."));
   } catch (error) {

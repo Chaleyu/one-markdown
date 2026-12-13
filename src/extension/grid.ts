@@ -24,6 +24,8 @@ export function openGrid(context:vscode.ExtensionContext) {
   const {key,values}=snapshot;
   const saved=drafts.get(document) ?? new Map();
   drafts.set(document,saved);
+  const layoutKey=!context.workspaceState?"":"gridLayout."+createHash("sha256").update(document.uri.toString()+"#"+key).digest("hex");
+  const layout=context.workspaceState?.get(layoutKey);
   const dirty=new Set<string>();
   let structural=false;
   const persist=vscode.workspace?.getConfiguration("mde.table").get<boolean>("persistDrafts") && document.uri.scheme==="file";
@@ -42,6 +44,10 @@ export function openGrid(context:vscode.ExtensionContext) {
   panel.onDidDispose(()=>{opened.delete(key);if(timer)flush();});
   let busy=false,usingOriginal=false;
   panel.webview.onDidReceiveMessage(async message=>{
+    if(message?.type==="layout"&&document.uri.scheme==="file"&&Array.isArray(message.widths)&&message.widths.length<=64&&
+      message.widths.every((pair:number[])=>Array.isArray(pair)&&pair.length===2&&pair.every(Number.isInteger)&&pair[0]!>=0&&pair[0]!<64&&pair[1]!>=4&&pair[1]!<=80)){
+      await context.workspaceState.update(layoutKey,{widths:message.widths,freeze:!!message.freeze});return;
+    }
     if(message?.type==="ready"){
       if(id && saved.get(key)?.version!==version){
         try{
@@ -55,11 +61,11 @@ export function openGrid(context:vscode.ExtensionContext) {
         const choice=await vscode.window.showInformationMessage(vscode.l10n.t("Restore the unsaved table draft?"),
           {modal:true},restore,original,discard);
         if(!choice){panel.dispose();return;}
-        if(choice===restore){structural=true;return panel.webview.postMessage({...draft,zh:vscode.env.language==="zh-cn"});}
+        if(choice===restore){structural=true;return panel.webview.postMessage({...draft,layout,zh:vscode.env.language==="zh-cn"});}
         usingOriginal=choice===original;
         if(choice===discard){saved.delete(key);flush();}
       }
-      return panel.webview.postMessage({values,zh:vscode.env.language==="zh-cn"});
+      return panel.webview.postMessage({values,layout,zh:vscode.env.language==="zh-cn"});
     }
     if(message?.type==="discard"){saved.delete(key);flush();panel.dispose();return;}
     if(message?.type==="cell" && !busy && document.version===version){
@@ -102,5 +108,5 @@ export function openGrid(context:vscode.ExtensionContext) {
     } catch(e) {busy=false;void vscode.window.showWarningMessage(String(e));}
   });
   panel.webview.html='<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'nonce-'+nonce+'\'; script-src \'nonce-'+nonce+'\'">'+
-    '<style nonce="'+nonce+'">body{padding:0}nav{padding:10px;position:sticky;left:0;top:0;z-index:3;background:var(--vscode-editor-background)}table{border-spacing:0}th,td{padding:1px;background:var(--vscode-panel-border)}th{cursor:grab}th input{width:9em}tr:nth-child(-n+2)>*{position:sticky;top:var(--top);z-index:2}tr:nth-child(2)>*{top:calc(var(--top) + var(--head))}.freeze td:nth-child(2){position:sticky;left:0;z-index:1}.freeze tr:nth-child(2) td:nth-child(2){z-index:2}td{position:relative}td i{position:absolute;bottom:0;right:0;background:var(--vscode-focusBorder);width:9px;height:9px;cursor:crosshair}input,button{font:inherit;background:var(--vscode-input-background);color:var(--vscode-input-foreground);border:0;padding:7px}button{cursor:pointer;background:var(--vscode-button-background);color:var(--vscode-button-foreground);margin:3px}tr:nth-child(2) input{font-weight:bold}input.selected{outline:2px solid var(--vscode-focusBorder);outline-offset:-2px}output{display:block;color:var(--vscode-errorForeground)}</style><nav></nav><table></table><script nonce="'+nonce+'" src="'+src+'"></script>';
+    '<style nonce="'+nonce+'">body{padding:0}nav{padding:10px;position:sticky;left:0;top:0;z-index:3;background:var(--vscode-editor-background)}table{border-spacing:0}th,td{padding:1px;background:var(--vscode-panel-border)}th{cursor:grab}th input{width:9em}tr:nth-child(-n+2)>*{position:sticky;top:var(--top);z-index:2}tr:nth-child(2)>*{top:calc(var(--top) + var(--head))}.freeze td:nth-child(2){position:sticky;left:0;z-index:1}.freeze tr:nth-child(2) td:nth-child(2){z-index:2}td{position:relative}td i{position:absolute;bottom:0;right:0;background:var(--vscode-focusBorder);width:9px;height:9px;cursor:crosshair}input,button{font:inherit;background:var(--vscode-input-background);color:var(--vscode-input-foreground);border:0;padding:7px}button{cursor:pointer;background:var(--vscode-button-background);color:var(--vscode-button-foreground);margin:3px}tr:nth-child(2) input{font-weight:bold}input.marked{box-shadow:inset 0 -4px var(--vscode-editorWarning-foreground)}input.selected{outline:2px solid var(--vscode-focusBorder);outline-offset:-2px}output{display:block;color:var(--vscode-errorForeground)}</style><nav></nav><table></table><script nonce="'+nonce+'" src="'+src+'"></script>';
 }

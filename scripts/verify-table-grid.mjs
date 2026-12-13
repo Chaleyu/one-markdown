@@ -69,6 +69,12 @@ const acquireVsCodeApi=()=>({postMessage(m){
       transpose.click();
       if(document.querySelectorAll("td input")[1].value!=="x")throw Error("transpose");
       document.querySelectorAll("button")[1].click();
+      document.querySelector('[placeholder="查找"]').value="x";
+      document.querySelector('[placeholder="替换为"]').value="abc";
+      const click=text=>[...document.querySelectorAll("button")].find(b=>b.textContent===text).click();
+      click("查找");if(document.querySelectorAll(".marked").length!==1)throw Error("find");
+      click("替换可见行");if(cells()[2].value!=="abc")throw Error("replace");
+      click("撤销");
       const header=document.querySelectorAll("th");
       header[1].dispatchEvent(new DragEvent("dragstart"));
       header[2].dispatchEvent(new DragEvent("drop"));

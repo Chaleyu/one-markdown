@@ -44,7 +44,9 @@ window.addEventListener("message",({data})=>{
     for(let r=Math.min(anchor[0]!,end[0]!);r<=Math.max(anchor[0]!,end[0]!);r++)
       for(let c=Math.min(anchor[1]!,end[1]!);c<=Math.max(anchor[1]!,end[1]!);c++)if(visible(r))fn(r,c);
   }
-  const widths=new Map<number,number>();
+  const widths=new Map<number,number>(data.layout?.widths??[]);
+  table.classList.toggle("freeze",!!data.layout?.freeze);
+  const remember=()=>host.postMessage({type:"layout",freeze:table.classList.contains("freeze"),widths:[...widths]});
   const summary=document.createElement("span");
   function highlight(){
     table.querySelectorAll(".selected").forEach(el=>el.classList.remove("selected"));
@@ -66,7 +68,8 @@ window.addEventListener("message",({data})=>{
     const compare=new Intl.Collator(undefined,{numeric:true});
     save();
     const ids=values.map((_,i)=>i).filter(i=>i&&visible(i));
-    const sorted=ids.map(i=>values[i]!).sort((a,b)=>sign*compare.compare(a[col]!,b[col]!));
+    const numeric=ids.every(i=>values[i]![col]!.trim()&&Number.isFinite(Number(values[i]![col])));
+    const sorted=ids.map(i=>values[i]!).sort((a,b)=>sign*(numeric?Number(a[col])-Number(b[col]):compare.compare(a[col]!,b[col]!)));
     ids.forEach((id,i)=>values[id]=sorted[i]!);
     draw();
   });
@@ -112,7 +115,7 @@ window.addEventListener("message",({data})=>{
       const width=auto?Math.max(...values.map(row=>Array.from(row[i]!).reduce((n,ch)=>n+(ch.charCodeAt(0)>255?2:1),0))):Number(size.value);
       widths.set(i,Math.max(4,Math.min(80,width)));
     }
-    draw();
+    remember();draw();
   });
   for(const column of [false,true])for(const remove of [false,true]){
     const label=column?(remove?(zh?"删除所选列":"Delete columns"):(zh?"插入等量列":"Insert columns")):
@@ -191,6 +194,41 @@ window.addEventListener("message",({data})=>{
       drag=undefined;draw();
     };
   }
+  let marks=new Set<string>();
+  function mark(){
+    table.querySelectorAll("td input").forEach(el=>el.classList.toggle("marked",marks.has((el as HTMLElement).dataset.pos!)));
+    error.textContent=String(marks.size)+(zh?" 个匹配":" matches");
+  }
+  button(zh?"查找":"Find",()=>{
+    marks.clear();
+    values.forEach((row,r)=>{if(visible(r)&&find.value)row.forEach((s,c)=>{if(s.includes(find.value))marks.add(r+":"+c);});});mark();
+  });
+  button(zh?"替换可见行":"Replace visible",()=>{
+    if(!find.value)return;
+    const changes:[number,number,string][]=[];
+    let budget=1048576;
+    for(const [r,row] of values.entries())if(visible(r))for(const [c,s] of row.entries()){
+      if(!s.includes(find.value))continue;
+      const parts=s.split(find.value);
+      if((budget-=s.length+(parts.length-1)*replace.value.length)<0){error.textContent="Replacement too large";return;}
+      const next=parts.join(replace.value);if(next.length>4096){error.textContent="Cell too large";return;}changes.push([r,c,next]);
+    }
+    if(changes.length){save();for(const [r,c,v] of changes)values[r]![c]=v;draw();}
+  });
+  const rule=document.createElement("select");
+  for(const label of zh?["重复值","数值","日期 YYYY-MM-DD","允许值（查找框，逗号分隔）"]:["Duplicates","Number","Date YYYY-MM-DD","Allowed values (comma-separated in Find)"])rule.add(new Option(label));
+  nav.append(rule);
+  button(zh?"检查当前列":"Check column",()=>{
+    marks.clear();const c=anchor[1]!,seen=new Map<string,number>(),allowed=new Set(find.value.split(",").map(s=>s.trim()));
+    values.forEach((row,r)=>{
+      const s=row[c]!.trim();if(!r||!visible(r)||!s)return;
+      if(rule.selectedIndex===0){
+        const first=seen.get(s);if(first===undefined){seen.set(s,r);return;}marks.add(first+":"+c);
+      }else if(rule.selectedIndex===1?Number.isFinite(Number(s)):rule.selectedIndex===2?
+        /^\d{4}-\d\d-\d\d$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s:allowed.has(s))return;
+      marks.add(r+":"+c);
+    });mark();
+  });
   const filter=document.createElement("input");
   filter.placeholder=zh?"筛选行":"Filter rows";
   nav.append(filter);
@@ -202,7 +240,7 @@ window.addEventListener("message",({data})=>{
     return !filter.value||values[r]!.some(v=>v.toLowerCase().includes(filter.value.toLowerCase()));
   }
   button(zh?"清除筛选":"Reset filters",()=>{filters.clear();filter.value="";draw();});
-  button(zh?"冻结首列":"Freeze first column",()=>table.classList.toggle("freeze"));
+  button(zh?"冻结首列":"Freeze first column",()=>{table.classList.toggle("freeze");remember();});
   new ResizeObserver(()=>table.style.setProperty("--top",nav.offsetHeight+"px")).observe(nav);
   function filterRows(){values.forEach((_,r)=>table.rows[r+1]!.hidden=!matches(r));}
   filter.oninput=()=>{filterRows();highlight();};
@@ -218,7 +256,7 @@ window.addEventListener("message",({data})=>{
   let hydrate:(r:number)=>void=()=>{};
   let observer:IntersectionObserver|undefined;
   function draw(){
-    observer?.disconnect();
+    marks.clear();observer?.disconnect();
     const virtual=values.length*order.length>2500;
     const rows:HTMLTableRowElement[]=[];
     if(virtual)observer=new IntersectionObserver(entries=>{
@@ -246,7 +284,7 @@ window.addEventListener("message",({data})=>{
       const row=values[r]!,tr=rows[r]!;
       handle(tr,"row",r?r:-1,r?String(r):"H");
       cells[r]=row.map((value,c)=>{
-        const el=document.createElement("input");el.value=value;el.size=widths.get(c)??20;
+        const el=document.createElement("input");el.dataset.pos=r+":"+c;el.classList.toggle("marked",marks.has(r+":"+c));el.value=value;el.size=widths.get(c)??20;
         el.setAttribute("aria-label",(zh?"行 ":"Row ")+r+(zh?" 列 ":" Column ")+(c+1));
         el.oninput=()=>{save(cellState(r,c));row[c]=el.value;highlight();host.postMessage({type:"cell",r,c,value:el.value});};
         el.onblur=e=>{
