@@ -95,5 +95,6 @@
   "setting.mde.export.pageNumberFormat": "PDF 页码样式，可选纯数字、Page N 或 Page N of M。",
   "wave.register": "WaveDrom · 寄存器",
   "wave.validReady": "WaveDrom · 有效 / 就绪",
-  "wave.axiRead": "WaveDrom · AXI 读操作"
+  "wave.axiRead": "WaveDrom · AXI 读操作",
+  "command.writing.stats": "查看写作统计"
 }

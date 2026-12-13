@@ -3,7 +3,7 @@
   "displayName": "One Markdown",
   "icon": "media/icon.png",
   "description": "%description%",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "l10n": "./l10n",
   "publisher": "chale",
   "license": "MIT",
@@ -74,7 +74,8 @@
     "onCommand:mde.table.insertRowBefore",
     "onCommand:mde.toc.createOrUpdate",
     "onCommand:mde.typst.convertSelection",
-    "onCommand:mde.typst.pasteAsLatex"
+    "onCommand:mde.typst.pasteAsLatex",
+    "onCommand:mde.writing.stats"
   ],
   "main": "./out/extension.cjs",
   "contributes": {
@@ -92,6 +93,12 @@
       "./out/preview.js"
     ],
     "commands": [
+      {
+        "command": "mde.writing.stats",
+        "title": "%command.writing.stats%",
+        "category": "One Markdown",
+        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
+      },
       {
         "command": "mde.exportBook",
         "title": "%command.exportBook%",
@@ -375,6 +382,10 @@
     ],
     "menus": {
       "commandPalette": [
+        {
+          "command": "mde.writing.stats",
+          "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
+        },
         {
           "command": "mde.exportBook",
           "when": "resourceLangId == markdown || editorLangId == markdown || resourceExtname == .md || resourceExtname == .markdown"
@@ -895,13 +906,21 @@
         },
         "mde.export.headerAlign": {
           "type": "string",
-          "enum": ["left", "center", "right"],
+          "enum": [
+            "left",
+            "center",
+            "right"
+          ],
           "default": "center",
           "description": "%setting.mde.export.headerAlign%"
         },
         "mde.export.footerAlign": {
           "type": "string",
-          "enum": ["left", "center", "right"],
+          "enum": [
+            "left",
+            "center",
+            "right"
+          ],
           "default": "center",
           "description": "%setting.mde.export.footerAlign%"
         },
@@ -935,7 +954,11 @@
         },
         "mde.export.pageNumberFormat": {
           "type": "string",
-          "enum": ["number", "page", "page-of-total"],
+          "enum": [
+            "number",
+            "page",
+            "page-of-total"
+          ],
           "default": "number",
           "description": "%setting.mde.export.pageNumberFormat%"
         }

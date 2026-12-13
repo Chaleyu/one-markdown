@@ -312,3 +312,16 @@ test("adds an optional plain-text TOC title and tracks it for staleness", () => 
   assert.equal(inspectToc(result.text, { title: "Index" }).outdated, true);
   assert.equal(inspectToc(result.text).outdated, true);
 });
+
+import { writingStats } from "../src/document/writing-tools";
+
+test("writing statistics exclude metadata, destinations, code and display formulas", () => {
+  const source = "---\ntitle: Hidden\n---\n# 中文\n\n[don't](https://example.org) **stop** `ignore`\n\n~~~js\nignore\n~~~\n\n$$\nx\n$$";
+  assert.deepEqual(writingStats(source), { han: 2, words: 2, headings: 1, tables: 0, fences: 1, minutes: 1 });
+});
+
+test("writing statistics handle Unicode, empty input, GFM and reading time", () => {
+  assert.equal(writingStats("").minutes, 0);
+  assert.equal(writingStats("𠀀".repeat(401)).minutes, 2);
+  assert.equal(writingStats("a | b\n---|---\n1 | 2").tables, 1);
+});

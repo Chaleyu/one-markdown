@@ -123,5 +123,8 @@
   "one-markdown: imported custom theme {0}.": "已导入自定义主题 {0}。",
   " {0} malformed table(s) were left unchanged.": "已跳过 {0} 个格式错误的表格。",
   "one-markdown: formatted {0} table(s).{1}": "已格式化 {0} 个表格。{1}",
-  "one-markdown: explicit insertion requires an active source Markdown cursor. Use VS Code's workspace image command for the visual editor.": "请先将光标放在 Markdown 源码编辑器中。可视化编辑器请使用 VS Code 的工作区图片命令。"
+  "one-markdown: explicit insertion requires an active source Markdown cursor. Use VS Code's workspace image command for the visual editor.": "请先将光标放在 Markdown 源码编辑器中。可视化编辑器请使用 VS Code 的工作区图片命令。",
+  "Document": "全文",
+  "Selection": "选区",
+  "{0}: {1} Han characters, {2} other words · {3} min · {4} headings, {5} tables, {6} code fences": "{0}：{1} 个汉字，{2} 个其他词 · 约 {3} 分钟 · {4} 个标题，{5} 个表格，{6} 个围栏代码块"
 }

@@ -29,6 +29,7 @@ import { chooseChapters } from "./extension/chapters";
 import { editEquations } from "./extension/equations";
 import { registerSpreadsheet } from "./extension/spreadsheet";
 import { registerWaveInput } from "./extension/wave-input";
+import { registerWritingTools } from "./extension/writing-tools";
 import { exportHtml } from "./extension/html-export";
 import { ImageService } from "./extension/image-service";
 import { FootnoteNavigationHost } from "./extension/footnote-navigation-service";
@@ -133,6 +134,7 @@ export function activate(context: vscode.ExtensionContext): MdeExtensionApi {
   context.subscriptions.push(
     markdownlintHost,
     registerWaveInput(context),
+    registerWritingTools(),
     registerSpreadsheet(),
     vscode.commands.registerCommand("mde.exportBook", async () => {
       try {

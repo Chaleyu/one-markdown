@@ -95,5 +95,6 @@
   "setting.mde.export.pageNumberFormat": "Page-number text style: plain number, Page N, or Page N of M.",
   "wave.register": "WaveDrom · Register",
   "wave.validReady": "WaveDrom · Valid / Ready",
-  "wave.axiRead": "WaveDrom · AXI read"
+  "wave.axiRead": "WaveDrom · AXI read",
+  "command.writing.stats": "Show Writing Statistics"
 }
