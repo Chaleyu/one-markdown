@@ -3,7 +3,7 @@
   "displayName": "One Markdown",
   "icon": "media/icon.png",
   "description": "%description%",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "l10n": "./l10n",
   "publisher": "chale",
   "license": "MIT",
@@ -75,7 +75,9 @@
     "onCommand:mde.toc.createOrUpdate",
     "onCommand:mde.typst.convertSelection",
     "onCommand:mde.typst.pasteAsLatex",
-    "onCommand:mde.writing.stats"
+    "onCommand:mde.writing.stats",
+    "onCommand:mde.tasks.goTo",
+    "onCommand:mde.tasks.toggle"
   ],
   "main": "./out/extension.cjs",
   "contributes": {
@@ -93,6 +95,18 @@
       "./out/preview.js"
     ],
     "commands": [
+      {
+        "command": "mde.tasks.toggle",
+        "title": "%command.tasks.toggle%",
+        "category": "One Markdown",
+        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
+      },
+      {
+        "command": "mde.tasks.goTo",
+        "title": "%command.tasks.goTo%",
+        "category": "One Markdown",
+        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
+      },
       {
         "command": "mde.writing.stats",
         "title": "%command.writing.stats%",
@@ -382,6 +396,14 @@
     ],
     "menus": {
       "commandPalette": [
+        {
+          "command": "mde.tasks.toggle",
+          "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
+        },
+        {
+          "command": "mde.tasks.goTo",
+          "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
+        },
         {
           "command": "mde.writing.stats",
           "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"

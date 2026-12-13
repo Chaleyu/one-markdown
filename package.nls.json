@@ -96,5 +96,7 @@
   "wave.register": "WaveDrom · Register",
   "wave.validReady": "WaveDrom · Valid / Ready",
   "wave.axiRead": "WaveDrom · AXI read",
-  "command.writing.stats": "Show Writing Statistics"
+  "command.writing.stats": "Show Writing Statistics",
+  "command.tasks.goTo": "Go to a Task",
+  "command.tasks.toggle": "Toggle Task from List"
 }

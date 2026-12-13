@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.1.6 - 2026-12-13
+
+- Go to a Task and Toggle Task from List show completion counts and searchable source lines. Toggling edits only the checkbox character.
+
 ## 0.1.5 - 2026-12-13
 
 - Show Writing Statistics counts Han characters, other words, headings, tables and fences for the document or primary selection, with estimated reading time at 400 Han characters or 200 words per minute.

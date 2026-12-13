@@ -32,3 +32,30 @@ export function writingStats(source: string) {
     .match(/[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:['’][\p{L}\p{M}\p{N}]+)*/gu)?.length ?? 0;
   return { han, words, headings, tables, fences, minutes: Math.ceil(han / 400 + words / 200) };
 }
+
+export interface MarkdownTask {
+  line: number;
+  column: number;
+  done: boolean;
+  text: string;
+}
+
+export function documentTasks(source: string): MarkdownTask[] {
+  const lines = source.split(/\r?\n/);
+  const tasks: MarkdownTask[] = [];
+  const tokens = tokensFor(source);
+  for (const [index, token] of tokens.entries()) {
+    if (token.type !== "list_item_open" || !token.map) continue;
+    const line = token.map[0];
+    const inline = tokens[index + 2];
+    if (tokens[index + 1]?.type !== "paragraph_open" ||
+        inline?.type !== "inline" || inline.map?.[0] !== line ||
+        !/^\[[ xX]\](?:\s|$)/.test(inline.content)) continue;
+    const match = /^(?:[ \t]*>[ \t]*)*[ \t]*(?:[-+*]|\d+[.)])[ \t]+\[([ xX])\](?:[ \t]+(.*))?$/.exec(lines[line] ?? "");
+    if (match) tasks.push({
+      line, column: match[0].indexOf("[") + 1,
+      done: match[1] !== " ", text: match[2]?.trim() ?? ""
+    });
+  }
+  return tasks;
+}

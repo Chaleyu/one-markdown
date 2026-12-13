@@ -1,9 +1,11 @@
 import * as vscode from "vscode";
-import { writingStats } from "../document/writing-tools";
+import { documentTasks, writingStats } from "../document/writing-tools";
 import { activeSourceEditor } from "./table-editing-service";
 
 export function registerWritingTools() {
   return vscode.Disposable.from(
+    vscode.commands.registerCommand("mde.tasks.toggle", () => reviewTasks(true)),
+    vscode.commands.registerCommand("mde.tasks.goTo", () => reviewTasks(false)),
     vscode.commands.registerCommand("mde.writing.stats", showStats),
   );
 }
@@ -20,4 +22,49 @@ function showStats() {
     scope, stats.han, stats.words, stats.minutes, stats.headings, stats.tables, stats.fences
   ));
   return stats;
+}
+
+function current(editor: vscode.TextEditor, version: number) {
+  if (activeSourceEditor() === editor && editor.document.version === version) return true;
+  void vscode.window.showWarningMessage(vscode.l10n.t("The editor changed. Run the command again."));
+  return false;
+}
+
+function reveal(editor: vscode.TextEditor, line: number, column = 0) {
+  const position = new vscode.Position(line, column);
+  editor.selection = new vscode.Selection(position, position);
+  editor.revealRange(editor.selection, vscode.TextEditorRevealType.InCenterIfOutsideViewport);
+}
+
+async function reviewTasks(toggle: boolean) {
+  const editor = activeSourceEditor();
+  if (!editor) return;
+  const { document } = editor;
+  const version = document.version;
+  const tasks = documentTasks(document.getText());
+  if (!tasks.length) {
+    void vscode.window.showInformationMessage(vscode.l10n.t("No Markdown tasks found."));
+    return;
+  }
+  const done = tasks.filter(task => task.done).length;
+  const choice = await vscode.window.showQuickPick(tasks.map(task => ({
+    label: (task.done ? "$(pass) " : "$(circle-outline) ") + task.text,
+    description: vscode.l10n.t("Line {0}", task.line + 1),
+    task
+  })), {
+    title: vscode.l10n.t("{0} of {1} tasks completed", done, tasks.length),
+    placeHolder: toggle ? vscode.l10n.t("Choose a task to toggle") : vscode.l10n.t("Go to a task"),
+    matchOnDescription: true
+  });
+  if (!choice || !current(editor, version)) return;
+  const { line, column, done: wasDone } = choice.task;
+  if (toggle) {
+    const applied = await editor.edit(edit =>
+      edit.replace(new vscode.Range(line, column, line, column + 1), wasDone ? " " : "x"));
+    if (!applied) {
+      void vscode.window.showWarningMessage(vscode.l10n.t("The editor rejected the change."));
+      return;
+    }
+  }
+  if (activeSourceEditor() === editor) reveal(editor, line, column);
 }

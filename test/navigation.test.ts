@@ -325,3 +325,19 @@ test("writing statistics handle Unicode, empty input, GFM and reading time", () 
   assert.equal(writingStats("𠀀".repeat(401)).minutes, 2);
   assert.equal(writingStats("a | b\n---|---\n1 | 2").tables, 1);
 });
+
+import { documentTasks } from "../src/document/writing-tools";
+
+test("task index preserves line and marker positions in ordered, nested and quoted lists", () => {
+  const text = "1. [X] one\r\n   - [ ] two [x]\r\n\r\n> * [x] 三";
+  const tasks = documentTasks(text);
+  assert.deepEqual(tasks.map(t => [t.line, t.text, t.done]), [
+    [0, "one", true], [1, "two [x]", false], [3, "三", true]
+  ]);
+  assert.equal(tasks.map(t => text.split("\r\n")[t.line]![t.column]).join(""), "X x");
+});
+
+test("task index ignores metadata, examples, math, indented code and plain markers", () => {
+  const text = "---\n- [ ] meta\n---\n~~~\n- [x] code\n~~~\n\n    - [x] literal\n\n$$\n- [x] math\n$$\n\n[ ] plain\n\n- [x]invalid";
+  assert.deepEqual(documentTasks(text), []);
+});
