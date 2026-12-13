@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.4.7 - 2026-12-13
+
+- Review image sizes, select unused files for confirmed Trash cleanup and configure a copy folder with oneMarkdown.images.directory.
+
 ## 0.4.6 - 2026-12-13
 
 - Sort grid rows by the active column, fill series, transpose and replace literal text in a selection.

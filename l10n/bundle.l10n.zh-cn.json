@@ -263,5 +263,7 @@
   "Restore the unsaved table draft?": "恢复未应用的表格草稿？",
   "Restore": "恢复",
   "Rename interrupted. Check the image and links before retrying.": "改名中断。请先检查图片和链接。",
-  "Rename failed. Original links retained.": "改名失败，原链接已保留。"
+  "Rename failed. Original links retained.": "改名失败，原链接已保留。",
+  "Review unused images for Trash": "选择可能未引用的图片移入回收站",
+  "Move {0} images to Trash?": "将 {0} 张图片移入回收站？"
 }

@@ -3,7 +3,7 @@
   "displayName": "One Markdown",
   "icon": "media/icon.png",
   "description": "%description%",
-  "version": "0.4.6",
+  "version": "0.4.7",
   "l10n": "./l10n",
   "publisher": "chale",
   "license": "MIT",
@@ -1494,6 +1494,11 @@
           "type": "string",
           "default": "fig",
           "description": "%setting.images.prefix%"
+        },
+        "oneMarkdown.images.directory": {
+          "type": "string",
+          "default": "assets",
+          "description": "%setting.images.directory%"
         },
         "oneMarkdown.images.compressPng": {
           "type": "boolean",

@@ -130,6 +130,7 @@
   "setting.writingStatus": "Show writing statistics and task progress in the Markdown source status bar.",
   "command.images.manage": "Manage Image Resources",
   "setting.images.prefix": "Batch image prefix. Use {doc} and {date} for document name and local date.",
+  "setting.images.directory": "Folder name for organized image copies beside the Markdown file. Use 1–48 letters, digits, underscores or hyphens.",
   "setting.images.compressPng": "Losslessly recompress PNG copies when organizing images.",
   "command.table.cell": "Edit Table Cell",
   "command.table.fill": "Fill Blank Cells in Column",

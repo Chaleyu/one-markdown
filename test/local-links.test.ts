@@ -83,6 +83,9 @@ test("organizes repeated local images without changing source literals or overwr
   const file = path.join(root, "a b.png");
   await writeFile(file, "image bytes");
   const source = "`![literal](a%20b.png)` ![a](<a b.png>) ![b](a%20b.png#part)\r\n";
+  const moved=await planImages(root,doc,source,()=>{},undefined,false,"图集");
+  assert.equal(moved.directory,path.join(path.dirname(doc),"图集"));
+  await assert.rejects(planImages(root,doc,source,()=>{},undefined,false,"../escape"),/directory/);
   const plan = await planImages(root, doc, source, () => {});
   assert.equal(plan.copies.length, 1);
   assert.equal(plan.edits.length, 2);

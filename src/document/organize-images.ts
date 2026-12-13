@@ -16,12 +16,13 @@ interface ImageCopy {
 export const validImagePrefix = /^[\p{L}\p{N}_-]{1,48}$/u;
 
 export async function planImages(
-  root: string, document: string, source: string, check: () => void, prefix?: string, compress = false
+  root: string, document: string, source: string, check: () => void, prefix?: string, compress = false, folder = "assets"
 ) {
   check();
   if (prefix !== undefined && !validImagePrefix.test(prefix)) throw new Error("Invalid image prefix.");
   const names = new Map<string, string>();
-  const directory = path.join(path.dirname(document), "assets");
+  if (!validImagePrefix.test(folder) || !inside(root,document)) throw new Error("Invalid image directory.");
+  const directory = path.join(path.dirname(document), folder);
   const changes = new Map<number, string>();
   const copies = new Map<string, ImageCopy>();
   const targets = new Map<string, string>();

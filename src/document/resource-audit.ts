@@ -86,6 +86,7 @@ export async function imageInventory(
   const hashes = new Map<string, string[]>();
   const candidates: string[] = [];
   const fingerprints = new Map<string, string>();
+  const sizes=new Map<string,number>();
   let mediaBytes = 0;
   for (const file of images) {
     checkCancelled();
@@ -93,6 +94,7 @@ export async function imageInventory(
     if (!info.isFile() || info.size > maxMediaBytes || !inside(root, await realpath(file))) {
       throw new Error("Cannot safely inspect image: " + file);
     }
+    sizes.set(file,info.size);
     mediaBytes += info.size;
     if (mediaBytes > 256 * 1024 * 1024) throw new Error("Image scan exceeds 256 MiB.");
     if (!references.has(file.normalize().toLowerCase())) candidates.push(file);
@@ -102,5 +104,5 @@ export async function imageInventory(
     group.push(file);
     hashes.set(hash, group);
   }
-  return { candidates, fingerprints, duplicates: [...hashes.values()].filter(group => group.length > 1) };
+  return { candidates, fingerprints, sizes, mediaBytes, duplicates: [...hashes.values()].filter(group => group.length > 1) };
 }

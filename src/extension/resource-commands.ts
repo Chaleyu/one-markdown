@@ -169,8 +169,29 @@ async function reviewImages(root: string) {
     void vscode.window.showInformationMessage(summary);
     return;
   }
-  const chosen = await vscode.window.showQuickPick(items, { title: summary, placeHolder: vscode.l10n.t("Preview an image"), matchOnDescription: true });
+  const choices=items.map(item=>({...item,detail:report.sizes.get(item.file)!.toLocaleString()+" B"}));
+  const batch=vscode.l10n.t("Review unused images for Trash");
+  if(report.candidates.length)choices.unshift({label:batch,file:"",description:"",detail:"",candidate:false});
+  const chosen = await vscode.window.showQuickPick(choices, { title: summary+" · "+report.mediaBytes.toLocaleString()+" B", placeHolder: vscode.l10n.t("Preview an image"), matchOnDescription: true });
   if (!chosen) return;
+  if(!chosen.file){
+    const selection=await vscode.window.showQuickPick(choices.filter(item=>item.candidate),
+      {canPickMany:true,title:batch});
+    if(!selection?.length)return;
+    const trash=vscode.l10n.t("Move to Trash");
+    const names=selection.map(item=>item.label).join("\n");
+    if(await vscode.window.showWarningMessage(vscode.l10n.t("Move {0} images to Trash?",selection.length),{
+      modal:true,detail:vscode.l10n.t("{0}\nOnly Markdown files in this folder were checked. Scripts, external files and ignored directories may still use it.",names)
+    },trash)!==trash)return;
+    const latest=await inventory(root);
+    const candidates=new Set(latest.candidates);
+    for(const {file} of selection){
+      if(!vscode.workspace.isTrusted || !candidates.has(file) || latest.fingerprints.get(file)!==report.fingerprints.get(file))
+        throw new Error(vscode.l10n.t("Image or usage changed. Run the review again."));
+    }
+    for(const {file} of selection)await vscode.workspace.fs.delete(vscode.Uri.file(file),{recursive:false,useTrash:true});
+    return;
+  }
   const uri = vscode.Uri.file(chosen.file);
   await vscode.commands.executeCommand("vscode.open", uri);
   if (!chosen.candidate) return;
@@ -194,7 +215,8 @@ async function organize(document: vscode.TextDocument, root: string, prefix?: st
   const source = document.getText();
   const file = document.uri.fsPath;
   const plan = await scan(vscode.l10n.t("Planning local image copies"), token =>
-    planImages(root, file, source, () => check(token), prefix, vscode.workspace.getConfiguration("oneMarkdown", document.uri).get("images.compressPng", false)));
+    planImages(root, file, source, () => check(token), prefix, vscode.workspace.getConfiguration("oneMarkdown", document.uri).get("images.compressPng", false),
+      vscode.workspace.getConfiguration("oneMarkdown",document.uri).get("images.directory","assets")));
   const guard = () => {
     if (document.isClosed || document.version !== version) throw new Error(vscode.l10n.t("Document changed. Run the command again."));
   };
