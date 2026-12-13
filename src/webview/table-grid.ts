@@ -155,7 +155,8 @@ window.addEventListener("message",({data})=>{
   filter.placeholder=zh?"筛选行":"Filter rows";
   nav.append(filter);
   const filters=new Map<number,string>();
-  function visible(r:number){
+  function visible(r:number){return table.rows[r+1]?.hidden===false;}
+  function matches(r:number){
     if(!r)return true;
     for(const [c,term] of filters)if(!values[r]![c]?.toLowerCase().includes(term))return false;
     return !filter.value||values[r]!.some(v=>v.toLowerCase().includes(filter.value.toLowerCase()));
@@ -163,7 +164,7 @@ window.addEventListener("message",({data})=>{
   button(zh?"清除筛选":"Reset filters",()=>{filters.clear();filter.value="";draw();});
   button(zh?"冻结首列":"Freeze first column",()=>table.classList.toggle("freeze"));
   new ResizeObserver(()=>table.style.setProperty("--top",nav.offsetHeight+"px")).observe(nav);
-  function filterRows(){values.forEach((_,r)=>table.rows[r+1]!.hidden=!visible(r));}
+  function filterRows(){values.forEach((_,r)=>table.rows[r+1]!.hidden=!matches(r));}
   filter.oninput=()=>{filterRows();highlight();};
   document.oncopy=e=>{
     if(anchor===end || !table.contains(document.activeElement) || !e.clipboardData)return;
@@ -208,6 +209,10 @@ window.addEventListener("message",({data})=>{
         const el=document.createElement("input");el.value=value;
         el.setAttribute("aria-label",(zh?"行 ":"Row ")+r+(zh?" 列 ":" Column ")+(c+1));
         el.oninput=()=>{save(cellState(r,c));row[c]=el.value;host.postMessage({type:"cell",r,c,value:el.value});};
+        el.onblur=e=>{
+          if(e.relatedTarget instanceof Node&&tr.contains(e.relatedTarget))return;
+          if(!matches(r))tr.hidden=true;
+        };
         el.onfocus=()=>{anchor=end=[r,c];highlight();};
         el.onmousedown=e=>{if(e.shiftKey){e.preventDefault();end=[r,c];highlight();}};
         el.onkeydown=e=>{
@@ -237,7 +242,7 @@ window.addEventListener("message",({data})=>{
           try{
             const block=parseRows(text,"\t",1);
             const targets=values.map((_,i)=>i).filter(i=>i>=r&&visible(i));
-            if(block.length>targets.length || c+block[0]!.length>order.length)throw Error(zh?"粘贴范围超出表格":"Paste exceeds grid");
+            if(targets[0]!==r||block.length>targets.length || c+block[0]!.length>order.length)throw Error(zh?"粘贴范围超出表格":"Paste exceeds grid");
             save();
             block.forEach((line,i)=>line.forEach((v,j)=>values[targets[i]!]![c+j]=escapeCell(v)));
             anchor=[r,c];end=[targets[block.length-1]!,c+block[0]!.length-1];error.textContent="";draw();

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.7.1 - 2026-12-13
+
+- Align filtered edits with displayed rows, validate enums after resizing and locate repeated equations, book numbers and unit issues accurately.
+
 ## 0.7.0 - 2026-12-13
 
 - Group book publishing and settings, sort visible rows by multiple keys and bound PDF match caching.

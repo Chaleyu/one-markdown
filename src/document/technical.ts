@@ -115,9 +115,9 @@ export function technicalEdits(source:string,chinese:boolean,offset={fig:0,tab:0
   return edits;
 }
 
-export function technicalReport(source:string,chinese:boolean,rules:string[]=[],offset={fig:0,tab:0}){
-  const items=reviewBeforeExport(source).map(item=>({line:item.line,label:item.kind+" · "+item.detail}));
-  for(const eq of equationReview(source))if(eq.kind!=="formula")
+export function technicalReport(source:string,chinese:boolean,rules:string[]=[],offset={fig:0,tab:0,eq:0}){
+  const items:{line:number;label:string;column?:number}[]=reviewBeforeExport(source).map(item=>({line:item.line,label:item.kind+" · "+item.detail}));
+  for(const eq of equationReview(source,offset.eq))if(eq.kind!=="formula")
     items.push({line:eq.line,label:"Equation · "+eq.kind+" · "+eq.text});
   try {
     const lines=splitTextLines(source);
@@ -128,7 +128,8 @@ export function technicalReport(source:string,chinese:boolean,rules:string[]=[],
       while(line+1<lines.length&&lines[line]!.end<=hint.start)line++;
       const label=hint.kind==="unit"?(chinese?"数值和单位之间需空格":"Separate number and unit"):
         source.slice(hint.start,hint.end)+" → "+hint.replacement;
-      items.push({line,label:label+" · "+lines[line]!.content.slice(0,100)});
+      const column=hint.start-lines[line]!.start;
+      items.push({line,column,label:label+" · "+(chinese?"列 ":"Col ")+(column+1)+" · "+lines[line]!.content.slice(Math.max(0,column-14),column+15)});
     }
     for(const edit of figurePlan(source,chinese,offset).edits){
       let lo=0,hi=lines.length;
@@ -167,9 +168,10 @@ import {proseHints} from "./chinese-hints";
 import path from "node:path";
 export function bookReport(files:{file:string;text:string;rules:string[]}[],zh:boolean){
   const index=new Map(files.map(f=>[path.resolve(f.file),documentAnchors(f.text)]));
-  const offset={fig:0,tab:0};
+  const offset={fig:0,tab:0,eq:0};
   return files.map(({file,text,rules})=>{
     const report=technicalReport(text,zh,rules,offset);
+    offset.eq+=numberedEquations(text).length;
     const anchors=index.get(path.resolve(file))!;
     for(const anchor of anchors.duplicates)report.push({line:anchor.line,label:(zh?"重复锚点 ":"Duplicate anchor ")+anchor.slug});
     for(const link of localLinks(text)){

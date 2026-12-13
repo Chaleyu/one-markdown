@@ -18,7 +18,7 @@ export async function technical(action: "report"|"all"|"chapters"|"captions"|"re
       const pick=await vscode.window.showQuickPick(report.map(item=>({...item,description:vscode.l10n.t("Line {0}",item.line+1)})),
         {title:vscode.l10n.t("Document report · {0} findings",report.length),matchOnDescription:true});
       if(!pick||!current())return;
-      editor.selection=new vscode.Selection(pick.line,0,pick.line,0);
+      editor.selection=new vscode.Selection(pick.line,pick.column??0,pick.line,pick.column??0);
       editor.revealRange(editor.selection);
       return;
     }

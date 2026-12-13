@@ -47,6 +47,14 @@ const acquireVsCodeApi=()=>({postMessage(m){
       cells()[4].closest("td").dispatchEvent(new DragEvent("drop"));
       if(cells()[4].value!=="x")throw Error("fill");
       document.querySelectorAll("button")[1].click();
+      filter.value="x";filter.dispatchEvent(new Event("input"));
+      cells()[2].focus();cells()[2].value="z";cells()[2].dispatchEvent(new Event("input"));
+      cells()[3].focus();const pair=new DataTransfer();pair.setData("text/plain","a\\tb");
+      cells()[2].dispatchEvent(new ClipboardEvent("paste",{clipboardData:pair}));
+      if(cells()[2].value!=="a"||cells()[4].value!=="u")throw Error("edited filter row");
+      filter.value="";filter.dispatchEvent(new Event("input"));
+      document.querySelectorAll("button")[1].click();
+      document.querySelectorAll("button")[1].click();
       const columns=document.querySelectorAll("th input");
       columns[0].value="u";columns[0].dispatchEvent(new Event("input"));
       cells()[0].focus();cells()[0].dispatchEvent(new KeyboardEvent("keydown",{key:"ArrowDown"}));

@@ -32,7 +32,16 @@ export function parseWaveForm(text: string) {
     throw new Error("Use a signal or register array (1–128 rows).");
   }
   for (const row of rows) {
-    if(kind==="reg")validateField(row);
+    if(kind==="reg"){
+      validateField(row);
+      if(row.enum!=null){
+        if(typeof row.enum!=="object"||Array.isArray(row.enum))throw Error("Invalid enum");
+        for(const v of Object.values(row.enum)){
+          if(typeof v!=="string"&&typeof v!=="number")throw Error("Invalid enum");
+          try{validateField({bits:row.bits,reset:v});}catch{throw Error("Enum exceeds field width or is invalid.");}
+        }
+      }
+    }
     if (kind === "signal" && ((row.period != null && !(Number.isFinite(row.period) && row.period > 0 && row.period <= 100)) ||
       (row.phase != null && !(Number.isFinite(row.phase) && Math.abs(row.phase) <= 100)))) {
       throw new Error("Invalid period or phase.");

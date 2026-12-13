@@ -115,12 +115,12 @@ export function referenceAt(source: string, offset: number, item: Equation) {
   return text;
 }
 
-export function equationReview(source: string) {
+export function equationReview(source: string,offset=0) {
   const tokens = parser.parse(blankFrontMatterLines(source), {});
   const entries: {line: number; text: string; kind: "formula" | "duplicate" | "missing" | "stale" | "unnumbered"}[] = [];
   const ids = new Map<string, number>();
   const numbers = new Set<number>();
-  let expected = 0;
+  let expected = offset;
   for (const [i, token] of tokens.entries()) {
     if (token.type !== "math_block" || !token.map || token.level || /\\tag\*?\s*\{/.test(token.content)) continue;
     expected++;
@@ -152,7 +152,13 @@ export function equationReview(source: string) {
 import {createMathInlineRule} from "./markdown-math-block";
 const finder=new MarkdownIt({html:true});
 installMathBlockRule(finder);
-finder.inline.ruler.before("escape","formula_at",createMathInlineRule());
+const mathRule=createMathInlineRule();
+finder.inline.ruler.before("escape","formula_at",(state,silent)=>{
+  const start=state.pos;
+  if(!mathRule(state,silent))return false;
+  if(!silent)state.tokens.at(-1)!.meta={start};
+  return true;
+});
 export function formulaAt(source:string,offset:number){
   const lines=splitTextLines(source);
   const line=lines.findIndex(l=>l.start<=offset&&offset<=l.contentEnd);
@@ -167,10 +173,15 @@ export function formulaAt(source:string,offset:number){
     for(const child of token.children??[]){
       if(!["math_inline","math_display"].includes(child.type))continue;
       const needle=child.markup+child.content+child.markup;
-      const pos=raw.content.indexOf(needle);
-      if(pos<0||pos!==raw.content.lastIndexOf(needle))continue;
+      const prefix=token.content.slice(0,child.meta.start);
+      if(token.map[0]+prefix.split("\n").length-1!==line)continue;
+      const segment=token.content.split("\n")[line-token.map[0]]!;
+      const base=raw.content.indexOf(segment);
+      if(base<0||base!==raw.content.lastIndexOf(segment))continue;
+      const pos=base+prefix.split("\n").at(-1)!.length;
+      if(!raw.content.startsWith(needle,pos))continue;
       const start=raw.start+pos,end=start+needle.length;
-      if(start<=offset&&offset<end&&!raw.content.includes("\x60"))return {start,end};
+      if(start<=offset&&offset<end)return {start,end};
     }
   }
 }

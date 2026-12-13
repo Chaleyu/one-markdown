@@ -581,3 +581,11 @@ test("large grid accepts 49,984 cells and refuses another row",()=>{
   assert.equal(gridSnapshot(grid,2)?.values.length,781);
   assert.equal(gridSnapshot(grid+row,2),undefined);
 });
+
+test("revalidate enums after shrinking fields",()=>{
+  assert.throws(()=>parseWaveForm("{reg:[{bits:1,enum:{ON:7}}]}"),/Enum/);
+});
+test("repeated equations locate by token position",()=>{
+  assert.deepEqual(formulaAt("$x$ $x$",5),{start:4,end:7});
+  assert.equal(formulaAt("\x60$x$\x60 $x$",2),undefined);
+});

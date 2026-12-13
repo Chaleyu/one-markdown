@@ -140,7 +140,7 @@ export async function bookTools(state:vscode.Memento){
     if(docs.some((d,i)=>d.isClosed||d.version!==versions[i])||document.version!==version||editor!==activeSourceEditor()||!editor.selection.isEqual(selection))
       throw Error(vscode.l10n.t("The editor changed. Run the command again."));
     if(mode.type==="report"&&pick){
-      const location=new vscode.Position(pick.line,0);
+      const location=new vscode.Position(pick.line,"column" in pick?Number(pick.column??0):0);
       return await vscode.window.showTextDocument(pick.doc,{selection:new vscode.Range(location,location)});
     }
     const value=pick?.link??items.map(h=>"- "+h.link).join("\n")+"\n";

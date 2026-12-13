@@ -685,3 +685,11 @@ test("book checks terms, physical units and broken cross-chapter anchors outside
   assert.ok(report!.some(r=>r.label.includes("#missing")));
   assert.ok(!report!.some(r=>r.line===4||r.label.includes("#good")));
 });
+
+test("book preflight respects continuous equation numbers",()=>{
+  const sources=["$$a$$","$$b$$"],edits=bookNumbering(sources,false);
+  assert.deepEqual(bookReport(sources.map((s,i)=>({file:i+".md",rules:[],text:applyReplacementEdits(s,edits[i]!)})),false),[[],[]]);
+});
+test("unit findings carry unique source columns",()=>{
+  assert.deepEqual(technicalReport("10MHz 5V",true).map(r=>r.column),[2,7]);
+});
