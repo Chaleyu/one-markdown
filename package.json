@@ -3,7 +3,7 @@
   "displayName": "One Markdown",
   "icon": "media/icon.png",
   "description": "%description%",
-  "version": "0.5.6",
+  "version": "0.5.7",
   "l10n": "./l10n",
   "publisher": "chale",
   "license": "MIT",
@@ -125,7 +125,8 @@
     "onCommand:mde.writing.numberAll",
     "onCommand:mde.writing.report",
     "onCommand:mde.exportCompiler",
-    "onCommand:mde.wavedrom.convertRegister"
+    "onCommand:mde.wavedrom.convertRegister",
+    "onCommand:mde.equations.edit"
   ],
   "main": "./out/extension.cjs",
   "contributes": {
@@ -143,6 +144,12 @@
       "./out/preview.js"
     ],
     "commands": [
+      {
+        "command": "mde.equations.edit",
+        "title": "%command.equations.edit%",
+        "category": "One Markdown",
+        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
+      },
       {
         "command": "mde.wavedrom.convertRegister",
         "title": "%command.wavedrom.convertRegister%",
@@ -726,6 +733,10 @@
     ],
     "menus": {
       "commandPalette": [
+        {
+          "command": "mde.equations.edit",
+          "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
+        },
         {
           "command": "mde.wavedrom.convertRegister",
           "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"

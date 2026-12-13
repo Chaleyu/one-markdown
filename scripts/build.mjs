@@ -58,6 +58,11 @@ const buildResults = await Promise.all([
   }),
   build({
     ...sharedOptions,
+    entryPoints:["src/webview/formula.ts"],format:"iife",platform:"browser",minify:true,sourcemap:false,
+    outfile:path.join(outputDirectory,"formula.js")
+  }),
+  build({
+    ...sharedOptions,
     entryPoints: ["src/webview/table-grid.ts"],
     format: "iife",
     outfile: path.join(outputDirectory, "table-grid.js"),

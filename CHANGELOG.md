@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.5.7 - 2026-12-13
+
+- Edit selected LaTeX or insert equations with an offline MathML preview, symbols and matrix templates.
+
 ## 0.5.6 - 2026-12-13
 
 - Validate register access and reset values and convert field tables into new Markdown buffers in either direction.

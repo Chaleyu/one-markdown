@@ -169,5 +169,6 @@
   "command.exportCompiler": "Inspect and Select PDF Compiler",
   "setting.mde.export.refreshOnSave": "Refresh open PDF previews on save.",
   "setting.mde.table.persistDrafts": "Save table drafts up to 128 KiB in local secret storage.",
-  "command.wavedrom.convertRegister": "Convert Register or Field Table in New Document"
+  "command.wavedrom.convertRegister": "Convert Register or Field Table in New Document",
+  "command.equations.edit": "Edit or Insert LaTeX Equation"
 }
