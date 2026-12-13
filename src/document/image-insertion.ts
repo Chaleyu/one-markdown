@@ -1,3 +1,4 @@
+import { preferredLineEnding } from "./text-lines";
 import path from "node:path";
 
 const supportedImageExtensions = new Set([
@@ -128,17 +129,17 @@ export class ImageInsertionService {
       };
     }
 
-    const uniquePaths = [...new Set(
-      imagePaths
-        .map(imagePath => pathApiFor(imagePath).resolve(imagePath))
-        .filter((imagePath, index, all) =>
-          all.findIndex(candidate =>
-            pathsEqual(candidate, imagePath)
-          ) === index
-        )
-    )];
+    const uniquePaths = new Map<string, string>();
+    for (const imagePath of imagePaths) {
+      const resolved = pathApiFor(imagePath).resolve(imagePath);
+      const key = pathKey(resolved);
+      if (!uniquePaths.has(key)) uniquePaths.set(key, resolved);
+    }
     const sources = [];
-    for (const sourcePath of uniquePaths) {
+    for (const sourcePath of uniquePaths.values()) {
+      if (cancellationToken?.isCancellationRequested) {
+        return { status: "cancelled", documentUri: target.uri, assets: [] };
+      }
       if (!isSupportedImagePath(sourcePath)) {
         throw new ImageInsertionError(
           "UNSUPPORTED_IMAGE",
@@ -164,14 +165,19 @@ export class ImageInsertionService {
       copied: boolean;
     }> = [];
 
+    const reserved = new Set<string>();
     for (const source of sources) {
       const destination = await this.findDestination(
         source.sourcePath,
         source.contents,
         target.filePath,
         assetsDirectory,
-        planned
+        planned,
+        reserved,
+        cancellationToken
       );
+      if (!destination) return { status: "cancelled", documentUri: target.uri, assets: [] };
+      reserved.add(pathKey(destination.path));
       planned.push({
         ...source,
         destinationPath: destination.path,
@@ -248,7 +254,7 @@ export class ImageInsertionService {
         target.filePath,
         altText
       );
-    }).join("\n");
+    }).join(planned.length > 1 ? preferredLineEnding(target.text) : "");
 
     if (!(await this.runtime.isTargetCurrent(target))) {
       return {
@@ -258,6 +264,9 @@ export class ImageInsertionService {
       };
     }
 
+    if (cancellationToken?.isCancellationRequested) {
+      return { status: "cancelled", documentUri: target.uri, assets: assetRecords() };
+    }
     const applied = await this.runtime.applyTextEdit(
       target,
       target.start,
@@ -291,8 +300,10 @@ export class ImageInsertionService {
       readonly sourcePath: string;
       readonly contents: Uint8Array;
       readonly destinationPath: string;
-    }[]
-  ): Promise<{ readonly path: string; readonly reused: boolean }> {
+    }[],
+    reserved: ReadonlySet<string>,
+    cancellationToken?: { readonly isCancellationRequested: boolean }
+  ): Promise<{ readonly path: string; readonly reused: boolean } | undefined> {
     const previous = planned.find(image =>
       byteArraysEqual(image.contents, contents)
     );
@@ -300,13 +311,14 @@ export class ImageInsertionService {
       return { path: previous.destinationPath, reused: true };
     }
 
-    const candidates = imageDestinationCandidates(
+    const candidates = destinationNames(
       sourcePath,
       documentPath,
       assetsDirectory
     );
     for (const candidate of candidates) {
-      if (planned.some(image => pathsEqual(image.destinationPath, candidate))) {
+      if (cancellationToken?.isCancellationRequested) return;
+      if (reserved.has(pathKey(candidate))) {
         continue;
       }
       if (pathsEqual(candidate, sourcePath)) {
@@ -315,6 +327,7 @@ export class ImageInsertionService {
       if (!(await this.runtime.pathExists(candidate))) {
         return { path: candidate, reused: false };
       }
+      if (cancellationToken?.isCancellationRequested) return;
       const existing = await this.runtime.readFile(candidate);
       if (byteArraysEqual(existing, contents)) {
         return { path: candidate, reused: true };
@@ -367,6 +380,15 @@ export function imageDestinationCandidates(
   assetsDirectory = "assets",
   maximumCandidates = 10_000
 ): string[] {
+  return Array.from(destinationNames(sourcePath, documentPath, assetsDirectory, maximumCandidates));
+}
+
+function* destinationNames(
+  sourcePath: string, documentPath: string, assetsDirectory: string, maximumCandidates = 10_000
+) {
+  if (!Number.isSafeInteger(maximumCandidates) || maximumCandidates < 0) {
+    throw new RangeError("Invalid image candidate limit.");
+  }
   if (!isSupportedImagePath(sourcePath)) {
     throw new ImageInsertionError(
       "UNSUPPORTED_IMAGE",
@@ -381,11 +403,9 @@ export function imageDestinationCandidates(
   );
   const extension = sourceApi.extname(sourcePath);
   const stem = sourceApi.basename(sourcePath, extension);
-  return Array.from(
-    { length: maximumCandidates },
-    (_unused, index) =>
-      api.join(directory, `${stem}${index === 0 ? "" : `-${index}`}${extension}`)
-  );
+  for (let index = 0; index < maximumCandidates; index++) {
+    yield api.join(directory, `${stem}${index === 0 ? "" : `-${index}`}${extension}`);
+  }
 }
 
 export function createMarkdownImageReference(
@@ -414,15 +434,7 @@ export function byteArraysEqual(
   left: Uint8Array,
   right: Uint8Array
 ): boolean {
-  if (left.byteLength !== right.byteLength) {
-    return false;
-  }
-  for (let index = 0; index < left.byteLength; index++) {
-    if (left[index] !== right[index]) {
-      return false;
-    }
-  }
-  return true;
+  return left === right || (left.byteLength === right.byteLength && Buffer.compare(left, right) === 0);
 }
 
 function validateTarget(target: ImageInsertionTarget): void {
@@ -455,17 +467,14 @@ function validateTarget(target: ImageInsertionTarget): void {
   }
 }
 
+function pathKey(file: string): string {
+  const api = pathApiFor(file);
+  const normalized = api.resolve(file);
+  return api === path.win32 ? normalized.toLowerCase() : normalized;
+}
+
 function pathsEqual(left: string, right: string): boolean {
-  const leftApi = pathApiFor(left);
-  const rightApi = pathApiFor(right);
-  if (leftApi !== rightApi) {
-    return false;
-  }
-  const normalizedLeft = leftApi.resolve(left);
-  const normalizedRight = rightApi.resolve(right);
-  return leftApi === path.win32
-    ? normalizedLeft.toLowerCase() === normalizedRight.toLowerCase()
-    : normalizedLeft === normalizedRight;
+  return pathKey(left) === pathKey(right);
 }
 
 function pathApiFor(filePath: string): PathApi {
@@ -491,6 +500,10 @@ function escapeMarkdownAltText(value: string): string {
 
 function escapeMarkdownDestination(value: string): string {
   return value
+    .replaceAll("%", "%25")
+    .replaceAll("&", "%26")
+    .replaceAll("\n", "%0A")
+    .replaceAll("\r", "%0D")
     .replaceAll("<", "%3C")
     .replaceAll(">", "%3E")
     .replaceAll("#", "%23")

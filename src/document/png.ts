@@ -8,6 +8,9 @@ export function imagePrefix(pattern: string, file: string, date = new Date()) {
     .replace(/[^\p{L}\p{N}_-]+/gu, "-")).slice(0, 48).join("") || "fig";
 }
 
+const inflateBytes = promisify(inflate);
+const deflateBytes = promisify(deflate);
+
 // Recompress filtered scanlines only. Preserve metadata and skip animations.
 export async function smallerPng(input: Buffer) {
   if (input.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a") return input;
@@ -41,15 +44,19 @@ export async function smallerPng(input: Buffer) {
         i += length + 12;
       }
     }
-    const raw = await promisify(inflate)(stream, {maxOutputLength: 32 * 1024 * 1024});
-    const compressed = await promisify(deflate)(raw, {level: 9});
+    const raw = await inflateBytes(stream, {maxOutputLength: 32 * 1024 * 1024});
+    const compressed = await deflateBytes(raw, {level: 9});
     if (compressed.length + 12 >= end - start) return input;
-    const chunk = Buffer.alloc(compressed.length + 12);
+    const size = compressed.length + 12;
+    const output = Buffer.alloc(input.length - (end - start) + size);
+    input.copy(output, 0, 0, start);
+    const chunk = output.subarray(start, start + size);
     chunk.writeUInt32BE(compressed.length);
     chunk.write("IDAT", 4);
     compressed.copy(chunk, 8);
     chunk.writeUInt32BE(crc32(chunk.subarray(4, -4)), chunk.length - 4);
-    return Buffer.concat([input.subarray(0, start), chunk, input.subarray(end)]);
+    input.copy(output, start + size, end);
+    return output;
   } catch { return input; }
 }
 

@@ -385,3 +385,56 @@ function imageBytes(seed: number): Uint8Array {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, seed
   ]);
 }
+
+import { localLinks } from "../src/document/local-links";
+test("literal percent escapes and HTML entities in image paths round-trip", () => {
+  const file = "assets/a%20&amp;#?.png";
+  const link = createMarkdownImageReference("/docs/" + file, "/docs/x.md", "pic");
+  assert.equal(localLinks(link)[0]?.file, file);
+});
+
+test("image byte comparisons honor view offsets and lengths", () => {
+  const buffer = Uint8Array.of(0, 1, 2, 3, 1, 2, 4);
+  assert.equal(byteArraysEqual(buffer.subarray(1, 3), buffer.subarray(4, 6)), true);
+  assert.equal(byteArraysEqual(buffer.subarray(1, 4), buffer.subarray(4)), false);
+});
+
+test("picker keeps first Windows spelling and document line endings", async () => {
+  const runtime = new FakeImageRuntime();
+  const first = "D:\\downloads\\A.png", second = "D:\\downloads\\B.png";
+  runtime.picked = [first, first.toLowerCase(), second];
+  runtime.files.set(first, imageBytes(1));
+  runtime.files.set(second, imageBytes(2));
+  const result = await new ImageInsertionService(runtime).insertFromPicker(target("a\r\n"));
+  assert.equal(result.status, "inserted");
+  if (result.status === "inserted") {
+    assert.equal(result.assets.length, 2);
+    assert.match(result.markdown, /A\.png>\)\r\n!\[B\]/);
+  }
+});
+
+test("cancellation during source reads stops before the next read or lookup", async () => {
+  const runtime = new FakeImageRuntime();
+  runtime.picked = ["D:\\a.png", "D:\\b.png"];
+  let reads = 0;
+  runtime.readFile = async () => imageBytes(++reads);
+  const result = await new ImageInsertionService(runtime).insertFromPicker(target(""), {}, {
+    get isCancellationRequested() { return reads > 0; }
+  });
+  assert.equal(result.status, "cancelled");
+  assert.equal(reads, 1);
+  assert.equal(runtime.statCalls, 0);
+});
+
+test("cancelling a collision lookup prevents reads and writes", async () => {
+  const runtime = new FakeImageRuntime();
+  runtime.picked = ["D:\\a.png"];
+  runtime.files.set("D:\\a.png", imageBytes(1));
+  let cancelled = false;
+  runtime.pathExists = async () => { cancelled = true; return true; };
+  const result = await new ImageInsertionService(runtime).insertFromPicker(target(""), {}, {
+    get isCancellationRequested() { return cancelled; }
+  });
+  assert.equal(result.status, "cancelled");
+  assert.equal(runtime.writes.length, 0);
+});
