@@ -398,6 +398,11 @@ async function renderBlocks(
     }
 
     if (token.type === "html_block") {
+      const columns=token.level===0&&/^<!-- columns: ([12]) -->$/.exec(token.content.trim());
+      if(columns){
+        blocks.push("#set page(columns: "+columns[1]+")");
+        index++;continue;
+      }
       if(token.level===0&&/^<!-- (landscape|portrait) -->$/.test(token.content.trim())){
         blocks.push("#set page(flipped: "+token.content.includes("landscape")+")");
         index++;continue;
@@ -1610,8 +1615,12 @@ function pageOptions(paper: ExportPaperTheme): string {
   }
   const expand = (text: string) => text.trim().replace(/\{(title|author)\}/g,
     (_, key) => key === "title" ? paper.title : paper.author);
-  const header = expand(paper.header);
-  const footer = expand(paper.footer);
+  function running(text:string){
+    const [odd,even]=text.split("{even}",2).map(s=>typstMultilineText(expand(s)));
+    return even===undefined?odd:"#context if calc.odd(counter(page).get().first()) ["+odd+"] else ["+even+"]";
+  }
+  const header = running(paper.header);
+  const footer = running(paper.footer);
   const pageNumber = paper.pageNumbers
     ? pageNumberExpression(paper.pageNumberFormat)
     : "";
@@ -1624,7 +1633,7 @@ function pageOptions(paper: ExportPaperTheme): string {
   }
   if (header) {
     options.push(
-      `header: align(${paper.headerAlign})[#text(size: ${formatPoints(paper.headerFontSizePt)}pt, fill: rgb(${quoteTypst(paper.muted)}))[${typstMultilineText(header)}]]`
+      `header: align(${paper.headerAlign})[#text(size: ${formatPoints(paper.headerFontSizePt)}pt, fill: rgb(${quoteTypst(paper.muted)}))[${header}]]`
     );
     if (paper.headerAscentPt > 0) {
       options.push(
@@ -1634,7 +1643,7 @@ function pageOptions(paper: ExportPaperTheme): string {
   }
   if (footer || pageNumber) {
     const footerContent = [
-      footer ? typstMultilineText(footer) : "",
+      footer || "",
       pageNumber ? `${footer ? " #h(0.6em) " : ""}${pageNumber}` : ""
     ].join("");
     options.push(

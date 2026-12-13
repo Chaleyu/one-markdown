@@ -254,3 +254,14 @@ test("explicit orientation directives compile and remain literal in code",async(
     assert.ok((await typst.compilePdf(r.typstSource)).data.length);
   }finally{await typst.dispose();}
 });
+
+test("odd and even headers and column directives compile without executing user strings",async()=>{
+ const typst=createTypstRuntime({readAsset:p=>readFile(p)});
+ try{
+  const r=await markdownToTypst({source:{documentUri:"file:///a.md",markdown:"A\n\n<!-- columns: 2 -->\n\nB\n\n<!-- columns: 1 -->\n\nC"},
+   paper:{header:"Odd{even}Even #test",footer:"Left{even}Right",pageNumbers:true},resources:{async readImage(){throw Error();}},typst});
+  assert.match(r.typstSource,/#set page\(columns: 2\)/);
+  assert.match(r.typstSource,/calc.odd/);
+  assert.ok((await typst.compilePdf(r.typstSource)).data.length);
+ }finally{await typst.dispose();}
+});
