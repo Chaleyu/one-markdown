@@ -1,6 +1,8 @@
 import type { Options as PrettierOptions } from "prettier";
 import * as markdownPlugin from "prettier/plugins/markdown";
 import { format as prettierFormat } from "prettier/standalone";
+import { preferredLineEnding } from "./text-lines";
+import { findFrontMatterRange } from "./frontmatter";
 import MarkdownIt from "markdown-it";
 import type Token from "markdown-it/lib/token.mjs";
 
@@ -46,6 +48,7 @@ export const markdownFormatterDefaults = Object.freeze({
 interface LiteralCodeRecord {
   readonly kind: "block" | "inline" | "pre";
   readonly content: string;
+  readonly info?: string;
 }
 
 const markdownLiteralParser = new MarkdownIt({ html: true });
@@ -62,19 +65,28 @@ export async function format(
   }
 
   const normalizedOptions = normalizeOptions(options);
+  // Prettier can reinterpret an ellipsis closing marker as ordinary prose.
+  // Leave metadata and the existing separation before the body untouched.
+  const header = findFrontMatterRange(source);
+  const start = header ? source.indexOf("\n", header.endOffset) : -1;
+  if (header && start < 0) return source;
+  const body = source.slice(start + 1);
+  const padding = header ? /^(?:[ \t]*\r?\n)*/.exec(body)![0] : "";
+  const prefix = source.slice(0, start + 1) + padding;
+  const input = body.slice(padding.length);
+  if (header && !input) return source;
   let formatted: string;
   try {
     const prettierOptions: PrettierOptions = {
       parser: "markdown",
       plugins: [markdownPlugin],
       embeddedLanguageFormatting: "off",
-      printWidth: normalizedOptions.printWidth,
-      tabWidth: normalizedOptions.tabWidth,
-      useTabs: normalizedOptions.useTabs,
-      proseWrap: normalizedOptions.proseWrap,
-      endOfLine: normalizedOptions.endOfLine
+      ...normalizedOptions,
+      endOfLine: header && normalizedOptions.endOfLine === "auto"
+        ? preferredLineEnding(source) === "\r\n" ? "crlf" : "lf"
+        : normalizedOptions.endOfLine
     };
-    formatted = await prettierFormat(source, prettierOptions);
+    formatted = await prettierFormat(input, prettierOptions);
   } catch (error) {
     throw new MarkdownFormatError(
       "FORMAT_FAILED",
@@ -85,8 +97,8 @@ export async function format(
     );
   }
 
-  validateLiteralCodePreservation(source, formatted);
-  return formatted;
+  validateLiteralCodePreservation(input, formatted);
+  return prefix + formatted;
 }
 
 function normalizeOptions(
@@ -164,9 +176,11 @@ export function validateLiteralCodePreservation(
   source: string,
   formatted: string
 ): void {
+  if (source === formatted) return;
   const before = literalCodeSignature(source);
   const after = literalCodeSignature(formatted);
-  if (JSON.stringify(before) !== JSON.stringify(after)) {
+  if (before.length !== after.length || before.some((record, i) =>
+    record.kind !== after[i]!.kind || record.info !== after[i]!.info || record.content !== after[i]!.content)) {
     throw new MarkdownFormatError(
       "LITERAL_CODE_CHANGED",
       "Formatting would change fenced, indented, inline, or <pre> code content. The source was not modified."
@@ -174,12 +188,10 @@ export function validateLiteralCodePreservation(
   }
 }
 
-function literalCodeSignature(source: string): {
-  readonly records: readonly LiteralCodeRecord[];
-} {
+function literalCodeSignature(source: string): LiteralCodeRecord[] {
   const records: LiteralCodeRecord[] = [];
   walkLiteralTokens(markdownLiteralParser.parse(source, {}), records);
-  return { records };
+  return records;
 }
 
 function walkLiteralTokens(
@@ -187,13 +199,13 @@ function walkLiteralTokens(
   records: LiteralCodeRecord[]
 ): void {
   for (const token of tokens) {
-    if (token.type === "inline") {
-      walkLiteralTokens(token.children ?? [], records);
+    if ((token.type === "inline" || token.type === "image") && token.children) {
+      walkLiteralTokens(token.children, records);
     } else if (
       token.type === "fence" ||
       token.type === "code_block"
     ) {
-      records.push({ kind: "block", content: token.content });
+      records.push({ kind: "block", content: token.content, info: token.info.trim() });
     } else if (token.type === "code_inline") {
       records.push({ kind: "inline", content: token.content });
     } else if (
@@ -201,17 +213,13 @@ function walkLiteralTokens(
       token.type === "html_inline"
     ) {
       for (const match of token.content.matchAll(
-        /<pre\b[^>]*>([\s\S]*?)<\/pre\s*>/gi
+        /<pre(?=[\s>])(?:[^>"']|"[^"]*"|'[^']*')*>([\s\S]*?)<\/pre\s*>/gi
       )) {
         records.push({
           kind: "pre",
-          content: normalizeLineEndings(match[1] ?? "")
+          content: match[1] ?? ""
         });
       }
     }
   }
-}
-
-function normalizeLineEndings(source: string): string {
-  return source.replace(/\r\n?/g, "\n");
 }

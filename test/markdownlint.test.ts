@@ -292,3 +292,15 @@ test("same-line text on both sides of inline code can be fixed", async () => {
   const result = await applySafeMarkdownlintFixes("a\tb `c\td` e\tf\n", { default: false, MD010: true });
   assert.match(result.output, /^a +b `c\td` e +f\n$/);
 });
+
+test("CLI2 nested extends takes precedence without leaking outer settings", () => {
+  const parsed = parseMarkdownlintConfig("{extends:'base', config:{extends:'nested', MD009:false}, extra:1}", ".markdownlint-cli2.jsonc");
+  assert.deepEqual(parsed, { config: { MD009: false }, extends: ["nested"] });
+});
+
+test("merging a literal configuration key preserves the ordinary object prototype", () => {
+  const config = mergeMarkdownlintConfigs({}, JSON.parse('{"__proto__":{"MD009":false}}'));
+  assert.equal(Object.getPrototypeOf(config), Object.prototype);
+  assert.equal(config.MD009, undefined);
+  assert.ok(Object.hasOwn(config, "__proto__"));
+});

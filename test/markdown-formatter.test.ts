@@ -235,3 +235,24 @@ function fencedCode(source: string): Array<{
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
+
+test("literal comparison checks fence metadata as well as content", () => {
+  assert.throws(() => validateLiteralCodePreservation("~~~ts\nx\n~~~", "~~~js\nx\n~~~"), MarkdownFormatError);
+});
+
+test("literal code in image labels is checked", () => {
+  assert.throws(() => validateLiteralCodePreservation("![`a`](img)", "![`b`](img)"), MarkdownFormatError);
+});
+
+test("pre attributes containing angle brackets do not leak into the literal body", () => {
+  validateLiteralCodePreservation('<pre title="a > b">keep</pre>', '<pre title="c > d">keep</pre>');
+  assert.throws(() => validateLiteralCodePreservation("<pre>one</pre>", "<pre>two</pre>"));
+});
+
+test("formatting masks YAML ending in dots and preserves a CRLF-only header", async () => {
+  const prefix = "\uFEFF---\r\ntitle:    中文\r\n...\r\n\r\n";
+  const output = await format(prefix + "-   text");
+  assert.equal(output, prefix + "- text\r\n");
+  assert.equal(await format(output), output);
+  assert.equal(await format(prefix), prefix);
+});

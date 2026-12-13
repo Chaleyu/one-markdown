@@ -22,64 +22,31 @@ export function parseMarkdownlintConfig(
   fileName: string
 ): ParsedMarkdownlintConfig {
   const normalizedName = fileName.toLowerCase();
-  if (
-    normalizedName.endsWith(".js") ||
-    normalizedName.endsWith(".cjs") ||
-    normalizedName.endsWith(".mjs")
-  ) {
+  if (/\.[cm]?js$/.test(normalizedName)) {
     throw new UnsupportedMarkdownlintConfigError(fileName);
   }
 
-  let parsed: unknown;
-  if (
-    normalizedName.endsWith(".yaml") ||
-    normalizedName.endsWith(".yml")
-  ) {
-    parsed = parseYaml(text);
-  } else {
-    parsed = JSON5.parse(text);
-  }
-
+  const parsed: unknown = /\.ya?ml$/.test(normalizedName) ? parseYaml(text) : JSON5.parse(text);
   if (!isRecord(parsed)) {
     throw new Error(`${fileName} must contain a configuration object.`);
   }
 
-  const isCli2Config = normalizedName.includes(".markdownlint-cli2.");
-  let config: MarkdownlintConfig;
-  let outerExtends: unknown = parsed.extends;
-  if (isCli2Config) {
-    const nestedConfig = parsed.config;
-    if (nestedConfig !== undefined && !isRecord(nestedConfig)) {
-      throw new Error(`${fileName} config must be an object.`);
-    }
-    config = isRecord(nestedConfig) ? nestedConfig : {};
-    outerExtends ??= config.extends;
-  } else {
-    config = { ...parsed };
-  }
-
-  const extendsValue = config.extends ?? outerExtends;
-  const extendedFiles = readExtends(extendsValue, fileName);
-  const { extends: _extends, ...configWithoutExtends } = config;
-  void _extends;
-  return {
-    config: configWithoutExtends,
-    extends: extendedFiles
-  };
+  const cli = normalizedName.includes(".markdownlint-cli2.");
+  const rules = cli && parsed.config === undefined ? {} : cli ? parsed.config : parsed;
+  if (!isRecord(rules)) throw new Error(`${fileName} config must be an object.`);
+  const { extends: inherited, ...config } = rules;
+  return { config, extends: readExtends(inherited ?? parsed.extends, fileName) };
 }
 
 export function mergeMarkdownlintConfigs(
   base: MarkdownlintConfig,
   override: MarkdownlintConfig
 ): MarkdownlintConfig {
-  const result: MarkdownlintConfig = { ...base };
+  const result: MarkdownlintConfig = { ...base, ...override };
   for (const [key, value] of Object.entries(override)) {
-    const baseValue = result[key];
-    if (isRecord(baseValue) && isRecord(value)) {
-      result[key] = { ...baseValue, ...value };
-    } else {
-      result[key] = value;
-    }
+    if (!Object.hasOwn(base, key)) continue;
+    const previous = base[key];
+    if (isRecord(previous) && isRecord(value)) result[key] = { ...previous, ...value };
   }
   return result;
 }
