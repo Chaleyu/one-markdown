@@ -3,7 +3,7 @@
   "displayName": "One Markdown",
   "icon": "media/icon.png",
   "description": "%description%",
-  "version": "0.4.9",
+  "version": "0.4.10",
   "l10n": "./l10n",
   "publisher": "chale",
   "license": "MIT",
@@ -1502,6 +1502,11 @@
           ],
           "default": "custom",
           "description": "%setting.mde.export.preset%"
+        },
+        "mde.export.plainCover": {
+          "type": "boolean",
+          "default": false,
+          "description": "%setting.mde.export.plainCover%"
         },
         "mde.export.cover": {
           "type": "boolean",

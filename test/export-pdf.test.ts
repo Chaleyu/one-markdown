@@ -484,3 +484,22 @@ test("managed table directory, chapter numbering, links and explicit page breaks
   assert.equal(result.typstSource.match(/#pagebreak/g)?.length,2);
   assert.ok(result.pdf.length);
 });
+
+test("a plain cover excludes running furniture and leaves two chapter bookmarks",async()=>{
+  const typst=createTypstRuntime({readAsset:file=>readFile(file)});
+  try{
+    const result=await markdownToPdf({source:{markdown:"# First\n\nHello\n\n# Second\n\nWorld",documentUri:"file:///document.md"},
+      resources:{readImage:async()=>{throw Error("unexpected image");}},typst,
+      paper:{cover:true,plainCover:true,title:"Cover",header:"RUNNING",pageNumbers:true,breakBeforeH1:true}});
+    const pdfjs=await import("pdfjs-dist/legacy/build/pdf.mjs");
+    const loading=pdfjs.getDocument({data:result.pdf.slice()});
+    const doc=await loading.promise;
+    try{
+      assert.equal(doc.numPages,3);
+      const text=async (page:number)=>(await (await doc.getPage(page)).getTextContent()).items.map(i=>"str" in i?i.str:"").join("");
+      assert.doesNotMatch(await text(1),/RUNNING/);
+      assert.match(await text(2),/RUNNING/);
+      assert.equal((await doc.getOutline())?.length,2);
+    }finally{await loading.destroy();}
+  }finally{await typst.dispose();}
+});

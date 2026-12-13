@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.4.10 - 2026-12-13
+
+- Navigate PDF bookmarks and source headings in both directions. Enable mde.export.plainCover to restart page numbers after the cover.
+
 ## 0.4.9 - 2026-12-13
 
 - Number figures, tables and equations together, insert equation links from the reference picker and navigate a document report.

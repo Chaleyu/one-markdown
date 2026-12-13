@@ -14,6 +14,7 @@ export interface ExportPaperTheme {
   readonly watermark?: string;
   readonly numberHeadings?: boolean;
   readonly cover?: boolean;
+  readonly plainCover?: boolean;
   readonly contents?: boolean;
   readonly breakBeforeH1?: boolean;
   readonly pageSize: ExportPageSize;

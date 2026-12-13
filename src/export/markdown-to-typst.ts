@@ -1510,10 +1510,11 @@ function buildDocument(body: string, paper: ExportPaperTheme,directory:string[])
       ? taskListDefinitions(paper)
       : []),
     ...(paper.cover ? [
+      ...(paper.plainCover?["#page(header: none, footer: none, numbering: none)["]:[]),
       `#align(center + horizon)[#text(size: 26pt, weight: "bold", ${quoteTypst(paper.title || "Markdown")})`,
       ...(paper.subtitle ? ["#v(0.6em) #text(size: 17pt, " + quoteTypst(paper.subtitle) + ")"] : []),
       `#v(1em) #text(size: 14pt, ${quoteTypst(paper.author)})]`,
-      "#pagebreak(weak: true)"
+      ...(paper.plainCover?["]","#counter(page).update(1)"]:["#pagebreak(weak: true)"])
     ] : []),
     ...(paper.contents ? [`#outline(depth: ${paper.outlineDepth})`, "#pagebreak(weak: true)"] : []),
     ...(paper.figureList && directory.length ? [

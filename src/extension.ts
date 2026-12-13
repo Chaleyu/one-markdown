@@ -155,7 +155,7 @@ export function activate(context: vscode.ExtensionContext): MdeExtensionApi {
           if(token.isCancellationRequested) return;
           return exported;
         });
-        if(result && !document.isClosed && document.version===version) previewPdf(context,result.pdf);
+        if(result && !document.isClosed && document.version===version) previewPdf(context,result.pdf,document);
       } catch(error) {
         if(!(error instanceof vscode.CancellationError)) await showExportFailure(document,"PDF preview",error);
       }
@@ -1238,6 +1238,7 @@ function exportPaperOverrides(): Partial<ExportPaperTheme> {
     subtitle: configuration.get<string>("subtitle", ""),
     watermark: configuration.get<string>("watermark", ""),
     numberHeadings: configuration.get<boolean>("numberHeadings", false),
+    plainCover: configuration.get<boolean>("plainCover",false),
     cover: configuration.get("preset") === "report" || configuration.get<boolean>("cover", false),
     contents: configuration.get("preset") === "report" || configuration.get<boolean>("contents", false),
     breakBeforeH1: configuration.get("preset") === "report" || configuration.get<boolean>("breakBeforeH1", false),

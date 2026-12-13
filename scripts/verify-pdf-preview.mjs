@@ -15,11 +15,22 @@ try {
   await writeFile(page,`<!doctype html><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob: data:; font-src blob: data:; script-src 'nonce-test'">
 <nav></nav><canvas></canvas><script nonce="test">
-window.acquireVsCodeApi=()=>({postMessage(){window.postMessage({pdf:Uint8Array.from(atob("${bytes.toString("base64")}"),c=>c.charCodeAt(0)).buffer},"*")}});
+const sync=${process.argv[3]==="sync"};
+let sourceLine;
+if(sync)window.requestAnimationFrame=fn=>setTimeout(()=>fn(performance.now()),16);
+window.acquireVsCodeApi=()=>({postMessage(m){
+ if(m.type==="cursor"){window.postMessage({type:"cursor",line:6},"*");return;}
+ if(m.type==="source"){sourceLine=m.line;return;}
+ window.postMessage({headings:sync?[{text:"First",line:0},{text:"Second",line:6}]:[],pdf:Uint8Array.from(atob("${bytes.toString("base64")}"),c=>c.charCodeAt(0)).buffer},"*")}});
 window.onerror=e=>document.title=String(e);
+if(sync){
+ setTimeout(()=>[...document.querySelectorAll("button")].find(b=>b.textContent==="Go to cursor").click(),1300);
+ setTimeout(()=>[...document.querySelectorAll("button")].find(b=>b.textContent==="Show source").click(),2300);
+}
 setTimeout(()=>{
   const c=document.querySelector("canvas");
-  if(!document.querySelector("output")?.textContent.startsWith("1 / "))return;
+  if(sync && sourceLine!==6)return;
+  if(!document.querySelector("output")?.textContent.startsWith(sync?"2 / ":"1 / "))return;
   const pixels=c.getContext("2d").getImageData(0,0,c.width,c.height).data;
   if(pixels.some((v,i)=>i%4===0 && v<160))document.title="pass";
 },3000);
@@ -27,6 +38,6 @@ setTimeout(()=>{
   const dom=execFileSync(chrome,["--headless","--no-first-run","--disable-background-networking",
     "--host-resolver-rules=MAP * ~NOTFOUND","--user-data-dir="+path.join(temp,"profile"),
     "--virtual-time-budget=4500","--dump-dom",pathToFileURL(page).href],{encoding:"utf8",timeout:30000,maxBuffer:32*1024*1024});
-  assert.ok(dom.includes("<title>pass</title>"),dom.match(/<(?:title|output)>[^<]*/g)?.join().slice(0,200) || "No preview");
+  assert.ok(dom.includes("<title>pass</title>"),dom.match(/<nav>.*<\/nav>/)?.[0] || "No preview");
   console.log("Offline PDF canvas passed");
 }finally{await rm(temp,{recursive:true,force:true,maxRetries:4});}
