@@ -66,7 +66,9 @@ interface FootnoteDefinition {
   readonly tokens: readonly Token[];
 }
 
+export type InlineTrace=WeakMap<readonly Token[],{pieces:string[];table?:boolean}>;
 interface BuilderContext {
+  readonly inlineTrace?:InlineTrace;
   readonly source: MarkdownExportSource;
   readonly resources: ExportResourceProvider;
   readonly paper: ExportPaperTheme;
@@ -100,7 +102,7 @@ interface TableCell {
   readonly alignment: string;
 }
 
-export type SourceBlock={chapter:number;line:number;start:number;end:number;tokens:readonly Token[];index:number};
+export type SourceBlock={chapter:number;line:number;start:number;end:number;tokens:readonly Token[];index:number;inlineTrace?:InlineTrace};
 function lineCount(text:string){
   let n=1;
   for(let i=text.indexOf("\n");i>=0;i=text.indexOf("\n",i+1))n++;
@@ -142,6 +144,7 @@ export async function markdownToTypst(
     diagramRenderer,
     mathRenderer: options.mathRenderer ?? renderMarkdownMathSvg,
     parser: markdown,
+    inlineTrace:locations?new WeakMap():undefined,
     mathMacros: options.mathMacros,
     maxAssetCount: options.limits?.maxAssetCount ?? MAX_ASSETS,
     maxImageBytes: options.limits?.maxImageBytes ?? MAX_IMAGE_BYTES,
@@ -260,7 +263,7 @@ async function renderBlocks(
     if(trace){
       const line=tokens[index]?.map?.[0];
       const end=generated+lineCount(text)-1;
-      if(line!==undefined)trace.blocks.push({chapter:trace.chapter,line,start:generated,end,tokens,index});
+      if(line!==undefined)trace.blocks.push({chapter:trace.chapter,line,start:generated,end,tokens,index,inlineTrace:context.inlineTrace});
       generated=end+2;
     }
     blocks.push(text);
@@ -627,6 +630,7 @@ async function renderTable(
       const content = plain || code
         ? `#mde-table-wrap(${quoteTypst(children.map(child => child.type === "softbreak" ? " " : child.content).join("") || " ")}, ${quoteTypst(failure)}${code ? ", code: true" : ""})`
         : `#mde-table-atom([${inline}], ${quoteTypst(failure)})`;
+      if(plain||code)context.inlineTrace?.set(children,{pieces:[content],table:true});
       row.push({
         content,
         alignment: cellAlignment
@@ -1293,6 +1297,7 @@ async function renderInline(
         throw new UnsupportedMarkdownStructureError(token.type, line);
     }
   }
+  context.inlineTrace?.set(tokens,{pieces:output});
   return output.join("");
 }
 

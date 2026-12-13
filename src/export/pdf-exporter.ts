@@ -1,4 +1,5 @@
-import { escapeTypstText,markdownToTypst,type SourceBlock } from "./markdown-to-typst";
+import {mapColumn} from "./source-location";
+import { markdownToTypst,type SourceBlock } from "./markdown-to-typst";
 import { readMathLayoutError } from "./markdown-math";
 import { readTableLayoutError } from "./table-layout";
 import {
@@ -24,13 +25,19 @@ export async function markdownToPdf(
     const known=readTableLayoutError(error)??readMathLayoutError(error);
     const message=error instanceof Error?error.message:String(error);
     const diagnostic=message.slice(Math.max(0,message.search(/^error:/m)));
-    const location=/(?:^|[ \t/\\])document\.typ:(\d+):(\d+)\b/m.exec(diagnostic);
-    const line=Number(location?.[1]);
-    const block=locations.find(item=>line>=item.start&&line<=item.end);
+    // Typst can report an internal template first and the source call later.
+    // Never borrow a location from a different error or quoted source text.
+    const report=diagnostic.split(/\r?\nerror:/,1)[0]!;
+    let block:SourceBlock|undefined,line=0,column=0;
+    for(const match of report.matchAll(/^(?![ \t]*\d+[ \t]*[│|])[^\n]*?(?:^|[ \t/\\])document\.typ:(\d+):(\d+)\b/gm)){
+      line=Number(match[1]);column=Number(match[2]);
+      block=locations.find(item=>line>=item.start&&line<=item.end);
+      if(block)break;
+    }
     if(!block)throw known??error;
     const chapter=block.chapter===0?options.source:options.chapters?.[block.chapter-1];
     const prefix=options.chapters?.length&&chapter?"Chapter "+(block.chapter+1)+" ("+chapter.documentUri+"): ":"";
-    const point=chapter&&mapColumn(block,chapter.markdown,converted.typstSource,line,Number(location?.[2]));
+    const point=chapter&&mapColumn(block,chapter.markdown,converted.typstSource,line,column);
     const mapped=known?.line===undefined||known.line===point?.line?point:undefined;
     throw new MarkdownExportError(known?.code??"typst-compile",prefix+(known?.message??message),known?.line??mapped?.line??block.line,mapped?.column);
   });
@@ -44,52 +51,4 @@ export async function markdownToPdf(
     ...converted,
     pdf: pdf.data
   };
-}
-
-// Resolve only the failing block. Typst counts Unicode scalars, VS Code UTF-16.
-// Generated wrappers and transformed content without a source span stay block-level.
-function mapColumn(block:SourceBlock,markdown:string,source:string,line:number,column:number){
-  const first=block.tokens[block.index]!;
-  const stop=first.map?.[1];
-  if(!stop||column<1)return;
-  const lines=source.split("\n").slice(block.start-1,block.end);
-  const current=lines[line-block.start];
-  if(!current)return;
-  let at=0;
-  for(const char of current){
-    if(--column===0)break;
-    at+=char.length;
-  }
-  if(column!==0)return;
-  for(let i=0;i<line-block.start;i++)at+=lines[i]!.length+1;
-  const generated=lines.join("\n");
-  const raw=markdown.split(/\r\n?|\n/).slice(block.line,stop).join("\n");
-  let src=0,out=0;
-  for(let n=block.index;n<block.tokens.length;n++){
-    const token=block.tokens[n]!;
-    if(token.map&&token.map[0]>=stop)break;
-    if(token.type!=="inline")continue;
-    for(const child of token.children??[]){
-      const text=child.content;
-      if(!text||!["text","code_inline"].includes(child.type))continue;
-      const start=raw.indexOf(text,src);
-      if(start<0)return;
-      const encode=child.type==="text"?escapeTypstText:(s:string)=>s.replace(/["\\]/g,"\\$&");
-      const encoded=encode(text);
-      const pos=generated.indexOf(encoded,out);
-      if(pos<0||at<pos)return;
-      if(at<pos+encoded.length){
-        let offset=start,width=pos;
-        for(const c of text){
-          width+=encode(c).length;
-          if(width>at)break;
-          offset+=c.length;
-        }
-        const prefix=raw.slice(0,offset);
-        return {line:block.line+prefix.split("\n").length-1,column:offset-prefix.lastIndexOf("\n")-1};
-      }
-      src=start+text.length;
-      out=pos+encoded.length;
-    }
-  }
 }

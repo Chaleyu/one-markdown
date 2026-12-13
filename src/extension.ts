@@ -1301,7 +1301,7 @@ async function showExportFailure(
   const target = Math.min(Math.max(0, line), Math.max(0, document.lineCount - 1));
   const position = new vscode.Position(
     target,
-    Math.min(column??document.lineAt(target).range.end.character,document.lineAt(target).range.end.character)
+    Math.min(column??document.lineAt(target).firstNonWhitespaceCharacterIndex,document.lineAt(target).range.end.character)
   );
   editor.selection = new vscode.Selection(position, position);
   editor.revealRange(

@@ -550,3 +550,43 @@ test("a generated heading prefix has no invented Markdown column",async()=>{
     }}
   }),(error:any)=>error.line===0&&error.column===undefined);
 });
+
+test("diagnostic spans handle repeated wrappers, tables, fences, entities, quoted links and list text",async()=>{
+ const tick=String.fromCharCode(96);
+ for(const [md,marker,delta,expected] of [
+   ["# =","= =",2,2],
+   [tick+"text"+tick,'#raw("text")',6,1],
+   ["A &amp; B \\* 中文 😀 END","END",1,20],
+   ["~~~ts\r\nconst a = 1;\r\nconst b = 2;\r\n~~~","const b",6,6],
+   ["| X | X |\n|---|---|\n| text | text |",'#mde-table-wrap("text"',17,9],
+   ["[URL](https://example.com/URL) URL","URL",1,32],
+   ["[link](https://example.com/test)","example.com/test",2,17],
+   ["> - First\n> - 第二行 END","END",1,9]
+ ] as const){
+   const expectedLine=md.includes("const b")||md.startsWith("|")?2:md.startsWith(">")?1:0;
+   await assert.rejects(markdownToPdf({
+     source:{documentUri:"file:///one.md",markdown:md},
+     resources:{async readImage(){throw Error();}},
+     typst:{async compilePdf(source){
+       const index=source.lastIndexOf(marker);
+       assert.ok(index>=0,md);
+       const lines=source.slice(0,index+delta).split("\n");
+       throw Error("error: injected\ndocument.typ:"+lines.length+":"+([...lines.at(-1)!].length+1));
+     }}
+   }),(error:any)=>{
+     assert.deepEqual([error.line,error.column],[expectedLine,expected],md+" "+error.message);
+     return true;
+   });
+ }
+});
+
+test("a template diagnostic follows its own call site and skips quoted location strings",async()=>{
+ await assert.rejects(markdownToPdf({
+   source:{documentUri:"file:///one.md",markdown:"First\n\nSecond"},
+   resources:{async readImage(){throw Error();}},
+   typst:{async compilePdf(source){
+     const line=source.split("\n").indexOf("Second")+1;
+     throw Error("error: generated\ndocument.typ:1:1\n 1 │ document.typ:"+(line-2)+":1\nhelp: call\n ┌─ document.typ:"+line+":3\nerror: unrelated");
+   }}
+ }),(error:any)=>error.line===2&&error.column===2);
+});
