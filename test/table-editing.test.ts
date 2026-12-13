@@ -413,3 +413,8 @@ test("incremental edits keep later CRLF tables aligned across growth, shrink and
   assert.equal(cache.parseCount, 1);
   assert.equal(cache.incrementalCount, 4);
 });
+
+test("column summary handles signed decimals, invalids and out-of-range numbers", () => {
+  const text = "| a | b |\n|---|---|\n| -2.5 | x |\n| .5 | y |\n| ? | z |\n| " + "9".repeat(400) + " | w |";
+  assert.deepEqual(columnSummary(text, 2), { count: 2, skipped: 2, sum: -2, mean: -1, min: -2.5, max: .5 });
+});

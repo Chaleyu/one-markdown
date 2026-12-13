@@ -31,14 +31,16 @@ interface TableBlock {
 const tableParser = new MarkdownIt({ html: true });
 
 export function formatMarkdownTables(text: string): TableFormatResult {
+  if (!text.includes("|")) {
+    return { text, edits: [], tableCount: 0, changedTableCount: 0, skippedTableCount: 0 };
+  }
   const lines = splitTextLines(text);
   const blocks: TableBlock[] = [];
-  const tableMaps = tableParser.parse(text, {})
-    .filter(token => token.type === "table_open" && token.map)
-    .map(token => token.map as [number, number]);
   let skippedTableCount = 0;
 
-  for (const [startLine, endLineExclusive] of tableMaps) {
+  for (const token of tableParser.parse(text, {})) {
+    if (token.type !== "table_open" || !token.map) continue;
+    const [startLine, endLineExclusive] = token.map;
     const start = lines[startLine];
     if (!start || endLineExclusive - startLine < 2) {
       continue;
@@ -135,25 +137,45 @@ export function applyReplacementEdits(
   text: string,
   edits: readonly ReplacementEdit[]
 ): string {
+  if (!edits.length) return text;
+  if (edits.length === 1) {
+    const edit = edits[0]!;
+    return text.slice(0, edit.start) + edit.newText + text.slice(edit.end);
+  }
+  const sorted = [...edits].sort((a, b) => b.start - a.start);
+  if (sorted.every((edit, i) => edit.start >= 0 && edit.start <= edit.end &&
+      edit.end <= (i ? sorted[i - 1]!.start : text.length) &&
+      (!i || edit.start !== sorted[i - 1]!.start))) {
+    const parts: string[] = [];
+    let cursor = 0;
+    for (const edit of sorted.reverse()) {
+      parts.push(text.slice(cursor, edit.start), edit.newText);
+      cursor = edit.end;
+    }
+    parts.push(text.slice(cursor));
+    return parts.join("");
+  }
+  // Preserve sequential replacement semantics for overlapping or tied edits.
   let output = text;
-  for (const edit of [...edits].sort((left, right) => right.start - left.start)) {
+  for (const edit of sorted) {
     output = output.slice(0, edit.start) + edit.newText + output.slice(edit.end);
   }
   return output;
 }
 
+let segmenter: Intl.Segmenter | undefined;
+
 export function displayWidth(value: string): number {
+  if (/^[\x20-\x7e]*$/.test(value)) return value.length;
   if (typeof Intl.Segmenter === "function") {
-    const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
-    return Array.from(segmenter.segment(value)).reduce(
-      (width, part) => width + graphemeWidth(part.segment),
-      0
-    );
+    segmenter ??= new Intl.Segmenter(undefined, { granularity: "grapheme" });
+    let width = 0;
+    for (const part of segmenter.segment(value)) width += graphemeWidth(part.segment);
+    return width;
   }
-  return Array.from(value).reduce(
-    (width, character) => width + codePointWidth(character.codePointAt(0) ?? 0),
-    0
-  );
+  let width = 0;
+  for (const character of value) width += codePointWidth(character.codePointAt(0)!);
+  return width;
 }
 
 function formatTable(
@@ -169,11 +191,9 @@ function formatTable(
     const minimumWidth = alignment === "center"
       ? 5
       : alignment === "left" || alignment === "right" ? 4 : 3;
-    const values = [
-      header.cells[column] ?? "",
-      ...body.map(row => row.cells[column] ?? "")
-    ];
-    return Math.max(minimumWidth, ...values.map(displayWidth));
+    let width = Math.max(minimumWidth, displayWidth(header.cells[column] ?? ""));
+    for (const row of body) width = Math.max(width, displayWidth(row.cells[column] ?? ""));
+    return width;
   });
   const leadingPipe = header.leadingPipe && delimiter.leadingPipe;
   const trailingPipe = header.trailingPipe && delimiter.trailingPipe;
@@ -184,32 +204,25 @@ function formatTable(
   const separatorCells = alignments.map((alignment, column) =>
     separator(widths[column] ?? 3, alignment)
   );
-  const rows = body.map(row =>
-    Array.from({ length: columnCount }, (_, column) =>
-      alignCell(
-        row.cells[column] ?? "",
-        widths[column] ?? 3,
-        alignments[column] ?? "none"
-      )
-    )
-  );
-  const trimmedRows = rows.map(row => trimUnboundedCells(row, trailingPipe));
-
-  return [
+  const output = [
     renderRow(headerCells, leadingPipe, trailingPipe, indent),
-    renderRow(separatorCells, leadingPipe, trailingPipe, indent),
-    ...trimmedRows.map(row =>
-      renderRow(row, leadingPipe, trailingPipe, indent)
-    )
+    renderRow(separatorCells, leadingPipe, trailingPipe, indent)
   ];
+  for (const row of body) {
+    const cells = widths.map((width, column) =>
+      alignCell(row.cells[column] ?? "", width, alignments[column] ?? "none"));
+    output.push(renderRow(trimUnboundedCells(cells, trailingPipe), leadingPipe, trailingPipe, indent));
+  }
+  return output;
 }
 
 function trimUnboundedCells(
   cells: readonly string[],
   trailingPipe: boolean
-): string[] {
+): readonly string[] {
+  if (trailingPipe) return cells;
   const result = [...cells];
-  if (!trailingPipe && result.length) {
+  if (result.length) {
     const last = result.length - 1;
     result[last] = result[last]?.trimEnd() ?? "";
   }
@@ -222,12 +235,7 @@ function renderRow(
   trailingPipe: boolean,
   indent: string
 ): string {
-  return [
-    indent,
-    leadingPipe ? "| " : "",
-    cells.join(" | "),
-    trailingPipe ? " |" : ""
-  ].join("");
+  return indent + (leadingPipe ? "| " : "") + cells.join(" | ") + (trailingPipe ? " |" : "");
 }
 
 function alignCell(

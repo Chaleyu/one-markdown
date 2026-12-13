@@ -169,3 +169,21 @@ test("does not reinterpret pipe-shaped text inside an HTML pre block", () => {
   assert.equal(result.edits.length, 0);
   assert.equal(result.text, source);
 });
+
+import { applyReplacementEdits } from "../src/document/table-formatter";
+test("batch edits preserve original offsets, ties and overlap order", () => {
+  const a = { start: 1, end: 3, newText: "A" };
+  const b = { start: 4, end: 6, newText: "BB" };
+  assert.equal(applyReplacementEdits("0123456", [b, a]), "0A3BB6");
+  assert.equal(applyReplacementEdits("0123456", [a, { ...b, start: 2 }]), "0AB6");
+  assert.equal(applyReplacementEdits("0123456", [a, { ...a, newText: "X" }]), "0X456");
+});
+
+test("large mixed tables retain grapheme widths across repeated formatting", () => {
+  assert.equal(displayWidth("A中e\u0301👩‍💻"), 6);
+  const source = "a|b\r\n---|---\r\n" + "中文|e\u0301\r\n".repeat(500);
+  const first = formatMarkdownTables(source);
+  assert.equal(first.changedTableCount, 1);
+  assert.equal(formatMarkdownTables(first.text).text, first.text);
+  assert.doesNotMatch(first.text, /(?<!\r)\n/);
+});

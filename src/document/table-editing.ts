@@ -590,19 +590,19 @@ function parseTables(text: string): ParsedDocument | undefined {
     for (let row = startLine; row < endLine; row++) {
       const source = lines[row];
       const map = mapped[row - startLine];
+      if (source && row < endLine - 1 && source.ending !== lines[startLine]!.ending) break;
       if (!source || !map || source.content.slice(map.prefixLength) !== map.logical) break;
       const cells = splitCells(map.logical);
       if (!cells) break;
       rows.push({ prefix: source.content.slice(0, map.prefixLength), cells });
     }
     if (rows.length !== endLine - startLine || rows.length < 2) continue;
-    if (lines.slice(startLine, endLine - 1).some(line => line.ending !== lines[startLine]!.ending)) continue;
     const columns = rows[0]!.cells.length;
     if (columns < 2 || columns > MAX_COLUMNS || rows.some(value => value.cells.length !== columns)) continue;
     const alignments = rows[1]!.cells.map(cell => alignment(cell.text));
     if (alignments.some(value => value === undefined)) continue;
     const table: ParsedTable = { startLine, endLine, tokenStart: index, tokenEnd, rows, alignments: alignments as string[] };
-    if (!matchesTokens(tokens.slice(index, tokenEnd + 1), table)) continue;
+    if (!matchesTokens(tokens, table)) continue;
     tables.push(table);
   }
   return {
@@ -625,6 +625,7 @@ function splitCells(value: string): Cell[] | undefined {
   let cellStart = start;
   for (let index = start; index <= end; index++) {
     if (index === end || (value[index] === "|" && value[index - 1] !== "\\")) {
+      if (cells.length >= MAX_COLUMNS) return undefined;
       cells.push({ text: value.slice(cellStart, index).trim(), start: cellStart, end: index });
       cellStart = index + 1;
     }
@@ -638,15 +639,22 @@ function alignment(value: string): string | undefined {
 }
 
 function matchesTokens(tokens: readonly Token[], table: ParsedTable): boolean {
-  const cellTokens = tokens.filter(token => token.type === "inline");
-  const expected = table.rows.filter((_, index) => index !== 1).flatMap(row => row.cells);
-  const rowTokens = tokens.filter(token => token.type === "tr_open");
-  const expectedLines = table.rows.map((_, index) => table.startLine + index).filter((_, index) => index !== 1);
-  return cellTokens.length === expected.length && cellTokens.every((token, index) =>
-    token.content === expected[index]!.text.replace(/\\\|/g, "|")
-  ) && rowTokens.length === expectedLines.length && rowTokens.every((token, index) =>
-    token.map?.[0] === expectedLines[index] && token.map?.[1] === expectedLines[index]! + 1
-  );
+  const columns = table.rows[0]!.cells.length;
+  let cells = 0, rows = 0;
+  for (let i = table.tokenStart; i <= table.tokenEnd; i++) {
+    const token = tokens[i]!;
+    if (token.type === "tr_open") {
+      const line = table.startLine + (rows ? rows + 1 : 0);
+      if (token.map?.[0] !== line || token.map[1] !== line + 1) return false;
+      rows++;
+    } else if (token.type === "inline") {
+      const row = Math.floor(cells / columns);
+      const cell = table.rows[row ? row + 1 : 0]?.cells[cells % columns];
+      if (!cell || token.content !== cell.text.replace(/\\\|/g, "|")) return false;
+      cells++;
+    }
+  }
+  return rows === table.rows.length - 1 && cells === rows * columns;
 }
 
 function sameRows(table: ParsedTable, rows: readonly (readonly string[])[]): boolean {
@@ -671,11 +679,17 @@ export function columnSummary(text: string, offset: number) {
   const parsed = parseTables(text);
   const hit = parsed && locateParsedSelection(parsed, { start: offset, end: offset });
   if (!hit) return;
-  const raw = hit.table.rows.slice(2).map(r => r.cells[hit.context.column]!.text);
-  const numbers = raw.filter(value => /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(value)).map(Number).filter(Number.isFinite);
-  if (!numbers.length) return;
-  const sum = numbers.reduce((a, b) => a + b, 0);
-  if (!Number.isFinite(sum)) return;
-  return { count: numbers.length, skipped: raw.length - numbers.length, sum,
-    mean: sum / numbers.length, min: Math.min(...numbers), max: Math.max(...numbers) };
+  let count = 0, sum = 0, min = Infinity, max = -Infinity;
+  for (let i = 2; i < hit.table.rows.length; i++) {
+    const text = hit.table.rows[i]!.cells[hit.context.column]!.text;
+    if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(text)) continue;
+    const value = Number(text);
+    if (!Number.isFinite(value)) continue;
+    count++;
+    sum += value;
+    min = Math.min(min, value);
+    max = Math.max(max, value);
+  }
+  if (!count || !Number.isFinite(sum)) return;
+  return { count, skipped: hit.table.rows.length - 2 - count, sum, mean: sum / count, min, max };
 }
