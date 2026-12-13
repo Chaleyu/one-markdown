@@ -588,3 +588,15 @@ test("Chinese quick fixes use UTF-16 offsets and protect code, front matter, mat
   const out=applyReplacementEdits(source,hints.map(h=>({...h,newText:h.replacement})));
   assert.equal(out,source.replace("😀中文ABC，频率10MHz, 正常!","😀中文 ABC，频率 10 MHz, 正常！").replace("Old","New"));
 });
+
+test("orphan captions stop renumbering while literal captions are ignored",()=>{
+  const label='<a id="om-fig-1"></a> **Figure 1**';
+  assert.throws(()=>figurePlan(label+"\n\ntext\n\n![B](b.png)\n\n[Figure 1](#om-fig-1)",false),/caption.*1/i);
+  assert.equal(figurePlan("~~~\n"+label+"\n~~~\n\n![B](b.png)",false).edits.length,1);
+});
+
+test("rename updates explicit self links preserving paths and queries",()=>{
+  const text="# A\n\n[a](./a%20b.md?raw#a) [b](other.md#a) [c](#a)";
+  assert.equal(applyReplacementEdits(text,renameHeading(text,0,"New",undefined,"/docs/a b.md")!),
+    "# New\n\n[a](./a%20b.md?raw#new) [b](other.md#a) [c](#new)");
+});

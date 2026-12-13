@@ -93,10 +93,18 @@ export function patchWave(source: string, next: unknown, order?: number[]) {
         }
       }
       if (spans.length !== before.length) return;
-      const original = source;
+      // A block comment after the comma on the previous row belongs to that row.
+      const chunks = spans.map(span => source.slice(span.start,span.end));
+      for (let i=1;i<spans.length;i++) {
+        if (spans[i-1]!.end + 1 !== spans[i]!.start) continue;
+        const tail = /^(?:[ \t]*\/\*[^\r\n]*?\*\/)+[ \t]*(?=\r?\n)/.exec(chunks[i]!);
+        if (!tail) continue;
+        chunks[i-1] += tail[0];
+        chunks[i] = chunks[i]!.slice(tail[0].length);
+      }
       for (let i = spans.length-1; i >= 0; i--) {
-        const dest = spans[i]!, src = spans[order[i]!]!;
-        source = source.slice(0,dest.start) + original.slice(src.start,src.end) + source.slice(dest.end);
+        const dest = spans[i]!;
+        source = source.slice(0,dest.start) + chunks[order[i]!]! + source.slice(dest.end);
       }
     }
     const from = tokens(source);

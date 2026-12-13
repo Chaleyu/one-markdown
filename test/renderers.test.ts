@@ -465,3 +465,12 @@ test("saved waveform templates cannot close their own Markdown fence",()=>{
   assert.ok(block.startsWith("````wavedrom\r\n"));
   assert.equal(waveBody(block,1)!.text,content.join("\n")+"\n");
 });
+
+test("inline trailing block comments stay with reordered signals",()=>{
+  const text="{signal:[{name:'CLK',wave:'p...'}, /* CLK */\r\n{name:'DATA',wave:'x3..'} /* DATA */]}";
+  const next=parseWaveForm(text);
+  next.signal.reverse();
+  const out=patchWave(text,next,[1,0])!;
+  assert.match(out,/DATA'[^}]*\} \/\* DATA \*\/[\s\S]*CLK'[^}]*\} \/\* CLK \*\//);
+  assert.deepEqual(parseWaveForm(out),next);
+});

@@ -7,7 +7,7 @@ import type { TocOptions } from "./toc";
 let last: { source: string; index: ReturnType<typeof sectionIndex> } | undefined;
 type Request = { source: string } & (
   { action: "review" | "summary" | "catalog"; options?: TocOptions } |
-  { action: "lookup" | "rename"; options: { line: number; name?: string } }
+  { action: "lookup" | "rename"; options: { line: number; name?: string; file?: string } }
 );
 
 function run(request: Request) {
@@ -17,9 +17,9 @@ function run(request: Request) {
   if (request.action === "summary") return writingSnapshot(source);
   const index = last?.source === source ? last.index : sectionIndex(source);
   last = source.length <= 1024 * 1024 ? { source, index } : undefined;
-  const { line, name } = request.options as {line: number; name?: string};
+  const { line, name, file } = request.options as {line: number; name?: string; file?: string};
   return request.action === "lookup" ? lookupSection(source, line, index) :
-    renameHeading(source, line, name ?? "", index);
+    renameHeading(source, line, name ?? "", index, file);
 }
 if (workerData) parentPort!.postMessage(run(workerData));
 else parentPort!.on("message", (request: Request) => parentPort!.postMessage(run(request)));

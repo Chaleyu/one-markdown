@@ -81,6 +81,12 @@ export function figurePlan(source: string, chinese: boolean) {
       edits.push({start,end:start,newText:gap + marker + eol + eol});
     }
   }
+  const paired = new Set(existing.map(item => item.line));
+  for (const target of [...anchors.targets,...anchors.duplicates]) {
+    if (!target.level && !paired.has(target.line) && caption.test(lines[target.line]?.content ?? "")) {
+      throw new Error("Orphan caption on line " + (target.line + 1) + ". Move it above its figure or table before renumbering.");
+    }
+  }
   const links = localLinks(source);
   const ranges = destinationRanges(source,links,new Set([...labels.keys()].map(id => "#" + id)));
   for (const [i,link] of links.entries()) {

@@ -7,6 +7,7 @@ export async function sectionCommand(action: "select" | "rename" | "references")
   const editor = activeSourceEditor();
   if (!editor) return;
   const { document } = editor;
+  const file = document.uri.scheme === "file" ? document.uri.fsPath : undefined;
   const version = document.version;
   const source = document.getText();
   const line = editor.selection.active.line;
@@ -15,7 +16,7 @@ export async function sectionCommand(action: "select" | "rename" | "references")
   async function background<T extends "lookup" | "rename">(action: T, name?: string) {
     return vscode.window.withProgress({
       location: vscode.ProgressLocation.Notification, title: vscode.l10n.t("Analyzing sections"), cancellable: true
-    }, (_, token) => analyze(action, source, token, { line, name }));
+    }, (_, token) => analyze(action, source, token, { line, name, file }));
   }
   const large = source.length >= 32768;
   try {
@@ -45,7 +46,7 @@ export async function sectionCommand(action: "select" | "rename" | "references")
         value: section.heading.text
       });
       if (!name || !valid() || name.trim() === section.heading.text) return;
-      const plan = large ? await background("rename", name) : renameHeading(source, line, name);
+      const plan = large ? await background("rename", name) : renameHeading(source, line, name, undefined, file);
       if (!valid()) return;
       if (!plan) {
         void vscode.window.showWarningMessage(vscode.l10n.t("Use a plain heading and resolve ambiguous anchors first."));

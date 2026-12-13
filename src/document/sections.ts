@@ -1,3 +1,4 @@
+import path from "node:path";
 import { collectHeadings } from "./toc";
 import { documentAnchors } from "./anchors";
 import { anchorDestination, destinationRanges, localLinks } from "./local-links";
@@ -24,7 +25,7 @@ export function sectionAt(source: string, line: number, data = sectionIndex(sour
 }
 
 // Rebind by original heading position, including siblings whose suffix changed.
-export function renameHeading(source: string, line: number, name: string, data = sectionIndex(source)): ReplacementEdit[] | undefined {
+export function renameHeading(source: string, line: number, name: string, data = sectionIndex(source), file?: string): ReplacementEdit[] | undefined {
   const section = sectionAt(source, line, data);
   if (!section || !name.trim() || /[\r\n]/.test(name)) return;
   const { heading, headings, links, index } = section;
@@ -42,10 +43,12 @@ export function renameHeading(source: string, line: number, name: string, data =
   const remap = new Map(headings.map((h, i) => [h.slug, next[i]!.slug]));
   const updates = new Map<number, string>();
   for (const [i, link] of links.entries()) {
-    if (link.image || section.explicit.has(link.fragment) || !link.href.startsWith("#")) continue;
+    const self = file && link.file && !path.isAbsolute(link.file) &&
+      path.relative(file,path.resolve(path.dirname(file),link.file)) === "";
+    if (link.image || section.explicit.has(link.fragment) || (!self && !link.href.startsWith("#"))) continue;
     const old = link.fragment.toLowerCase();
     const slug = remap.get(old);
-    if (slug && slug !== old) updates.set(i, anchorDestination("#", slug));
+    if (slug && slug !== old) updates.set(i, anchorDestination(link.href, slug));
   }
   const ranges = destinationRanges(source, links, new Set([...updates.keys()].map(i => links[i]!.href)), true);
   const edits = new Map<number, ReplacementEdit>([[start, first]]);
