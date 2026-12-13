@@ -74,3 +74,22 @@ test("equation review finds duplicate, stale, unnumbered and missing references"
   assert.deepEqual(equationReview(source).map(x => x.kind), ["formula","duplicate","unnumbered","stale","missing"]);
   assert.deepEqual(equationReview(number("$$a$$\n\n$$b$$")).map(x=>x.kind), ["formula","formula"]);
 });
+
+test("reference insertion rejects stale offsets and split emoji", () => {
+  const item = numberedEquations(number("$$x$$"))[0]!;
+  for (const pos of [-1, 1, 3, NaN, 0.5]) assert.throws(() => referenceAt("😀", pos, item), RangeError);
+  assert.equal(referenceAt("😀", 2, item), "[(1)](#eq-1)");
+});
+
+import { formulaAt } from "../src/document/equations";
+test("inline formula positions stay precise across CRLF and repeated expressions", () => {
+  const text = "first $a$\r\n😀 $a$ then $a$";
+  const start = text.lastIndexOf("$a$");
+  assert.deepEqual(formulaAt(text, start + 1), { start, end: start + 3 });
+  assert.equal(formulaAt(text, start + 3), undefined);
+});
+
+test("review handles a missing reference without any local display blocks", () => {
+  assert.deepEqual(equationReview("[(4)](#eq-4)"), [{ line: 0, text: "#eq-4", kind: "missing" }]);
+  assert.deepEqual(numberEquations("only $x$"), []);
+});
