@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<device schemaVersion="1.3">
+  <name>Demo</name><version>1</version><description>Demo ports</description>
+  <addressUnitBits>8</addressUnitBits><width>32</width>
+  <peripherals>
+    <peripheral>
+      <name>PORT</name><baseAddress>0x1000</baseAddress>
+      <registers>
+        <cluster>
+          <dim>2</dim><dimIncrement>16</dimIncrement><dimIndex>A-B</dimIndex>
+          <name>CHANNEL%s</name><description>Channel</description><addressOffset>0</addressOffset>
+          <register>
+            <name>STATUS</name><addressOffset>4</addressOffset><size>32</size>
+            <fields>
+              <field>
+                <dim>2</dim><dimIncrement>1</dimIncrement>
+                <name>READY%s</name><bitOffset>0</bitOffset><bitWidth>1</bitWidth>
+                <access>read-write</access><modifiedWriteValues>oneToClear</modifiedWriteValues>
+              </field>
+              <field>
+                <name>MODE</name><bitRange>[5:4]</bitRange><access>read-only</access>
+                <enumeratedValues>
+                  <enumeratedValue><name>Idle</name><value>0</value></enumeratedValue>
+                  <enumeratedValue><name>Active</name><value>1</value></enumeratedValue>
+                </enumeratedValues>
+              </field>
+            </fields>
+          </register>
+        </cluster>
+      </registers>
+    </peripheral>
+    <peripheral derivedFrom="PORT"><name>AUX</name><baseAddress>0x2000</baseAddress></peripheral>
+  </peripherals>
+</device>
