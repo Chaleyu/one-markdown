@@ -40,7 +40,7 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
     if(history[position]!==entry) {
       history.splice(position+1);
       history.push(entry);
-      if(history.length>40) history.shift();
+      while(history.length>40||history.length>1&&history.reduce((n,v)=>n+v.length,0)>12000000)history.shift();
       position=history.length-1;
     }
     undo.disabled=position<=0;
@@ -124,7 +124,7 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
     toolbar.append(protocol);
     tool("protocol",zh?"追加协议示例":"Append protocol example",()=>{
       const lanes=protocolLanes(protocol.value);
-      if(leaves().length+lanes.length>128)return;
+      if(leaves().length+lanes.length>200)return;
       rows.push([protocol.value,...lanes]);draw();
     });
     tool("clock",zh?"添加时钟":"Add clock",()=>appendLane(()=>timedClock(cycles.valueAsNumber,period.valueAsNumber,high.valueAsNumber,phase.valueAsNumber)));
@@ -188,10 +188,16 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
       origin=cursor=undefined;
       draw();
     });
-    tool("upRows",zh?"上 24 行":"↑ 24 rows",()=>{firstRow=Math.max(0,firstRow-24);preview();});
-    tool("downRows",zh?"下 24 行":"↓ 24 rows",()=>{firstRow+=24;preview();});
-    tool("prev","◀ 64",()=>{start=Math.max(0,start-64);preview();});
-    tool("next","64 ▶",()=>{start+=64;preview();});
+    const jump=document.createElement("input");
+    jump.type="number";jump.min="1";jump.max="5000";jump.value="1";jump.title=zh?"周期序号":"Cycle number";
+    toolbar.append(jump);
+    tool("jump",zh?"跳转到周期":"Go to cycle",()=>{
+      if(jump.value&&jump.checkValidity()){start=Math.floor((jump.valueAsNumber-1)/64)*64;preview(true);}
+    });
+    tool("upRows",zh?"上 24 行":"↑ 24 rows",()=>{firstRow=Math.max(0,firstRow-24);preview(true);});
+    tool("downRows",zh?"下 24 行":"↓ 24 rows",()=>{firstRow+=24;preview(true);});
+    tool("prev","◀ 64",()=>{start=Math.max(0,start-64);preview(true);});
+    tool("next","64 ▶",()=>{start+=64;preview(true);});
     controls.addEventListener("wheel",event=>{
       if(!event.ctrlKey&&!event.metaKey)return;
       event.preventDefault();zoom=Math.max(60,Math.min(180,zoom+(event.deltaY<0?10:-10)));
@@ -335,7 +341,23 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
     });
     if (overflow) throw new Error(zh ? "字段总宽度超过配置位宽" : "Fields exceed configured register width");
   }
-  function preview() {
+  function renderWindow(image:HTMLImageElement){
+    const windowed=waveWindow(leaves().slice(firstRow,firstRow+24),start);
+    const local=renderWaveDrom(JSON.stringify({signal:windowed}),{idPrefix:"local",theme:"light"});
+    if(local.ok)image.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(local.svg);
+    else image.removeAttribute("src");
+  }
+  let large=false;
+  function preview(navigate=false) {
+    if(navigate&&!apply.disabled){
+      grid();
+      if(large){
+        const image=document.querySelector("img")!;
+        renderWindow(image);
+      }
+      return;
+    }
+    large=false;
     clearTimeout(timer);
     record();
     if (root.querySelector(":invalid")) { apply.disabled = true; return; }
@@ -348,11 +370,8 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
       grid();
       parseWaveForm(text);
       if(signal && (text.length>100000 || leaves().reduce((n,r)=>n+r.wave.length*(r.period??1),0)>16384)){
-        const windowed=waveWindow(leaves().slice(firstRow,firstRow+24),start);
-        const local=renderWaveDrom(JSON.stringify({signal:windowed}),{idPrefix:"local",theme:"light"});
-        if(local.ok)image.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(local.svg);
-        else image.removeAttribute("src");
-        status.textContent=zh?"局部逻辑预览，省略时序缩放、相位和连线":"Local logic preview without scaling, phase or edges";
+        renderWindow(image);
+        large=true;status.textContent=zh?"局部逻辑预览，省略时序缩放、相位和连线":"Local logic preview without scaling, phase or edges";
         apply.disabled=false;
         return;
       }
@@ -469,7 +488,7 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
       });
     }
     group(rows, 0);
-    add.disabled = root.querySelectorAll("section").length >= 128;
+    add.disabled = root.querySelectorAll("section").length >= (signal?200:128);
     preview();
   }
   apply.onclick = () => host.postMessage({ type: "apply", order: leaves().map(row => identity.get(row) ?? -1), text: JSON.stringify(initial) });

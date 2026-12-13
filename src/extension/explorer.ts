@@ -19,6 +19,7 @@ export function registerExplorer(context:vscode.ExtensionContext) {
   const change = new vscode.EventEmitter<Node|undefined>();
   let timer:NodeJS.Timeout|undefined;
   let job:vscode.CancellationTokenSource|undefined;
+  let index:import("./workspace-index").ExplorerIndex|undefined;
   const provider:vscode.TreeDataProvider<Node> = {
     onDidChangeTreeData:change.event,
     getTreeItem:item=>item,
@@ -36,7 +37,8 @@ export function registerExplorer(context:vscode.ExtensionContext) {
       const current = job = new vscode.CancellationTokenSource();
       try {
         const resources = require(path.join(context.extensionPath,"out","resource-commands.cjs")) as typeof import("./resource-commands");
-        const records = await resources.scanWorkspace(root,current.token);
+        index??=new resources.ExplorerIndex();
+        const records = await index.read(root,current.token);
         const {tasks,backlinks} = outline(root,records,uri?.fsPath);
         const docs = records.sort((a,b)=>a.file.localeCompare(b.file)).map(({file,entry})=>{
           const title = path.relative(root,file);
@@ -116,10 +118,12 @@ export function registerExplorer(context:vscode.ExtensionContext) {
       await resources.offerMovedLinks(folder.uri.fsPath,oldUri.fsPath,newUri.fsPath);
     }catch(error){if(!(error instanceof vscode.CancellationError))void vscode.window.showWarningMessage(String(error));}
   });
+  const reset=()=>{index=undefined;refresh();};
+  const changed=(uri:vscode.Uri)=>{index?.invalidate(uri.fsPath);refresh();};
   const watcher = vscode.workspace.createFileSystemWatcher("**/*.{md,MD,markdown,MARKDOWN,mkd,mdown,markdn,mdtext,mdtxt,mdwn,mkdn,workbook}");
-  return vscode.Disposable.from(view,change,moved,watcher,vscode.workspace.onDidChangeConfiguration(e=>{if(e.affectsConfiguration("oneMarkdown.book.chapters"))refresh();}),watcher.onDidChange(refresh),watcher.onDidCreate(refresh),
-    watcher.onDidDelete(refresh),view.onDidChangeVisibility(refresh),vscode.workspace.onDidGrantWorkspaceTrust(refresh),
-    vscode.window.onDidChangeActiveTextEditor(refresh),vscode.workspace.onDidChangeWorkspaceFolders(refresh),
-    vscode.workspace.onDidChangeTextDocument(e=>{if(e.document.languageId==="markdown" && e.contentChanges.length)refresh();}),
+  return vscode.Disposable.from(view,change,moved,watcher,vscode.workspace.onDidChangeConfiguration(e=>{if(e.affectsConfiguration("oneMarkdown.book.chapters"))refresh();}),watcher.onDidChange(changed),watcher.onDidCreate(reset),
+    watcher.onDidDelete(reset),view.onDidChangeVisibility(reset),vscode.workspace.onDidGrantWorkspaceTrust(refresh),
+    vscode.window.onDidChangeActiveTextEditor(refresh),vscode.workspace.onDidChangeWorkspaceFolders(reset),vscode.workspace.onDidCloseTextDocument(d=>{if(d.languageId==="markdown")changed(d.uri);}),
+    vscode.workspace.onDidChangeTextDocument(e=>{if(e.document.languageId==="markdown" && e.contentChanges.length)changed(e.document.uri);}),
     new vscode.Disposable(()=>{clearTimeout(timer);job?.cancel();job?.dispose();}));
 }

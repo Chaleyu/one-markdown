@@ -89,12 +89,43 @@ export async function workspaceIndex(document: vscode.TextDocument, root: string
 
 const catalog = new CatalogCache();
 export async function scanWorkspace(root:string,token:vscode.CancellationToken,target?:string) {
+  return readIndex(root,token,target);
+}
+
+// Explorer snapshots are read-only. Edits and exports always use a fresh scan.
+export class ExplorerIndex {
+  private root="";
+  private records=new Map<string,{file:string;entry:ReturnType<typeof import("../document/catalog").catalogEntry>;bytes:number}>();
+  private dirty=new Set<string>();
+  private expires=0;
+  invalidate(file?:string){
+    if(!file)this.expires=0;
+    else this.dirty.add(file);
+  }
+  async read(root:string,token:vscode.CancellationToken){
+    if(!vscode.workspace.isTrusted)throw new Error(vscode.l10n.t("Open a trusted local workspace folder."));
+    const full=root!==this.root||Date.now()>=this.expires||this.dirty.size>64;
+    const changed=[...this.dirty].filter(file=>this.records.has(file));
+    if(!full&&!changed.length)return [...this.records.values()];
+    this.dirty.clear();
+    this.expires=0;
+    const result=await readIndex(root,token,undefined,full?undefined:changed);
+    if(token.isCancellationRequested)throw new vscode.CancellationError();
+    const records:typeof this.records=full?new Map():this.records;
+    for(const {file,text,entry} of result)records.set(file,{file,entry,bytes:Buffer.byteLength(text)});
+    if([...records.values()].reduce((n,r)=>n+r.bytes,0)>16777216)throw Error("16 MiB index limit");
+    this.records=records;this.root=root;this.expires=Date.now()+30000;
+    return [...records.values()];
+  }
+}
+
+async function readIndex(root:string,token:vscode.CancellationToken,target?:string,subset?:string[]) {
   if (!vscode.workspace.isTrusted) throw new Error(vscode.l10n.t("Open a trusted local workspace folder."));
   const records = [];
   const stale = () => new Error(vscode.l10n.t("Document changed. Run the command again."));
   const limit = () => new Error(vscode.l10n.t("Index limit exceeded (10000 files or 16 MiB)."));
     const buffers = new Map(vscode.workspace.textDocuments.filter(doc=>doc.uri.scheme==="file").map(doc=>[doc.uri.fsPath,doc]));
-    const found = await vscode.workspace.findFiles(new vscode.RelativePattern(root,
+    const found = subset?subset.map(fsPath=>({fsPath})):await vscode.workspace.findFiles(new vscode.RelativePattern(root,
       "**/*.{md,markdown,markdn,mdtext,mdtxt,mdwn,mkd,mkdn,mdown,workbook,MD,MARKDOWN}"), "**/{.git,node_modules}/**", 10001, token);
     const files = new Set([...(target ? [target] : []),...found.map(f => f.fsPath)]);
     if (files.size > 10000) throw limit();
@@ -104,8 +135,8 @@ export async function scanWorkspace(root:string,token:vscode.CancellationToken,t
     };
     let remaining = 16 * 1024 * 1024;
     const paths=[...files];
-    for(let i=0;i<paths.length;i+=16){
-      const batch=await Promise.all(paths.slice(i,i+16).map(async file=>{
+    for(let i=0;i<paths.length;i+=48){
+      const batch=await Promise.all(paths.slice(i,i+48).map(async file=>{
       if (token.isCancellationRequested) throw new vscode.CancellationError();
       if (!inside(root,file) || path.relative(await realpath(file),file)) throw stale();
       const opened = buffers.get(file);

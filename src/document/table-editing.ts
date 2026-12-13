@@ -80,7 +80,7 @@ interface ParsedDocument {
 
 // Bound source parsing, table formatting and expansion during menu commands.
 const MAX_SOURCE_LENGTH = 2 * 1024 * 1024;
-const MAX_TABLE_LINES = 2000;
+const MAX_TABLE_LINES = 4000;
 const MAX_COLUMNS = 64;
 const DEFAULT_CONTEXT_CACHE_ENTRIES = 2;
 interface TableParserCandidates {
@@ -311,7 +311,7 @@ export function tableGrid(text:string,offset:number) {
 export function gridSnapshot(text:string,offset:number) {
   const parsed=parseTables(text);
   const table=parsed && locateParsedSelection(parsed,{start:offset,end:offset})?.table;
-  if (!table || (table.rows.length-1)*table.rows[0]!.cells.length>100000) return;
+  if (!table || (table.rows.length-1)*table.rows[0]!.cells.length>200000) return;
   return {key:table.startLine,values:table.rows.filter((_,i)=>i!==1).map(row=>row.cells.map(c=>c.text))};
 }
 
@@ -370,10 +370,10 @@ export function planTableEdit(
       const retained=order.filter(n=>n!==-1);
       const shape=values.length>=1&&values.length<MAX_TABLE_LINES&&new Set(retained).size===retained.length&&
         retained.every(n=>Number.isInteger(n)&&n>=0&&n<columnCount);
-      if (!shape || width<2 || width>MAX_COLUMNS || values.length*width>100000 ||
+      if (!shape || width<2 || width>MAX_COLUMNS || values.length*width>200000 ||
           values.some(r=>!Array.isArray(r)||r.length!==width||
             r.some(c=>typeof c!=="string" || c.length>4096 || /[\r\n\0]/.test(c))) ||
-          JSON.stringify(values).length>1024*1024) return reject("Invalid grid.");
+          JSON.stringify(values).length>3*1024*1024) return reject("Invalid grid.");
       if(reset||width!==columnCount||values.length!==rows.length-1){
         const prefix=rows[1]!.prefix;
         rows.splice(2,rows.length-2,...values.slice(1).map(()=>({prefix,cells:[] as string[]})));

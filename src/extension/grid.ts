@@ -11,7 +11,7 @@ export function openGrid(context:vscode.ExtensionContext) {
   const {document}=editor;
   const version=document.version, text=document.getText(), offset=document.offsetAt(editor.selection.active);
   const snapshot=gridSnapshot(text,offset);
-  if(!snapshot) return vscode.window.showWarningMessage(vscode.l10n.t("Choose a Markdown table with up to 100000 cells."));
+  if(!snapshot) return vscode.window.showWarningMessage(vscode.l10n.t("Choose a Markdown table with up to 200000 cells."));
   const opened=panels.get(document)??new Map<number,vscode.WebviewPanel>();
   const existing=opened.get(snapshot.key);
   if(existing){existing.reveal();return;}

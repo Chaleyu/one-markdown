@@ -175,7 +175,7 @@ test("refuses expansion beyond the table bounds before constructing larger outpu
   const selection = { start: 2, end: 2 };
   assert.ok(getTableEditingContext(wide, selection));
   assert.equal(planTableEdit(wide, selection, { kind: "insert-column", side: "after" }).ok, false);
-  const tall = ["| A | B |", "| --- | --- |", ...Array.from({ length: 1998 }, () => "| x | y |")].join("\n");
+  const tall = ["| A | B |", "| --- | --- |", ...Array.from({ length: 3998 }, () => "| x | y |")].join("\n");
   assert.ok(getTableEditingContext(tall, selection));
   assert.equal(planTableEdit(tall, selection, { kind: "insert-row", side: "after" }).ok, false);
 });

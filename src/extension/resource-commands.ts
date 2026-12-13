@@ -279,7 +279,7 @@ async function organize(document: vscode.TextDocument, root: string, prefix?: st
   });
 }
 
-export { scanWorkspace } from "./workspace-index";
+export { scanWorkspace,ExplorerIndex } from "./workspace-index";
 
 export async function browseImages(document:vscode.TextDocument){
   const folder=vscode.workspace.getWorkspaceFolder(document.uri);

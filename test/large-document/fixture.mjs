@@ -11,10 +11,10 @@ export function createLargeDocument(extended=false,printBreaks=false) {
     const id = String(section).padStart(3, "0");
     lines.push(`## 第 ${section} 章 SECTION${id}`, "");
     markers.push(`SECTION${id}`);
-    for (let paragraph = 1; paragraph <= (extended?14:6); paragraph++) {
+    for (let paragraph = 1; paragraph <= (printBreaks===2000?24:extended?14:6); paragraph++) {
       const marker = `S${id}P${String(paragraph).padStart(2, "0")}END`;
       const text = `第${section}章第${paragraph}段。${prose}${prose}${marker}。`;
-      if(printBreaks&&paragraph>1&&(printBreaks===1000||paragraph%2===1))lines.push("<!-- pagebreak -->","");
+      if(printBreaks&&paragraph>1&&(printBreaks===2000||printBreaks===1000||paragraph%2===1))lines.push("<!-- pagebreak -->","");
       paragraphs.push(text);
       markers.push(marker);
       lines.push(text + (paragraph === 1 ? `[^note${id}]` : ""), "");
@@ -59,6 +59,6 @@ export function createLargeDocument(extended=false,printBreaks=false) {
     sections: 96, expectedAssetCount: mathAssets + diagramAssets + 2,
     mathAssets, diagramAssets, sourceBytes: Buffer.byteLength(markdown),
     excludedMetadata: ["METADATAONLY", "AUTHORONLY"],
-    pageTarget: extended?{minimum:printBreaks===1000?1000:printBreaks?500:200,scope:"extended print run"}:{ minimum: 100, scope: "approximately one hundred pages, not an exact artificial page count" }
+    pageTarget: extended?{minimum:printBreaks===2000?2000:printBreaks===1000?1000:printBreaks?500:200,scope:"extended print run"}:{ minimum: 100, scope: "approximately one hundred pages, not an exact artificial page count" }
   };
 }

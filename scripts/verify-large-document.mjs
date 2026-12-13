@@ -26,8 +26,8 @@ const runDirectory = path.resolve(args.output ?? path.join(repo, ".acceptance/la
 assert.ok(runDirectory.startsWith(path.join(repo, ".acceptance") + path.sep), "Output must be inside this repository's .acceptance directory");
 const fixtureDirectory = path.join(runDirectory, "fixture");
 await mkdir(fixtureDirectory, { recursive: true });
-const fixture = createLargeDocument(Boolean(process.env.ONE_MARKDOWN_EXTENDED),process.env.ONE_MARKDOWN_EXTENDED==="1000"?1000:process.env.ONE_MARKDOWN_EXTENDED==="500");
-assert.ok(fixture.sourceBytes < 2 * 1024 * 1024 && fixture.expectedAssetCount < 256);
+const fixture = createLargeDocument(Boolean(process.env.ONE_MARKDOWN_EXTENDED),process.env.ONE_MARKDOWN_EXTENDED==="2000"?2000:process.env.ONE_MARKDOWN_EXTENDED==="1000"?1000:process.env.ONE_MARKDOWN_EXTENDED==="500");
+assert.ok(fixture.sourceBytes < (process.env.ONE_MARKDOWN_EXTENDED==="2000"?10:2) * 1024 * 1024 && fixture.expectedAssetCount < 256);
 const sourcePath = path.join(fixtureDirectory, "large.md");
 await writeFile(sourcePath, fixture.markdown);
 const diskMarkdown = await readFile(sourcePath, "utf8");

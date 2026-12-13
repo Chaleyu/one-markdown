@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.8.10 - 2026-12-13
+
+- Refresh changed Explorer entries and support 200000 grid cells and windowed 200 by 5000 wave editing.
+
 ## 0.8.9 - 2026-12-13
 
 - Set diagnostic severity by group and synchronize local figures, tables and equations with a chapter-aware Quick Fix.

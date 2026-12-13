@@ -89,7 +89,7 @@ start with these settings and adapt the example paths to your workspace.
   open tasks, incoming links and referenced images. Use **Preview changes** before
   renaming an image or a heading across documents. Review the proposed files as
   a group. HTML attributes and documents outside the index need separate checks.
-- **Open Table Grid** edits a source table with up to 100,000 cells. Shift-click
+- **Open Table Grid** edits a source table with up to 200,000 cells. Shift-click
   selects a rectangle. Paste TSV into an existing area, or drag row and column
   headers to reorder them. Focus a header and use Alt + arrow keys for the
   keyboard equivalent. Apply commits the changes in one source edit.
@@ -215,6 +215,8 @@ start with these settings and adapt the example paths to your workspace.
 - **0.8.8** Review link repairs after single-file moves and merge citations across chapters and bibliography files.
 
 - **0.8.9** Set diagnostic severity by group and synchronize local figures, tables and equations with a chapter-aware Quick Fix.
+
+- **0.8.10** Refresh changed Explorer entries and support 200000 grid cells and windowed 200 by 5000 wave editing.
 
 ## Versioning
 
@@ -832,15 +834,15 @@ The extension ID is `chale.one-markdown`. If you installed the earlier
 duplicate commands. Update any `editor.defaultFormatter` entries using the old ID.
 
 The packaged extension is written to
-`dist/one-markdown-0.8.9.vsix`. Install it with:
+`dist/one-markdown-0.8.10.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.8.9.vsix
+code --install-extension dist/one-markdown-0.8.10.vsix
 ```
 
 `pnpm package` keeps only the current candidate in `dist`: after a successful
 package it removes older `one-markdown-*.vsix` and checksum files and writes a
-fresh `<name>-<version>.vsix.sha256`. Current version: 0.8.9. Historical package hashes in project
+fresh `<name>-<version>.vsix.sha256`. Current version: 0.8.10. Historical package hashes in project
 reports remain as evidence, but old VSIX files are no longer retained.
 
 ## Scope

@@ -20,16 +20,16 @@ export function waveBody(source: string, line: number) {
 }
 
 export function parseWaveForm(text: string) {
-  if (text.length > 160000) throw new Error("WaveDrom input exceeds 160,000 characters.");
+  if (text.length > 1200000) throw new Error("WaveDrom input exceeds 1,200,000 characters.");
   const obj = JSON5.parse(text);
   const kind = obj?.signal ? "signal" : "reg";
   const rows = kind === "signal" && Array.isArray(obj.signal) ? signalRows(obj.signal) : obj?.[kind];
-  if (!Array.isArray(rows) || !rows.length || rows.length > 128 || (obj.signal && obj.reg) ||
+  if (!Array.isArray(rows) || !rows.length || rows.length > (kind==="signal"?200:128) || (obj.signal && obj.reg) ||
       rows.some(row => !row || typeof row !== "object" || Array.isArray(row) ||
         (row.name !== undefined && typeof row.name !== "string") ||
         (kind === "reg" ? !Number.isInteger(row.bits) || row.bits < 1 || row.bits > 1024 :
-          typeof row.wave !== "string" || !row.wave || row.wave.length > 2048))) {
-    throw new Error("Use a signal or register array (1–128 rows).");
+          typeof row.wave !== "string" || !row.wave || row.wave.length > 5000))) {
+    throw new Error("Use a signal or register array (200 signals or 128 fields maximum).");
   }
   for (const row of rows) {
     if(kind==="reg"){
@@ -170,7 +170,7 @@ export function editPeriods(rows:WaveRow[],start:number,width:number,action:"ins
       if(action!=="delete" || !/^[01xzhHlLpPnN]$/.test(inherited))return;
       wave=inherited+wave.slice(1);
     }
-    if(!wave || wave.length>2048)return;
+    if(!wave || wave.length>5000)return;
     const change:WaveRow={wave};
     if(row.node!=null && action!=="paste"){
       if(typeof row.node!=="string" || /[^.]/.test(row.node.slice(start,end)))return;

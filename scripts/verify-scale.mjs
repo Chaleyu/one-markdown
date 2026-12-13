@@ -12,7 +12,7 @@ api.RelativePattern=class {};
 const token={isCancellationRequested:false,onCancellationRequested(){return {dispose(){}}}};
 const files=Array.from({length:10001},(_,i)=>MockUri.file(path.join(root,i+".md")));
 api.workspace.findFiles=async(a,b,max)=>files.slice(0,max);
-const {scanWorkspace}=loadCjs(path.resolve("out/resource-commands.cjs"));
+const {scanWorkspace,ExplorerIndex}=loadCjs(path.resolve("out/resource-commands.cjs"));
 try{
 await assert.rejects(scanWorkspace(root,token),/10000/);
 console.log("10001 file listing safely rejected");
@@ -26,6 +26,14 @@ for(const key of ["cold","hot","update"]){
  assert.equal(records.length,total);
  assert.equal(records[0].entry.headings[0].text,key==="update"?"Changed":"Sample 0");
  console.log(key,records.length,Math.round(performance.now()-start),"ms");
+}
+const index=new ExplorerIndex();
+await index.read(root,token);
+for(const key of ["hot","update"]){
+ if(key==="update"){await writeFile(files[1].fsPath,"# Updated");index.invalidate(files[1].fsPath);}
+ const start=performance.now(),entries=await index.read(root,token);
+ if(key==="update")assert.equal(entries[1].entry.headings[0].text,"Updated");
+ console.log("Explorer",key,entries.length,(performance.now()-start).toFixed(2),"ms");
 }
 buildSync({entryPoints:["src/document/wave-form.ts","src/document/chinese-hints.ts"],platform:"node",bundle:true,outdir:root,outExtension:{".js":".cjs"}});
 const {parseWaveForm}=loadCjs(path.join(root,"wave-form.cjs"));
