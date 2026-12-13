@@ -267,5 +267,7 @@
   "Review unused images for Trash": "选择可能未引用的图片移入回收站",
   "Move {0} images to Trash?": "将 {0} 张图片移入回收站？",
   "No applicable hints. Limit 256 Ki characters.": "未发现可用提示。最多检查 256 Ki 字符。",
-  "Apply selected fixes": "应用选中的修复"
+  "Apply selected fixes": "应用选中的修复",
+  "No document issues found.": "未发现文档问题。",
+  "Document report · {0} findings": "文档报告 · {0} 项"
 }

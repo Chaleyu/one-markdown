@@ -99,3 +99,42 @@ export function figurePlan(source: string, chinese: boolean) {
   }
   return {edits,existing};
 }
+
+import { numberEquations, equationReview, numberedEquations } from "./equations";
+import { reviewBeforeExport } from "./writing-tools";
+import { applyReplacementEdits } from "./table-formatter";
+
+export function technicalEdits(source:string,chinese:boolean){
+  const edits=[...figurePlan(source,chinese).edits,...numberEquations(source)].sort((a,b)=>a.start-b.start);
+  if(edits.some((e,i)=>i && (e.start<edits[i-1]!.end || e.start===edits[i-1]!.start)))
+    throw new Error("Overlapping reference changes.");
+  const after=applyReplacementEdits(source,edits);
+  if(figurePlan(after,chinese).edits.length || numberEquations(after).length)
+    throw new Error("Ambiguous numbering. Review the captions and references first.");
+  return edits;
+}
+
+export function technicalReport(source:string,chinese:boolean){
+  const items=reviewBeforeExport(source).map(item=>({line:item.line,label:item.kind+" · "+item.detail}));
+  for(const eq of equationReview(source))if(eq.kind!=="formula")
+    items.push({line:eq.line,label:"Equation · "+eq.kind+" · "+eq.text});
+  try {
+    const lines=splitTextLines(source);
+    for(const edit of figurePlan(source,chinese).edits){
+      let lo=0,hi=lines.length;
+      while(lo<hi){
+        const mid=(lo+hi)>>>1;
+        if(lines[mid]!.start<=edit.start)lo=mid+1;else hi=mid;
+      }
+      items.push({line:Math.max(0,lo-1),label:(chinese?"题注或引用":"Caption or reference")+" → "+edit.newText.trim()});
+    }
+  }catch(error){
+    const message=String(error);
+    items.push({line:Math.max(0,Number(/line (\d+)/.exec(message)?.[1]??1)-1),label:message});
+  }
+  return items.sort((a,b)=>a.line-b.line);
+}
+
+export function equationTargets(source:string){
+  return numberedEquations(source).map(eq=>({slug:eq.id,label:"("+eq.number+")",line:eq.line}));
+}

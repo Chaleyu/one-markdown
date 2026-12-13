@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.4.9 - 2026-12-13
+
+- Number figures, tables and equations together, insert equation links from the reference picker and navigate a document report.
+
 ## 0.4.8 - 2026-12-13
 
 - Check mixed Chinese prose and physical units and select fixes for a single undoable edit.

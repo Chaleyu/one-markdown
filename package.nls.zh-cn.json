@@ -158,5 +158,7 @@
   "setting.mde.export.figureList": "在 PDF 中加入带链接的图表目录。",
   "setting.mde.export.chapterFigures": "按一级标题分别为 PDF 图表编号。",
   "command.exportProfiles": "管理 PDF 排版方案",
-  "command.writing.fixProse": "审阅并应用中文排版修复"
+  "command.writing.fixProse": "审阅并应用中文排版修复",
+  "command.writing.numberAll": "统一刷新图表和公式编号",
+  "command.writing.report": "查看技术文档检查报告"
 }

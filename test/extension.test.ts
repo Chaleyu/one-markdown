@@ -28,6 +28,8 @@ test("contributes the expected commands and Markdown Editor menus", async () => 
   assert.deepEqual(
     manifest.contributes.commands.map(item => item.command),
     [
+      "mde.writing.report",
+      "mde.writing.numberAll",
       "mde.writing.fixProse",
       "mde.exportProfiles",
       "mde.exportPreview",

@@ -618,3 +618,15 @@ test("mixed prose fixes preserve URLs, labels, code and math while spacing physi
   const changes=proseHints(text,[]).map(e=>({...e,newText:e.replacement}));
   assert.equal(applyReplacementEdits(text,changes),"打开 API 页面，见[链接](https://a.cn/中文ABC)。**保持 ABC** 和 `代码ABC`，电压 3.3 V，25 °C，功率 3 W。$中文ABC$");
 });
+
+import {technicalEdits,technicalReport,equationTargets} from "../src/document/technical";
+test("technical numbering reaches a fixed point for captions and equations",()=>{
+  const text="# A\r\n\r\n![B](b.png)\r\n\r\n$$x$$\r\n";
+  assert.equal(technicalReport(text,false).length,2);
+  const numbered=applyReplacementEdits(text,technicalEdits(text,false));
+  assert.match(numbered,/Figure 1/);
+  assert.equal(equationTargets(numbered)[0]!.label,"(1)");
+  assert.deepEqual(technicalEdits(numbered,false),[]);
+  assert.deepEqual(technicalReport(numbered,false),[]);
+  assert.doesNotMatch(numbered,/(?<!\r)\n/);
+});

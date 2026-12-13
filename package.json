@@ -3,7 +3,7 @@
   "displayName": "One Markdown",
   "icon": "media/icon.png",
   "description": "%description%",
-  "version": "0.4.8",
+  "version": "0.4.9",
   "l10n": "./l10n",
   "publisher": "chale",
   "license": "MIT",
@@ -121,7 +121,9 @@
     "onCommand:mde.table.grid",
     "onCommand:mde.exportPreview",
     "onCommand:mde.exportProfiles",
-    "onCommand:mde.writing.fixProse"
+    "onCommand:mde.writing.fixProse",
+    "onCommand:mde.writing.numberAll",
+    "onCommand:mde.writing.report"
   ],
   "main": "./out/extension.cjs",
   "contributes": {
@@ -139,6 +141,18 @@
       "./out/preview.js"
     ],
     "commands": [
+      {
+        "command": "mde.writing.report",
+        "title": "%command.writing.report%",
+        "category": "One Markdown",
+        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
+      },
+      {
+        "command": "mde.writing.numberAll",
+        "title": "%command.writing.numberAll%",
+        "category": "One Markdown",
+        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
+      },
       {
         "command": "mde.writing.fixProse",
         "title": "%command.writing.fixProse%",
@@ -698,6 +712,14 @@
     ],
     "menus": {
       "commandPalette": [
+        {
+          "command": "mde.writing.report",
+          "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
+        },
+        {
+          "command": "mde.writing.numberAll",
+          "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
+        },
         {
           "command": "mde.writing.fixProse",
           "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"

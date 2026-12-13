@@ -5,6 +5,8 @@ const path = require("node:path");
 const vscode = require("vscode");
 
 const commandIds = [
+  "mde.writing.report",
+  "mde.writing.numberAll",
   "mde.writing.fixProse",
   "mde.exportProfiles",
   "mde.exportPreview",

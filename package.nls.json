@@ -158,5 +158,7 @@
   "setting.mde.export.figureList": "Include a linked directory of numbered figures and tables in the PDF.",
   "setting.mde.export.chapterFigures": "Number PDF figures and tables within each top-level chapter.",
   "command.exportProfiles": "Manage PDF Layout Profiles",
-  "command.writing.fixProse": "Review and Apply Chinese Writing Fixes"
+  "command.writing.fixProse": "Review and Apply Chinese Writing Fixes",
+  "command.writing.numberAll": "Refresh Figure, Table and Equation Numbers",
+  "command.writing.report": "Show Technical Document Report"
 }

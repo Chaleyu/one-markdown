@@ -22,6 +22,8 @@ import { showActions } from "./actions";
 
 export function registerWritingTools(context: vscode.ExtensionContext) {
   return vscode.Disposable.from(
+    vscode.commands.registerCommand("mde.writing.report", () => technical("report")),
+    vscode.commands.registerCommand("mde.writing.numberAll", () => technical("all")),
     vscode.commands.registerCommand("mde.writing.fixProse", fixProse),
     vscode.commands.registerCommand("mde.table.grid", () => openGrid(context)),
     vscode.commands.registerCommand("mde.wavedrom.removeTemplate", () => manageWaveTemplate(context,true)),
