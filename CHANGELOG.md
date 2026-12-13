@@ -9,7 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## 0.9.2 - 2026-12-13
 
-- Exercise packaged VS Code on Windows and continuously compile changing PDF documents.
+- Test the installed VSIX on Windows and recycle busy PDF workers between jobs.
+- Map Typst error columns back to Markdown text, including Unicode and chapter offsets.
+- Check large workspace metadata concurrently, retaining per-file validation.
+- Support Unicode citations, shared BibTeX macros and cross-file inheritance.
+- Expand nested SVD clusters, field arrays and inherited peripherals. Preserve read and write side effects.
 
 ## 0.9.1 - 2026-12-13
 
