@@ -1,5 +1,4 @@
 import path from "node:path";
-import { collectHeadings } from "./toc";
 import { documentAnchors } from "./anchors";
 import { anchorDestination, destinationRanges, localLinks } from "./local-links";
 import { splitTextLines, type ReplacementEdit } from "./text-lines";
@@ -17,7 +16,9 @@ export function sectionAt(source: string, line: number, data = sectionIndex(sour
   const index = headings.findLastIndex(h => h.line <= line);
   const heading = headings[index];
   if (!heading) return;
-  const next = headings.find(h => h.line > heading.line && h.level <= heading.level);
+  let boundary = index + 1;
+  while (boundary < headings.length && headings[boundary]!.level > heading.level) boundary++;
+  const next = headings[boundary];
   const references = links.filter(l => !l.image && l.href.startsWith("#") &&
     !explicit.has(l.fragment) && l.fragment.toLowerCase() === heading.slug);
   return { ambiguous, explicit, heading, headings, index, links, references, start: lines[heading.line]!.start,
@@ -36,10 +37,11 @@ export function renameHeading(source: string, line: number, name: string, data =
       !/^\s*(?:#+\s*)?$/.test(row.content.slice(prefix.length + heading.text.length))) return;
   const first = { start, end: start + heading.text.length, newText: name.trim() };
   const changed = applyReplacementEdits(source, [first]);
-  const next = collectHeadings(changed);
+  const anchors = documentAnchors(changed);
+  const next = anchors.targets.filter(target => target.level > 0);
   if (next.length !== headings.length || next[index]?.text !== name.trim() ||
       next.some((h, i) => h.level !== headings[i]!.level || h.line !== headings[i]!.line) ||
-      documentAnchors(changed).duplicates.length || section.ambiguous) return;
+      anchors.duplicates.length || section.ambiguous) return;
   const remap = new Map(headings.map((h, i) => [h.slug, next[i]!.slug]));
   const updates = new Map<number, string>();
   for (const [i, link] of links.entries()) {

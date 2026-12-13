@@ -1,3 +1,4 @@
+import { trackInlineLines } from "./inline-lines";
 import MarkdownIt from "markdown-it";
 import type Token from "markdown-it/lib/token.mjs";
 
@@ -45,6 +46,7 @@ const TOC_START = "<!-- mde:toc -->";
 const TOC_END = "<!-- /mde:toc -->";
 const tocParser = new MarkdownIt({ html: true });
 installMathBlockRule(tocParser);
+trackInlineLines(tocParser);
 
 export function createOrUpdateToc(
   content: string,
@@ -282,8 +284,8 @@ function inlineText(tokens: readonly { type: string; content: string }[]): strin
   }).join("").trim();
 }
 
-function escapeLinkText(text: string): string {
-  return text.replace(/([\\[\]`*_~<>&$])/g, "\\$1");
+export function escapeLinkText(text: string): string {
+  return text.replace(/([\\[\]`*_~<>&$|])/g, "\\$1");
 }
 
 interface TocRange {

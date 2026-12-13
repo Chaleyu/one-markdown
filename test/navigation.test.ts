@@ -3,7 +3,7 @@ import test from "node:test";
 import MarkdownIt from "markdown-it";
 
 import {
-  documentTasks, headingLink, moveSection, nextOpenTask, reviewBeforeExport,
+  proseTokens, documentTasks, headingLink, moveSection, nextOpenTask, reviewBeforeExport,
   selectedTaskChanges, writingStats
 } from "../src/document/writing-tools";
 import { insertFootnote } from "../src/document/footnotes";
@@ -831,4 +831,34 @@ test("TOC labels retain literal code punctuation without creating formatting or 
   const html = new MarkdownIt({ html: true }).render(result.text);
   assert.match(html, /<a href="[^"]+">&lt;em&gt;\*x\*&lt;\/em&gt; &amp;amp;<\/a>/);
   assert.equal(inspectToc(result.text).outdated, false);
+});
+
+import { documentAnchors } from "../src/document/anchors";
+
+test("anchor navigation and duplicate warnings track embedded newlines in code and titles", () => {
+  const text = '# Same\r\n\r\n`a\r\nb` [link](p\r\n "title") <a id="same"></a>';
+  assert.equal(documentAnchors(text).duplicates[0]?.line, 4);
+  assert.equal(reviewBeforeExport(text).find(x => x.kind === "duplicate-anchor")?.line, 4);
+});
+
+test("matching id and name on one anchor do not block a safe heading rename", () => {
+  const text = '# Before\n\n<a name="dest" id="dest"></a>\n\n[back](#before)';
+  assert.deepEqual(documentAnchors(text).duplicates, []);
+  assert.ok(renameHeading(text, 0, "After"));
+  assert.equal(documentAnchors(text + '\n\n<a id="dest"></a>').duplicates.length, 1);
+  assert.equal(renameHeading(text, 0, "Dest"), undefined);
+});
+
+test("heading links preserve literal entity text and math delimiters", () => {
+  const label = "a &amp; b $x$";
+  const link = headingLink(collectHeadings("# Example")[0]!, label);
+  assert.equal(new MarkdownIt().renderInline(link), '<a href="#example">a &amp;amp; b $x$</a>');
+  assert.equal(proseTokens(link)[1]!.children![1]!.content, label);
+});
+
+test("section boundaries skip descendants and stop at the next parent or sibling", () => {
+  const text = "# A\n## B\n### C\n## D\n# E";
+  assert.equal(sectionAt(text, 1)?.end, text.indexOf("## D"));
+  assert.equal(sectionAt(text, 3)?.end, text.indexOf("# E"));
+  assert.equal(sectionAt(text, 4)?.end, text.length);
 });

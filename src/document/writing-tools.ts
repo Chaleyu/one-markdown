@@ -3,13 +3,10 @@ import { anchorIndex } from "./anchors";
 import { localLinks } from "./local-links";
 import { splitTextLines } from "./text-lines";
 import { inspectFootnoteProblems } from "./footnote-navigation";
-import { headingsFromTokens, inspectToc, type TocHeading, type TocOptions } from "./toc";
+import { escapeLinkText, parseTocTokens as tokensFor, headingsFromTokens, inspectToc, type TocHeading, type TocOptions } from "./toc";
 import MarkdownIt from "markdown-it";
 import { blankFrontMatterLines } from "./frontmatter";
 import { createMathInlineRule, installMathBlockRule } from "./markdown-math-block";
-
-const parser = new MarkdownIt({ html: true });
-installMathBlockRule(parser);
 
 // Keep the heading and link parsers independent of prose counting.
 let proseParser: MarkdownIt | undefined;
@@ -21,10 +18,6 @@ export function proseTokens(source: string) {
     proseParser.inline.ruler.before("escape", "mde_math_inline", createMathInlineRule());
   }
   return proseParser.parse(blankFrontMatterLines(source), {});
-}
-
-function tokensFor(source: string) {
-  return parser.parse(blankFrontMatterLines(source), {});
 }
 
 // Count Han characters individually and keep Latin contractions together.
@@ -117,7 +110,7 @@ export function selectedTaskChanges(
 
 export function headingLink(heading: TocHeading, label = ""): string {
   const text = label || heading.text || heading.slug;
-  const escaped = text.replace(/([\\[\]*_`<>~|])/g, "\\$1");
+  const escaped = escapeLinkText(text);
   return "[" + escaped + "](#" + heading.slug + ")";
 }
 

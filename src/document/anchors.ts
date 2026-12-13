@@ -11,7 +11,9 @@ function explicitAnchors(html: string, line: number, add: (target: TocHeading) =
   while (stack.length) {
     const node = stack.pop()!;
     if (!("tagName" in node)) continue;
+    const id = node.attrs.find(attr => attr.name === "id")?.value;
     for (const attr of node.attrs) {
+      if (attr.name === "name" && attr.value === id) continue;
       if (!attr.value || (attr.name !== "id" && !(node.tagName === "a" && attr.name === "name"))) continue;
       add({
         slug: attr.value, text: "#" + attr.value, level: 0,
@@ -38,7 +40,10 @@ export function anchorIndex(tokens: readonly Token[], headings = headingsFromTok
     if (token.type === "html_block") explicitAnchors(token.content, line, add);
     if (token.type !== "inline") continue;
     for (const child of token.children ?? []) {
-      if (child.type === "html_inline") explicitAnchors(child.content, line, add);
+      if (child.type === "html_inline") {
+        const start = child.meta?.sourceLine;
+        explicitAnchors(child.content, start === undefined ? line : token.map[0] + start, add);
+      }
       if (child.type === "hardbreak" || child.type === "softbreak") line++;
     }
   }
