@@ -8,6 +8,7 @@ const manifest = JSON.parse(
   await readFile(path.join(projectDirectory, "package.json"), "utf8")
 );
 const expected = new Map([
+  ["mde.actions", "$(list-selection)"],
   ["mde.formatTable", "$(table)"],
   ["mde.toc.createOrUpdate", "$(list-tree)"],
   ["mde.exportDiagramSvg", "$(file-media)"],
@@ -18,13 +19,6 @@ const expected = new Map([
   ["mde.typst.convertSelection", "$(symbol-operator)"],
   ["mde.typst.pasteAsLatex", "$(copy)"]
 ]);
-const titleCommands = [
-  "mde.formatTable",
-  "mde.toc.createOrUpdate",
-  "mde.exportDiagramSvg",
-  "mde.exportPdf",
-  "mde.fixMarkdownlintSafe"
-];
 const commands = manifest.contributes.commands;
 const actual = new Map(commands.map(command => [command.command, command.icon]));
 for (const [id, icon] of expected) {
@@ -32,27 +26,18 @@ for (const [id, icon] of expected) {
     throw new Error(`${id} must use ${icon}; found ${String(actual.get(id))}`);
   }
 }
-const titleOrder = manifest.contributes.menus["editor/title"].map(
-  item => item.command
-);
-if (JSON.stringify(titleOrder) !== JSON.stringify(titleCommands)) {
-  throw new Error(
-    `editor/title order changed: ${JSON.stringify(titleOrder)}`
-  );
-}
-const visualTitleOrder = [...manifest.contributes.menus["editor/title"]]
+const title = manifest.contributes.menus["editor/title"];
+const visualTitleOrder = title
+  .filter(item => item.group.startsWith("navigation@"))
   .sort((left, right) => left.group.localeCompare(right.group))
   .map(item => item.command);
-if (JSON.stringify(visualTitleOrder) !== JSON.stringify([
-  "mde.formatTable",
-  "mde.fixMarkdownlintSafe",
-  "mde.toc.createOrUpdate",
-  "mde.exportDiagramSvg",
-  "mde.exportPdf"
-])) {
-  throw new Error(
-    `editor/title visual order changed: ${JSON.stringify(visualTitleOrder)}`
-  );
+if (visualTitleOrder.join(",") !== "mde.actions,mde.exportPdf") {
+  throw new Error("Unexpected primary editor actions: " + visualTitleOrder);
+}
+const overflow = title.filter(item => item.group.startsWith("oneMarkdown@"))
+  .map(item => item.command).sort();
+if (overflow.join(",") !== "mde.exportDiagramSvg,mde.fixMarkdownlintSafe,mde.formatTable,mde.toc.createOrUpdate") {
+  throw new Error("Unexpected editor overflow actions: " + overflow);
 }
 
 const codiconCss = process.env.VSCODE_CODICON_CSS ??
@@ -78,6 +63,7 @@ try {
 console.log(JSON.stringify({
   commands: commands.length,
   titleCommands: visualTitleOrder,
+  overflow,
   icons: Object.fromEntries(expected),
   codiconCss,
   codiconValidated

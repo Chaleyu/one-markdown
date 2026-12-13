@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { groupActions, type Action } from "../src/integration/action-groups";
 
 test("contributes the expected commands and Markdown Editor menus", async () => {
   const manifest = JSON.parse(await readFile("package.json", "utf8")) as {
@@ -610,4 +611,37 @@ test("optional PDF and grid bundles fit their independent budgets and ship notic
   }
   assert.match(await readFile("assets/licenses/PDF.js-LICENSE.txt","utf8"),/Apache License/);
   assert.ok((await readFile(".vscodeignore","utf8")).includes("!assets/licenses/PDF.js-LICENSE.txt"));
+});
+
+
+test("specialized palette actions remain searchable once in the source picker", async () => {
+  const { commands, menus } = JSON.parse(await readFile("package.json", "utf8")).contributes as {
+    commands: (Action & { enablement?: string })[];
+    menus: { commandPalette: { command: string; when?: string }[] };
+  };
+  const groups = groupActions(commands, [], [], true, true);
+  const ids = [...groups.values()].flat().map(action => action.command);
+  assert.deepEqual(ids.sort(), commands.map(c => c.command).filter(id => id !== "mde.actions").sort());
+  const palette = new Map(menus.commandPalette.map(item => [item.command, item.when]));
+  const entry = commands.find(c => c.command === "mde.actions")!;
+  assert.equal(palette.get(entry.command), entry.enablement);
+  for (const cmd of commands.filter(c => palette.get(c.command) === "false")) {
+    assert.ok(ids.includes(cmd.command));
+    assert.match(cmd.enablement ?? "", /activeEditor == workbench.editors.files.textFileEditor/);
+  }
+  assert.equal(palette.get("mde.table.fill"), "false");
+  assert.ok(groups.get("tables")?.some(c => c.command === "mde.table.fill"));
+});
+
+test("pinned and recent actions preserve order without bypassing workspace restrictions", () => {
+  const commands = ["mde.actions", "mde.table.grid", "mde.images.rename", "mde.exportPreview",
+    "mde.writing.report", "mde.workspace.rename", "mde.table.fill"].map(command => ({ command, title: command }));
+  const pinned = ["mde.actions", "mde.images.rename", "workbench.action.closeWindow",
+    "mde.table.fill", "mde.table.fill", "mde.writing.report"];
+  const recent = ["mde.table.fill", "mde.workspace.rename", "mde.exportPreview", "mde.table.grid"];
+  const lists = groupActions(commands, pinned, recent, false, true);
+  assert.deepEqual([...lists.values()].map(items => items.map(a => a.command)),
+    [["mde.table.fill", "mde.writing.report"], ["mde.table.grid"]]);
+  const remote = groupActions(commands, pinned, recent, true, false);
+  assert.deepEqual(remote.get("recent")?.map(a => a.command), ["mde.exportPreview", "mde.table.grid"]);
 });

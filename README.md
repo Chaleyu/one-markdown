@@ -48,8 +48,15 @@ The native visual Markdown Editor has separate controls for inserting diagram bl
 
 ### One Markdown 0.9
 
-Use **Open One Markdown Actions** in the Markdown source editor context menu.
-Search by name or command ID. To pin actions and configure optional features,
+在 Markdown 源码编辑器的标题栏、右键菜单或命令面板中选择 **打开 One Markdown 操作面板**。
+按名称或命令 ID 搜索，常用操作可置顶。低频源码命令已集中到这里，原有快捷键和命令 ID 继续可用。
+选择 **扩展设置** 可查看设置分类。
+
+Choose **Open One Markdown Actions** from the Markdown source editor title bar,
+context menu or Command Palette. Search by name or command ID, including
+specialized source actions grouped here. Existing keybindings and command IDs
+still work. Choose **Extension settings** for settings shortcuts.
+To pin actions and configure optional features,
 start with these settings and adapt the example paths to your workspace.
 
 ~~~json
@@ -272,10 +279,9 @@ through VS Code's Keyboard Shortcuts editor.
 Format and safe-fix are also available from the Markdown Editor title menu.
 Safe fixes appear as Quick Fixes on one-markdown diagnostics.
 
-The five existing source Editor title actions use compact built-in VS Code
-Codicons while retaining their complete command titles for hover, accessibility
-and the Command Palette. Icon mapping and tested-host evidence are recorded in
-`docs/UI_ACCEPTANCE.md`.
+The source editor title bar shows Actions and Export PDF. Open **More Actions**
+(…) for table formatting, safe fixes, table of contents and diagram SVG export.
+The native visual editor retains PDF export and the overflow commands.
 
 Commands resolve the current document from `TabInputText`,
 `TabInputTextDiff`, or `TabInputCustom`. This allows commands to work from the

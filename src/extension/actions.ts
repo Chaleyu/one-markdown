@@ -1,63 +1,64 @@
 import * as vscode from "vscode";
+import { groupActions, type ActionGroup } from "../integration/action-groups";
 import { activeSourceEditor } from "./table-editing-service";
 
-interface Action {
-  command: string;
-  title: string | {value: string};
-  enablement?: string;
-}
-type Choice = vscode.QuickPickItem & { id?: string; query?: string };
+const recentKey = "oneMarkdown.recentActions";
+const settings = [
+  "", "oneMarkdown.book.chapters", "oneMarkdown.images", "oneMarkdown.terms",
+  "oneMarkdown.chineseHints", "oneMarkdown.technicalDiagnostics", "oneMarkdown.diagnosticSeverity",
+  "oneMarkdown.reviewMovedLinks", "oneMarkdown.bibliographyFiles", "oneMarkdown.ignoredChecks",
+  "mde.export", "mde.table.persistDrafts", "oneMarkdown.pinnedActions", "markdown.math.macros"
+];
 
 export async function showActions(context: vscode.ExtensionContext) {
   const editor = activeSourceEditor();
   if (!editor) return;
-  const commands: Action[] = context.extension.packageJSON.contributes.commands;
   const config = vscode.workspace.getConfiguration("oneMarkdown", editor.document.uri);
   const pinned = config.get<string[]>("pinnedActions", []);
-  const recentKey="oneMarkdown.recentActions";
-  const recent=context.workspaceState.get<string[]>(recentKey,[]);
-  const pinnedLabel=vscode.l10n.t("Pinned"),recentLabel=vscode.l10n.t("Recent actions");
-  const groups: [string,RegExp][] = [
-    [vscode.l10n.t("Technical publishing"),/^mde\.writing\.(numberAll|report|crossReference|captions|chapters)$/],
-    [vscode.l10n.t("Writing and review"), /^mde\.(writing|tasks|lint|fix)/],
-    [vscode.env.language==="zh-cn"?"书稿与出版":"Book publishing",/^mde\.(workspace\.bookTools|exportBook|exportSource|exportCompiler)$/],
-    [vscode.l10n.t("Headings and workspace"), /^mde\.(heading|section|workspace|links|toc)/],
-    [vscode.l10n.t("Tables"), /^mde\.(table|formatTable)/],
-    [vscode.l10n.t("Image resources"), /^mde\.(images|insertImage)/],
-    [vscode.l10n.t("Waveforms and diagrams"), /^mde\.(wavedrom|exportDiagram)/],
-    [vscode.l10n.t("Equations and references"), /^mde\.(equations|typst|footnote)/],
-    [vscode.l10n.t("Editing and formatting"), /^mde\.(editing|format)/],
-    [vscode.l10n.t("Export and themes"), /^mde\.(export|theme)/]
-  ];
-  const lists = new Map<string,Choice[]>([[pinnedLabel,[]],[recentLabel,[]],...groups.map(([key]):[string,Choice[]] => [key,[]])]);
-  // Settings only change order. Never execute an arbitrary configured command.
-  for (const action of commands) {
-    const id = action.command;
-    if (id === "mde.actions" || !id.startsWith("mde.")) continue;
-    if (!vscode.workspace.isTrusted && /^mde\.(workspace|images|links\.check|exportSource|exportBook|exportPdf|exportPreview)/.test(id)) continue;
-    if (editor.document.uri.scheme !== "file" && /^mde\.(workspace|images|links\.check)/.test(id)) continue;
-    const group = pinned.includes(id) ? pinnedLabel : recent.includes(id) ? recentLabel : groups.find(([,pattern]) => pattern.test(id))?.[0];
-    if (!group) continue;
-    lists.get(group)!.push({id,label:typeof action.title === "string" ? action.title : action.title.value,description:id});
+  const recent = context.workspaceState.get<string[]>(recentKey, []);
+  const groups = groupActions(context.extension.packageJSON.contributes.commands,
+    Array.isArray(pinned) ? pinned : [], recent, vscode.workspace.isTrusted, editor.document.uri.scheme === "file");
+  const labels: Record<ActionGroup, string> = {
+    pinned: vscode.l10n.t("Pinned"),
+    recent: vscode.l10n.t("Recent actions"),
+    technical: vscode.l10n.t("Technical publishing"),
+    writing: vscode.l10n.t("Writing and review"),
+    book: vscode.l10n.t("Book publishing"),
+    headings: vscode.l10n.t("Headings and workspace"),
+    tables: vscode.l10n.t("Tables"),
+    images: vscode.l10n.t("Image resources"),
+    diagrams: vscode.l10n.t("Waveforms and diagrams"),
+    equations: vscode.l10n.t("Equations and references"),
+    editing: vscode.l10n.t("Editing and formatting"),
+    export: vscode.l10n.t("Export and themes")
+  };
+  const items: (vscode.QuickPickItem & { id?: string })[] = [];
+  for (const [label, actions] of groups) {
+    items.push({ kind: vscode.QuickPickItemKind.Separator, label: labels[label] });
+    for (const { command, title } of actions) {
+      items.push({ id: command, label: typeof title === "string" ? title : title.value, description: command });
+    }
   }
-  const items: Choice[] = [];
-  for (const [label,choices] of lists) {
-    const order=label===pinnedLabel?pinned:label===recentLabel?recent:undefined;
-    if(order)choices.sort((a,b)=>order.indexOf(a.id!)-order.indexOf(b.id!));
-    if (choices.length) items.push({kind:vscode.QuickPickItemKind.Separator,label},...choices);
-  }
-  items.push({kind:vscode.QuickPickItemKind.Separator,label:vscode.l10n.t("Extension settings")});
-  for (const query of ["", "oneMarkdown.book.chapters","oneMarkdown.images", "oneMarkdown.terms", "oneMarkdown.chineseHints", "oneMarkdown.technicalDiagnostics", "oneMarkdown.diagnosticSeverity", "oneMarkdown.reviewMovedLinks", "oneMarkdown.bibliographyFiles", "oneMarkdown.ignoredChecks", "mde.export", "mde.table.persistDrafts", "oneMarkdown.pinnedActions"]) {
-    items.push({label:"$(settings-gear) " + (query || vscode.l10n.t("Extension settings")),query});
-  }
-  items.push({label:"$(settings-gear) markdown.math.macros",query:"markdown.math.macros"});
-  const item = await vscode.window.showQuickPick(items,{title:"One Markdown",matchOnDescription:true,
-    placeHolder:vscode.l10n.t("Find an action by name or command ID")});
+
+  const settingsLabel = vscode.l10n.t("Extension settings");
+  items.push({ kind: vscode.QuickPickItemKind.Separator, label: "" });
+  items.push({ label: "$(settings-gear) " + settingsLabel + "…" });
+  const item = await vscode.window.showQuickPick(items, {
+    title: "One Markdown", matchOnDescription: true,
+    placeHolder: vscode.l10n.t("Find an action by name or command ID")
+  });
   if (!item || activeSourceEditor() !== editor) return;
   if (item.id) {
     await vscode.commands.executeCommand(item.id);
-    await context.workspaceState.update(recentKey,[item.id,...recent.filter(id=>id!==item.id)].slice(0,5));
+    const latest = context.workspaceState.get<string[]>(recentKey, []);
+    await context.workspaceState.update(recentKey, [item.id, ...latest.filter(id => id !== item.id)].slice(0, 5));
+    return;
   }
-  else if (item.query !== undefined) await vscode.commands.executeCommand("workbench.action.openSettings",
-    item.query==="markdown.math.macros"?"@id:markdown.math.macros":"@ext:" + context.extension.id + " " + item.query);
+
+  const choice = await vscode.window.showQuickPick(
+    settings.map(query => ({ label: query || settingsLabel, query })), { title: settingsLabel });
+  if (!choice || activeSourceEditor() !== editor) return;
+  const filter = choice.query === "markdown.math.macros" ? "@id:markdown.math.macros"
+    : ["@ext:" + context.extension.id, choice.query].filter(Boolean).join(" ");
+  await vscode.commands.executeCommand("workbench.action.openSettings", filter);
 }
