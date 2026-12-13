@@ -109,5 +109,6 @@
   "command.tasks.next": "跳转到下一个未完成任务",
   "command.tasks.completeSelected": "完成选中的任务",
   "command.tasks.reopenSelected": "重新打开选中的任务",
-  "command.writing.nextReview": "跳转到下一处待检查行"
+  "command.writing.nextReview": "跳转到下一处待检查行",
+  "command.links.repairDocument": "修复失效的文内链接"
 }

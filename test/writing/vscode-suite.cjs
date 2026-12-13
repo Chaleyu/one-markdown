@@ -5,6 +5,7 @@ const path = require("node:path");
 const vscode = require("vscode");
 
 const commandIds = [
+  "mde.links.repairDocument",
   "mde.writing.nextReview",
   "mde.tasks.next",
   "mde.tasks.completeSelected",
@@ -136,6 +137,22 @@ async function run() {
     reviewEditor.selection = new vscode.Selection(0, 0, 0, 0);
     await nextReview(7);
     result.editorApi.reviewLinks = true;
+
+    const brokenSource = '# Target\n\n[one][ref] [two][ref]\n\n[ref]: <#missing> "keep"';
+    const repairEditor = await openText(workspacePath, "repair-reference.md", brokenSource);
+    const repairing = vscode.commands.executeCommand("mde.links.repairDocument");
+    // Select an occurrence, its new heading and the shared-definition preview.
+    for (let step = 0; step < 3; step++) {
+      await delay(450);
+      await vscode.commands.executeCommand("workbench.action.acceptSelectedQuickOpenItem");
+    }
+    await Promise.race([repairing, delay(3000).then(() => { throw new Error("Repair picker timed out"); })]);
+    await delay(150);
+    commandResult(repairEditor.document.getText(), text => text === brokenSource.replace("#missing", "#target"));
+    await vscode.commands.executeCommand("undo");
+    await delay(150);
+    commandResult(repairEditor.document.getText(), text => text === brokenSource);
+    result.editorApi.linkRepair = true;
 
     const taskSource = "# Tasks\n- [ ] A\n- [X] B\n- [ ] C\n- [ ] D";
     const tasks = await openText(workspacePath, "task-actions.md", taskSource);

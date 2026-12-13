@@ -50,6 +50,8 @@ Run these commands from the Command Palette in a Markdown source editor. They op
 
 - **0.1.12** Go to Next Export Review Line cycles through flagged lines. Review Before Export checks same-document Markdown links against headings and HTML anchors, including numbered equations. File and web links stay outside this offline check.
 
+- **0.1.13** Repair Broken Document Link lets you choose a heading or HTML anchor in the current Markdown source, including unsaved files. Preview the destination and confirm to update it in one undo step.
+
 ## Versioning
 
 One Markdown follows [Semantic Versioning](https://semver.org/lang/zh-CN/).
@@ -189,8 +191,11 @@ from the Command Palette.
 
 - **Check and Repair Local Links** checks Markdown links and images in the
   current document, including top-level Markdown heading fragments. Select a
-  missing inline destination to pick a file or heading and preview the edit.
-  Shared reference definitions require a manual edit. Paths starting with
+  missing destination to pick a file, heading or anchor and preview the edit.
+  Both repair commands can update a reference definition. For a shared
+  definition the confirmation shows how many parsed links will change.
+  Mixed image and ordinary link references require a manual edit.
+  Generated TOC entries should be refreshed with the TOC command. Paths starting with
   `/` resolve from the workspace folder. Remote URLs are never fetched.
 - **Organize Images in Current Document** previews copies of local inline
   images under `assets/` with content-based names. Matching bytes reuse a
@@ -643,15 +648,15 @@ The extension ID is `chale.one-markdown`. If you installed the earlier
 duplicate commands. Update any `editor.defaultFormatter` entries using the old ID.
 
 The packaged extension is written to
-`dist/one-markdown-0.1.12.vsix`. Install it with:
+`dist/one-markdown-0.1.13.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.1.12.vsix
+code --install-extension dist/one-markdown-0.1.13.vsix
 ```
 
 `pnpm package` keeps only the current candidate in `dist`: after a successful
 package it removes older `one-markdown-*.vsix` and checksum files and writes a
-fresh `<name>-<version>.vsix.sha256`. Current version: 0.1.12. Historical package hashes in project
+fresh `<name>-<version>.vsix.sha256`. Current version: 0.1.13. Historical package hashes in project
 reports remain as evidence, but old VSIX files are no longer retained.
 
 ## Scope

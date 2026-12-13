@@ -81,14 +81,19 @@ type DestinationRange = Pick<ReplacementEdit, "start" | "end">;
 // candidate destinations in one temporary copy and let the parser distinguish
 // real destinations from matching text in code, titles or escaped markup.
 export function destinationRanges(
-  source: string, links: readonly LocalLink[], wanted: ReadonlySet<string>
+  source: string, links: readonly LocalLink[], wanted: ReadonlySet<string>, includeDefinitions = false
 ) {
   const ranges = new Map<number, DestinationRange>();
   if (!wanted.size) return ranges;
   const candidates = new Map<string, { start: number; end: number; href: string }>();
   const parts: string[] = [];
   let cursor = 0;
-  for (const match of source.matchAll(/\]\([ \t\r\n]*/g)) {
+  // Only explicit link repair can change a reference definition. Image
+  // organization and formula renumbering must remain inline-only.
+  const starts = includeDefinitions
+    ? /\](?:\([ \t\r\n]*|:[ \t]*(?:\r?\n[ \t]*)?)/g
+    : /\]\([ \t\r\n]*/g;
+  for (const match of source.matchAll(starts)) {
     const offset = match.index + match[0].length;
     const destination = parser.helpers.parseLinkDestination(source, offset, source.length);
     if (!destination.ok) continue;
@@ -153,4 +158,36 @@ export function replaceDestination(
   source: string, index: number, replacement: string
 ): ReplacementEdit | undefined {
   return replaceDestinations(source, localLinks(source), new Map([[index, replacement]]))[0];
+}
+
+export function anchorDestination(href: string, slug: string): string {
+  // Parentheses are legal in an HTML id but may close a Markdown destination.
+  const fragment = encodeURIComponent(slug).replaceAll("(", "%28").replaceAll(")", "%29");
+  return href.split("#", 1)[0] + "#" + fragment;
+}
+
+// A shared definition maps several parsed occurrences to one source range.
+// Reparse to ensure the entire change is limited to the intended group.
+export function planLinkRepair(
+  source: string, links: readonly LocalLink[], index: number, newText: string
+) {
+  const link = links[index];
+  if (!link || !newText || newText === link.href || /[\s<>]/.test(newText)) return;
+  const locations = destinationRanges(source, links, new Set([link.href]), true);
+  const range = locations.get(index);
+  if (!range) return;
+  const affected = new Set<number>();
+  for (const [i, candidate] of locations) {
+    if (range.start !== candidate.start || range.end !== candidate.end) continue;
+    // Avoid changing an image target through an ordinary Markdown link.
+    if (links[i]!.image !== link.image) return;
+    affected.add(i);
+  }
+  const revised = source.slice(0, range.start) + newText + source.slice(range.end);
+  const parsed = localLinks(revised);
+  if (parsed.length !== links.length || !parsed.every((item, i) =>
+    item.image === links[i]!.image && item.line === links[i]!.line &&
+    item.href === (affected.has(i) ? newText : links[i]!.href)
+  )) return;
+  return { edit: { start: range.start, end: range.end, newText }, count: affected.size };
 }

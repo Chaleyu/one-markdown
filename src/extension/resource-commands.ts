@@ -4,7 +4,7 @@ import * as vscode from "vscode";
 
 import { planImages, copyImages } from "../document/organize-images";
 import { isSupportedImagePath } from "../document/image-insertion";
-import { inside, linkPath, replaceDestination } from "../document/local-links";
+import { anchorDestination, inside, linkPath, planLinkRepair } from "../document/local-links";
 import {
   auditLinks, imageInventory, markdownFile, maxDocumentBytes, type LinkFinding
 } from "../document/resource-audit";
@@ -84,10 +84,16 @@ async function checkLinks(document: vscode.TextDocument, root: string) {
   const replacement = await chooseTarget(item, root, document.uri.fsPath);
   if (!replacement) return;
   guard();
-  const edit = replaceDestination(source, item.index, replacement);
-  if (!edit) throw new Error(vscode.l10n.t("No unique inline destination. Edit the reference definition or link manually."));
+  const repair = planLinkRepair(source, result.links, item.index, replacement);
+  if (!repair) throw new Error(vscode.l10n.t("Cannot safely isolate this destination. Edit it manually."));
+  const { edit, count } = repair;
+  const range = new vscode.Range(document.positionAt(edit.start), document.positionAt(edit.end));
+  await vscode.window.showTextDocument(document, { selection: range });
+  guard();
   const accept = await vscode.window.showInformationMessage(
-    vscode.l10n.t("Replace this Markdown destination?"), { modal: true, detail: item.link.href + " → " + replacement }, vscode.l10n.t("Replace")
+    count > 1 ? vscode.l10n.t("Update the shared definition used by {0} links?", count)
+      : vscode.l10n.t("Replace this Markdown destination?"),
+    { modal: true, detail: item.link.href + " → " + replacement }, vscode.l10n.t("Replace")
   );
   if (!accept) return;
   guard();
@@ -99,7 +105,7 @@ async function chooseTarget(item: LinkFinding, root: string, document: string) {
     const chosen = await vscode.window.showQuickPick(item.headings.map(heading => ({
       label: heading.text, description: "#" + heading.slug, slug: heading.slug
     })), { placeHolder: vscode.l10n.t("Select a replacement heading or anchor") });
-    return chosen && item.link.href.split("#")[0] + "#" + encodeURIComponent(chosen.slug);
+    return chosen && anchorDestination(item.link.href, chosen.slug);
   }
   if (item.reason !== "Missing file") return;
   const [uri] = await vscode.window.showOpenDialog({

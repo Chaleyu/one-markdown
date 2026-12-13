@@ -1,13 +1,15 @@
+import { anchorDestination, planLinkRepair } from "../document/local-links";
 import { collectHeadings } from "../document/toc";
 import * as vscode from "vscode";
 import {
-  documentTasks, headingLink, moveSection, nextOpenTask, reviewBeforeExport,
+  brokenDocumentLinks, documentTasks, headingLink, moveSection, nextOpenTask, reviewBeforeExport,
   selectedTaskChanges, writingStats, type MarkdownTask
 } from "../document/writing-tools";
 import { activeSourceEditor } from "./table-editing-service";
 
 export function registerWritingTools() {
   return vscode.Disposable.from(
+    vscode.commands.registerCommand("mde.links.repairDocument", repairDocumentLink),
     vscode.commands.registerCommand("mde.writing.nextReview", () => preflight(true)),
     vscode.commands.registerCommand("mde.tasks.reopenSelected", () => changeSelectedTasks(false)),
     vscode.commands.registerCommand("mde.tasks.completeSelected", () => changeSelectedTasks(true)),
@@ -235,4 +237,69 @@ async function preflight(next: boolean) {
   });
   if (selected && current(editor, version)) reveal(editor, selected.line);
   return items;
+}
+
+async function repairDocumentLink() {
+  const editor = activeSourceEditor();
+  if (!editor) return;
+  const { document } = editor;
+  const version = document.version;
+  const source = document.getText();
+  if (Buffer.byteLength(source) > 2 * 1024 * 1024) {
+    void vscode.window.showWarningMessage(vscode.l10n.t("Link check limit is 2 MiB."));
+    return;
+  }
+  const { issues, links, targets } = brokenDocumentLinks(source);
+  if (!issues.length || !targets.length) {
+    void vscode.window.showInformationMessage(!issues.length
+      ? vscode.l10n.t("No broken same-document links found.")
+      : vscode.l10n.t("Add a heading or HTML anchor before repairing links."));
+    return;
+  }
+
+  const issue = issues.length === 1 ? issues[0] : (await vscode.window.showQuickPick(
+    issues.map(item => ({
+      label: "#" + item.link.fragment,
+      description: vscode.l10n.t("Line {0}", item.link.line + 1),
+      detail: document.lineAt(item.link.line).text.trim().slice(0, 180),
+      item
+    })),
+    { placeHolder: vscode.l10n.t("Choose a broken link to repair"), matchOnDetail: true }
+  ))?.item;
+  if (!issue || !current(editor, version)) return;
+  reveal(editor, issue.link.line);
+  const choice = await vscode.window.showQuickPick(targets.map(target => ({
+    label: target.text || "#" + target.slug,
+    description: vscode.l10n.t("Line {0}", target.line + 1),
+    detail: "#" + target.slug,
+    target
+  })), {
+    title: vscode.l10n.t("Replace link to {0}", "#" + issue.link.fragment),
+    placeHolder: vscode.l10n.t("Select a replacement heading or anchor"),
+    matchOnDetail: true
+  });
+  if (!choice || !current(editor, version)) return;
+  const replacement = anchorDestination(issue.link.href, choice.target.slug);
+  const repair = planLinkRepair(source, links, issue.index, replacement);
+  if (!repair) {
+    void vscode.window.showWarningMessage(vscode.l10n.t("Cannot safely isolate this destination. Edit it manually."));
+    return;
+  }
+  const { edit, count } = repair;
+  const range = new vscode.Selection(document.positionAt(edit.start), document.positionAt(edit.end));
+  editor.selection = range;
+  editor.revealRange(range, vscode.TextEditorRevealType.InCenterIfOutsideViewport);
+  const confirm = await vscode.window.showQuickPick([{
+    label: vscode.l10n.t("Replace"),
+    description: vscode.l10n.t("Line {0}", range.start.line + 1),
+    detail: document.getText(range) + " → " + edit.newText
+  }], {
+    title: count > 1 ? vscode.l10n.t("Update the shared definition used by {0} links?", count)
+      : vscode.l10n.t("Replace this Markdown destination?"),
+    placeHolder: vscode.l10n.t("Press Enter to apply or Escape to cancel")
+  });
+  if (!confirm || !current(editor, version)) return;
+  if (!await editor.edit(builder => builder.replace(range, edit.newText))) {
+    void vscode.window.showWarningMessage(vscode.l10n.t("The editor rejected the change."));
+  }
 }

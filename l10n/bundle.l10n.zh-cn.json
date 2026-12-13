@@ -35,7 +35,6 @@
   "Checking local Markdown links": "正在检查本地 Markdown 链接",
   "Document changed. Run the check again.": "文档已更改，请重新检查。",
   "Select a link to inspect or repair": "选择要检查或修复的链接",
-  "No unique inline destination. Edit the reference definition or link manually.": "无法确定唯一的行内目标，请手动修改引用定义或链接。",
   "Replace this Markdown destination?": "替换此 Markdown 链接目标？",
   "Replace": "替换",
   "The editor rejected the link replacement.": "编辑器拒绝了链接替换。",
@@ -152,5 +151,12 @@
   "Missing file": "文件不存在",
   "Outside folder": "目标在文件夹之外",
   "Cannot check": "无法检查",
-  "Select a replacement heading or anchor": "选择替换标题或锚点"
+  "Select a replacement heading or anchor": "选择替换标题或锚点",
+  "No broken same-document links found.": "未发现失效的文内链接。",
+  "Add a heading or HTML anchor before repairing links.": "请先添加标题或 HTML 锚点，再修复链接。",
+  "Choose a broken link to repair": "选择要修复的失效链接",
+  "Replace link to {0}": "替换指向 {0} 的链接",
+  "Cannot safely isolate this destination. Edit it manually.": "无法安全定位此链接目标，请手动修改。",
+  "Update the shared definition used by {0} links?": "更新 {0} 个链接共用的引用定义？",
+  "Press Enter to apply or Escape to cancel": "按 Enter 应用，按 Esc 取消"
 }

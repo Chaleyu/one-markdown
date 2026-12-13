@@ -4,6 +4,19 @@ Updated: 2026-12-13 (Asia/Shanghai)
 
 See [0.1.0 verification](acceptance/release-0.1.0.md) for the offline Linux host results, macOS focus issue and remaining desktop checks.
 
+## 0.1.13 verification
+
+The source build passed 404 unit tests and 12 compatibility and large-document
+checks. The packaged extension passed the offline Linux arm64 writing suites
+on VS Code 1.147.0 and 1.150.0. Both exercised shared reference repair and
+single-step undo. In a separate Simplified Chinese macOS profile, an unsaved
+document with two references to one missing Chinese anchor was used to
+verify the exact destination selection, cancellation, repair, a clean
+preflight, undo and refusal to overwrite a concurrent document change.
+
+Mixed image and ordinary link definitions still require manual editing.
+The preflight and same-document command skip generated TOC rows.
+
 ## 0.1.12 verification
 
 The source build passed 400 unit tests and 12 compatibility and large-document
@@ -87,6 +100,10 @@ titles. It also checks that the 101st image triggers the existing input limit.
 
 ## Local package evidence
 
+- **0.1.13** · One Markdown (`chale.one-markdown`) · 404 tests passed · SHA-256 `7cc86028a9b82be67b9ddad303149f2b4c573db8cc1ec3889dca18afbcd5590d`
+
+
+
 - **0.1.12** · One Markdown (`chale.one-markdown`) · 400 tests passed · SHA-256 `b6f2b0acd592d3971395a848780311010fad7ab70ac40091be32027567295aee`
 
 
@@ -152,7 +169,7 @@ same selection. This covers the source editor only.
 
 ## Current baseline
 
-The current version is **0.1.12**, targeting **VS Code 1.147** and later.
+The current version is **0.1.13**, targeting **VS Code 1.147** and later.
 The project keeps `@types/vscode` **1.146.0** as a conservative API check.
 The registry skipped 1.147 through 1.149. The 1.150 types can expose newer
 APIs that are unavailable on the minimum host.

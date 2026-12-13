@@ -6,7 +6,7 @@ import { auditLinks, imageInventory } from "../src/document/resource-audit";
 import assert from "node:assert/strict";
 import test from "node:test";
 import path from "node:path";
-import { linkPath, localLinks, localTarget, replaceDestination } from "../src/document/local-links";
+import { anchorDestination, linkPath, localLinks, localTarget, planLinkRepair, replaceDestination } from "../src/document/local-links";
 
 test("collects local links and reference images while ignoring literal and remote content", () => {
   const source = [
@@ -152,4 +152,47 @@ test("link checks find case-sensitive HTML anchors in an unsaved linked file", a
   const result = await auditLinks(root, path.join(root, "doc.md"), source, open, () => {});
   assert.deepEqual(result.findings.map(f => f.index), [1]);
   assert.deepEqual(result.findings[0]?.headings?.map(h => h.slug), ["Section", "fig"]);
+});
+
+test("repair changes only the selected definition and counts its distinct uses", () => {
+  const text = [
+    "[one][id] [ID][] [id] [inline](#old) [other][second]", "",
+    '[id]: <#old> "keep"', "[second]: #old", "[id]: #ignored", "",
+    "~~~", "[id]: #old", "~~~"
+  ].join("\r\n");
+  const links = localLinks(text);
+  const plan = planLinkRepair(text, links, 1, "#new")!;
+  assert.equal(plan.count, 3);
+  const { start, end, newText } = plan.edit;
+  assert.equal(text.slice(0, start) + newText + text.slice(end), text.replace("<#old>", "<#new>"));
+  assert.equal(replaceDestination(text, 1, "#new"), undefined);
+  assert.equal(planLinkRepair(text, links, 3, "#new")?.count, 1);
+});
+
+test("repair handles multiline definition destinations and preserves query strings and titles", () => {
+  const source = '[a][p]\n\n[p]:\n  guide.md?mode=a#old "Title"';
+  const href = anchorDestination("guide.md?mode=a#old", "右)侧(");
+  assert.equal(href, "guide.md?mode=a#%E5%8F%B3%29%E4%BE%A7%28");
+  const plan = planLinkRepair(source, localLinks(source), 0, href)!;
+  assert.equal(source.slice(plan.edit.start, plan.edit.end), "guide.md?mode=a#old");
+});
+
+test("repair rejects mixed image references, malformed replacements and missing indices", () => {
+  const text = "[link][r] ![photo][r]\n\n[r]: old.png";
+  const links = localLinks(text);
+  assert.equal(planLinkRepair(text, links, 0, "new.png"), undefined);
+  assert.equal(planLinkRepair(text, links, 1, "new.png"), undefined);
+  const inline = "[link](#old)";
+  for (const target of ["", "#old", "bad) [other](#extra", "https://example.org"]) {
+    assert.equal(planLinkRepair(inline, localLinks(inline), 0, target), undefined);
+  }
+  assert.equal(planLinkRepair(inline, localLinks(inline), 2, "#new"), undefined);
+});
+
+test("repair distinguishes the second inline occurrence on the same source line", () => {
+  const text = '[a](#old) `[literal](#old)` [b](<#old> "keep")';
+  const plan = planLinkRepair(text, localLinks(text), 1, "#new")!;
+  assert.equal(plan.count, 1);
+  assert.equal(plan.edit.start, text.lastIndexOf("#old"));
+  assert.equal(plan.edit.end, plan.edit.start + 4);
 });

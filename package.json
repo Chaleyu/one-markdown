@@ -3,7 +3,7 @@
   "displayName": "One Markdown",
   "icon": "media/icon.png",
   "description": "%description%",
-  "version": "0.1.12",
+  "version": "0.1.13",
   "l10n": "./l10n",
   "publisher": "chale",
   "license": "MIT",
@@ -88,7 +88,8 @@
     "onCommand:mde.tasks.next",
     "onCommand:mde.tasks.completeSelected",
     "onCommand:mde.tasks.reopenSelected",
-    "onCommand:mde.writing.nextReview"
+    "onCommand:mde.writing.nextReview",
+    "onCommand:mde.links.repairDocument"
   ],
   "main": "./out/extension.cjs",
   "contributes": {
@@ -106,6 +107,12 @@
       "./out/preview.js"
     ],
     "commands": [
+      {
+        "command": "mde.links.repairDocument",
+        "title": "%command.links.repairDocument%",
+        "category": "One Markdown",
+        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
+      },
       {
         "command": "mde.writing.nextReview",
         "title": "%command.writing.nextReview%",
@@ -473,6 +480,10 @@
     ],
     "menus": {
       "commandPalette": [
+        {
+          "command": "mde.links.repairDocument",
+          "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
+        },
         {
           "command": "mde.writing.nextReview",
           "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"

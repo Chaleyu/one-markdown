@@ -211,19 +211,26 @@ export function reviewBeforeExport(source: string, options: TocOptions = {}): Re
       items.push({ kind: "toc", line: toc.startLine, detail: "" });
     }
   }
-  if (source.includes("]") && source.includes("#")) {
-    const links = localLinks(source).filter(link => !link.image && link.href.startsWith("#") && link.fragment);
-    if (links.length) {
-      const anchors = anchorIndex(tokens, headings);
-      for (const link of links) {
-        // One stale TOC entry is more useful than every broken generated row.
-        if (toc?.startLine !== undefined && toc.endLine !== undefined &&
-            link.line >= toc.startLine && link.line <= toc.endLine) continue;
-        if (!anchors.has(link.fragment)) {
-          items.push({ kind: "anchor", line: link.line, detail: "#" + link.fragment });
-        }
-      }
-    }
+  for (const { link } of brokenDocumentLinks(source, tokens, headings, toc).issues) {
+    items.push({ kind: "anchor", line: link.line, detail: "#" + link.fragment });
   }
   return items.sort((a, b) => a.line - b.line);
+}
+
+export function brokenDocumentLinks(
+  source: string,
+  tokens = tokensFor(source),
+  headings = headingsFromTokens(tokens),
+  toc = source.includes("<!-- mde:toc -->") ? inspectToc(source) : undefined
+) {
+  const links = source.includes("]") && source.includes("#") ? localLinks(source) : [];
+  const candidates = links.map((link, index) => ({ link, index })).filter(({ link }) =>
+    !link.image && link.href.startsWith("#") && link.fragment &&
+    // Generated rows are repaired by refreshing the TOC.
+    !(toc?.startLine !== undefined && toc.endLine !== undefined &&
+      link.line >= toc.startLine && link.line <= toc.endLine)
+  );
+  const anchors = candidates.length ? anchorIndex(tokens, headings) : undefined;
+  const issues = candidates.filter(({ link }) => !anchors?.has(link.fragment));
+  return { links, issues, targets: anchors?.targets ?? [] };
 }

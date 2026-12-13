@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.1.13 - 2026-12-13
+
+- Repair Broken Document Link lets you choose a heading or HTML anchor in the current Markdown source, including unsaved files. Preview the destination and confirm to update it in one undo step.
+- Extend local link repair to shared Markdown reference definitions and escape parentheses in anchor destinations.
+
 ## 0.1.12 - 2026-12-13
 
 - Go to Next Export Review Line cycles through flagged lines. Review Before Export checks same-document Markdown links against headings and HTML anchors, including numbered equations. File and web links stay outside this offline check.

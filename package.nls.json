@@ -109,5 +109,6 @@
   "command.tasks.next": "Go to Next Unfinished Task",
   "command.tasks.completeSelected": "Complete Selected Tasks",
   "command.tasks.reopenSelected": "Reopen Selected Tasks",
-  "command.writing.nextReview": "Go to Next Export Review Line"
+  "command.writing.nextReview": "Go to Next Export Review Line",
+  "command.links.repairDocument": "Repair Broken Document Link"
 }
