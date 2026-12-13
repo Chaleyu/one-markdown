@@ -45,9 +45,13 @@ export function writingStats(source: string, tokens = proseTokens(source)) {
     fragments.push(" ");
   }
   const text = fragments.join("");
-  const han = text.match(/\p{Script=Han}/gu)?.length ?? 0;
-  const words = text.replace(/\p{Script=Han}/gu, " ")
-    .match(/[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:['’][\p{L}\p{M}\p{N}]+)*/gu)?.length ?? 0;
+  let han = 0;
+  const ideographs = /\p{Script=Han}/gu;
+  while (ideographs.test(text)) han++;
+  const prose = han ? text.replace(ideographs, " ") : text;
+  const word = /[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:['’][\p{L}\p{M}\p{N}]+)*/gu;
+  let words = 0;
+  while (word.test(prose)) words++;
   return { han, words, headings, tables, fences, minutes: Math.ceil(han / 400 + words / 200) };
 }
 
@@ -59,10 +63,11 @@ export interface MarkdownTask {
 }
 
 export function documentTasks(source: string): MarkdownTask[] {
-  return tasksFromTokens(source, tokensFor(source));
+  return /\[[ xX]\]/.test(source) ? tasksFromTokens(source, tokensFor(source)) : [];
 }
 
 function tasksFromTokens(source: string, tokens: ReturnType<typeof tokensFor>): MarkdownTask[] {
+  if (!/\[[ xX]\]/.test(source)) return [];
   const lines = source.split(/\r?\n/);
   const tasks: MarkdownTask[] = [];
   for (const [index, token] of tokens.entries()) {
@@ -100,6 +105,7 @@ export function selectedTaskChanges(
     last: end.line - (end.character === 0 ? 1 : 0),
     empty: start.line === end.line && start.character === end.character
   })).filter(range => !range.empty).sort((a, b) => a.first - b.first);
+  if (!ranges.length) return [];
   let index = 0;
   return tasks.filter(task => {
     while (ranges[index] && ranges[index]!.last < task.line) index++;
@@ -223,26 +229,34 @@ export function brokenDocumentLinks(
   anchors = anchorIndex(tokens, headings)
 ) {
   const links = source.includes("]") && source.includes("#") ? localLinks(source) : [];
-  const candidates = links.map((link, index) => ({ link, index })).filter(({ link }) =>
-    !link.image && link.href.startsWith("#") && link.fragment &&
+  const issues: { link: (typeof links)[number]; index: number }[] = [];
+  for (const [index, link] of links.entries()) {
+    if (link.image || !link.href.startsWith("#") || !link.fragment) continue;
     // Generated rows are repaired by refreshing the TOC.
-    !(toc?.startLine !== undefined && toc.endLine !== undefined &&
-      link.line >= toc.startLine && link.line <= toc.endLine)
-  );
-  const issues = candidates.filter(({ link }) => !anchors.has(link.fragment));
+    if (toc?.startLine !== undefined && toc.endLine !== undefined &&
+        link.line >= toc.startLine && link.line <= toc.endLine) continue;
+    if (!anchors.has(link.fragment)) issues.push({ link, index });
+  }
   return { links, issues, targets: anchors.targets };
 }
 
 export function writingSnapshot(source: string) {
   const tokens = proseTokens(source);
   const tasks = tasksFromTokens(source, tokens);
-  const markers = new Map(tasks.map(task => [task.line, { column: task.column, done: task.done }]));
-  return { markers, stats: { ...writingStats(source, tokens), total: tasks.length,
-    completed: tasks.filter(task => task.done).length } };
+  const markers = new Map<number, { column: number; done: boolean }>();
+  let completed = 0;
+  for (const task of tasks) {
+    markers.set(task.line, { column: task.column, done: task.done });
+    if (task.done) completed++;
+  }
+  return { markers, stats: { ...writingStats(source, tokens), total: tasks.length, completed } };
 }
 
 export function writingSummary(source: string) {
-  return writingSnapshot(source).stats;
+  const tokens = proseTokens(source);
+  const tasks = tasksFromTokens(source, tokens);
+  const completed = tasks.reduce((count, task) => count + Number(task.done), 0);
+  return { ...writingStats(source, tokens), total: tasks.length, completed };
 }
 
 // A single checkbox character cannot change surrounding Markdown blocks.

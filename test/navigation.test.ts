@@ -862,3 +862,29 @@ test("section boundaries skip descendants and stop at the next parent or sibling
   assert.equal(sectionAt(text, 3)?.end, text.indexOf("# E"));
   assert.equal(sectionAt(text, 4)?.end, text.length);
 });
+
+import { blankFrontMatterLines } from "../src/document/frontmatter";
+test("front matter masking keeps line widths, CRLF offsets and mixed body lines", () => {
+  const header = "\uFEFF---\r\nx: 😀\n...";
+  const source = header + "\r\nbody\r\nend";
+  assert.equal(findFrontMatterRange(source)?.endOffset, header.length);
+  assert.equal(blankFrontMatterLines(source), "    \n     \n   \nbody\nend");
+  assert.equal(blankFrontMatterLines("---\r\nunclosed"), "---\r\nunclosed");
+});
+
+import { writingSummary as summarizeWriting } from "../src/document/writing-tools";
+test("summary and mutable snapshot agree for mixed scripts and checked tasks", () => {
+  const text = "𠀀中文we’re中文here\n\n- [X] done\n- [ ] pending\n- [x] finished";
+  const stats = summarizeWriting(text);
+  assert.equal(stats.han, 5);
+  assert.equal(stats.words, 5);
+  assert.equal(stats.completed, 2);
+  assert.deepEqual(stats, writingSnapshot(text).stats);
+});
+
+test("escaped and inline-code anchors do not compete with HTML anchors", () => {
+  const result = documentAnchors('text &lt;a id="fake"&gt;\n\n`<a id="fake">` <a name="real"></a>');
+  assert.equal(result.has("fake"), false);
+  assert.equal(result.has("real"), true);
+  assert.deepEqual(result.duplicates, []);
+});

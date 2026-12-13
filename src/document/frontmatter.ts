@@ -1,5 +1,3 @@
-import { splitTextLines } from "./text-lines";
-
 export interface FrontMatterRange {
   readonly startLine: 0;
   readonly endLine: number;
@@ -14,25 +12,18 @@ export interface FrontMatterRange {
 export function findFrontMatterRange(
   content: string
 ): FrontMatterRange | undefined {
-  const lines = splitTextLines(content);
-  const opening = lines[0]?.content.replace(/^\uFEFF/, "");
-  if (opening?.trim() !== "---") {
-    return undefined;
-  }
-  for (let index = 1; index < lines.length; index += 1) {
-    const value = lines[index]?.content.trim();
+  const firstBreak = content.indexOf("\n");
+  if (firstBreak < 0 || content.slice(0, firstBreak).trim() !== "---") return undefined;
+  let start = firstBreak + 1;
+  for (let index = 1; start < content.length; index++) {
+    const newline = content.indexOf("\n", start);
+    const end = newline < 0 ? content.length : newline - Number(content[newline - 1] === "\r");
+    const value = content.slice(start, end).trim();
     if (value === "---" || value === "...") {
-      const line = lines[index];
-      if (!line) {
-        return undefined;
-      }
-      return {
-        startLine: 0,
-        endLine: index,
-        startOffset: 0,
-        endOffset: line.contentEnd
-      };
+      return { startLine: 0, endLine: index, startOffset: 0, endOffset: end };
     }
+    if (newline < 0) break;
+    start = newline + 1;
   }
   return undefined;
 }
@@ -42,8 +33,7 @@ export function blankFrontMatterLines(content: string): string {
   if (!range) {
     return content;
   }
-  const lines = splitTextLines(content);
-  return lines.map((line, index) =>
-    index <= range.endLine ? " ".repeat(line.content.length) : line.content
-  ).join("\n") + (content.endsWith("\n") ? "\n" : "");
+  const header = content.slice(0, range.endOffset).replace(/\r\n/g, "\n");
+  const blank = header.replace(/[^\n]+/g, line => " ".repeat(line.length));
+  return blank + content.slice(range.endOffset).replace(/\r\n/g, "\n");
 }

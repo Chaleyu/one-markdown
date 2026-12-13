@@ -53,11 +53,14 @@ export function createOrUpdateToc(
   options: TocOptions = {}
 ): TocResult {
   const normalized = normalizeTocOptions(options);
-  const lines = splitTextLines(content);
   const eol = preferredLineEnding(content);
   const tokens = parseTocTokens(content);
   const headings = headingsFromTokens(tokens, normalized.maxDepth);
-  const existing = findTocRange(lines, tokens);
+  if (!headings.length && !content.includes(TOC_START)) {
+    return { text: content, headings, hasToc: false, outdated: false };
+  }
+  const lines = splitTextLines(content);
+  const existing = content.includes(TOC_START) ? findTocRange(lines, tokens) : undefined;
   if (!headings.length) {
     if (existing?.endLine === undefined) {
       return {
@@ -218,9 +221,10 @@ export function inspectToc(
   options: TocOptions = {}
 ): TocInspection {
   const normalized = normalizeTocOptions(options);
-  const lines = splitTextLines(content);
   const tokens = parseTocTokens(content);
   const headings = headingsFromTokens(tokens, normalized.maxDepth);
+  if (!content.includes(TOC_START)) return { hasToc: false, outdated: false, headings };
+  const lines = splitTextLines(content);
   const existing = findTocRange(lines, tokens);
   if (!existing) {
     return {

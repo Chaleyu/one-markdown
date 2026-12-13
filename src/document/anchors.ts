@@ -11,7 +11,7 @@ function explicitAnchors(html: string, line: number, add: (target: TocHeading) =
   while (stack.length) {
     const node = stack.pop()!;
     if (!("tagName" in node)) continue;
-    const id = node.attrs.find(attr => attr.name === "id")?.value;
+    const id = node.tagName === "a" ? node.attrs.find(attr => attr.name === "id")?.value : undefined;
     for (const attr of node.attrs) {
       if (attr.name === "name" && attr.value === id) continue;
       if (!attr.value || (attr.name !== "id" && !(node.tagName === "a" && attr.name === "name"))) continue;
@@ -25,7 +25,8 @@ function explicitAnchors(html: string, line: number, add: (target: TocHeading) =
 }
 
 export function anchorIndex(tokens: readonly Token[], headings = headingsFromTokens(tokens)) {
-  const slugs = new Set(headings.map(h => h.slug));
+  const slugs = new Set<string>();
+  for (const heading of headings) slugs.add(heading.slug);
   const duplicates: TocHeading[] = [];
   const ids = new Set<string>();
   const targets = [...headings];
@@ -38,7 +39,7 @@ export function anchorIndex(tokens: readonly Token[], headings = headingsFromTok
     if (!token.map) continue;
     let line = token.map[0];
     if (token.type === "html_block") explicitAnchors(token.content, line, add);
-    if (token.type !== "inline") continue;
+    if (token.type !== "inline" || !token.content.includes("<")) continue;
     for (const child of token.children ?? []) {
       if (child.type === "html_inline") {
         const start = child.meta?.sourceLine;
