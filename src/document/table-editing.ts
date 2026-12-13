@@ -305,10 +305,14 @@ export class TableEditingContextCache {
 }
 
 export function tableGrid(text:string,offset:number) {
+  return gridSnapshot(text,offset)?.values;
+}
+
+export function gridSnapshot(text:string,offset:number) {
   const parsed=parseTables(text);
   const table=parsed && locateParsedSelection(parsed,{start:offset,end:offset})?.table;
   if (!table || (table.rows.length-1)*table.rows[0]!.cells.length>5000) return;
-  return table.rows.filter((_,i)=>i!==1).map(row=>row.cells.map(c=>c.text));
+  return {key:table.startLine,values:table.rows.filter((_,i)=>i!==1).map(row=>row.cells.map(c=>c.text))};
 }
 
 export function activeCell(text: string, offset: number) {

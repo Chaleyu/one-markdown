@@ -4,7 +4,30 @@ const host=acquireVsCodeApi();
 window.addEventListener("message",({data})=>{
   const values:string[][]=data.values, zh=data.zh;
   const table=document.querySelector("table")!, nav=document.querySelector("nav")!;
-  const order=values[0]!.map((_,i)=>i);
+  const order:number[]=data.order ?? values[0]!.map((_,i)=>i);
+  const past:string[]=[],future:string[]=[];
+  const snapshot=()=>JSON.stringify({values,order,anchor,end});
+  function save(){
+    const state=snapshot();
+    past.push(state);
+    while(past.length>40 || (past.length>1 && past.reduce((n,s)=>n+s.length,0)>4000000)) past.shift();
+    future.length=0;
+  }
+  function draft(){host.postMessage({type:"draft",values,order});}
+  function restore(from:string[],to:string[]){
+    const state=from.pop();
+    if(!state)return;
+    to.push(snapshot());
+    const item=JSON.parse(state);
+    values.splice(0,values.length,...item.values);
+    order.splice(0,order.length,...item.order);
+    anchor=item.anchor;end=item.end;draw();
+  }
+  window.addEventListener("keydown",e=>{
+    if(e.isComposing || !(e.ctrlKey||e.metaKey) || !["z","y"].includes(e.key.toLowerCase()))return;
+    e.preventDefault();
+    if(e.shiftKey||e.key.toLowerCase()==="y")restore(future,past);else restore(past,future);
+  });
   const error=document.createElement("output");
   let anchor=[0,0],end=[0,0], drag:{axis:string;n:number}|undefined;
   const cells:HTMLInputElement[][]=[];
@@ -20,7 +43,10 @@ window.addEventListener("message",({data})=>{
     selected((r,c)=>cells[r]![c]!.classList.add("selected"));
   }
   button(zh?"应用到源码":"Apply",()=>host.postMessage({type:"apply",values,order}));
-  button(zh?"清空选区":"Clear selection",()=>{selected((r,c)=>values[r]![c]="");draw();});
+  button(zh?"撤销":"Undo",()=>restore(past,future));
+  button(zh?"重做":"Redo",()=>restore(future,past));
+  button(zh?"放弃草稿":"Discard draft",()=>host.postMessage({type:"discard"}));
+  button(zh?"清空选区":"Clear selection",()=>{save();selected((r,c)=>values[r]![c]="");draw();});
   nav.append(zh?"Shift+点击框选，拖动行列编号排序":"Shift-click to select. Drag headers to reorder.",error);
   function handle(row:HTMLTableRowElement,axis:string,n:number,label:string){
     const th=document.createElement("th");row.append(th);th.textContent=label;
@@ -35,6 +61,7 @@ window.addEventListener("message",({data})=>{
       const to=n+(direction===0?-1:1);
       if(to<(axis==="row"?1:0) || to>=(axis==="row"?values.length:order.length))return;
       e.preventDefault();
+      save();
       function swap<T>(items:T[]){[items[n],items[to]]=[items[to]!,items[n]!];}
       if(axis==="row")swap(values);
       else{swap(order);values.forEach(swap);}
@@ -47,6 +74,7 @@ window.addEventListener("message",({data})=>{
     th.ondrop=e=>{
       e.preventDefault();
       if(!drag || drag.axis!==axis)return;
+      save();
       const from=drag.n;
       function move<T>(a:T[]){a.splice(n,0,a.splice(from,1)[0]!);}
       if(axis==="row")move(values);
@@ -64,7 +92,7 @@ window.addEventListener("message",({data})=>{
       cells[r]=row.map((value,c)=>{
         const el=document.createElement("input");el.value=value;
         el.setAttribute("aria-label",(zh?"行 ":"Row ")+r+(zh?" 列 ":" Column ")+(c+1));
-        el.oninput=()=>{row[c]=el.value;};
+        el.oninput=()=>{save();row[c]=el.value;draft();};
         el.onfocus=()=>{anchor=end=[r,c];highlight();};
         el.onmousedown=e=>{if(e.shiftKey){e.preventDefault();end=[r,c];highlight();}};
         el.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();cells[r+(e.shiftKey?-1:1)]?.[c]?.focus();}};
@@ -75,6 +103,7 @@ window.addEventListener("message",({data})=>{
           try{
             const block=parseRows(text,"\t",1);
             if(r+block.length>values.length || c+block[0]!.length>order.length)throw Error(zh?"粘贴范围超出表格":"Paste exceeds grid");
+            save();
             block.forEach((line,i)=>line.forEach((v,j)=>values[r+i]![c+j]=escapeCell(v)));
             anchor=[r,c];end=[r+block.length-1,c+block[0]!.length-1];error.textContent="";draw();
           }catch(err){error.textContent=String(err);}
@@ -82,7 +111,7 @@ window.addEventListener("message",({data})=>{
         tr.insertCell().append(el);return el;
       });
     });
-    highlight();
+    highlight();draft();
   }
   draw();
 },{once:true});

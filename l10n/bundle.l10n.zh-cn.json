@@ -259,5 +259,9 @@
   "Follow current settings": "跟随当前设置",
   "Delete a layout": "删除排版方案",
   "Name this layout": "为排版方案命名",
-  "Active PDF layout: {0}": "当前 PDF 排版方案为 {0}"
+  "Active PDF layout: {0}": "当前 PDF 排版方案为 {0}",
+  "Restore the unsaved table draft?": "恢复未应用的表格草稿？",
+  "Restore": "恢复",
+  "Rename interrupted. Check the image and links before retrying.": "改名中断。请先检查图片和链接。",
+  "Rename failed. Original links retained.": "改名失败，原链接已保留。"
 }

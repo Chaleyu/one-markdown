@@ -1,3 +1,4 @@
+import { applyReplacementEdits } from "../document/table-formatter";
 import { reviewChanges } from "./diff";
 import * as vscode from "vscode";
 import path from "node:path";
@@ -44,7 +45,7 @@ export async function renameImage(root:string) {
   for (const {file,text,edits} of plans) {
     if (path.relative(await realpath(file),file)) throw invalid();
     const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(file));
-    docs.push({doc,text});
+    docs.push({doc,text,expected:applyReplacementEdits(text,edits)});
     for (const e of edits) edit.replace(doc.uri,new vscode.Range(doc.positionAt(e.start),doc.positionAt(e.end)),e.newText);
   }
   if (await lstat(to).catch(error=>{if(error.code!=="ENOENT") throw error;})) {
@@ -53,5 +54,22 @@ export async function renameImage(root:string) {
   if (await identity()!==before || !vscode.workspace.isTrusted) throw invalid();
   if (docs.some(({doc,text})=>doc.isClosed || doc.getText()!==text)) throw new Error(vscode.l10n.t("Document changed. Run the command again."));
   edit.renameFile(vscode.Uri.file(from),vscode.Uri.file(to),{overwrite:false});
-  if (!await vscode.workspace.applyEdit(edit)) throw new Error(vscode.l10n.t("The editor rejected the change."));
+  try {
+    if (!await vscode.workspace.applyEdit(edit)) throw invalid();
+  } catch {
+    // A mixed workspace edit can stop after the text edits. Never overwrite concurrent edits.
+    const recovery = new vscode.WorkspaceEdit();
+    const unchanged = await identity().catch(()=>undefined)===before &&
+      await lstat(to).then(()=>false,e=>e.code==="ENOENT");
+    if (!unchanged || !vscode.workspace.isTrusted ||
+        docs.some(({doc,text,expected})=>doc.isClosed || ![text,expected].includes(doc.getText()))) {
+      throw new Error(vscode.l10n.t("Rename interrupted. Check the image and links before retrying."));
+    }
+    for (const {doc,text,expected} of docs) if(doc.getText()===expected) {
+      recovery.replace(doc.uri,new vscode.Range(doc.positionAt(0),doc.positionAt(expected.length)),text);
+    }
+    if (recovery.size && !await vscode.workspace.applyEdit(recovery))
+      throw new Error(vscode.l10n.t("Rename interrupted. Check the image and links before retrying."));
+    throw new Error(vscode.l10n.t("Rename failed. Original links retained."));
+  }
 }

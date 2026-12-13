@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.4.2 - 2026-12-13
+
+- Undo and redo grid edits, recover closed drafts and restore unchanged link snapshots after failed image renames.
+
 ## 0.4.1 - 2026-12-13
 
 - Guard orphan captions, preserve WaveDrom trailing comments and update explicit self links. PDF export now uses Tinymist or Typst CLI.

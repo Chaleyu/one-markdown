@@ -19,12 +19,16 @@ const acquireVsCodeApi=()=>({postMessage(m){
       clip.setData("text/plain","x\\ty\\r\\nu\\tv");
       document.querySelectorAll("input")[2].dispatchEvent(new ClipboardEvent("paste",{clipboardData:clip}));
       if(document.querySelectorAll("input.selected").length!==4)throw Error("paste");
+      document.querySelectorAll("button")[1].click();
+      if(document.querySelectorAll("input")[2].value!=="1")throw Error("undo");
+      document.querySelectorAll("button")[2].click();
+      if(document.querySelectorAll("input")[2].value!=="x")throw Error("redo");
       const header=document.querySelectorAll("th");
       header[1].dispatchEvent(new DragEvent("dragstart"));
       header[2].dispatchEvent(new DragEvent("drop"));
       document.querySelector("button").click();
     },250);
-  }else if(JSON.stringify(m.values)==='[["B","A"],["y","x"],["v","u"]]'&&m.order.join()==="1,0") document.title="pass";
+  }else if(m.type==="apply" && JSON.stringify(m.values)==='[["B","A"],["y","x"],["v","u"]]'&&m.order.join()==="1,0") document.title="pass";
 }});
 </script><script src="${pathToFileURL(path.resolve("out/table-grid.js")).href}"></script>`);
   const dom=execFileSync(chrome,["--headless","--no-first-run","--disable-background-networking",
