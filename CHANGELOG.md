@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.9.4 - 2026-12-14
+
+- Preserve Setext headings and literal labels in tables of contents. Stop before ambiguous markers and correct anchor locations after multiline inline content.
+- Reduce repeated parsing and allocation during table formatting, bulk edits, document statistics, link checks and PDF generation.
+- Preserve spreadsheet padding, reject invalid selections and protect fullwidth formula prefixes.
+- Generate image destinations on demand, honor cancellation during file checks and preserve literal filenames and document line endings.
+- Validate SVG dimensions and PNG structure before processing. Reject stale and conflicting shared link repairs.
+
 ## 0.9.3 - 2026-12-13
 
 - Update only subsequent line offsets on single-line table edits and enforce the source size limit during incremental updates.

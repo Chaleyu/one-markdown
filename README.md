@@ -224,6 +224,7 @@ start with these settings and adapt the example paths to your workspace.
 
 - **0.9.0** Bring navigation and publishing together in Explorer, show address gaps and export selected logic windows as SVG.
 
+- **0.9.4** Improve large document and table performance, image insertion, anchor navigation and PDF export.
 - **0.9.3** Keep the SVD source alongside its register map, resolve shared bibliography data and trace PDF errors across escaped text, tables, links and code.
 - **0.9.2** Recycle busy PDF workers, locate source columns, accelerate index refreshes and resolve cross-file bibliography references.
 - **0.9.1** Virtualize wide grid editors, add undoable column suggestions and extend v0.9 recovery and verification.
@@ -844,15 +845,15 @@ The extension ID is `chale.one-markdown`. If you installed the earlier
 duplicate commands. Update any `editor.defaultFormatter` entries using the old ID.
 
 The packaged extension is written to
-`dist/one-markdown-0.9.3.vsix`. Install it with:
+`dist/one-markdown-0.9.4.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.9.3.vsix
+code --install-extension dist/one-markdown-0.9.4.vsix
 ```
 
 `pnpm package` keeps only the current candidate in `dist`: after a successful
 package it removes older `one-markdown-*.vsix` and checksum files and writes a
-fresh `<name>-<version>.vsix.sha256`. Current version: 0.9.3. Historical package hashes in project
+fresh `<name>-<version>.vsix.sha256`. Current version: 0.9.4. Historical package hashes in project
 reports remain as evidence, but old VSIX files are no longer retained.
 
 ## Scope
