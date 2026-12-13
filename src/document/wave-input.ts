@@ -7,7 +7,7 @@ import { preferredLineEnding, splitTextLines } from "./text-lines";
 export const originalLabels = [
   "WaveDrom", "WaveDrom · Register", "WaveDrom · Valid / Ready",
   "WaveDrom · SPI", "WaveDrom · I²C", "WaveDrom · APB", "WaveDrom · AXI read",
-  "WaveDrom · UART", "WaveDrom · SPI Mode 3"
+  "WaveDrom · UART", "WaveDrom · SPI Mode 3", "WaveDrom · AHB", "WaveDrom · CAN", "WaveDrom · DDR"
 ] as const;
 
 const parser = new MarkdownIt({ html: true });

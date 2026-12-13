@@ -23,13 +23,13 @@ export function parseWaveForm(text: string) {
   if (text.length > 100000) throw new Error("WaveDrom input exceeds 100,000 characters.");
   const obj = JSON5.parse(text);
   const kind = obj?.signal ? "signal" : "reg";
-  const rows = obj?.[kind];
+  const rows = kind === "signal" && Array.isArray(obj.signal) ? signalRows(obj.signal) : obj?.[kind];
   if (!Array.isArray(rows) || !rows.length || rows.length > 128 || (obj.signal && obj.reg) ||
       rows.some(row => !row || typeof row !== "object" || Array.isArray(row) ||
         (row.name !== undefined && typeof row.name !== "string") ||
         (kind === "reg" ? !Number.isInteger(row.bits) || row.bits < 1 || row.bits > 1024 :
           typeof row.wave !== "string" || !row.wave || row.wave.length > 2048))) {
-    throw new Error("Use a flat signal or register array (1–128 rows).");
+    throw new Error("Use a signal or register array (1–128 rows).");
   }
   for (const row of rows) {
     if (kind === "signal" && ((row.period != null && !(Number.isFinite(row.period) && row.period > 0 && row.period <= 100)) ||
@@ -42,4 +42,38 @@ export function parseWaveForm(text: string) {
     return value;
   });
   return obj;
+}
+
+function signalRows(rows: unknown[], depth = 0): unknown[] {
+  if (depth > 8) throw new Error("Signal groups exceed eight levels.");
+  return rows.flatMap(row => {
+    if (!Array.isArray(row)) return [row];
+    if (typeof row[0] !== "string" || row.length < 2) throw new Error("Invalid signal group.");
+    return signalRows(row.slice(1), depth + 1);
+  });
+}
+
+// Only replace scalar tokens when the complete parse round-trips to the requested model.
+export function patchWave(source: string, next: unknown) {
+  const tokens = (s: string) => [...s.matchAll(/\/\/[^\r\n]*|\/\*[\s\S]*?\*\/|"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|[{}[\],:]|[^\s{}[\],:/"']+/g)]
+    .filter(t => !t[0].startsWith("/"));
+  try {
+    const from = tokens(source);
+    const to = tokens(JSON.stringify(next));
+    const structural = (s: string) => /^[{}\[\],:]$/.test(s);
+    const a = from.filter((t,i) => t[0] !== "," || !["}","]"].includes(from[i+1]?.[0] ?? ""));
+    if (a.length !== to.length) return;
+    let output = "", cursor = 0;
+    for (const [i,t] of a.entries()) {
+      const value = to[i]![0];
+      if (structural(t[0])) {
+        if (value !== t[0]) return;
+      } else if (a[i+1]?.[0] !== ":" && JSON.stringify(JSON5.parse(t[0])) !== value) {
+        output += source.slice(cursor, t.index) + value;
+        cursor = t.index! + t[0].length;
+      }
+    }
+    output += source.slice(cursor);
+    if (JSON.stringify(parseWaveForm(output)) === JSON.stringify(next)) return output;
+  } catch { return; }
 }

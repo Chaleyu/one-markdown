@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 import { randomBytes } from "node:crypto";
-import { parseWaveForm, waveBody } from "../document/wave-form";
+import { parseWaveForm, waveBody, patchWave } from "../document/wave-form";
 import { activeSourceEditor } from "./table-editing-service";
 
 export function editWaveForm(context: vscode.ExtensionContext) {
@@ -45,9 +45,22 @@ export function editWaveForm(context: vscode.ExtensionContext) {
     applying = true;
     try {
       const eol = document.eol === vscode.EndOfLine.CRLF ? "\r\n" : "\n";
-      const text = JSON.stringify(parseWaveForm(event.text), null, 2).replaceAll("\n", eol) + eol;
+      const next = parseWaveForm(event.text);
+      let text = patchWave(document.getText().slice(body.start, body.end), next);
+      if (text === undefined) {
+        const accept = vscode.l10n.t("Reformat as JSON");
+        const answer = await vscode.window.showWarningMessage(
+          vscode.l10n.t("This change requires rewriting the block as JSON and removing comments. Continue?"),
+          { modal: true }, accept);
+        if (answer !== accept) { applying = false; return; }
+        if (document.isClosed || document.version !== version || !vscode.window.visibleTextEditors.includes(editor)) {
+          throw new Error(vscode.l10n.t("The editor changed. Run the command again."));
+        }
+        text = JSON.stringify(next, null, 2).replaceAll("\n", eol) + eol;
+      }
+      const replacement = text;
       if (!await editor.edit(b => b.replace(new vscode.Range(document.positionAt(body.start),
-        document.positionAt(body.end)), text))) throw new Error(vscode.l10n.t("The editor rejected the change."));
+        document.positionAt(body.end)), replacement))) throw new Error(vscode.l10n.t("The editor rejected the change."));
       panel.dispose();
     } catch (error) {
       applying = false;

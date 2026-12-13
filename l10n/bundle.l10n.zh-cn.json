@@ -189,5 +189,7 @@
   "Copy and consolidate images": "复制并合并图片",
   "Number and consolidate images": "编号并合并图片",
   "Review workspace images": "检查工作区图片",
-  "Configure image copies": "配置图片副本"
+  "Configure image copies": "配置图片副本",
+  "Reformat as JSON": "重排为 JSON",
+  "This change requires rewriting the block as JSON and removing comments. Continue?": "此修改需要将整个代码块重排为 JSON 并删除注释。是否继续？"
 }

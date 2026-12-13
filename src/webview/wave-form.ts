@@ -7,13 +7,21 @@ const add = document.querySelector<HTMLButtonElement>("#add")!;
 const root = document.querySelector("main")!;
 window.addEventListener("message", ({data: {initial, zh}}) => {
   const signal = !!initial.signal;
-  const rows: Record<string, string | number>[] = initial.signal ?? initial.reg;
-  const columns = signal ? ["name", "wave", "period", "phase"] : ["name", "bits"];
-  document.getElementById("note")!.textContent = zh ? "应用后将重排为 JSON，移除 JSON5 注释。关闭面板可放弃更改。" :
-    "Apply writes formatted JSON and removes JSON5 comments. Close to discard.";
+  const rows: any[] = initial.signal ?? initial.reg;
+  const columns = signal ? ["name", "wave", "data", "node", "period", "phase"] : ["name", "bits"];
+  document.getElementById("note")!.textContent = zh ? "结构修改需确认重排。数组形式的 data 使用 JSON 数组。" :
+    "Structural changes require confirmation. Enter array data as a JSON array.";
   apply.textContent = zh ? "应用到源码" : "Apply to source";
   add.textContent = zh ? "添加一行" : "Add row";
+  let timer: ReturnType<typeof setTimeout>;
+  function queuePreview() {
+    apply.disabled = true;
+    clearTimeout(timer);
+    timer = setTimeout(preview, 160);
+  }
   function preview() {
+    clearTimeout(timer);
+    if (root.querySelector(":invalid")) { apply.disabled = true; return; }
     const image = document.querySelector("img")!;
     const status = document.querySelector("output")!;
     apply.disabled = true;
@@ -30,20 +38,44 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
   }
   function draw() {
     root.replaceChildren();
+    function group(rows: any[], depth: number) {
     rows.forEach((row, i) => {
+      if (depth && !i) return;
+      if (Array.isArray(row)) {
+        const title = document.createElement("input");
+        title.value = row[0];
+        title.setAttribute("aria-label", zh ? "分组" : "Group");
+        title.oninput = () => { row[0] = title.value; queuePreview(); };
+        root.append(title);
+        group(row, depth + 1);
+        return;
+      }
       const section = document.createElement("section");
+      section.style.paddingLeft = depth * 14 + "px";
       for (const key of columns) {
         const label = document.createElement("label");
         label.textContent = key;
         const input = document.createElement("input");
-        const numeric = !["name","wave"].includes(key);
+        const numeric = ["period","phase","bits"].includes(key);
         input.type = numeric ? "number" : "text";
         input.step = key === "bits" ? "1" : "any";
-        input.value = String(row[key] ?? "");
+        input.value = Array.isArray(row[key]) ? JSON.stringify(row[key]) : String(row[key] ?? "");
         input.oninput = () => {
-          if (numeric && !input.value) delete row[key];
+          input.setCustomValidity("");
+          if (key === "data" && input.value.trimStart().startsWith("[")) {
+            try {
+              const data = JSON.parse(input.value);
+              if (!Array.isArray(data) || !data.every(x => typeof x === "string")) throw new Error();
+              row[key] = data;
+            } catch {
+              input.setCustomValidity(zh ? "请输入字符串数组" : "Use an array of strings");
+              input.reportValidity();
+              apply.disabled = true;
+              return;
+            }
+          } else if ((numeric || key === "node" || key === "data") && !input.value) delete row[key];
           else row[key] = numeric ? input.valueAsNumber : input.value;
-          preview();
+          queuePreview();
         };
         label.append(input);
         section.append(label);
@@ -51,7 +83,7 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
       for (const delta of [-1, 1, 0]) {
         const button = document.createElement("button");
         button.textContent = delta === -1 ? "↑" : delta ? "↓" : zh ? "删除" : "Remove";
-        button.disabled = i + delta < 0 || i + delta >= rows.length || rows.length === 1;
+        button.disabled = i + delta < Number(depth > 0) || i + delta >= rows.length || rows.length === 1 + Number(depth > 0);
         button.onclick = () => {
           rows.splice(i, 1);
           if (delta) rows.splice(i + delta, 0, row);
@@ -61,7 +93,9 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
       }
       root.append(section);
     });
-    add.disabled = rows.length >= 128;
+    }
+    group(rows, 0);
+    add.disabled = root.querySelectorAll("section").length >= 128;
     preview();
   }
   apply.onclick = () => host.postMessage({ type: "apply", text: JSON.stringify(initial) });

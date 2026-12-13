@@ -427,3 +427,13 @@ test("wave form isolates the closed body and validates editable fields", () => {
   assert.throws(() => parseWaveForm("{reg:[{bits:-1}]}"));
   assert.throws(() => parseWaveForm("{signal:[['group']]}"));
 });
+
+import { patchWave } from "../src/document/wave-form";
+test("nested signals preserve comments, commas, quoted bus values and CRLF", () => {
+  const src = "{signal:[['group', /* left */ {wave:'x3', data:['//foo'],},],], // tail\r\n}\r\n";
+  const model = parseWaveForm(src);
+  model.signal[0][1].wave = "x4";
+  assert.equal(patchWave(src, model), src.replace("'x3'", '"x4"'));
+  model.signal.push({wave:"10"});
+  assert.equal(patchWave(src, model), undefined);
+});

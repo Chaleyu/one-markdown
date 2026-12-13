@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.2.4 - 2026-12-13
+
+- Preserve JSON5 comments on scalar waveform edits and confirm structural rewrites. Edit grouped signals, bus data and nodes. Add AHB, CAN and DDR timing sketches.
+
 ## 0.2.3 - 2026-12-13
 
 - Add an image action picker, document/date naming and optional lossless PNG recompression for organized copies. Keep original files intact.
