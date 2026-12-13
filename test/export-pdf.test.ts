@@ -503,3 +503,18 @@ test("a plain cover excludes running furniture and leaves two chapter bookmarks"
     }finally{await loading.destroy();}
   }finally{await typst.dispose();}
 });
+
+test("maps a real Typst compiler failure to the correct chapter and source block",async()=>{
+ const runtime=createTypstRuntime({readAsset:f=>readFile(f)});
+ try{
+  await assert.rejects(markdownToPdf({
+   source:{documentUri:"file:///a.md",markdown:"# A\n\nIntro\n\n<!-- columns: 2 -->"},
+   chapters:[{documentUri:"file:///b.md",markdown:"# B\n\nFirst\n\nDestination"}],
+   resources:{async readImage(){throw Error();}},
+   typst:{compilePdf(source,options){
+     assert.match(source,/#set page\(columns: 1\)/);
+     return runtime.compilePdf(source.replace("Destination","#omMissingFunction()"),options);
+   }}
+  }),(e:any)=>e.line===4&&e.message.startsWith("Chapter 2 (file:///b.md)")&&e.message.includes("omMissingFunction"));
+ }finally{await runtime.dispose();}
+});

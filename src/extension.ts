@@ -1286,10 +1286,10 @@ async function showExportFailure(
   const line = typeof record.line === "number" ? record.line : undefined;
   const location = line === undefined ? "" : ` at line ${line + 1}`;
   const reason = exportErrorText(error);
-  const showSource = "Show Source";
+  const showSource = vscode.env.language==="zh-cn"?"显示源位置":"Show Source";
   const choice = await vscode.window.showErrorMessage(
     `one-markdown ${operation} failed${location}: ${reason}`,
-    showSource
+    ...line===undefined?[]:[showSource]
   );
   if (choice !== showSource || line === undefined) {
     return;

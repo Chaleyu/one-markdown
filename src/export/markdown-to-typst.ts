@@ -100,8 +100,16 @@ interface TableCell {
   readonly alignment: string;
 }
 
+export type SourceBlock={chapter:number;line:number;start:number;end:number};
+function lineCount(text:string){
+  let n=1;
+  for(let i=text.indexOf("\n");i>=0;i=text.indexOf("\n",i+1))n++;
+  return n;
+}
+
 export async function markdownToTypst(
-  options: MarkdownToTypstOptions
+  options: MarkdownToTypstOptions,
+  locations?:SourceBlock[]
 ): Promise<MarkdownToTypstResult> {
   const { source } = options;
   const chapters = [source, ...options.chapters ?? []];
@@ -145,6 +153,7 @@ export async function markdownToTypst(
     mathCounter: { value: 0 }
   };
   const bodies: string[] = [];
+  const maps:{body:number;blocks:SourceBlock[]}[]=[];
   const hash = createHash("sha256");
   const book = chapters.length > 1 ? new ChapterLinks() : undefined;
   // Build the index before rendering so forward links work as well as backlinks.
@@ -192,10 +201,16 @@ export async function markdownToTypst(
       imageCache: new Map()
     };
     try {
+      const blocks:SourceBlock[]=[];
       const body = await renderBlocks(tokens, 0, tokens.length, context, {
         availableWidthPt: markdownMathPageContentWidthPt(context.paper)
-      });
-      if(bodies.length&&bodies.at(-1)?.includes("#set page(flipped: true)"))bodies.push("#set page(flipped: false)");
+      },locations?{chapter:index,blocks}:undefined);
+      const previous=bodies.at(-1)??"";
+      const reset=[];
+      if(previous.includes("#set page(flipped: true)"))reset.push("flipped: false");
+      if(previous.includes("#set page(columns: 2)"))reset.push("columns: 1");
+      if(reset.length)bodies.push("#set page("+reset.join(", ")+")");
+      maps.push({body:bodies.length,blocks});
       bodies.push(targets ? `#metadata(none) <${targets.start}>\n\n${body}` : body);
     } catch (error) {
       if (chapters.length === 1 || !(error instanceof Error)) throw error;
@@ -204,7 +219,21 @@ export async function markdownToTypst(
     }
   }
   for (const chapter of chapters) await assertDocumentCurrent(chapter);
-  const typstSource = buildDocument(bodies.join("\n\n#pagebreak(weak: true)\n\n"), shared.paper,directory);
+  const separator="\n\n#pagebreak(weak: true)\n\n";
+  const combined=bodies.join(separator);
+  const typstSource = buildDocument(combined, shared.paper,directory);
+  if(locations){
+    let line=lineCount(typstSource.slice(0,typstSource.length-combined.length-1));
+    const starts=bodies.map(body=>{
+      const start=line;
+      line+=lineCount(body)+lineCount(separator)-2;
+      return start;
+    });
+    for(const map of maps){
+      const offset=starts[map.body]!+(book?2:0);
+      for(const block of map.blocks)locations.push({...block,start:block.start+offset,end:block.end+offset});
+    }
+  }
   return {
     typstSource,
     assets: shared.assets,
@@ -219,10 +248,23 @@ async function renderBlocks(
   start: number,
   end: number,
   context: BuilderContext,
-  layout: MarkdownLayout
+  layout: MarkdownLayout,
+  trace?:{chapter:number;blocks:SourceBlock[]}
 ): Promise<string> {
   const blocks: string[] = [];
+  let generated=0;
   let index = start;
+  function append(value:string){
+    if(!value)return;
+    const text=value.trim();
+    if(trace){
+      const line=tokens[index]?.map?.[0];
+      const end=generated+lineCount(text)-1;
+      if(line!==undefined)trace.blocks.push({chapter:trace.chapter,line,start:generated,end});
+      generated=end+2;
+    }
+    blocks.push(text);
+  }
   while (index < end) {
     const token = tokens[index];
     if (!token) {
@@ -237,13 +279,13 @@ async function renderBlocks(
       }
       const figureId=/^<a id="(om-(?:fig|tab)-\d+)"><\/a> \*\*(?:Figure|Table|图|表) \d+\*\*$/.exec(inline.content)?.[1];
       if(figureId && context.figures.has(figureId)){
-        blocks.push("#block(sticky: true)[#strong["+context.figures.get(figureId)+"]] <"+context.labelPrefix+figureId+">");
+        append("#block(sticky: true)[#strong["+context.figures.get(figureId)+"]] <"+context.labelPrefix+figureId+">");
         index+=3;
         continue;
       }
       const equation = context.equations.get(inline);
       if (equation) {
-        blocks.push(`#strong[(${equation.number})] <${context.labelPrefix}${equation.id}>`);
+        append(`#strong[(${equation.number})] <${context.labelPrefix}${equation.id}>`);
         index += 3;
         continue;
       }
@@ -259,7 +301,7 @@ async function renderBlocks(
         true,
         mathArea ? `${mathArea}.width` : undefined
       );
-      blocks.push(
+      append(
         mathArea
           ? renderMeasuredInlineLayout(rendered, mathArea)
           : rendered
@@ -284,7 +326,7 @@ async function renderBlocks(
         ? "mde-inline-heading-area"
         : undefined;
       if (level === 1 && token.level === 0 && context.paper.breakBeforeH1 && blocks.length) {
-        blocks.push("#pagebreak(weak: true)");
+        append("#pagebreak(weak: true)");
       }
       const label = token.level === 0 && line !== undefined ? context.targets?.headings.get(line) : undefined;
       const rendered = `${"=".repeat(level)} ${await renderInline(
@@ -295,7 +337,7 @@ async function renderBlocks(
         false,
         mathArea ? `${mathArea}.width` : undefined
       )}${label ? ` <${label}>` : ""}`;
-      blocks.push(
+      append(
         mathArea
           ? renderMeasuredInlineLayout(rendered, mathArea)
           : rendered
@@ -315,7 +357,7 @@ async function renderBlocks(
         token.type.replace("_open", "_close"),
         end
       );
-      blocks.push(
+      append(
         await renderList(
           tokens,
           index + 1,
@@ -347,7 +389,7 @@ async function renderBlocks(
           QUOTE_INSET_EM * context.paper.fontSizePt
         )
       );
-      blocks.push(`#quote(block: true)[\n${content.trim()}\n]`);
+      append(`#quote(block: true)[\n${content.trim()}\n]`);
       index = close + 1;
       continue;
     }
@@ -360,7 +402,7 @@ async function renderBlocks(
         TABLE_CLOSE,
         end
       );
-      blocks.push(await renderTable(
+      append(await renderTable(
         tokens,
         index + 1,
         close,
@@ -372,25 +414,25 @@ async function renderBlocks(
     }
 
     if (token.type === "fence") {
-      blocks.push(await renderFence(token, context));
+      append(await renderFence(token, context));
       index++;
       continue;
     }
 
     if (token.type === "code_block") {
-      blocks.push(renderCodeBlock(token.content, "", context.paper));
+      append(renderCodeBlock(token.content, "", context.paper));
       index++;
       continue;
     }
 
     if (token.type === "math_block") {
-      blocks.push(await renderMathBlock(token, context, layout));
+      append(await renderMathBlock(token, context, layout));
       index++;
       continue;
     }
 
     if (token.type === "hr") {
-      blocks.push(
+      append(
         `#line(length: 100%, stroke: 0.6pt + rgb(${quoteTypst(context.paper.border)}))`
       );
       index++;
@@ -400,15 +442,15 @@ async function renderBlocks(
     if (token.type === "html_block") {
       const columns=token.level===0&&/^<!-- columns: ([12]) -->$/.exec(token.content.trim());
       if(columns){
-        blocks.push("#set page(columns: "+columns[1]+")");
+        append("#set page(columns: "+columns[1]+")");
         index++;continue;
       }
       if(token.level===0&&/^<!-- (landscape|portrait) -->$/.test(token.content.trim())){
-        blocks.push("#set page(flipped: "+token.content.includes("landscape")+")");
+        append("#set page(flipped: "+token.content.includes("landscape")+")");
         index++;continue;
       }
       if(token.level===0 && token.content.trim()==="<!-- pagebreak -->"){
-        blocks.push("#pagebreak(weak: true)");
+        append("#pagebreak(weak: true)");
         index++;
         continue;
       }
@@ -420,7 +462,7 @@ async function renderBlocks(
         layout
       );
       if (details) {
-        blocks.push(details.html);
+        append(details.html);
         index = details.nextIndex;
         continue;
       }
