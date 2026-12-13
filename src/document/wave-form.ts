@@ -222,3 +222,33 @@ export function tableRegister(rows:string[][]){
   parseWaveForm(text);
   return "~~~wavedrom\n"+text+"\n~~~";
 }
+
+// Move a binary transition within the two adjacent runs.
+export function moveEdge(wave:string,from:number,to:number){
+  if(!/^[01][01.]*$/.test(wave)||from<1||to<1||from>=wave.length||to>=wave.length)return;
+  const state=(at:number)=>wave.slice(0,at+1).replace(/[.]+$/,"").slice(-1);
+  if(wave[from]==="."||state(from-1)===wave[from])return;
+  const a=Math.min(from,to),b=Math.max(from,to);
+  for(let i=a;i<=b;i++)if(i!==from&&wave[i]!==".")return;
+  return wave.slice(0,a)+(from<to?".".repeat(b-a)+wave[from]:wave[from]+".".repeat(b-a))+wave.slice(b+1);
+}
+
+export function timedClock(cycles:number,period:number,high:number,phase:number){
+  const clock=clockLane(cycles,period);
+  if(!Number.isFinite(phase)||Math.abs(phase)>100)throw Error("Invalid phase");
+  if(high===0)return {...clock,phase};
+  if(!Number.isInteger(period)||!Number.isInteger(high)||high<1||high>=period||cycles*period>2048)throw Error("Invalid duty cycle");
+  const pulse="1"+".".repeat(high-1)+"0"+".".repeat(period-high-1);
+  return {name:"clk",wave:pulse.repeat(cycles),period:1,phase};
+}
+
+export function protocolLanes(name:string){
+  switch(name){
+    case "SPI":return [{name:"CS_n",wave:"10.......1"},{name:"SCLK",wave:"0p.......0"},{name:"MOSI",wave:"x========x",data:"D7 D6 D5 D4 D3 D2 D1 D0"}];
+    case "I2C":return [{name:"SCL",wave:"1p........1"},{name:"SDA",wave:"0========01",data:"A6 A5 A4 A3 A2 A1 A0 W"}];
+    case "UART":return [{name:"TX",wave:"10========1",data:"D0 D1 D2 D3 D4 D5 D6 D7"}];
+    case "AXI":return [{name:"ACLK",wave:"p...."},{name:"WVALID",wave:"01..0"},{name:"WREADY",wave:"0..10"},{name:"WDATA",wave:"x=..x",data:"D0"}];
+    case "APB":return [{name:"PCLK",wave:"p..."},{name:"PSEL",wave:"01.0"},{name:"PENABLE",wave:"0.10"},{name:"PADDR",wave:"x=.x",data:"ADDR"}];
+    default:throw Error("Unknown protocol");
+  }
+}

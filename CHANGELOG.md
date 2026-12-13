@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.6.3 - 2026-12-13
+
+- Shift-drag binary edges, configure clock high time and phase and insert five protocol examples.
+
 ## 0.6.2 - 2026-12-13
 
 - Navigate visible cells, filter multiple columns, freeze headers and undo cell deltas.

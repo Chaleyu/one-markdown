@@ -1,5 +1,5 @@
 import { renderWaveDrom } from "../renderers/wavedrom";
-import { clockLane, busLane, laneTime, editPeriods, parseWaveForm, nextLogic, fieldRanges } from "../document/wave-form";
+import { timedClock, protocolLanes, moveEdge, busLane, laneTime, editPeriods, parseWaveForm, nextLogic, fieldRanges } from "../document/wave-form";
 declare function acquireVsCodeApi(): {postMessage(data: unknown): void};
 const host = acquireVsCodeApi();
 const apply = document.querySelector<HTMLButtonElement>("#apply")!;
@@ -20,7 +20,7 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
   function queuePreview() {
     apply.disabled = true;
     clearTimeout(timer);
-    if (!brush) timer = setTimeout(preview, 160);
+    if (!brush&&!edgeDrag) timer = setTimeout(preview, 160);
   }
   const controls = document.createElement("aside");
   const toolbar = document.createElement("nav");
@@ -61,7 +61,8 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
   const redo=tool("redo",zh?"重做":"Redo",()=>restore(1));
   let start=0, zoom=100;
   let brush:{input:HTMLInputElement;state:string;last:number}|undefined;
-  const finish=()=>{ if(brush){ brush=undefined; queuePreview(); } };
+  let edgeDrag:{input:HTMLInputElement;from:number;wave:string}|undefined;
+  const finish=()=>{if(edgeDrag){edgeDrag=undefined;preview();} if(brush){ brush=undefined; queuePreview(); } };
   window.addEventListener("pointerup",finish);
   window.addEventListener("pointercancel",finish);
   window.addEventListener("blur",finish);
@@ -94,8 +95,20 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
       try{rows.push(make());draw();}
       catch{document.querySelector("output")!.textContent=zh?"检查周期数、周期长度或总线值":"Check clock cycles, period or bus values";}
     }
-    toolbar.append(unit,cycles,period);
-    tool("clock",zh?"添加时钟":"Add clock",()=>appendLane(()=>clockLane(cycles.valueAsNumber,period.valueAsNumber)));
+    const high=document.createElement("input"),phase=document.createElement("input");
+    high.type=phase.type="number";high.value=phase.value="0";high.min="0";phase.step="any";
+    high.title=zh?"高电平长度，0 为标准时钟":"High ticks, 0 for standard clock";
+    phase.title=zh?"相位":"Phase";
+    toolbar.append(unit,cycles,period,high,phase);
+    const protocol=document.createElement("select");
+    for(const p of ["SPI","I2C","UART","AXI","APB"])protocol.add(new Option(p,p));
+    toolbar.append(protocol);
+    tool("protocol",zh?"追加协议示例":"Append protocol example",()=>{
+      const lanes=protocolLanes(protocol.value);
+      if(leaves().length+lanes.length>128)return;
+      rows.push([protocol.value,...lanes]);draw();
+    });
+    tool("clock",zh?"添加时钟":"Add clock",()=>appendLane(()=>timedClock(cycles.valueAsNumber,period.valueAsNumber,high.valueAsNumber,phase.valueAsNumber)));
     toolbar.append(bus);
     tool("bus",zh?"添加总线":"Add bus",()=>appendLane(()=>busLane(bus.value)));
     const search=document.createElement("input");
@@ -217,10 +230,23 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
           cell.onpointerdown=e=>{
             if(selecting)return;
             if(e.button!==0) return;
+            if(e.shiftKey){
+              if(moveEdge(input.value,j,j))edgeDrag={input,from:j,wave:input.value};
+              return;
+            }
             brush={input,state:nextLogic(Array.from(input.value)[j]!),last:j};
             paint(brush.state);
           };
+          cell.title=zh?"Shift 拖动二值跳变边沿":"Shift-drag a binary transition";
           cell.onpointerenter=e=>{
+            if(edgeDrag?.input===input&&e.buttons===1){
+              const next=moveEdge(edgeDrag.wave,edgeDrag.from,j);
+              if(next){
+                input.value=next;input.dispatchEvent(new Event("input"));
+                Array.from(line.querySelectorAll("button")).forEach((b,k)=>b.textContent=b.dataset.level=next[start+k]!);
+              }
+              return;
+            }
             if(brush?.input===input && e.buttons===1){
               paint(brush.state,brush.last);
               brush.last=j;

@@ -1,3 +1,4 @@
+import {renderWaveDrom} from "../src/renderers/wavedrom";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
@@ -539,4 +540,21 @@ test("register width survives sparse field table conversion",()=>{
   const rows=gridSnapshot(registerTable("{reg:[{bits:1}],config:{bits:32}}"),3)!.values;
   assert.equal(parseWaveForm(waveBody(tableRegister(rows),1)!.text).config.bits,32);
   rows[1]![6]="0";assert.throws(()=>tableRegister(rows));
+});
+
+import {moveEdge,timedClock,protocolLanes} from "../src/document/wave-form";
+test("shift binary edges without crossing another edge",()=>{
+  assert.equal(moveEdge("0.1..0",2,4),"0...10");
+  assert.equal(moveEdge("0.1..0",2,1),"01...0");
+  assert.equal(moveEdge("0.1..0",2,5),undefined);
+  assert.equal(moveEdge("0=1..0",2,3),undefined);
+});
+test("clock duty and phase",()=>{
+  assert.equal(timedClock(2,4,1,-1).wave,"10..10..");
+  assert.throws(()=>timedClock(2,4,4,0));
+});
+for(const p of ["SPI","I2C","UART","AXI","APB"])test(p+" timing example",()=>{
+  const text=JSON.stringify({signal:[[p,...protocolLanes(p)]]});
+  parseWaveForm(text);
+  assert.ok(renderWaveDrom(text,{idPrefix:"bus"}).ok);
 });
