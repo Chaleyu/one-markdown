@@ -1,3 +1,4 @@
+import { imagePrefix } from "../document/png";
 import path from "node:path";
 import { realpath } from "node:fs/promises";
 import * as vscode from "vscode";
@@ -42,7 +43,7 @@ export async function runResourceCommand(
       if (!inside(root, await realpath(document.uri.fsPath))) throw new Error(vscode.l10n.t("Document outside workspace."));
       if (action === "batch") {
         const prefix = await vscode.window.showInputBox({
-          prompt: vscode.l10n.t("Enter a filename prefix for numbered image copies"), value: "fig",
+          prompt: vscode.l10n.t("Enter a filename prefix for numbered image copies"), value: imagePrefix(vscode.workspace.getConfiguration("oneMarkdown", document.uri).get("images.prefix", "fig"), document.uri.fsPath),
           validateInput: name => validImagePrefix.test(name) ? undefined :
             vscode.l10n.t("Use letters, numbers, hyphens or underscores (1–48 characters).")
         });
@@ -184,7 +185,7 @@ async function organize(document: vscode.TextDocument, root: string, prefix?: st
   const source = document.getText();
   const file = document.uri.fsPath;
   const plan = await scan(vscode.l10n.t("Planning local image copies"), token =>
-    planImages(root, file, source, () => check(token), prefix));
+    planImages(root, file, source, () => check(token), prefix, vscode.workspace.getConfiguration("oneMarkdown", document.uri).get("images.compressPng", false)));
   const guard = () => {
     if (document.isClosed || document.version !== version) throw new Error(vscode.l10n.t("Document changed. Run the command again."));
   };

@@ -16,6 +16,7 @@ import { activeSourceEditor } from "./table-editing-service";
 
 export function registerWritingTools() {
   return vscode.Disposable.from(
+    vscode.commands.registerCommand("mde.images.manage", manageImages),
     writingStatus(),
     vscode.commands.registerCommand("mde.equations.check", () => navigateEquations(true)),
     vscode.commands.registerCommand("mde.equations.goTo", () => navigateEquations(false)),
@@ -355,4 +356,18 @@ function summarizeColumn() {
   void vscode.window.showInformationMessage(s ? vscode.l10n.t(
     "Count {0}, sum {1}, average {2}, min {3}, max {4}, skipped {5}",
     s.count, s.sum, s.mean, s.min, s.max, s.skipped) : vscode.l10n.t("Choose a numeric table column."));
+}
+
+async function manageImages() {
+  const editor = activeSourceEditor();
+  if (!editor) return;
+  const item = await vscode.window.showQuickPick([
+    {label: vscode.l10n.t("Copy and consolidate images"), command: "mde.images.organize"},
+    {label: vscode.l10n.t("Number and consolidate images"), command: "mde.images.batchName"},
+    {label: vscode.l10n.t("Review workspace images"), command: "mde.images.review"},
+    {label: vscode.l10n.t("Configure image copies"), command: "workbench.action.openSettings"}
+  ]);
+  if (item && activeSourceEditor() === editor) {
+    await vscode.commands.executeCommand(item.command, ...(item.command.startsWith("workbench.") ? ["oneMarkdown.images"] : []));
+  }
 }

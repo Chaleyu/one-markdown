@@ -3,7 +3,7 @@
   "displayName": "One Markdown",
   "icon": "media/icon.png",
   "description": "%description%",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "l10n": "./l10n",
   "publisher": "chale",
   "license": "MIT",
@@ -101,7 +101,8 @@
     "onCommand:mde.images.batchName",
     "onCommand:mde.equations.goTo",
     "onCommand:mde.equations.check",
-    "onCommand:mde.wavedrom.editForm"
+    "onCommand:mde.wavedrom.editForm",
+    "onCommand:mde.images.manage"
   ],
   "main": "./out/extension.cjs",
   "contributes": {
@@ -119,6 +120,12 @@
       "./out/preview.js"
     ],
     "commands": [
+      {
+        "command": "mde.images.manage",
+        "title": "%command.images.manage%",
+        "category": "One Markdown",
+        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
+      },
       {
         "command": "mde.wavedrom.editForm",
         "title": "%command.wavedrom.editForm%",
@@ -564,6 +571,10 @@
     ],
     "menus": {
       "commandPalette": [
+        {
+          "command": "mde.images.manage",
+          "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
+        },
         {
           "command": "mde.wavedrom.editForm",
           "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
@@ -1285,6 +1296,16 @@
           "type": "boolean",
           "default": false,
           "description": "%setting.writingStatus%"
+        },
+        "oneMarkdown.images.prefix": {
+          "type": "string",
+          "default": "fig",
+          "description": "%setting.images.prefix%"
+        },
+        "oneMarkdown.images.compressPng": {
+          "type": "boolean",
+          "default": false,
+          "description": "%setting.images.compressPng%"
         }
       }
     },

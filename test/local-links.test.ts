@@ -231,3 +231,26 @@ test("image failure rolls back only pristine new copies and checks all conflicts
   assert.equal(await readFile(b, "utf8"), "external change");
   assert.equal(await readFile(c, "utf8"), "c.png");
 });
+
+import { smallerPng, imagePrefix } from "../src/document/png";
+import { crc32, deflateSync, inflateSync } from "node:zlib";
+test("image prefix and lossless PNG copy preserve scanlines and skip corrupt input", async () => {
+  assert.equal(imagePrefix("{doc}-{date}", "图 表.md", new Date(2026, 8, 5)), "图-表-20260905");
+  const chunk = (name: string, data: Buffer) => {
+    const b = Buffer.alloc(data.length + 12);
+    b.writeUInt32BE(data.length);
+    b.write(name, 4);
+    data.copy(b, 8);
+    b.writeUInt32BE(crc32(b.subarray(4,-4)), b.length - 4);
+    return b;
+  };
+  const raw = Buffer.alloc(101 * 100);
+  const input = Buffer.concat([Buffer.from("89504e470d0a1a0a","hex"),
+    chunk("IHDR", Buffer.from("00000064000000640800000000","hex")),
+    chunk("IDAT", deflateSync(raw, {level:0})), chunk("IEND", Buffer.alloc(0))]);
+  const output = await smallerPng(input);
+  assert.ok(output.length < input.length);
+  assert.deepEqual(inflateSync(output.subarray(41, -16)), raw);
+  input[60] = 1;
+  assert.equal(await smallerPng(input), input);
+});

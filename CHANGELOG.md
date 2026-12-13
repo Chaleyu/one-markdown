@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.2.3 - 2026-12-13
+
+- Add an image action picker, document/date naming and optional lossless PNG recompression for organized copies. Keep original files intact.
+
 ## 0.2.2 - 2026-12-13
 
 - Reuse a short-lived analysis worker and cache the latest section index. Large section lookups and rename planning support cancellation.

@@ -127,5 +127,8 @@
   "setting.mde.export.cover": "Generate a PDF cover with the configured title and author.",
   "setting.mde.export.contents": "Insert a PDF contents page using the configured outline depth.",
   "setting.mde.export.breakBeforeH1": "Start each top-level H1 on a new PDF page.",
-  "setting.writingStatus": "Show writing statistics and task progress in the Markdown source status bar."
+  "setting.writingStatus": "Show writing statistics and task progress in the Markdown source status bar.",
+  "command.images.manage": "Manage Image Resources",
+  "setting.images.prefix": "Batch image prefix. Use {doc} and {date} for document name and local date.",
+  "setting.images.compressPng": "Losslessly recompress PNG copies when organizing images."
 }

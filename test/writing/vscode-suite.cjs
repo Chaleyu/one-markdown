@@ -5,6 +5,7 @@ const path = require("node:path");
 const vscode = require("vscode");
 
 const commandIds = [
+  "mde.images.manage",
   "mde.wavedrom.editForm",
   "mde.equations.check",
   "mde.equations.goTo",

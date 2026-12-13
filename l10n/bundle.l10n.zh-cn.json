@@ -185,5 +185,9 @@
   "Reviewing Markdown": "正在检查 Markdown 文档",
   "Counting Markdown": "正在统计 Markdown",
   "Image references were not updated. Check the assets folder.": "图片引用未更新，请检查 assets 目录。",
-  "Analyzing sections": "正在分析章节"
+  "Analyzing sections": "正在分析章节",
+  "Copy and consolidate images": "复制并合并图片",
+  "Number and consolidate images": "编号并合并图片",
+  "Review workspace images": "检查工作区图片",
+  "Configure image copies": "配置图片副本"
 }

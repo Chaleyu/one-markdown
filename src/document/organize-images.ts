@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { mkdir, realpath, open, lstat, unlink } from "node:fs/promises";
+import { smallerPng } from "./png";
 import path from "node:path";
 
 import { isSupportedImagePath } from "./image-insertion";
@@ -15,7 +16,7 @@ interface ImageCopy {
 export const validImagePrefix = /^[\p{L}\p{N}_-]{1,48}$/u;
 
 export async function planImages(
-  root: string, document: string, source: string, check: () => void, prefix?: string
+  root: string, document: string, source: string, check: () => void, prefix?: string, compress = false
 ) {
   check();
   if (prefix !== undefined && !validImagePrefix.test(prefix)) throw new Error("Invalid image prefix.");
@@ -41,9 +42,10 @@ export async function planImages(
     }
     let to = targets.get(file);
     if (!to) {
-      const data = await boundedFile(root, file, maxMediaBytes);
+      let data = await boundedFile(root, file, maxMediaBytes);
       bytes += data.length;
       if (bytes > 64 * 1024 * 1024) throw new Error("Image copies exceed 64 MiB.");
+      if (compress && /\.png$/i.test(file)) data = await smallerPng(data);
       const hash = createHash("sha256").update(data).digest("hex").slice(0, 20);
       const ext = path.extname(file).toLowerCase();
       const key = hash + ext;

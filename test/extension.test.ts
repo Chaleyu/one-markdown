@@ -28,6 +28,7 @@ test("contributes the expected commands and Markdown Editor menus", async () => 
   assert.deepEqual(
     manifest.contributes.commands.map(item => item.command),
     [
+      "mde.images.manage",
       "mde.wavedrom.editForm",
       "mde.equations.check",
       "mde.equations.goTo",
