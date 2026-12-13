@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.5.0 - 2026-12-13
+
+- Find tools in a grouped action picker with workspace recents. PDF export and preview require Tinymist or Typst CLI in a trusted workspace.
+
 ## 0.4.10 - 2026-12-13
 
 - Navigate PDF bookmarks and source headings in both directions. Enable mde.export.plainCover to restart page numbers after the cover.

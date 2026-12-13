@@ -46,7 +46,7 @@ The native visual Markdown Editor has separate controls for inserting diagram bl
 | Prepare a release | Review Before Export checks links, duplicate anchors, headings, tasks and more. Cycle through issues or repair a document link. Large reviews can be cancelled. |
 | Share | Choose `report`, `compact` or `custom` in `mde.export.preset` for PDF. Standalone HTML supports light and dark themes offline. |
 
-### One Markdown 4.0
+### One Markdown 5.0
 
 Use **Open One Markdown Actions** in the Markdown source editor context menu.
 Search by name or command ID. To pin actions and configure optional features,
@@ -103,7 +103,9 @@ start with these settings and adapt the example paths to your workspace.
   directory and chapter-relative numbering of managed captions. Use a standalone
   `<!-- pagebreak -->` between blocks for an explicit PDF page break.
 
-中文说明见 [0.4.0 使用与验收记录](docs/acceptance/release-0.4.0.md)。
+中文说明见 [0.5.0 使用与验收记录](docs/acceptance/release-0.5.0.md)。
+
+### Changes since 0.4.0
 
 - **0.4.1** Guard orphan captions, preserve WaveDrom trailing comments and update explicit self links. PDF export now uses Tinymist or Typst CLI.
 
@@ -124,6 +126,8 @@ start with these settings and adapt the example paths to your workspace.
 - **0.4.9** Number figures, tables and equations together, insert equation links from the reference picker and navigate a document report.
 
 - **0.4.10** Navigate PDF bookmarks and source headings in both directions. Enable mde.export.plainCover to restart page numbers after the cover.
+
+- **0.5.0** Find tools in a grouped action picker with workspace recents. PDF export and preview require Tinymist or Typst CLI in a trusted workspace.
 
 ## Versioning
 
@@ -739,15 +743,15 @@ The extension ID is `chale.one-markdown`. If you installed the earlier
 duplicate commands. Update any `editor.defaultFormatter` entries using the old ID.
 
 The packaged extension is written to
-`dist/one-markdown-0.4.10.vsix`. Install it with:
+`dist/one-markdown-0.5.0.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.4.10.vsix
+code --install-extension dist/one-markdown-0.5.0.vsix
 ```
 
 `pnpm package` keeps only the current candidate in `dist`: after a successful
 package it removes older `one-markdown-*.vsix` and checksum files and writes a
-fresh `<name>-<version>.vsix.sha256`. Current version: 0.4.10. Historical package hashes in project
+fresh `<name>-<version>.vsix.sha256`. Current version: 0.5.0. Historical package hashes in project
 reports remain as evidence, but old VSIX files are no longer retained.
 
 ## Scope

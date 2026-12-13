@@ -630,3 +630,26 @@ test("technical numbering reaches a fixed point for captions and equations",()=>
   assert.deepEqual(technicalReport(numbered,false),[]);
   assert.doesNotMatch(numbered,/(?<!\r)\n/);
 });
+
+for(const eol of ["\n","\r\n"])for(const filename of ["doc.md","two words.md","中文.md","a#b.md"])
+for(const prefix of ["","./","sub/../"])for(const query of ["","?view=raw"]){
+  test("self reference preserves "+JSON.stringify({eol,filename,prefix,query}),()=>{
+    const target=prefix+encodeURIComponent(filename)+query;
+    const body=["# A","","[here]("+target+"#a) [other](other.md#a)","","`[literal](#a)`"].join(eol);
+    const plan=renameHeading(body,0,"Next",undefined,"/docs/"+filename);
+    assert.ok(plan);
+    assert.equal(applyReplacementEdits(body,plan),body.replace("# A","# Next").replace("#a)","#next)"));
+  });
+}
+
+for(const eol of ["\n","\r\n"])for(const chinese of [false,true])
+for(const blank of [1,2,3,5])for(const block of ["![alt](a.png)","| A | B |\n|---|---|\n| a | b |","~~~mermaid\ngraph LR\nA-->B\n~~~","~~~wavedrom\n{signal:[]}\n~~~"]){
+  test("caption idempotence "+JSON.stringify({eol,chinese,blank,block}),()=>{
+    const source=block.replaceAll("\n",eol)+eol;
+    const numbered=applyReplacementEdits(source,figurePlan(source,chinese).edits);
+    const spaced=numbered.replace(eol+eol,eol.repeat(blank+1));
+    assert.equal(figurePlan(spaced,chinese).existing.length,1);
+    assert.deepEqual(figurePlan(spaced,chinese).edits,[]);
+    assert.throws(()=>figurePlan(spaced.replace(eol,eol+"text"+eol),chinese),/caption/i);
+  });
+}

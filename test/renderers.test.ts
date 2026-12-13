@@ -485,3 +485,14 @@ test("period edits retain nodes and reject partial or destructive writes",()=>{
   assert.deepEqual(editPeriods(lanes,2,2,"paste",["10","01"]),[{wave:"0110"},{wave:"x301"}]);
   assert.equal(lanes[0]!.wave,"01..");
 });
+
+for(const start of [0,1,3,7,63,64,127,128])for(const width of [1,2,3,8,32,64]){
+  test("wave cycle round trip at "+start+" width "+width,()=>{
+    const lanes=[{wave:"01..".repeat(32),node:".".repeat(127)+"a"},{wave:"x3..".repeat(32),data:["one"]}];
+    const inserted=editPeriods(lanes,start,width,"insert")!;
+    assert.equal(inserted[0]!.wave.length,128+width);
+    const restored=editPeriods(inserted,start,width,"delete")!;
+    assert.equal(restored[0]!.node,lanes[0]!.node);
+    assert.deepEqual(restored.map(row=>row.wave),lanes.map(row=>row.wave));
+  });
+}

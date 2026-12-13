@@ -4,6 +4,15 @@ Updated: 2026-12-13 (Asia/Shanghai)
 
 See [0.1.0 verification](acceptance/release-0.1.0.md) for the offline Linux host results, macOS focus issue and remaining desktop checks.
 
+## 0.5.0 verification
+
+The native PDF backends are Tinymist and the Typst CLI. The packaged extension
+passed the offline Linux arm64 VS Code 1.147.0 and 1.150.0 writing suites.
+Isolated macOS checks covered 96 Chinese command titles, pinned actions, link
+repair and preview panels. The 115-page PDF fixture passed 35 checks including
+cancellation and timeout recovery. See the [0.5.0 guide](acceptance/release-0.5.0.md)
+for host requirements, workflow limits and remaining desktop checks.
+
 ## 0.4.0 verification
 
 The packaged build was exercised in offline Linux arm64 VS Code 1.147.0
@@ -125,6 +134,8 @@ checks 100 repeated images interleaved with literal examples and preserved
 titles. It also checks that the 101st image triggers the existing input limit.
 
 ## Local package evidence
+
+- **0.5.0** · One Markdown (`chale.one-markdown`) · 609 tests and 12 supplementary checks passed · SHA-256 `24994fad5391720862369aab280d3afac32ce890f0e8e6f43b1a18a1e366b679`
 
 - **0.4.0** · One Markdown (`chale.one-markdown`) · 435 tests passed · SHA-256 `3ba7688d5fdefb0b2a7c77a66f8723e0f6d02ed32bf10c91250cde6c77d7a2b2`
 
@@ -259,7 +270,7 @@ same selection. This covers the source editor only.
 
 ## Current baseline
 
-The current version is **0.4.10**, targeting **VS Code 1.147** and later.
+The current version is **0.5.0**, targeting **VS Code 1.147** and later.
 The project keeps `@types/vscode` **1.146.0** as a conservative API check.
 The registry skipped 1.147 through 1.149. The 1.150 types can expose newer
 APIs that are unavailable on the minimum host.

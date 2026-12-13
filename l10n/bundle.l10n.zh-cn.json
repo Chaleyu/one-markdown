@@ -218,7 +218,6 @@
   "Writing and review": "写作与检查",
   "Headings and workspace": "标题与工作区",
   "Tables": "表格",
-  "Images and diagrams": "图片与图表",
   "Equations and references": "公式与引用",
   "Editing and formatting": "编辑与格式化",
   "Export and themes": "导出与主题",
@@ -269,5 +268,9 @@
   "No applicable hints. Limit 256 Ki characters.": "未发现可用提示。最多检查 256 Ki 字符。",
   "Apply selected fixes": "应用选中的修复",
   "No document issues found.": "未发现文档问题。",
-  "Document report · {0} findings": "文档报告 · {0} 项"
+  "Document report · {0} findings": "文档报告 · {0} 项",
+  "Recent actions": "最近操作",
+  "Waveforms and diagrams": "波形与图表",
+  "Image resources": "图片资源",
+  "Technical publishing": "技术文档"
 }
