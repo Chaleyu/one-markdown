@@ -35,3 +35,19 @@ export class CatalogCache {
     return value;
   }
 }
+
+import { localTarget } from "./local-links";
+export type RecordEntry = {file:string;entry:ReturnType<typeof catalogEntry>};
+export function outline(root:string, records:RecordEntry[], target?:string) {
+  const tasks:{file:string;line:number;label:string}[] = [];
+  const backlinks:{file:string;line:number;label:string}[] = [];
+  for (const {file,entry} of records) {
+    for (const t of entry.tasks) if (!t.done) tasks.push({file,line:t.line,label:t.text});
+    if (file !== target && target) {
+      for (const link of entry.links) {
+        if (!link.image && localTarget(file,root,link) === target) backlinks.push({file,line:link.line,label:link.href});
+      }
+    }
+  }
+  return {tasks,backlinks};
+}

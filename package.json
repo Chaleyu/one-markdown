@@ -3,7 +3,7 @@
   "displayName": "One Markdown",
   "icon": "media/icon.png",
   "description": "%description%",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "l10n": "./l10n",
   "publisher": "chale",
   "license": "MIT",
@@ -113,7 +113,8 @@
     "onCommand:mde.writing.chapters",
     "onCommand:mde.writing.captions",
     "onCommand:mde.writing.crossReference",
-    "onCommand:mde.actions"
+    "onCommand:mde.actions",
+    "onView:oneMarkdown.outline"
   ],
   "main": "./out/extension.cjs",
   "contributes": {
@@ -1722,7 +1723,17 @@
           "minHeight": 180
         }
       }
-    ]
+    ],
+    "views": {
+      "explorer": [
+        {
+          "id": "oneMarkdown.outline",
+          "name": "One Markdown",
+          "visibility": "collapsed",
+          "when": "isWorkspaceTrusted"
+        }
+      ]
+    }
   },
   "scripts": {
     "clean": "node scripts/build.mjs --clean",

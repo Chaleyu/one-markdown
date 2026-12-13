@@ -216,3 +216,5 @@ async function organize(document: vscode.TextDocument, root: string, prefix?: st
     }
   });
 }
+
+export { scanWorkspace } from "./workspace-index";

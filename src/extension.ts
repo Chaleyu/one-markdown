@@ -120,6 +120,8 @@ const pdfExportService = new PdfExportService({
   }
 });
 
+import { registerExplorer } from "./extension/explorer";
+
 export function activate(context: vscode.ExtensionContext): MdeExtensionApi {
   const runResourceCommand: typeof import("./extension/resource-commands").runResourceCommand =
     (document, action) => {
@@ -134,6 +136,7 @@ export function activate(context: vscode.ExtensionContext): MdeExtensionApi {
 
   context.subscriptions.push(
     markdownlintHost,
+    registerExplorer(context),
     registerWaveInput(context),
     vscode.commands.registerCommand("mde.wavedrom.editForm", () => editWaveForm(context)),
     registerWritingTools(context),

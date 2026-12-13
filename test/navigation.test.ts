@@ -570,3 +570,13 @@ test("catalog reuses exact content and evicts changed or least recently used fil
     assert.deepEqual((await once(worker,"message"))[0],catalogEntry(text));
   } finally {await worker.terminate();}
 });
+
+import { outline } from "../src/document/catalog";
+test("workspace outline ignores finished tasks, self references and literal links",()=>{
+  const root = path.resolve("docs"), a = path.join(root,"a.md"), b = path.join(root,"b.md");
+  const index = outline(root,[{file:a,entry:catalogEntry("[me](a.md)\n\n- [X] done")},
+    {file:b,entry:catalogEntry("- [ ] pending\n\n[go](a.md#top) `[literal](a.md)`")}],a);
+  assert.deepEqual(index.backlinks,[{file:b,line:2,label:"a.md#top"}]);
+  assert.equal(index.tasks.length,1);
+  assert.equal(index.tasks[0]!.file,b);
+});
