@@ -139,6 +139,14 @@ const buildResults = await Promise.all([
   }),
   build({
     ...sharedOptions,
+    entryPoints: ["src/document/writing-worker.ts"],
+    plugins: [lazyHtmlParser],
+    format: "cjs",
+    outfile: path.join(outputDirectory, "writing-worker.cjs"),
+    platform: "node"
+  }),
+  build({
+    ...sharedOptions,
     entryPoints: ["src/extension/resource-commands.ts"],
     plugins: [lazyHtmlParser],
     external: ["vscode"],

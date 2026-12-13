@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.1.22 - 2026-12-13
+
+- Large export reviews run in a cancellable worker. Live statistics reuse a single parse, cache by document version and update individual checkbox edits incrementally. Structural edits trigger a fresh scan.
+
 ## 0.1.21 - 2026-12-13
 
 - Enable oneMarkdown.writingStatus for live word counts, estimated reading time and task progress in the source editor. Click the status item for selection statistics. Automatic updates are limited to 512 Ki characters.

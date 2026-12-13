@@ -1,3 +1,4 @@
+import { analyze } from "./writing-worker";
 import { writingStatus } from "./writing-status";
 import { navigateEquations } from "./equations";
 import { spreadsheetFile } from "./spreadsheet";
@@ -213,8 +214,21 @@ async function preflight(next: boolean) {
   };
   const key = JSON.stringify(options);
   const cached = reviewCache.get(document);
-  const items = cached?.version === version && cached.options === key
-    ? cached.items : reviewBeforeExport(document.getText(), options);
+  let items = cached?.version === version && cached.options === key ? cached.items : undefined;
+  if (!items) {
+    const source = document.getText();
+    try {
+      items = source.length < 65536 ? reviewBeforeExport(source, options) :
+        await vscode.window.withProgress({
+          location: vscode.ProgressLocation.Notification,
+          title: vscode.l10n.t("Reviewing Markdown"), cancellable: true
+        }, (_, token) => analyze("review", source, token, options));
+    } catch (error) {
+      if (!(error instanceof vscode.CancellationError)) void vscode.window.showWarningMessage(String(error));
+      return;
+    }
+    if (!current(editor, version)) return;
+  }
   reviewCache.set(document, { version, options: key, items });
   if (!items.length) {
     void vscode.window.showInformationMessage(vscode.l10n.t("No export review items found."));

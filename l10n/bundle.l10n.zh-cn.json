@@ -181,5 +181,7 @@
   "Choose a local .csv or .tsv file.": "请选择本地 CSV 或 TSV 文件。",
   "File exceeds 2 MiB.": "文件超过 2 MiB。",
   "Choose a new filename. The existing file was not overwritten.": "请选择新的文件名。已有文件未被覆盖。",
-  "Exported table to {0}": "表格已导出到 {0}"
+  "Exported table to {0}": "表格已导出到 {0}",
+  "Writing analysis timed out.": "写作分析超时。",
+  "Reviewing Markdown": "正在检查 Markdown 文档"
 }

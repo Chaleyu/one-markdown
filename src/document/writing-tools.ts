@@ -28,12 +28,11 @@ function tokensFor(source: string) {
 }
 
 // Count Han characters individually and keep Latin contractions together.
-export function writingStats(source: string) {
+export function writingStats(source: string, tokens = proseTokens(source)) {
   let headings = 0;
   let tables = 0;
   let fences = 0;
   const fragments: string[] = [];
-  const tokens = proseTokens(source);
   for (const [index, token] of tokens.entries()) {
     if (token.type === "heading_open") headings++;
     if (token.type === "table_open") tables++;
@@ -241,7 +240,26 @@ export function brokenDocumentLinks(
   return { links, issues, targets: anchors.targets };
 }
 
+export function writingSnapshot(source: string) {
+  const tokens = proseTokens(source);
+  const tasks = tasksFromTokens(source, tokens);
+  const markers = new Map(tasks.map(task => [task.line, { column: task.column, done: task.done }]));
+  return { markers, stats: { ...writingStats(source, tokens), total: tasks.length,
+    completed: tasks.filter(task => task.done).length } };
+}
+
 export function writingSummary(source: string) {
-  const tasks = documentTasks(source);
-  return { ...writingStats(source), total: tasks.length, completed: tasks.filter(task => task.done).length };
+  return writingSnapshot(source).stats;
+}
+
+// A single checkbox character cannot change surrounding Markdown blocks.
+// All other edits invalidate the snapshot, including line insertions.
+export function updateCheckbox(snapshot: ReturnType<typeof writingSnapshot>,
+  line: number, column: number, removed: number, text: string) {
+  const marker = snapshot.markers.get(line);
+  if (!marker || column !== marker.column || removed !== 1 || !/^[ xX]$/.test(text)) return false;
+  const done = text !== " ";
+  snapshot.stats.completed += Number(done) - Number(marker.done);
+  marker.done = done;
+  return true;
 }

@@ -483,3 +483,28 @@ test("writing status combines prose counts with actual task progress", () => {
   const s = writingSummary("标题\n\n- [X] done\n- [ ] later\n\n~~~\n- [ ] ignore\n~~~");
   assert.deepEqual([s.han, s.words, s.total, s.completed], [2, 2, 2, 1]);
 });
+
+import { writingSnapshot, updateCheckbox } from "../src/document/writing-tools";
+import { Worker } from "node:worker_threads";
+import { once } from "node:events";
+import path from "node:path";
+
+test("incremental checkbox changes agree with full statistics and reject structural edits", () => {
+  const src = "- [ ] first\n- [x] second";
+  const snapshot = writingSnapshot(src);
+  assert.ok(updateCheckbox(snapshot, 0, 3, 1, "X"));
+  assert.deepEqual(snapshot.stats, writingSummary(src.replace("[ ]", "[X]")));
+  assert.equal(updateCheckbox(snapshot, 0, 2, 1, " "), false);
+  assert.equal(updateCheckbox(snapshot, 0, 3, 1, "\n"), false);
+});
+
+test("offline writing worker returns the same review and task map on long input", async () => {
+  const source = "# Title\n\n" + "ordinary words\n".repeat(5000) + "\n- [ ] pending\n\n<a id='ok'></a>\n\n[a](#ok) [b](#bad)";
+  for (const action of ["review", "summary"]) {
+    const worker = new Worker(path.resolve("out/writing-worker.cjs"), {workerData: {source, action}});
+    try {
+      const [result] = await once(worker, "message");
+      assert.deepEqual(result, action === "review" ? reviewBeforeExport(source) : writingSnapshot(source));
+    } finally { await worker.terminate(); }
+  }
+});
