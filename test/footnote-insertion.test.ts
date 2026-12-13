@@ -40,3 +40,11 @@ test("preserves the established layout when EOF already has a newline", () => {
   assert.equal(result.text, "Text.\n\n[^note]\n[^note]: \n");
   assert.equal(result.edits.length, 1);
 });
+
+test("a new footnote cannot silently capture an unresolved reference", () => {
+  const source = "text[^Note] remaining";
+  const result = insertFootnote(source, 4);
+  assert.equal(result.label, "note-2");
+  assert.match(result.text, /text\[\^note-2\]\[\^Note\]/);
+  assert.equal(insertFootnote("", 0, "x".repeat(31) + " y").label, "x".repeat(31));
+});

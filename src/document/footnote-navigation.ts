@@ -1,7 +1,8 @@
 import { createMathInlineRule, installMathBlockRule } from "./markdown-math-block";
+import { blankFrontMatterLines, findFrontMatterRange } from "./frontmatter";
 import MarkdownIt from "markdown-it";
 
-import type { ReplacementEdit } from "./text-lines";
+import { splitTextLines, type TextLine as SourceLine, type ReplacementEdit } from "./text-lines";
 
 export type FootnoteOccurrenceKind = "reference" | "definition";
 
@@ -55,22 +56,9 @@ export type FootnoteRenamePlanResult =
       readonly message: string;
     };
 
-interface SourceLine {
-  readonly number: number;
-  readonly start: number;
-  readonly contentEnd: number;
-  readonly end: number;
-  readonly content: string;
-}
-
 interface MaskedRange {
   readonly start: number;
   readonly end: number;
-}
-
-interface InlineCodeRange extends MaskedRange {
-  readonly closeStart: number;
-  readonly closed: boolean;
 }
 
 const markdownParser = new MarkdownIt({ html: true });
@@ -81,12 +69,11 @@ export function inspectFootnotes(source: string): FootnoteIndex {
   if (typeof source !== "string") {
     throw new TypeError("Markdown source must be a string.");
   }
-  const lines = splitLines(source);
+  if (!source.includes("[^")) return { source, references: [], definitions: [] };
+  const lines = splitTextLines(source);
   const masked = collectMaskedRanges(source, lines);
-  const definitions = collectDefinitions(source, lines, masked);
-  const definitionStarts = new Set(
-    definitions.map(definition => definition.start)
-  );
+  const definitions = collectDefinitions(lines, masked);
+  let definitionIndex = 0;
   const references: FootnoteOccurrence[] = [];
 
   let line = 0;
@@ -96,8 +83,9 @@ export function inspectFootnotes(source: string): FootnoteIndex {
     }
     const start = match.index;
     const end = start + match[0].length;
+    while (definitions[definitionIndex] && definitions[definitionIndex]!.start < start) definitionIndex++;
     if (
-      definitionStarts.has(start) ||
+      definitions[definitionIndex]?.start === start ||
       isEscaped(source, start) ||
       isImageOrReferenceLabel(source, start) ||
       intersectsMaskedRange(start, end, masked)
@@ -127,11 +115,11 @@ export function findFootnoteAt(
   index: FootnoteIndex,
   offset: number
 ): FootnoteOccurrence | undefined {
-  return [...index.references, ...index.definitions]
-    .sort((left, right) => left.start - right.start)
-    .find(occurrence =>
-      occurrence.start <= offset && offset <= occurrence.end
-    );
+  const contains = (item: FootnoteOccurrence) => item.start <= offset && offset <= item.end;
+  const reference = index.references.find(contains);
+  const definition = index.definitions.find(contains);
+  if (!reference || (definition && definition.start < reference.start)) return definition;
+  return reference;
 }
 
 export function findFootnoteDefinition(
@@ -264,12 +252,12 @@ export function planFootnoteRename(
 }
 
 function collectDefinitions(
-  source: string,
   lines: readonly SourceLine[],
   masked: readonly MaskedRange[]
 ): FootnoteOccurrence[] {
   const definitions: FootnoteOccurrence[] = [];
-  for (const line of lines) {
+  for (const [number, line] of lines.entries()) {
+    if (!line.content.includes("[^")) continue;
     const definition = footnoteDefinitionAtLineStart(line.content);
     if (!definition) {
       continue;
@@ -286,7 +274,7 @@ function collectDefinitions(
       end,
       labelStart: start + 2,
       labelEnd: start + 2 + definition.label.length,
-      line: line.number
+      line: number
     });
   }
   return definitions;
@@ -335,20 +323,12 @@ function collectMaskedRanges(
   lines: readonly SourceLine[]
 ): MaskedRange[] {
   const ranges: MaskedRange[] = [];
-  const frontMatterEnd = findFrontMatterEndLine(lines);
-  if (frontMatterEnd !== undefined) {
-    const closing = lines[frontMatterEnd];
-    if (closing) {
-      ranges.push({
-        start: 0,
-        end: closing.contentEnd
-      });
-    }
-  }
+  const header = findFrontMatterRange(source);
+  if (header) ranges.push({ start: 0, end: header.endOffset });
 
   let tokens: ReturnType<MarkdownIt["parse"]>;
   try {
-    tokens = markdownParser.parse(source, {});
+    tokens = markdownParser.parse(header ? blankFrontMatterLines(source) : source, {});
   } catch {
     tokens = [];
   }
@@ -374,8 +354,7 @@ function collectMaskedRanges(
     }
   }
 
-  const inlineCode = collectInlineCodeRanges(source, ranges);
-  ranges.push(...inlineCode);
+  for (const span of collectInlineCodeRanges(source, ranges)) ranges.push(span);
   if (source.includes("$")) {
     for (const line of lines) {
       if (!line.content.includes("$") || !line.content.includes("[^")) continue;
@@ -393,42 +372,40 @@ function collectMaskedRanges(
       }
     }
   }
-  ranges.push(...collectInlineHtmlRanges(source, lines, ranges));
-  ranges.push(...collectLinkDestinationRanges(source, lines, ranges));
-  ranges.push(...collectAutolinkRanges(source, lines, ranges));
-  return ranges.sort((left, right) =>
-    left.start - right.start || left.end - right.end
-  );
+  if (source.includes("<")) {
+    for (const span of collectInlineHtmlRanges(source, ranges)) ranges.push(span);
+  }
+  if (source.includes("](")) {
+    for (const span of collectLinkDestinationRanges(lines, ranges)) ranges.push(span);
+  }
+  if (source.includes("<")) {
+    for (const span of collectAutolinkRanges(source, ranges)) ranges.push(span);
+  }
+  return ranges;
 }
 
 function collectInlineCodeRanges(
   source: string,
   blocks: readonly MaskedRange[]
-): InlineCodeRange[] {
-  const ranges: InlineCodeRange[] = [];
+): MaskedRange[] {
+  const ranges: MaskedRange[] = [];
   let offset = 0;
-  while (offset < source.length) {
-    if (
-      source[offset] !== "`" ||
-      isEscaped(source, offset) ||
-      pointInMaskedRange(offset, blocks)
-    ) {
-      offset += 1;
+  while ((offset = source.indexOf("`", offset)) >= 0) {
+    if (isEscaped(source, offset) || pointInMaskedRange(offset, blocks)) {
+      offset++;
       continue;
     }
     const markerLength = runLength(source, offset, "`");
     let search = offset + markerLength;
     let closeStart = -1;
-    while (search < source.length) {
-      if (pointInMaskedRange(search, blocks)) {
-        const containing = blocks.find(range =>
-          range.start <= search && search < range.end
-        );
-        search = containing ? Math.max(search + 1, containing.end) : search + 1;
+    while ((search = source.indexOf("`", search)) >= 0) {
+      const containing = blocks.find(range => range.start <= search && search < range.end);
+      if (containing) {
+        search = containing.end;
         continue;
       }
-      if (source[search] !== "`" || isEscaped(source, search)) {
-        search += 1;
+      if (isEscaped(source, search)) {
+        search++;
         continue;
       }
       const candidateLength = runLength(source, search, "`");
@@ -442,9 +419,7 @@ function collectInlineCodeRanges(
       const lineEnd = source.indexOf("\n", offset);
       ranges.push({
         start: offset,
-        end: lineEnd < 0 ? source.length : lineEnd,
-        closeStart: lineEnd < 0 ? source.length : lineEnd,
-        closed: false
+        end: lineEnd < 0 ? source.length : lineEnd
       });
       offset = Math.max(offset + markerLength, lineEnd < 0
         ? source.length
@@ -454,9 +429,7 @@ function collectInlineCodeRanges(
     const end = closeStart + markerLength;
     ranges.push({
       start: offset,
-      end,
-      closeStart,
-      closed: true
+      end
     });
     offset = end;
   }
@@ -465,7 +438,6 @@ function collectInlineCodeRanges(
 
 function collectInlineHtmlRanges(
   source: string,
-  lines: readonly SourceLine[],
   blocks: readonly MaskedRange[]
 ): MaskedRange[] {
   const ranges: MaskedRange[] = [];
@@ -489,9 +461,9 @@ function collectInlineHtmlRanges(
   let commentStart = source.indexOf("<!--");
   while (commentStart >= 0) {
     const commentEnd = source.indexOf("-->", commentStart + 4);
-    const end = commentEnd < 0
-      ? (lines[countLinesBefore(source, commentStart)]?.contentEnd ?? source.length)
-      : commentEnd + 3;
+    const newline = commentEnd < 0 ? source.indexOf("\n", commentStart) : -1;
+    const end = commentEnd >= 0 ? commentEnd + 3 : newline < 0 ? source.length
+      : newline - Number(source[newline - 1] === "\r");
     if (!intersectsMaskedRange(commentStart, end, blocks)) {
       ranges.push({ start: commentStart, end });
     }
@@ -503,7 +475,6 @@ function collectInlineHtmlRanges(
 }
 
 function collectLinkDestinationRanges(
-  source: string,
   lines: readonly SourceLine[],
   blocks: readonly MaskedRange[]
 ): MaskedRange[] {
@@ -539,7 +510,6 @@ function collectLinkDestinationRanges(
 
 function collectAutolinkRanges(
   source: string,
-  lines: readonly SourceLine[],
   blocks: readonly MaskedRange[]
 ): MaskedRange[] {
   const ranges: MaskedRange[] = [];
@@ -551,8 +521,7 @@ function collectAutolinkRanges(
         match.index,
         match.index + match[0].length,
         blocks
-      ) &&
-      lines.length > 0
+      )
     ) {
       ranges.push({
         start: match.index,
@@ -594,71 +563,6 @@ function isValidLabel(label: string): boolean {
   return /^[^\]\s]+$/u.test(label);
 }
 
-function findFrontMatterEndLine(
-  lines: readonly SourceLine[]
-): number | undefined {
-  if (lines[0]?.content.trim() !== "---") {
-    return undefined;
-  }
-  for (let index = 1; index < lines.length; index += 1) {
-    if (lines[index]?.content.trim() === "---") {
-      return index;
-    }
-  }
-  return undefined;
-}
-
-function splitLines(source: string): SourceLine[] {
-  const lines: SourceLine[] = [];
-  let start = 0;
-  let number = 0;
-  if (source.length === 0) {
-    return [{
-      number: 0,
-      start: 0,
-      contentEnd: 0,
-      end: 0,
-      content: ""
-    }];
-  }
-  while (start < source.length) {
-    const newline = source.indexOf("\n", start);
-    if (newline < 0) {
-      lines.push({
-        number,
-        start,
-        contentEnd: source.length,
-        end: source.length,
-        content: source.slice(start)
-      });
-      break;
-    }
-    const contentEnd =
-      newline > start && source[newline - 1] === "\r"
-        ? newline - 1
-        : newline;
-    lines.push({
-      number,
-      start,
-      contentEnd,
-      end: newline + 1,
-      content: source.slice(start, contentEnd)
-    });
-    start = newline + 1;
-    number += 1;
-  }
-  if (source.endsWith("\n")) {
-    lines.push({
-      number,
-      start: source.length,
-      contentEnd: source.length,
-      end: source.length,
-      content: ""
-    });
-  }
-  return lines;
-}
-
 function intersectsMaskedRange(
   start: number,
   end: number,
@@ -686,16 +590,6 @@ function isEscaped(source: string, offset: number): boolean {
   return backslashes % 2 === 1;
 }
 
-function countLinesBefore(source: string, offset: number): number {
-  let count = 0;
-  for (let index = 0; index < offset; index += 1) {
-    if (source[index] === "\n") {
-      count += 1;
-    }
-  }
-  return count;
-}
-
 function runLength(
   source: string,
   start: number,
@@ -714,7 +608,8 @@ function findBalancedParenthesis(
 ): number {
   let depth = 0;
   for (let index = openIndex; index < source.length; index += 1) {
-    if (isEscaped(source, index)) {
+    if (source[index] === "\\") {
+      index++;
       continue;
     }
     if (source[index] === "(") {

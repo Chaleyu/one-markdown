@@ -56,23 +56,21 @@ export function insertFootnote(
     });
   }
 
-  let text = content;
-  for (const edit of [...edits].sort((left, right) => right.start - left.start)) {
-    text = text.slice(0, edit.start) + edit.newText + text.slice(edit.end);
-  }
+  const text = content.slice(0, referenceOffset) + edits[0]!.newText +
+    content.slice(referenceOffset) + (edits[1]?.newText ?? "");
   return { label, edits, text };
 }
 
 function uniqueLabel(content: string, base: string): string {
   const existing = new Set<string>();
-  for (const match of content.matchAll(/\[\^([^\]\s]+)\]:/g)) {
+  for (const match of content.matchAll(/\[\^([^\]\s]+)\]/g)) {
     if (match[1]) {
       existing.add(match[1].toLocaleLowerCase());
     }
   }
   let candidate = base;
   let suffix = 2;
-  while (existing.has(candidate.toLocaleLowerCase())) {
+  while (existing.has(candidate)) {
     candidate = `${base}-${suffix++}`;
   }
   return candidate;
@@ -83,7 +81,8 @@ function asciiLabel(value: string): string {
     .normalize("NFKD")
     .toLocaleLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 32);
+    .replace(/^-/, "")
+    .slice(0, 32)
+    .replace(/-$/, "");
   return label || "note";
 }

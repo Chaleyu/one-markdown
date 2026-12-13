@@ -247,3 +247,10 @@ test("indexes thousands of footnotes with exact CRLF lines while excluding math"
   assert.equal(index.references.length, 4000);
   assert.equal(index.references.at(-1)?.line, 4000);
 });
+
+test("YAML fences cannot hide body footnotes after the ellipsis delimiter", () => {
+  const source = "---\r\n~~~\r\n[^hidden]: metadata\r\n...\r\nbody[^ok]\r\n\r\n[^ok]: definition";
+  const index = inspectFootnotes(source);
+  assert.deepEqual(index.references.map(x => x.line), [4]);
+  assert.deepEqual(index.definitions.map(x => x.line), [6]);
+});
