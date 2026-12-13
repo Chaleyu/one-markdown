@@ -192,6 +192,19 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
   }
   function draw() {
     root.replaceChildren();
+    if (signal && (!initial.edge || Array.isArray(initial.edge) && initial.edge.every((s:unknown)=>typeof s==="string"))) {
+      const edge = document.createElement("textarea");
+      edge.setAttribute("aria-label",zh?"边沿":"Edges");
+      edge.placeholder=zh?"每行一个边沿，例如 a~>b":"One edge per line, e.g. a~>b";
+      edge.value=(initial.edge??[]).join("\n");
+      edge.oninput=()=>{
+        const lines=edge.value.split("\n").map(s=>s.trim()).filter(Boolean);
+        if(lines.length) initial.edge=lines;
+        else delete initial.edge;
+        queuePreview();
+      };
+      root.append(edge);
+    }
     function group(rows: any[], depth: number) {
       rows.forEach((row, i) => {
         if (depth && !i) return;
@@ -200,7 +213,10 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
           title.value = row[0];
           title.setAttribute("aria-label", zh ? "分组" : "Group");
           title.oninput = () => { row[0] = title.value; queuePreview(); };
-          root.append(title);
+          const ungroup=document.createElement("button");
+          ungroup.textContent=zh?"解除分组":"Ungroup";
+          ungroup.onclick=()=>{rows.splice(i,1,...row.slice(1));draw();};
+          root.append(title,ungroup);
           group(row, depth + 1);
           return;
         }
@@ -234,6 +250,23 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
           };
           label.append(input);
           section.append(label);
+        }
+        if(signal && i+1<rows.length && depth<8 && !Array.isArray(rows[i+1])) {
+          const pair=document.createElement("button");
+          pair.textContent=zh?"与下一行分组":"Group with next";
+          pair.onclick=()=>{rows.splice(i,2,[zh?"分组":"Group",row,rows[i+1]]);draw();};
+          section.append(pair);
+        }
+        if(signal && Array.isArray(row.data) && row.data.every((s:unknown)=>typeof s==="string")) {
+          const data = section.querySelectorAll("input")[2]!;
+          row.data.slice(0,32).forEach((value:string,n:number)=>{
+            const input=document.createElement("input");
+            input.setAttribute("aria-label","data["+n+"]");
+            input.value=value;
+            input.oninput=()=>{row.data[n]=input.value;data.value=JSON.stringify(row.data);queuePreview();};
+            section.append(input);
+          });
+          data.onchange=()=>{if(data.validity.valid)draw();};
         }
         for (const delta of [-1, 1, 0]) {
           const button = document.createElement("button");

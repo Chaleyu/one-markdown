@@ -148,5 +148,7 @@
   "setting.mde.export.numberHeadings": "Number PDF headings without changing Markdown source.",
   "command.actions": "Open One Markdown Actions",
   "setting.pinnedActions": "Command IDs pinned to the top of One Markdown Actions.",
-  "command.images.rename": "Rename Image and Update Workspace Links"
+  "command.images.rename": "Rename Image and Update Workspace Links",
+  "command.wavedrom.saveTemplate": "Save WaveDrom Template in Workspace",
+  "command.wavedrom.removeTemplate": "Remove Saved WaveDrom Template"
 }

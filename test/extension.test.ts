@@ -28,6 +28,8 @@ test("contributes the expected commands and Markdown Editor menus", async () => 
   assert.deepEqual(
     manifest.contributes.commands.map(item => item.command),
     [
+      "mde.wavedrom.removeTemplate",
+      "mde.wavedrom.saveTemplate",
       "mde.images.rename",
       "mde.actions",
       "mde.writing.crossReference",

@@ -66,7 +66,13 @@ export interface WaveTemplate {
 }
 
 export function waveFence(template: WaveTemplate, source: string) {
-  return ["```wavedrom", ...template.content, "```", ""].join(preferredLineEnding(source));
+  let width=3;
+  for(const line of template.content) {
+    const match=/^ {0,3}(`{3,})[ \t]*$/.exec(line);
+    if(match) width=Math.max(width,match[1]!.length+1);
+  }
+  const marker="`".repeat(width);
+  return [marker+"wavedrom", ...template.content, marker, ""].join(preferredLineEnding(source));
 }
 
 export const waveCompletions = [

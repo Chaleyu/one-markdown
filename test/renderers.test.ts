@@ -458,3 +458,10 @@ test("row reordering carries JSON5 comments with signal identity even after valu
   assert.match(patchWave(src,model,[1,0])!,/DATA \*\/\{name:'DATA',wave:"x4../);
   assert.equal(patchWave(src,model,[0,0]),undefined);
 });
+
+test("saved waveform templates cannot close their own Markdown fence",()=>{
+  const content=["{/*","```","*/signal:[{wave:'01'}]}"];
+  const block=waveFence({label:"user",content},"a\r\n");
+  assert.ok(block.startsWith("````wavedrom\r\n"));
+  assert.equal(waveBody(block,1)!.text,content.join("\n")+"\n");
+});

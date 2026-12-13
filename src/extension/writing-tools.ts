@@ -1,4 +1,5 @@
 import { technical } from "./technical";
+import { manageWaveTemplate } from "./wave-input";
 import { analyze, disposeAnalysis } from "./writing-worker";
 import { writingStatus } from "./writing-status";
 import { navigateEquations } from "./equations";
@@ -19,6 +20,8 @@ import { showActions } from "./actions";
 
 export function registerWritingTools(context: vscode.ExtensionContext) {
   return vscode.Disposable.from(
+    vscode.commands.registerCommand("mde.wavedrom.removeTemplate", () => manageWaveTemplate(context,true)),
+    vscode.commands.registerCommand("mde.wavedrom.saveTemplate", () => manageWaveTemplate(context,false)),
     vscode.commands.registerCommand("mde.actions", () => showActions(context)),
     vscode.commands.registerCommand("mde.writing.crossReference", () => technical("reference")),
     vscode.commands.registerCommand("mde.writing.captions", () => technical("captions")),

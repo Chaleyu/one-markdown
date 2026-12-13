@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.3.6 - 2026-12-13
+
+- Group and ungroup signals, edit edge lists and bus values, and save reusable WaveDrom templates per workspace.
+
 ## 0.3.5 - 2026-12-13
 
 - Paint waveform cells by dragging, page through long signals, zoom the timeline and undo or redo form edits before applying.

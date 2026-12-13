@@ -3,7 +3,7 @@
   "displayName": "One Markdown",
   "icon": "media/icon.png",
   "description": "%description%",
-  "version": "0.3.5",
+  "version": "0.3.6",
   "l10n": "./l10n",
   "publisher": "chale",
   "license": "MIT",
@@ -115,7 +115,9 @@
     "onCommand:mde.writing.crossReference",
     "onCommand:mde.actions",
     "onView:oneMarkdown.outline",
-    "onCommand:mde.images.rename"
+    "onCommand:mde.images.rename",
+    "onCommand:mde.wavedrom.saveTemplate",
+    "onCommand:mde.wavedrom.removeTemplate"
   ],
   "main": "./out/extension.cjs",
   "contributes": {
@@ -133,6 +135,18 @@
       "./out/preview.js"
     ],
     "commands": [
+      {
+        "command": "mde.wavedrom.removeTemplate",
+        "title": "%command.wavedrom.removeTemplate%",
+        "category": "One Markdown",
+        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
+      },
+      {
+        "command": "mde.wavedrom.saveTemplate",
+        "title": "%command.wavedrom.saveTemplate%",
+        "category": "One Markdown",
+        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
+      },
       {
         "command": "mde.images.rename",
         "title": "%command.images.rename%",
@@ -656,6 +670,14 @@
     ],
     "menus": {
       "commandPalette": [
+        {
+          "command": "mde.wavedrom.removeTemplate",
+          "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
+        },
+        {
+          "command": "mde.wavedrom.saveTemplate",
+          "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
+        },
         {
           "command": "mde.images.rename",
           "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"

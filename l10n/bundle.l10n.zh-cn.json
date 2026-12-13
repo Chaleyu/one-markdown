@@ -233,5 +233,11 @@
   "New filename without extension": "新文件名（不含扩展名）",
   "Rename image": "重命名图片",
   "Rename {0} to {1} and update {2} files? Only indexed Markdown links are included.": "将 {0} 更名为 {1} 并更新 {2} 个文件？仅包含已索引的 Markdown 链接。",
-  "Image changed, is linked or is not a regular file.": "图片已更改、存在文件系统链接或不是普通文件。"
+  "Image changed, is linked or is not a regular file.": "图片已更改、存在文件系统链接或不是普通文件。",
+  "Choose a saved template to remove": "选择要删除的已保存模板",
+  "Delete saved template {0}?": "删除已保存的模板 {0}？",
+  "Delete template": "删除模板",
+  "New template name (workspace only)": "新模板名称（仅此工作区）",
+  "Choose a unique name of 1–64 characters.": "请使用不重复的名称，长度为 1 至 64 个字符。",
+  "Save up to 20 templates of 32 Ki characters each.": "最多保存 20 个模板，每个不超过 32 Ki 字符。"
 }

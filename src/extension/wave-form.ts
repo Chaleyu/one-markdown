@@ -76,7 +76,7 @@ export function editWaveForm(context: vscode.ExtensionContext) {
 body{padding:18px;max-width:1100px;margin:auto}h2{font-weight:500}
 section{display:flex;flex-wrap:wrap;gap:6px;align-items:end;border-bottom:1px solid var(--vscode-panel-border);padding:12px 0}
 label{display:grid;gap:5px;flex:1 1 85px;min-width:0}
-button,input{font:inherit;padding:7px;color:var(--vscode-input-foreground);background:var(--vscode-input-background);border:1px solid var(--vscode-panel-border);min-width:0}
+textarea{width:98%;min-height:4em}button,input,textarea{font:inherit;padding:7px;color:var(--vscode-input-foreground);background:var(--vscode-input-background);border:1px solid var(--vscode-panel-border);min-width:0}
 button{cursor:pointer;background:var(--vscode-button-secondaryBackground);color:var(--vscode-button-secondaryForeground)}
 button:focus,input:focus{outline:1px solid var(--vscode-focusBorder)}
 button:disabled{opacity:.45}#apply{background:var(--vscode-button-background);color:var(--vscode-button-foreground);float:right}
