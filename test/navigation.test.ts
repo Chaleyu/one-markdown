@@ -942,3 +942,27 @@ test("grouped locators keep exact missing-key spans after Unicode text", () => {
   assert.deepEqual(citedKeys(source), ["a", "例", "b"]);
   assert.deepEqual(missingCitations(source, new Set(["a"])).map(m => source.slice(m.start, m.end)), ["例", "b"]);
 });
+
+test("term list uses source lines across code spans and ignores duplicate rules", () => {
+  const hints = terminology("`a\r\nb`\r\nOld", ["Old=New", "Old=Other", "Old=A=B"]);
+  assert.deepEqual(hints, [{ line: 2, label: "Old → New", slug: "" }]);
+});
+
+test("book numbering rejects misaligned or repeated destination paths", () => {
+  assert.throws(() => bookNumbering(["# A"], false, []), /count mismatch/);
+  assert.throws(() => bookNumbering(["# A", "# B"], false, ["a.md", "dir/../a.md"]), /Duplicate chapter/);
+});
+
+test("book reports case-sensitive HTML ids and case-folded headings consistently", () => {
+  const [report] = bookReport([
+    { file: "a.md", text: "[ok](b.md#HELLO) [bad](b.md#mixed)", rules: [] },
+    { file: "b.md", text: '# Hello\n\n<a id="Mixed"></a>', rules: [] }
+  ], false);
+  assert.deepEqual(report!.map(r => r.label), ["Missing reference b.md#mixed"]);
+});
+
+test("cross-chapter numbering leaves ordinary links and custom labels intact", () => {
+  const source = ["[1.Figure 9](b.md#title) [manual](b.md#om-fig-1)", "# Title\n\n![b](b.png)"];
+  const changes = bookNumbering(source, false, ["a.md", "b.md"]);
+  assert.deepEqual(changes[0], []);
+});

@@ -15,22 +15,22 @@ export function chapters(source: string) {
 }
 
 export function terminology(source: string, rules: string[]) {
-  const pairs = rules.slice(0,100).flatMap(rule => {
-    const [from,to] = rule.split("=").map(v => v.trim());
-    return from && to && from !== to ? [{from,to}] : [];
-  });
+  const pairs = terminologyPairs(rules);
+  if (!pairs.size) return [];
   const results = [];
   for (const token of proseTokens(source)) {
     if (token.type !== "inline" || !token.map) continue;
     let line = token.map[0];
     for (const child of token.children ?? []) {
       if (child.type === "text") {
-        for (const {from,to} of pairs) {
+        for (const [from,to] of pairs) {
           if (child.content.includes(from)) results.push({line,label:from + " → " + to,slug:""});
           if (results.length === 500) return results;
         }
       }
-      if (child.type === "hardbreak" || child.type === "softbreak") line++;
+      if (child.type === "hardbreak" || child.type === "softbreak") {
+        line = child.meta?.sourceLine === undefined ? line + 1 : token.map[0] + child.meta.sourceLine + 1;
+      }
     }
   }
   return results;
@@ -41,10 +41,12 @@ export function figurePlan(source: string, chinese: boolean,offset={fig:0,tab:0}
   const lines = splitTextLines(source), eol = preferredLineEnding(source);
   const anchors = documentAnchors(source);
   const reserved = new Set(anchors.targets.map(h => h.slug));
+  const duplicates = new Set(anchors.duplicates.map(h => h.slug));
   const links=localLinks(source);
   for(const link of links)if(!link.file && /^om-(fig|tab)-\d+$/.test(link.fragment))reserved.add(link.fragment);
   const labels = new Map<string,string>();
   const existing = [];
+  const paired = new Set<number>();
   const edits: ReplacementEdit[] = [];
   const counts = {...offset};
   let next = 1;
@@ -70,11 +72,12 @@ export function figurePlan(source: string, chinese: boolean,offset={fig:0,tab:0}
     const old = match && match[2] === kind ? match : undefined;
     while (reserved.has(prefix + next)) next++;
     const id = old?.[1] ?? prefix + next++;
-    if (anchors.duplicates.some(h => h.slug === id)) throw new Error("Duplicate anchor: " + id);
+    if (duplicates.has(id)) throw new Error("Duplicate anchor: " + id);
     const label = (old?.[3] ?? (figure ? chinese ? "图" : "Figure" : chinese ? "表" : "Table")) + " " + ++counts[kind];
     const marker = '<a id="' + id + '"></a> **' + label + '**';
     if (old && prev) {
       existing.push({slug:id,label,line:previous});
+      paired.add(previous);
       labels.set(id,label);
       if (marker !== prev.content) edits.push({start:prev.start,end:prev.contentEnd,newText:marker});
     } else {
@@ -83,13 +86,16 @@ export function figurePlan(source: string, chinese: boolean,offset={fig:0,tab:0}
       edits.push({start,end:start,newText:gap + marker + eol + eol});
     }
   }
-  const paired = new Set(existing.map(item => item.line));
   for (const target of [...anchors.targets,...anchors.duplicates]) {
     if (!target.level && !paired.has(target.line) && caption.test(lines[target.line]?.content ?? "")) {
       throw new Error("Orphan caption on line " + (target.line + 1) + ". Move it above its figure or table before renumbering.");
     }
   }
-  const ranges = destinationRanges(source,links,new Set([...labels.keys()].map(id => "#" + id)));
+  const wanted = new Set<string>();
+  for (const link of links) {
+    if (!link.image && link.href.startsWith("#") && labels.has(link.fragment)) wanted.add(link.href);
+  }
+  const ranges = destinationRanges(source, links, wanted);
   for (const [i,link] of links.entries()) {
     const range = ranges.get(i), label = labels.get(link.fragment);
     if (link.image || !range || !label) continue;
@@ -109,6 +115,7 @@ export function technicalEdits(source:string,chinese:boolean,offset={fig:0,tab:0
   const edits=[...figurePlan(source,chinese,offset).edits,...numberEquations(source,offset.eq)].sort((a,b)=>a.start-b.start);
   if(edits.some((e,i)=>i && (e.start<edits[i-1]!.end || e.start===edits[i-1]!.start)))
     throw new Error("Overlapping reference changes.");
+  if (!edits.length) return edits;
   const after=applyReplacementEdits(source,edits);
   if(figurePlan(after,chinese,offset).edits.length || numberEquations(after,offset.eq).length)
     throw new Error("Ambiguous numbering. Review the captions and references first.");
@@ -123,7 +130,7 @@ export function technicalReport(source:string,chinese:boolean,rules:string[]=[],
     const lines=splitTextLines(source);
     if(source.length>256*1024)items.push({line:0,label:chinese?"已跳过长文档的术语和单位检查":"Term and unit checks skipped for long document"});
     let line=0;
-    for(const hint of proseHints(source,rules).sort((a,b)=>a.start-b.start)){
+    for(const hint of proseHints(source,rules)){
       if(hint.kind!=="unit"&&hint.kind!=="term")continue;
       while(line+1<lines.length&&lines[line]!.end<=hint.start)line++;
       const label=hint.kind==="unit"?(chinese?"数值和单位之间需空格":"Separate number and unit"):
@@ -162,26 +169,35 @@ export function chapterOffsets(sources:string[],zh:boolean){
 
 export function bookNumbering(sources:string[],zh:boolean,files?:string[]){
   const offset={fig:0,tab:0,eq:0};
+  if (files && files.length !== sources.length) throw new Error("Chapter file count mismatch.");
+  const paths = files?.map(file => path.resolve(file));
+  if (paths && new Set(paths).size !== paths.length) throw new Error("Duplicate chapter path.");
   const targets=new Map<string,Map<string,string>>();
   const plans=sources.map((source,index)=>{
     const edits=technicalEdits(source,zh,offset);
     const after=applyReplacementEdits(source,edits);
-    const captions=figurePlan(after,zh,offset).existing;
-    if(files)targets.set(path.resolve(files[index]!),new Map([...captions,...equationTargets(after)].map(item=>[item.slug,(index+1)+"."+item.label])));
-    for(const item of captions){
-      if(item.slug.startsWith("om-fig-"))offset.fig++;
-      else offset.tab++;
-    }
-    offset.eq+=numberedEquations(after).length;
+    const { existing: captions, counts } = figurePlan(after, zh, offset);
+    const equations = equationTargets(after);
+    if(paths)targets.set(paths[index]!,new Map([...captions,...equations].map(item=>[item.slug,(index+1)+"."+item.label])));
+    offset.fig = counts.fig;
+    offset.tab = counts.tab;
+    offset.eq += equations.length;
     return edits;
   });
-  if(files)sources.forEach((source,i)=>{
+  if(paths)sources.forEach((source,i)=>{
+    const filePath = paths[i]!;
+    const directory = path.dirname(filePath);
     const links=localLinks(source);
-    const ranges=destinationRanges(source,links,new Set(links.filter(l=>!l.image&&l.fragment).map(l=>l.href)));
+    const wanted = new Set<string>();
+    for (const link of links) {
+      if (!link.image && /^(?:om-(?:fig|tab)|eq)-\d+$/.test(link.fragment)) wanted.add(link.href);
+    }
+    if (!wanted.size) return;
+    const ranges = destinationRanges(source, links, wanted);
     for(const [index,link] of links.entries()){
       const range=ranges.get(index);
       if(!range||link.image||path.isAbsolute(link.file))continue;
-      const file=link.file?path.resolve(path.dirname(files[i]!),link.file):path.resolve(files[i]!);
+      const file=link.file?path.resolve(directory,link.file):filePath;
       const label=targets.get(file)?.get(link.fragment);
       if(!label)continue;
       const match=/\[(\d+\.(?:(?:Figure|Table|图|表) \d+|\(\d+\)))\]\($/.exec(source.slice(Math.max(0,range.start-80),range.start));
@@ -192,7 +208,7 @@ export function bookNumbering(sources:string[],zh:boolean,files?:string[]){
   return plans;
 }
 
-import {proseHints} from "./chinese-hints";
+import { proseHints, terminologyPairs } from "./chinese-hints";
 import path from "node:path";
 export function bookReport(files:{file:string;text:string;rules:string[]}[],zh:boolean){
   const index=new Map(files.map(f=>[path.resolve(f.file),documentAnchors(f.text)]));
@@ -205,7 +221,7 @@ export function bookReport(files:{file:string;text:string;rules:string[]}[],zh:b
     for(const link of localLinks(text)){
       if(link.image||!link.fragment||link.file.startsWith("/"))continue;
       const target=index.get(link.file?path.resolve(path.dirname(file),link.file):path.resolve(file));
-      if(target&&!target.targets.some(t=>t.slug===link.fragment)&&!report.some(r=>r.line===link.line&&r.label.includes(link.href)))
+      if(target&&!target.has(link.fragment)&&!report.some(r=>r.line===link.line&&r.label.includes(link.href)))
         report.push({line:link.line,label:(zh?"找不到引用目标 ":"Missing reference ")+link.href});
     }
     try{
@@ -221,13 +237,15 @@ export function publicationIssues(text:string,zh:boolean,prior:string[]=[]){
   const offset=chapterOffsets(prior,zh).at(-1)!;
   const issues:{line:number;label:string;code:string;changes?:ReplacementEdit[];action?:string}[]=technicalReport(text,zh,[],offset)
     .filter(r=>r.column===undefined).map(r=>({...r,code:"publishing"}));
-  if(issues.some(i=>/^(Caption or reference|题注或引用|Equation · (stale|unnumbered))/.test(i.label))){
+  const first = issues.find(i => /^(Caption or reference|题注或引用|Equation · (stale|unnumbered))/.test(i.label));
+  if (first) {
     try{
       const changes=technicalEdits(text,zh,offset);
-      if(changes.length)issues.unshift({line:issues.find(i=>/^(Caption or reference|题注或引用|Equation · (stale|unnumbered))/.test(i.label))!.line,
+      if(changes.length)issues.unshift({line:first.line,
         label:zh?"可同步当前文档的编号及引用":"Document numbering and references can be synchronized",code:"publishing",changes});
     }catch{/* Ambiguous source must be resolved manually. */}
   }
+  if (!text.includes("|") && !/wavedrom/i.test(text)) return issues.slice(0, 300);
   const lines=splitTextLines(text);
   for(const token of proseTokens(text)){
     if(token.type==="table_open"&&!token.level&&token.map){

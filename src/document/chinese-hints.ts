@@ -17,10 +17,7 @@ const punctuation: Record<string, string> = {
   ".": "。"
 };
 
-export function proseHints(source: string, rules: string[]) {
-  const result: Hint[] = [];
-  if (!source || source.length > 256 * 1024) return result;
-  const lines = splitTextLines(source);
+export function terminologyPairs(rules: readonly string[]) {
   const pairs = new Map<string, string>();
   for (const rule of rules.slice(0, 100)) {
     if (typeof rule !== "string" || rule.length > 140) continue;
@@ -29,6 +26,14 @@ export function proseHints(source: string, rules: string[]) {
       pairs.set(a, b);
     }
   }
+  return pairs;
+}
+
+export function proseHints(source: string, rules: string[]) {
+  const result: Hint[] = [];
+  if (!source || source.length > 256 * 1024) return result;
+  const lines = splitTextLines(source);
+  const pairs = terminologyPairs(rules);
   // Only offer edits where the literal source can be mapped without guessing.
   scan: for (const token of proseTokens(source)) {
     if (token.type !== "inline" || !token.map || !token.children) continue;
