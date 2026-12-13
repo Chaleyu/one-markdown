@@ -9,7 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## 0.9.1 - 2026-12-13
 
-- Virtualize wide grid editors, add undoable column suggestions and extend v0.9 recovery and verification.
+- Virtualize wide grid editors, add undoable column suggestions, collapse signal groups and improve high-contrast focus and selection.
+- Retain image conversion reports in secret storage and offer Trash recovery for unchanged copies.
+- Map Typst errors to Markdown blocks, reset chapter columns, import register arrays, and repair missing image links, citations and short table rows.
+- Reduce repeated filesystem checks and add worker stress tests.
 
 ## 0.9.0 - 2026-12-13
 

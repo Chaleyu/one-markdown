@@ -8,6 +8,7 @@ const root = document.querySelector("main")!;
 window.addEventListener("message", ({data: {initial, zh}}) => {
   const signal = !!initial.signal;
   let rows: any[] = initial.signal ?? initial.reg;
+  const collapsed=new WeakSet<object>();
   const identity = new WeakMap<object,number>();
   const leaves = () => rows.flat(Infinity).filter(row => typeof row === "object");
   leaves().forEach((row,i) => identity.set(row,i));
@@ -140,7 +141,9 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
       for(let n=1;n<=items.length;n++){
         const i=(found+n)%items.length;
         if(items[i]!.value.toLowerCase().includes(search.value.trim().toLowerCase())){
-          found=i;firstRow=24*Math.floor(i/24);preview();items[i]!.focus();items[i]!.select();measurement.textContent=items[i]!.value;return;
+          found=i;firstRow=24*Math.floor(i/24);preview();
+          for(let parent=items[i]!.closest("details");parent;parent=parent.parentElement?.closest("details")??null)parent.open=true;
+          items[i]!.focus();items[i]!.select();measurement.textContent=items[i]!.value;return;
         }
       }
       measurement.textContent=zh?"未找到信号":"No matching signal";
@@ -406,7 +409,7 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
       };
       root.append(edge);
     }
-    function group(rows: any[], depth: number) {
+    function group(rows: any[], depth: number,container:HTMLElement=root) {
       rows.forEach((row, i) => {
         if (depth && !i) return;
         if (Array.isArray(row)) {
@@ -417,8 +420,13 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
           const ungroup=document.createElement("button");
           ungroup.textContent=zh?"解除分组":"Ungroup";
           ungroup.onclick=()=>{rows.splice(i,1,...row.slice(1));draw();};
-          root.append(title,ungroup);
-          group(row, depth + 1);
+          const details=document.createElement("details"),summary=document.createElement("summary");
+          const updateLabel=()=>{summary.textContent=(title.value||(zh?"信号组":"Signal group"))+" ("+(row.length-1)+")";};
+          updateLabel();title.addEventListener("input",updateLabel);
+          details.open=!collapsed.has(row);
+          details.ontoggle=()=>{if(details.open)collapsed.delete(row);else collapsed.add(row);};
+          details.append(summary,title,ungroup);container.append(details);
+          group(row,depth+1,details);
           return;
         }
         const section = document.createElement("section");
@@ -492,7 +500,7 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
           };
           section.append(button);
         }
-        root.append(section);
+        container.append(section);
       });
     }
     group(rows, 0);

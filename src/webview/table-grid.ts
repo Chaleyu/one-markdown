@@ -227,6 +227,7 @@ window.addEventListener("message",({data})=>{
     }
     if(changes.length){save();for(const [r,c,v] of changes)values[r]![c]=v;draw();}
   });
+  summary.setAttribute("role","status");
   const rule=document.createElement("select");
   for(const label of zh?["重复值","数值","日期 YYYY-MM-DD","允许值（查找框，逗号分隔）"]:["Duplicates","Number","Date YYYY-MM-DD","Allowed values (comma-separated in Find)"])rule.add(new Option(label));
   rule.setAttribute("aria-label",zh?"校验规则":"Validation rule");
@@ -284,6 +285,9 @@ window.addEventListener("message",({data})=>{
   let observer:IntersectionObserver|undefined,columnObserver:IntersectionObserver|undefined;
   let mount:(r:number,c:number)=>void=()=>{};
   function draw(){
+    for(const input of nav.querySelectorAll("input")){
+      if(!input.hasAttribute("aria-label"))input.setAttribute("aria-label",input.placeholder||input.title);
+    }
     marks.clear();observer?.disconnect();columnObserver?.disconnect();
     lists.replaceChildren();
     for(const [col,items] of choices){
@@ -329,6 +333,7 @@ window.addEventListener("message",({data})=>{
       handle(head,"column",i,String(i+1));
       const search=document.createElement("input");search.type="search";
       search.placeholder=(zh?"筛选 ":"Filter ")+values[0]![i];search.value=filters.get(i)??"";
+      search.setAttribute("aria-label",search.placeholder);
       search.oninput=()=>{if(search.value)filters.set(i,search.value.toLowerCase());else filters.delete(i);filterRows();highlight();};
       head.lastElementChild!.append(search);
     });

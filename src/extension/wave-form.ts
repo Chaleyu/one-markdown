@@ -106,6 +106,6 @@ aside .chosen,nav [aria-pressed=true]{background:var(--vscode-list-activeSelecti
 aside [data-level="1"]{border-top:3px solid var(--vscode-charts-green)}
 aside [data-level="0"]{border-bottom:3px solid var(--vscode-charts-blue)}
 img{width:100%;background:white}output{display:block;color:var(--vscode-errorForeground);margin:12px 0}pre{white-space:pre-wrap}
-</style><h2>WaveDrom</h2><img alt="WaveDrom"><output role="status"></output><main></main><p id="note"></p>
+button,input,textarea,select,summary{outline-offset:2px}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--vscode-focusBorder,Highlight)}body[class*="high-contrast"] :is(button,input,textarea,select){border:1px solid var(--vscode-contrastBorder,currentColor)}body[class*="high-contrast"] :is(.chosen,.marked,.selected,[aria-pressed=true]){outline:2px dashed var(--vscode-contrastActiveBorder,Highlight);outline-offset:-3px}@media(forced-colors:active){.marked,.selected,.chosen,[aria-pressed=true]{outline:2px dashed Highlight;outline-offset:-3px}}summary{cursor:pointer;padding:6px}</style><h2>WaveDrom</h2><img alt="WaveDrom"><output role="status"></output><main></main><p id="note"></p>
 <button id="add"></button><button id="apply"></button><pre></pre><script nonce="${nonce}" src="${script}"></script>`;
 }

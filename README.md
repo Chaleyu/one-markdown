@@ -46,7 +46,7 @@ The native visual Markdown Editor has separate controls for inserting diagram bl
 | Prepare a release | Review Before Export checks links, duplicate anchors, headings, tasks and more. Cycle through issues or repair a document link. Large reviews can be cancelled. |
 | Share | Choose `report`, `compact` or `custom` in `mde.export.preset` for PDF. Standalone HTML supports light and dark themes offline. |
 
-### One Markdown 9.0
+### One Markdown 0.9.1
 
 Use **Open One Markdown Actions** in the Markdown source editor context menu.
 Search by name or command ID. To pin actions and configure optional features,
@@ -71,6 +71,7 @@ start with these settings and adapt the example paths to your workspace.
 }
 ~~~
 
+- **0.9.1 tools** — Set column lists for editable suggestions, fold waveform groups, and review image conversion history before moving unchanged copies to Trash. Set `oneMarkdown.bibliographyFiles` to workspace-relative BibTeX paths for citation suggestions when diagnostics are enabled.
 - **Explorer** — Expand One Markdown in a trusted local folder for current document links, diagrams, tasks, templates and publishing. Enable `oneMarkdown.reviewMovedLinks` only if another extension is not already updating links.
 - **Waveforms** — Select up to 64 VCD signals and choose HEX, DEC or BIN. The register map command can show address gaps or exchange a flat subset of CMSIS-SVD. Selection SVG is a logic-only snapshot.
 - **Publishing** — Use `<!-- columns: 2 -->` and `<!-- columns: 1 -->` on separate lines. Split odd and even running text with `{even}`. Book tools can merge citations from up to eight local BibTeX files.
@@ -109,7 +110,7 @@ start with these settings and adapt the example paths to your workspace.
   directory and chapter-relative numbering of managed captions. Use a standalone
   `<!-- pagebreak -->` between blocks for an explicit PDF page break.
 
-中文说明见 [0.9.0 使用与验收记录](docs/acceptance/release-0.9.0.md)。
+中文说明见 [0.9.1 使用与验收记录](docs/acceptance/release-0.9.1.md)。
 
 ### Changes since 0.4.0
 

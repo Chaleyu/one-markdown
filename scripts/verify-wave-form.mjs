@@ -46,8 +46,9 @@ const acquireVsCodeApi = () => ({postMessage(m) {
           click("copy");pick(2);click("paste");
           if(document.querySelector("[data-wave]").value!=="1111")throw Error("paste");
           click("undo");click("select");
+          const group=document.querySelector("details");group.open=false;
           const search=document.querySelector("input[type=search]");search.value="clk";click("find");
-          if(document.activeElement.value!=="clk")throw Error("search");
+          if(!group.open||document.activeElement.value!=="clk")throw Error("search");
         },220);
       }
       else {
