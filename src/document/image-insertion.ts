@@ -469,7 +469,8 @@ function pathsEqual(left: string, right: string): boolean {
 }
 
 function pathApiFor(filePath: string): PathApi {
-  return isWindowsStylePath(filePath) ? path.win32 : path;
+  if (isWindowsStylePath(filePath)) return path.win32;
+  return path.posix.isAbsolute(filePath) ? path.posix : path;
 }
 
 function isWindowsStylePath(filePath: string): boolean {
