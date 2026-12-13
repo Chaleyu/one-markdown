@@ -159,5 +159,9 @@
   "Cannot safely isolate this destination. Edit it manually.": "无法安全定位此链接目标，请手动修改。",
   "Update the shared definition used by {0} links?": "更新 {0} 个链接共用的引用定义？",
   "Press Enter to apply or Escape to cancel": "按 Enter 应用，按 Esc 取消",
-  "Duplicate anchor": "重复锚点"
+  "Duplicate anchor": "重复锚点",
+  "Place the cursor in a section.": "请将光标放在章节内。",
+  "No references to this heading.": "当前标题没有文内引用。",
+  "Rename heading and update links in this document": "重命名标题并更新当前文档中的链接",
+  "Use a plain heading and resolve ambiguous anchors first.": "请使用纯文本标题并先解决锚点冲突。"
 }

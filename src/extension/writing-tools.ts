@@ -1,3 +1,4 @@
+import { sectionCommand } from "./sections";
 import { anchorDestination, planLinkRepair } from "../document/local-links";
 import { collectHeadings } from "../document/toc";
 import * as vscode from "vscode";
@@ -9,6 +10,9 @@ import { activeSourceEditor } from "./table-editing-service";
 
 export function registerWritingTools() {
   return vscode.Disposable.from(
+    vscode.commands.registerCommand("mde.heading.rename", () => sectionCommand("rename")),
+    vscode.commands.registerCommand("mde.heading.references", () => sectionCommand("references")),
+    vscode.commands.registerCommand("mde.section.select", () => sectionCommand("select")),
     vscode.commands.registerCommand("mde.links.repairDocument", repairDocumentLink),
     vscode.commands.registerCommand("mde.writing.nextReview", () => preflight(true)),
     vscode.commands.registerCommand("mde.tasks.reopenSelected", () => changeSelectedTasks(false)),

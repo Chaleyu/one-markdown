@@ -110,5 +110,8 @@
   "command.tasks.completeSelected": "完成选中的任务",
   "command.tasks.reopenSelected": "重新打开选中的任务",
   "command.writing.nextReview": "跳转到下一处待检查行",
-  "command.links.repairDocument": "修复失效的文内链接"
+  "command.links.repairDocument": "修复失效的文内链接",
+  "command.section.select": "选择当前章节",
+  "command.heading.references": "查找标题引用",
+  "command.heading.rename": "重命名标题并更新链接"
 }

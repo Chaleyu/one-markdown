@@ -465,3 +465,15 @@ test("review tracks hidden newlines, duplicate anchors and literal formulas", ()
   assert.equal(reviewBeforeExport('[a](x\n "title")\n[b](#gone)')[0]?.line, 2);
   assert.equal(reviewBeforeExport('<a id="a"></a>\n\n<a name="a"></a>')[0]?.line, 2);
 });
+
+import { sectionAt, renameHeading } from "../src/document/sections";
+import { applyReplacementEdits } from "../src/document/table-formatter";
+
+test("rename preserves duplicate heading identity, reference titles and code", () => {
+  const src = "# A\r\n## Child\r\n# A\r\n[first](#a) [next][r] `[a](#a)`\r\n\r\n[r]: #a-1 \"keep\"";
+  assert.equal(src.slice(0, sectionAt(src, 0)!.end), "# A\r\n## Child\r\n");
+  assert.equal(applyReplacementEdits(src, renameHeading(src, 0, "B")!),
+    src.replace("# A", "# B").replace("first](#a)", "first](#b)").replace("#a-1", "#a"));
+  assert.equal(renameHeading("# **A**", 0, "T"), undefined);
+  assert.equal(renameHeading("# A\n\n<a id=\"b\"></a>", 0, "B"), undefined);
+});

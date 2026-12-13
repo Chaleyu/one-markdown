@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.1.15 - 2026-12-13
+
+- Select the current section, find heading references and rename plain headings with same-document link updates in one edit. Refresh generated TOC labels separately.
+
 ## 0.1.14 - 2026-12-13
 
 - Correct source lines after multiline code and link titles, ignore formula contents in review, flag duplicate anchors and speed up footnote indexing.

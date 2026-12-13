@@ -110,5 +110,8 @@
   "command.tasks.completeSelected": "Complete Selected Tasks",
   "command.tasks.reopenSelected": "Reopen Selected Tasks",
   "command.writing.nextReview": "Go to Next Export Review Line",
-  "command.links.repairDocument": "Repair Broken Document Link"
+  "command.links.repairDocument": "Repair Broken Document Link",
+  "command.section.select": "Select Current Section",
+  "command.heading.references": "Find Heading References",
+  "command.heading.rename": "Rename Heading and Update Links"
 }

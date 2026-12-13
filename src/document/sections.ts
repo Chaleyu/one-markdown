@@ -1,0 +1,58 @@
+import { collectHeadings } from "./toc";
+import { documentAnchors } from "./anchors";
+import { anchorDestination, destinationRanges, localLinks } from "./local-links";
+import { splitTextLines, type ReplacementEdit } from "./text-lines";
+import { applyReplacementEdits } from "./table-formatter";
+
+export function sectionAt(source: string, line: number) {
+  const headings = collectHeadings(source);
+  const index = headings.findLastIndex(h => h.line <= line);
+  const heading = headings[index];
+  if (!heading) return;
+  const next = headings.find(h => h.line > heading.line && h.level <= heading.level);
+  const lines = splitTextLines(source);
+  const links = localLinks(source);
+  const references = links.filter(l => !l.image && l.href.startsWith("#") &&
+    l.fragment.toLowerCase() === heading.slug);
+  return { heading, headings, index, links, references, start: lines[heading.line]!.start,
+    end: next ? lines[next.line]!.start : source.length };
+}
+
+// Rebind by original heading position, including siblings whose suffix changed.
+export function renameHeading(source: string, line: number, name: string): ReplacementEdit[] | undefined {
+  const section = sectionAt(source, line);
+  if (!section || !name.trim() || /[\r\n]/.test(name)) return;
+  const { heading, headings, links, index } = section;
+  const row = splitTextLines(source)[heading.line]!;
+  const prefix = row.content.match(/^ {0,3}(?:#{1,6}[ \t]+)?/)![0];
+  const start = row.start + prefix.length;
+  if (!heading.text || !row.content.startsWith(heading.text, prefix.length) ||
+      !/^\s*(?:#+\s*)?$/.test(row.content.slice(prefix.length + heading.text.length))) return;
+  const first = { start, end: start + heading.text.length, newText: name.trim() };
+  const changed = applyReplacementEdits(source, [first]);
+  const next = collectHeadings(changed);
+  if (next.length !== headings.length || next[index]?.text !== name.trim() ||
+      next.some((h, i) => h.level !== headings[i]!.level || h.line !== headings[i]!.line) ||
+      documentAnchors(changed).duplicates.length || documentAnchors(source).duplicates.length) return;
+  const remap = new Map(headings.map((h, i) => [h.slug, next[i]!.slug]));
+  const updates = new Map<number, string>();
+  for (const [i, link] of links.entries()) {
+    if (link.image || !link.href.startsWith("#")) continue;
+    const old = link.fragment.toLowerCase();
+    const slug = remap.get(old);
+    if (slug && slug !== old) updates.set(i, anchorDestination("#", slug));
+  }
+  const ranges = destinationRanges(source, links, new Set([...updates.keys()].map(i => links[i]!.href)), true);
+  const edits = new Map<number, ReplacementEdit>([[start, first]]);
+  for (const [i, newText] of updates) {
+    const range = ranges.get(i);
+    if (!range) return;
+    edits.set(range.start, { start: range.start, end: range.end, newText });
+  }
+  const plan = [...edits.values()].sort((a,b) => a.start - b.start);
+  if (plan.some((e,i) => i > 0 && e.start < plan[i-1]!.end)) return;
+  const checked = localLinks(applyReplacementEdits(source, plan));
+  if (checked.length !== links.length || checked.some((l,i) => l.image !== links[i]!.image ||
+      l.href !== (updates.get(i) ?? links[i]!.href))) return;
+  return plan;
+}
