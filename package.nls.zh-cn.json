@@ -161,5 +161,10 @@
   "command.exportProfiles": "管理 PDF 排版方案",
   "command.writing.fixProse": "审阅并应用中文排版修复",
   "command.writing.numberAll": "统一刷新图表和公式编号",
-  "command.writing.report": "查看技术文档检查报告"
+  "command.writing.report": "查看技术文档检查报告",
+  "setting.mde.export.compiler": "选择本地 PDF 编译器。自动模式优先检测 Tinymist，再检查 PATH 中的 Typst。",
+  "setting.mde.export.bodyFontFamily": "PDF 正文字体族名，留空使用默认值。",
+  "setting.mde.export.monoFontFamily": "PDF 代码字体族名，留空使用默认值。",
+  "setting.mde.export.mathFontFamily": "PDF 数学字体族名，留空使用默认值。",
+  "command.exportCompiler": "检测和选择 PDF 编译器"
 }

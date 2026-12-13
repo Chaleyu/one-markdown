@@ -29,3 +29,26 @@ export async function findCompiler(extensionPath?: string, searchPath = process.
   }
   throw new MissingCompilerError();
 }
+
+import {execFile} from "node:child_process";
+import {promisify} from "node:util";
+export type Backend="auto"|"tinymist"|"typst";
+
+export async function compilerInfo(extensionPath?:string,mode:Backend="auto",searchPath=process.env.PATH??""){
+  const errors:string[]=[];
+  for(const kind of ["tinymist","typst"] as const){
+    if(mode!=="auto"&&mode!==kind)continue;
+    try {
+      const file=await findCompiler(kind==="tinymist"?extensionPath:undefined,kind==="typst"?searchPath:"");
+      const {stdout}=await promisify(execFile)(file,["--version"],{timeout:4000,windowsHide:true,maxBuffer:65536});
+      const match=/^(tinymist|typst) v?(\d+)\.(\d+)\.(\d+)/i.exec(stdout);
+      if(!match||match[1]!.toLowerCase()!==kind||(Number(match[2])===0 && Number(match[3])<14))
+        throw Error("Expected "+kind+" 0.14 or later");
+      return {kind,file,version:match[0]};
+    }catch(error){
+      if(!(error instanceof MissingCompilerError))errors.push(String(error));
+    }
+  }
+  if(errors.length)throw Error(errors.join("\n"));
+  throw new MissingCompilerError();
+}

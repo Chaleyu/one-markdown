@@ -1,3 +1,4 @@
+import { compilerInfo, type Backend } from "../typst/compiler";
 import { fixProse } from "./chinese-hints";
 import { openGrid } from "./grid";
 import { technical } from "./technical";
@@ -22,6 +23,7 @@ import { showActions } from "./actions";
 
 export function registerWritingTools(context: vscode.ExtensionContext) {
   return vscode.Disposable.from(
+    vscode.commands.registerCommand("mde.exportCompiler", inspectCompiler),
     vscode.commands.registerCommand("mde.writing.report", () => technical("report")),
     vscode.commands.registerCommand("mde.writing.numberAll", () => technical("all")),
     vscode.commands.registerCommand("mde.writing.fixProse", fixProse),
@@ -416,4 +418,18 @@ async function tableInput(kind: "cell" | "fill" | "sort") {
   if (value === undefined || !current(editor, version) || !selection.isEqual(editor.selection)) return;
   const result = await editSourceTable(kind === "sort" ? {kind:"sort-keys", keys:value.split(",").map(Number)} : {kind, value});
   if ("message" in result) void vscode.window.showWarningMessage(result.message);
+}
+
+async function inspectCompiler(){
+  if(!vscode.workspace.isTrusted)return vscode.window.showWarningMessage(vscode.l10n.t("Open a trusted local workspace folder."));
+  const config=vscode.workspace.getConfiguration("mde.export");
+  const mode=config.get<Backend>("compiler","auto");
+  let info:string;
+  try{
+    const found=await compilerInfo(vscode.extensions.getExtension("myriad-dreamin.tinymist")?.extensionPath,mode);
+    info=found.version+" · "+found.file;
+  }catch(e){info=String(e);}
+  const selected=await vscode.window.showQuickPick(["auto","tinymist","typst"].map(label=>({label,description:label===mode?"✓":""})),
+    {title:info,placeHolder:vscode.l10n.t("Select PDF compiler")});
+  if(selected)await config.update("compiler",selected.label,vscode.ConfigurationTarget.Global);
 }

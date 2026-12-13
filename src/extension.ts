@@ -1232,6 +1232,10 @@ function exportPaperOverrides(): Partial<ExportPaperTheme> {
     pageSize,
     margin: configuration.get("preset") === "compact" ? "12mm" : margin,
     fontSizePt: configuration.get("preset") === "compact" ? 9 : fontSizePt,
+    ...Object.fromEntries(["bodyFontFamily","monoFontFamily","mathFontFamily"].flatMap(key=>{
+      const family=configuration.get<string>(key,"").trim();
+      return family?[[key,family]]:[];
+    })),
     pageNumbers: pageNumbers || configuration.get("preset") === "report",
     figureList: configuration.get<boolean>("figureList", false),
     chapterFigures: configuration.get<boolean>("chapterFigures", false),

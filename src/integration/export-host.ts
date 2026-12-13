@@ -13,7 +13,7 @@ import {
   type PdfExportResult
 } from "../export";
 import { createTypstRuntime, type TypstRuntime, type TypstInitializationState } from "../typst";
-import { findCompiler } from "../typst/compiler";
+import { compilerInfo, type Backend } from "../typst/compiler";
 import {
   deserializeWorkerError,
   serializeWorkerError,
@@ -313,7 +313,8 @@ export class ExportHost {
           throw new Error("PDF compilation requires a trusted workspace.");
         }
         const extension = vscode.extensions?.getExtension("myriad-dreamin.tinymist");
-        const compiler = await findCompiler(extension?.extensionPath);
+        const mode=vscode.workspace.getConfiguration?.("mde.export")?.get<Backend>("compiler","auto")??"auto";
+        const {file:compiler}=await compilerInfo(extension?.extensionPath,mode);
         if (this.#worker !== worker) return;
         // Own the process here so retiring a worker also cancels its child and cleans up.
         const runtime = this.#compiler = createTypstRuntime({

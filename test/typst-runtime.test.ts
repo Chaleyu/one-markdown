@@ -96,3 +96,15 @@ test("native compilation cleans up snapshots after success and failure", async t
   await assert.rejects(runtime.compilePdf('#panic("invalid document")'));
   assert.deepEqual(await readdir(root), []);
 });
+
+test("compiler version probe falls back from an unusable extension",async t=>{
+ const {mkdtemp,mkdir,copyFile,rm}=await import("node:fs/promises");
+ const path=await import("node:path");
+ const {compilerInfo}=await import("../src/typst/compiler");
+ const temp=await mkdtemp(path.join((await import("node:os")).tmpdir(),"unusable-"));
+ t.after(()=>rm(temp,{recursive:true,force:true}));
+ await mkdir(path.join(temp,"out"));
+ await copyFile(process.execPath,path.join(temp,"out",process.platform==="win32"?"tinymist.exe":"tinymist"));
+ assert.equal((await compilerInfo(temp)).kind,"typst");
+ await assert.rejects(compilerInfo(temp,"tinymist"));
+});

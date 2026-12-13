@@ -3,7 +3,7 @@
   "displayName": "One Markdown",
   "icon": "media/icon.png",
   "description": "%description%",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "l10n": "./l10n",
   "publisher": "chale",
   "license": "MIT",
@@ -123,7 +123,8 @@
     "onCommand:mde.exportProfiles",
     "onCommand:mde.writing.fixProse",
     "onCommand:mde.writing.numberAll",
-    "onCommand:mde.writing.report"
+    "onCommand:mde.writing.report",
+    "onCommand:mde.exportCompiler"
   ],
   "main": "./out/extension.cjs",
   "contributes": {
@@ -141,6 +142,12 @@
       "./out/preview.js"
     ],
     "commands": [
+      {
+        "command": "mde.exportCompiler",
+        "title": "%command.exportCompiler%",
+        "category": "One Markdown",
+        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
+      },
       {
         "command": "mde.writing.report",
         "title": "%command.writing.report%",
@@ -712,6 +719,10 @@
     ],
     "menus": {
       "commandPalette": [
+        {
+          "command": "mde.exportCompiler",
+          "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
+        },
         {
           "command": "mde.writing.report",
           "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
@@ -1607,6 +1618,35 @@
           "type": "boolean",
           "default": false,
           "description": "%setting.mde.export.chapterFigures%"
+        },
+        "mde.export.compiler": {
+          "type": "string",
+          "default": "auto",
+          "description": "%setting.mde.export.compiler%",
+          "enum": [
+            "auto",
+            "tinymist",
+            "typst"
+          ],
+          "scope": "machine"
+        },
+        "mde.export.bodyFontFamily": {
+          "type": "string",
+          "default": "",
+          "description": "%setting.mde.export.bodyFontFamily%",
+          "maxLength": 120
+        },
+        "mde.export.monoFontFamily": {
+          "type": "string",
+          "default": "",
+          "description": "%setting.mde.export.monoFontFamily%",
+          "maxLength": 120
+        },
+        "mde.export.mathFontFamily": {
+          "type": "string",
+          "default": "",
+          "description": "%setting.mde.export.mathFontFamily%",
+          "maxLength": 120
         }
       }
     },

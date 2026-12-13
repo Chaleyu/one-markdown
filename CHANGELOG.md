@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.5.2 - 2026-12-13
+
+- Inspect native compiler versions, select a backend and configure PDF font families.
+
 ## 0.5.1 - 2026-12-13
 
 - Protect multiline code, table drafts, wave continuations and dangling figure IDs. Improve mixed Chinese spacing.

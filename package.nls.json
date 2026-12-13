@@ -161,5 +161,10 @@
   "command.exportProfiles": "Manage PDF Layout Profiles",
   "command.writing.fixProse": "Review and Apply Chinese Writing Fixes",
   "command.writing.numberAll": "Refresh Figure, Table and Equation Numbers",
-  "command.writing.report": "Show Technical Document Report"
+  "command.writing.report": "Show Technical Document Report",
+  "setting.mde.export.compiler": "Select a local PDF compiler. Auto checks Tinymist first, then Typst on PATH.",
+  "setting.mde.export.bodyFontFamily": "Installed body font family for PDF export. Leave blank for the default.",
+  "setting.mde.export.monoFontFamily": "Installed code font family for PDF export. Leave blank for the default.",
+  "setting.mde.export.mathFontFamily": "Installed math font family for PDF export. Leave blank for the default.",
+  "command.exportCompiler": "Inspect and Select PDF Compiler"
 }
