@@ -170,5 +170,6 @@
   "setting.mde.export.refreshOnSave": "保存当前文档时自动刷新打开的 PDF 预览。",
   "setting.mde.table.persistDrafts": "将不超过 128 KiB 的表格草稿存入本机机密存储。",
   "command.wavedrom.convertRegister": "在新文档中转换寄存器或位域表",
-  "command.equations.edit": "编辑或插入 LaTeX 公式"
+  "command.equations.edit": "编辑或插入 LaTeX 公式",
+  "command.images.convert": "批量缩放与转换本地图片"
 }

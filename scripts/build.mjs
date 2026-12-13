@@ -58,6 +58,11 @@ const buildResults = await Promise.all([
   }),
   build({
     ...sharedOptions,
+    entryPoints:["src/webview/convert-images.ts"],format:"iife",platform:"browser",
+    outfile:path.join(outputDirectory,"convert-images.js")
+  }),
+  build({
+    ...sharedOptions,
     entryPoints:["src/webview/formula.ts"],format:"iife",platform:"browser",minify:true,sourcemap:false,
     outfile:path.join(outputDirectory,"formula.js")
   }),

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.5.8 - 2026-12-13
+
+- Resize batches of still images and export PNG, WebP or JPEG copies with identical output deduplication and overwrite protection.
+
 ## 0.5.7 - 2026-12-13
 
 - Edit selected LaTeX or insert equations with an offline MathML preview, symbols and matrix templates.

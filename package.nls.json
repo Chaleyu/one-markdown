@@ -170,5 +170,6 @@
   "setting.mde.export.refreshOnSave": "Refresh open PDF previews on save.",
   "setting.mde.table.persistDrafts": "Save table drafts up to 128 KiB in local secret storage.",
   "command.wavedrom.convertRegister": "Convert Register or Field Table in New Document",
-  "command.equations.edit": "Edit or Insert LaTeX Equation"
+  "command.equations.edit": "Edit or Insert LaTeX Equation",
+  "command.images.convert": "Resize and Convert Local Images"
 }

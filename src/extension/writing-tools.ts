@@ -1,3 +1,4 @@
+import {convertImages} from "./convert-images";
 import {formula} from "./formula";
 import { compilerInfo, type Backend } from "../typst/compiler";
 import { fixProse } from "./chinese-hints";
@@ -25,6 +26,7 @@ import { showActions } from "./actions";
 
 export function registerWritingTools(context: vscode.ExtensionContext) {
   return vscode.Disposable.from(
+    vscode.commands.registerCommand("mde.images.convert", ()=>convertImages(context)),
     vscode.commands.registerCommand("mde.equations.edit", ()=>formula(context)),
     vscode.commands.registerCommand("mde.wavedrom.convertRegister", convertRegister),
     vscode.commands.registerCommand("mde.exportCompiler", inspectCompiler),

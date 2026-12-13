@@ -37,5 +37,7 @@
 !out/pdf-preview.mjs
 !assets/licenses/PDF.js-LICENSE.txt
 !out/table-grid.js
+!out/formula.js
+!out/convert-images.js
 !out/wave-form.js
 !out/writing-worker.cjs

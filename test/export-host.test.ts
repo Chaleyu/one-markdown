@@ -221,7 +221,7 @@ test("real worker cancellation terminates sync work and allows retry", {
     }
   );
   await waitUntil(() => getReadRecords().length > 0, 10_000);
-  await delay(150);
+  // Cancel on the first resource read. Fast compilers can finish during a fixed delay.
   const started = performance.now();
   cancellation.cancel();
   await assert.rejects(
