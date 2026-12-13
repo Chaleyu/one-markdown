@@ -279,7 +279,7 @@ function readAlignments(cells: readonly string[]): ColumnAlignment[] | undefined
   return alignments;
 }
 
-function parseTableRow(value: string): ParsedRow | undefined {
+export function parseTableRow(value: string): ParsedRow | undefined {
   const source = value.trim();
   if (!source) {
     return undefined;

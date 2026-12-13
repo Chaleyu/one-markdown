@@ -179,10 +179,13 @@
   "command.wavedrom.importVcd": "导入 VCD 标量波形窗口",
   "command.wavedrom.registerMap": "生成寄存器地址表与代码",
   "setting.oneMarkdown.technicalDiagnostics": "在问题面板检查活动 Markdown 文档的技术出版问题（最多 256 Ki 字符）。",
-  "setting.oneMarkdown.ignoredChecks": "要隐藏的检查，以逗号分隔，可选 prose、wave、publishing。",
+  "setting.oneMarkdown.ignoredChecks": "要隐藏的检查，以逗号分隔，可选 prose、wave、publishing、image、citation。",
   "command.writing.newFromTemplate": "从模板新建技术文档",
   "setting.oneMarkdown.reviewMovedLinks": "在 VS Code 移动单个 Markdown 文件后预览链接修复。已有其他链接更新功能时请保持关闭。",
   "setting.oneMarkdown.diagnosticSeverity.wave": "波形诊断严重程度。",
   "setting.oneMarkdown.diagnosticSeverity.prose": "混排诊断严重程度。",
-  "setting.oneMarkdown.diagnosticSeverity.publishing": "出版诊断严重程度。"
+  "setting.oneMarkdown.diagnosticSeverity.publishing": "出版诊断严重程度。",
+  "setting.oneMarkdown.diagnosticSeverity.citation": "缺失引文诊断级别。",
+  "setting.oneMarkdown.bibliographyFiles": "引文诊断使用的本地 .bib 文件，路径相对于受信任的工作区文件夹。",
+  "setting.oneMarkdown.diagnosticSeverity.image": "缺失本地图片诊断级别。"
 }

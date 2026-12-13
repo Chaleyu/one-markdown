@@ -1,8 +1,12 @@
 import * as vscode from "vscode";
+import {bibEntries,missingCitations} from "../document/bibliography";
 import {analyze} from "./writing-worker";
 import {proseHints} from "../document/chinese-hints";
 
 import path from "node:path";
+import {realpath,stat} from "node:fs/promises";
+import {localLinks,localTarget,linkPath,planLinkRepair} from "../document/local-links";
+import {isSupportedImagePath} from "../document/image-insertion";
 import {boundedFile,inside} from "../document/local-files";
 import {markdownFile} from "../document/resource-audit";
 
@@ -29,7 +33,9 @@ async function previousChapters(doc:vscode.TextDocument,token:vscode.Cancellatio
 
 export function chineseHints() {
   const collection=vscode.languages.createDiagnosticCollection("oneMarkdown.prose");
-  const numbering=new WeakMap<vscode.Diagnostic,{version:number;edit:vscode.WorkspaceEdit}>();
+  const missingImages=new WeakMap<vscode.Diagnostic,{version:number;index:number;name:string;root:string}>();
+  const numbering=new WeakMap<vscode.Diagnostic,{version:number;edit:vscode.WorkspaceEdit;title?:string}>();
+  const suggestions=new WeakMap<vscode.Diagnostic,{version:number;keys:string[]}>();
   const fixes=new WeakMap<vscode.Diagnostic,{version:number;range:vscode.Range;text:string}>();
   const names={space:vscode.l10n.t("Chinese and Latin spacing"),unit:vscode.l10n.t("Number and unit spacing"),
     punctuation:vscode.l10n.t("Chinese punctuation"),term:vscode.l10n.t("Preferred terminology")};
@@ -76,11 +82,53 @@ export function chineseHints() {
           if(i.changes){
             const edit=new vscode.WorkspaceEdit();
             for(const c of i.changes)edit.replace(doc.uri,new vscode.Range(doc.positionAt(c.start),doc.positionAt(c.end)),c.newText);
-            numbering.set(d,{version,edit});
+            numbering.set(d,{version,edit,title:i.action});
           }
           d.code=i.code;d.source="One Markdown";return d;
         });
         collection.set(doc.uri,[...diagnostics,...extra]);
+        const root=vscode.workspace.getWorkspaceFolder(doc.uri)?.uri;
+        if(root?.scheme==="file"&&vscode.workspace.isTrusted&&!ignored.has("image")&&text.includes("![")){
+          const links=localLinks(text);
+          const missing:vscode.Diagnostic[]=[];
+          let count=0;
+          for(const [index,link] of links.entries()){
+            if(!link.image||!link.file||!isSupportedImagePath(link.file))continue;
+            if(++count>100||task.token.isCancellationRequested)break;
+            const file=localTarget(doc.uri.fsPath,root.fsPath,link);
+            if(!file)continue;
+            try{await stat(file);}
+            catch(error){
+              if((error as NodeJS.ErrnoException).code!=="ENOENT")continue;
+              const d=new vscode.Diagnostic(doc.lineAt(link.line).range,
+                (vscode.env.language==="zh-cn"?"图片不存在 ":"Missing image ")+link.file,severity("image",vscode.DiagnosticSeverity.Warning));
+              d.source="One Markdown";d.code="image";missingImages.set(d,{version,index,name:path.basename(file),root:root.fsPath});
+              missing.push(d);
+            }
+          }
+          if(task!==pending||doc.isClosed||doc.version!==version)return;
+          extra.push(...missing);collection.set(doc.uri,[...diagnostics,...extra]);
+        }
+        const bib=config.get<string[]>("bibliographyFiles",[]);
+        if(!vscode.workspace.isTrusted||root?.scheme!=="file"||ignored.has("citation")||!Array.isArray(bib)||!bib.length||bib.length>8||!text.includes("[@"))return;
+        const keys=new Set<string>();
+        for(const name of bib){
+          if(task.token.isCancellationRequested)return;
+          if(typeof name!=="string"||!name.toLowerCase().endsWith(".bib")||path.isAbsolute(name)||!inside(root.fsPath,path.resolve(root.fsPath,name)))throw Error("Invalid bibliography path");
+          const file=path.resolve(root.fsPath,name);
+          const content=await boundedFile(root.fsPath,file,1048576);
+          const open=vscode.workspace.textDocuments.find(d=>d.uri.fsPath===file);
+          for(const key of bibEntries(open?.getText()??content.toString("utf8")).keys())keys.add(key);
+        }
+        if(task!==pending||doc.isClosed||doc.version!==version)return;
+        const names=[...keys].slice(0,5000);
+        const missing=missingCitations(text,keys).slice(0,100).map(site=>{
+          const title=vscode.env.language==="zh-cn"?"缺少引文键 ":"Missing citation ";
+          const d=new vscode.Diagnostic(new vscode.Range(doc.positionAt(site.start),doc.positionAt(site.end)),title+site.key,severity("citation",vscode.DiagnosticSeverity.Warning));
+          d.code="citation";d.source="One Markdown";
+          suggestions.set(d,{version,keys:names});return d;
+        });
+        collection.set(doc.uri,[...diagnostics,...extra,...missing]);
       }catch(error){if(task===pending&&!task.token.isCancellationRequested)console.warn("Publication checks unavailable",String(error));}
       finally{if(task===pending){pending=undefined;task.dispose();}}
     },500);
@@ -88,10 +136,10 @@ export function chineseHints() {
   schedule();
   return vscode.Disposable.from(collection,new vscode.Disposable(()=>{clearTimeout(timer);pending?.cancel();pending?.dispose();pending=undefined;}),
     vscode.window.onDidChangeActiveTextEditor(schedule),
-    vscode.workspace.onDidChangeTextDocument(e=>{if(e.contentChanges.length && e.document.languageId==="markdown")schedule();}),
+    vscode.workspace.onDidChangeTextDocument(e=>{if(e.contentChanges.length && (e.document.languageId==="markdown"||/\.bib$/i.test(e.document.uri.path)))schedule();}),
     vscode.workspace.onDidChangeConfiguration(e=>{if(e.affectsConfiguration("oneMarkdown"))schedule();}),
     vscode.languages.registerCodeActionsProvider("markdown",{
-      provideCodeActions(doc,range){
+      async provideCodeActions(doc,range,_context,token){
         const actions:vscode.CodeAction[]=[];
         for(const d of collection.get(doc.uri)??[]){
           if(d.code==="wave"&&d.range.intersection(range)){
@@ -99,10 +147,43 @@ export function chineseHints() {
             const action=new vscode.CodeAction(title,vscode.CodeActionKind.QuickFix);
             action.command={title,command:"vscode.open",arguments:[doc.uri,{selection:d.range}]};action.diagnostics=[d];actions.push(action);
           }
+          const image=missingImages.get(d);
+          if(image&&doc.version===image.version&&d.range.intersection(range)&&vscode.workspace.isTrusted){
+            const source=doc.getText(),links=localLinks(source);
+            const pattern=new vscode.RelativePattern(image.root,"**/*.{jpg,jpeg,png,webp,gif,svg,avif,bmp,tiff,tif,ico,JPG,JPEG,PNG,SVG}");
+            const files=await vscode.workspace.findFiles(pattern,"**/{node_modules,.git}/**",2000,token);
+            for(const file of files.filter(u=>path.basename(u.fsPath)===image.name).slice(0,5)){
+              if(token.isCancellationRequested||doc.version!==image.version)return [];
+              const actual=await realpath(file.fsPath).catch(()=>undefined);
+              if(!actual||!inside(image.root,actual))continue;
+              const label=linkPath(doc.uri.fsPath,file.fsPath);
+              const repair=planLinkRepair(source,links,image.index,label+links[image.index]!.suffix);
+              if(!repair||repair.count!==1)continue;
+              const action=new vscode.CodeAction(vscode.l10n.t("Replace with “{0}”",label),vscode.CodeActionKind.QuickFix);
+              const edit=repair.edit;
+              action.edit=new vscode.WorkspaceEdit();
+              action.edit.replace(doc.uri,new vscode.Range(doc.positionAt(edit.start),doc.positionAt(edit.end)),edit.newText);
+              action.diagnostics=[d];actions.push(action);
+            }
+          }
+          const suggest=suggestions.get(d);
+          if(suggest&&suggest.version===doc.version&&d.range.intersection(range)){
+            const prefix=doc.getText(d.range).toLowerCase();
+            const score=(s:string)=>{
+              let i=0;
+              while(i<prefix.length&&s[i]?.toLowerCase()===prefix[i])i++;
+              return i;
+            };
+            for(const key of suggest.keys.map(key=>({key,rank:score(key)})).sort((a,b)=>b.rank-a.rank).slice(0,5)){
+              const action=new vscode.CodeAction(vscode.l10n.t("Replace with “{0}”",key.key),vscode.CodeActionKind.QuickFix);
+              action.edit=new vscode.WorkspaceEdit();action.edit.replace(doc.uri,d.range,key.key);
+              action.diagnostics=[d];actions.push(action);
+            }
+          }
           const plan=numbering.get(d);
           if(plan&&plan.version===doc.version&&d.range.intersection(range)){
             const title=vscode.env.language==="zh-cn"?"同步本文所有图、表、公式编号及文内引用":"Update all captions, equations and local references in this document";
-            const action=new vscode.CodeAction(title,vscode.CodeActionKind.QuickFix);
+            const action=new vscode.CodeAction(plan.title??title,vscode.CodeActionKind.QuickFix);
             action.edit=plan.edit;action.diagnostics=[d];actions.push(action);
           }
           const fix=fixes.get(d);

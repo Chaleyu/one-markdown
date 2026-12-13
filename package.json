@@ -1810,6 +1810,39 @@
             "information",
             "hint"
           ]
+        },
+        "oneMarkdown.diagnosticSeverity.citation": {
+          "type": "string",
+          "default": "warning",
+          "description": "%setting.oneMarkdown.diagnosticSeverity.citation%",
+          "enum": [
+            "error",
+            "warning",
+            "information",
+            "hint"
+          ]
+        },
+        "oneMarkdown.bibliographyFiles": {
+          "type": "array",
+          "default": [],
+          "description": "%setting.oneMarkdown.bibliographyFiles%",
+          "items": {
+            "type": "string"
+          },
+          "scope": "resource",
+          "maxItems": 8,
+          "uniqueItems": true
+        },
+        "oneMarkdown.diagnosticSeverity.image": {
+          "type": "string",
+          "default": "warning",
+          "description": "%setting.oneMarkdown.diagnosticSeverity.image%",
+          "enum": [
+            "error",
+            "warning",
+            "information",
+            "hint"
+          ]
         }
       }
     },

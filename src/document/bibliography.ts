@@ -2,25 +2,88 @@ import {proseTokens} from "./writing-tools";
 export function bibEntries(text:string){
   if(text.length>1048576)throw Error("BibTeX limit 1 MiB");
   const entries=new Map<string,string>();
-  const pattern=/^\s*@[\w-]+\s*\{\s*([\w:.-]+)\s*,/gm;
-  let match;
-  while((match=pattern.exec(text))){
-    const key=match[1]!;
+  const strings=new Map<string,string>();
+  let i=0,budget=4194304;
+  function space(){
+    while(i<text.length){
+      if(text[i]==="%"){const end=text.indexOf("\n",i);i=end<0?text.length:end+1;}
+      else if(/\s/.test(text[i]!))i++;
+      else break;
+    }
+  }
+  function word(){
+    space();
+    const start=i;
+    while(i<text.length&&/[\w:./+-]/.test(text[i]!))i++;
+    if(start===i)throw Error("Expected BibTeX name at "+i);
+    return text.slice(start,i);
+  }
+  function expect(c:string){
+    space();
+    if(text[i++]!==c)throw Error("Expected "+c+" at "+i);
+  }
+  function group(open:string,close:string){
+    const start=++i;
+    let braces=0,nested=0;
+    while(i<text.length){
+      const c=text[i++]!;
+      if(c==="\\"){i++;continue;}
+      if(!braces&&c===close){
+        if(!nested)return text.slice(start,i-1);
+        nested--;continue;
+      }
+      if(c==="{")braces++;
+      else if(c==="}"&&braces)braces--;
+      else if(!braces&&c===open&&open==="(")nested++;
+    }
+    throw Error("Incomplete entry");
+  }
+  function value(){
+    let result="";
+    do{
+      space();
+      const c=text[i];
+      let part:string;
+      if(c==="{"||c==='"')part=group(c,c==="{"?"}":c);
+      else{const name=word();part=strings.get(name.toLowerCase())??name;}
+      if((budget-=part.length)<0)throw Error("BibTeX expansion limit");
+      result+=part;
+      space();
+      if(text[i]!=="#")break;
+      i++;
+    }while(i<text.length);
+    return result.replace(/[{}]/g,"").replace(/\s+/g," ").trim();
+  }
+  while(i<text.length){
+    space();
+    if(text[i]!=="@"){i++;continue;}
+    i++;
+    const type=word().toLowerCase();
+    space();
+    const open=text[i];
+    if(open!=="{"&&open!=="(")throw Error("Invalid BibTeX entry at "+i);
+    const close=open==="{"?"}":")";
+    if(type==="comment"||type==="preamble"){group(open,close);continue;}
+    i++;
+    const key=word();
+    if(type==="string"){
+      expect("=");strings.set(key.toLowerCase(),value());
+      if(text[i]===",")i++;
+      expect(close);continue;
+    }
     if(entries.has(key))throw Error("Duplicate citation "+key);
-    let depth=1,i=pattern.lastIndex;
-    for(;i<text.length&&depth;i++){
-      if(text[i]==="\\")i++;
-      else if(text[i]==="{")depth++;
-      else if(text[i]==="}")depth--;
-    }
-    if(depth)throw Error("Incomplete entry "+key);
-    const body=text.slice(pattern.lastIndex,i-1);
-    pattern.lastIndex=i;
+    expect(",");
     const fields=new Map<string,string>();
-    for(const field of body.matchAll(/(?:^|,)\s*(title|author|year)\s*=\s*(\{(?:[^{}]|\{[^{}]*\})*\}|"[^"]*"|\d+)/gi)){
-      fields.set(field[1]!.toLowerCase(),field[2]!.replace(/[{}"]/g,"").replace(/\s+/g," ").trim());
+    space();
+    while(i<text.length&&text[i]!==close){
+      const name=word().toLowerCase();
+      expect("=");
+      fields.set(name,value());
+      if(text[i]!==",")break;
+      i++;space();
     }
-    entries.set(key,["author","title","year"].map(k=>fields.get(k)).filter(Boolean).join(". ")||key);
+    expect(close);
+    entries.set(key,["author","title","year"].map(k=>fields.get(k)).filter(Boolean).join(". ").replace(/\.\. /g,". ")||key);
   }
   return entries;
 }
@@ -35,7 +98,7 @@ export function citedKeys(source:string){
         if(/^<\/(?:code|pre|kbd|samp)>/i.test(t.content))literal=Math.max(0,literal-1);
       }
       if(literal||t.type!=="text")continue;
-      for(const m of t.content.matchAll(/\[(@[\w:.-]+(?:\s*;\s*@[\w:.-]+)*)\]/g)){
+      for(const m of t.content.matchAll(/\[(@[\w:./+-]+(?:\s*;\s*@[\w:./+-]+)*)\]/g)){
         for(const key of m[1]!.split(/\s*;\s*/))keys.add(key.slice(1));
       }
     }
@@ -48,6 +111,20 @@ export function references(source:string|string[],entries:Map<string,string>){
   return keys.map(key=>{
     const value=entries.get(key);
     if(!value)throw Error("Unknown citation "+key);
-    return "- **"+key+"** "+value.replace(/[\\\x60*_[\]<>$|]/g,"\\$&");
+    return "- **"+key.replace(/_/g,"\\_")+"** "+value.replace(/[\\\x60*_[\]<>$|]/g,"\\$&");
   }).join("\n");
+}
+
+export function missingCitations(source:string,keys:Set<string>){
+  // Let the Markdown parser discard placeholders in code, comments and math.
+  let prefix="OMCite";
+  while(source.includes(prefix))prefix+=prefix;
+  const sites=new Map<string,{key:string;start:number;end:number}>();
+  const masked=source.replace(/\[@[\w:./+-]+(?:\s*;\s*@[\w:./+-]+)*\]/g,(group:string,offset:number)=>
+    group.replace(/@([\w:./+-]+)/g,(match,key:string,pos:number)=>{
+      if(keys.has(key)||sites.size>=500)return match;
+      const tag=prefix+sites.size,start=offset+pos+1;
+      sites.set(tag,{key,start,end:start+key.length});return "@"+tag;
+    }));
+  return [...citedKeys(masked)].flatMap(tag=>sites.has(tag)?[sites.get(tag)!]:[]);
 }

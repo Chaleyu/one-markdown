@@ -755,3 +755,23 @@ test("Explorer classifies islands and navigates real technical blocks",()=>{
  assert.equal(index.outgoing.length,1);assert.equal(index.isolated[0]?.label,"c.md");
  assert.deepEqual(documentParts("~~~wavedrom\n{}\n~~~\n\n$$x$$\n\n![a](a.png)").map(p=>p.kind),["wavedrom","math","image"]);
 });
+
+test("BibTeX parses nested values, concatenation, comments, parenthesized entries and protected commas",()=>{
+ const db=bibEntries('% @book{ignored,title="ignore"}\n@string{part="Intro"}\n@comment{ @book{dummy,} }\n@book(x+y, title=part # { to {{A}, year=wrong}}, author="Example, A.", year=2025,)');
+ assert.deepEqual([...db],[["x+y","Example, A. Intro to A, year=wrong. 2025"]]);
+ assert.deepEqual(citedKeys("See [@x+y; @arxiv/abc]"),["x+y","arxiv/abc"]);
+ assert.throws(()=>bibEntries("@article{x,title={truncated}"));
+});
+
+import {missingCitations} from "../src/document/bibliography";
+test("citation repair targets exact key occurrences in prose only",()=>{
+ const source="\\[@bad] \x60[@bad]\x60 [@ok; @bad] <code>[@bad]</code>\n\n~~~\n[@bad]\n~~~";
+ const start=source.indexOf("; @bad")+3;
+ assert.deepEqual(missingCitations(source,new Set(["ok"])),[{key:"bad",start,end:start+3}]);
+});
+test("short table body row fix keeps escaped pipes and CRLF",()=>{
+ const source="| A | B | C |\r\n|---|---|---|\r\n| a\\|b | c |\r\n";
+ const issue=publicationIssues(source,false).find(i=>i.action);
+ assert.ok(issue?.changes);
+ assert.equal(applyReplacementEdits(source,issue.changes),source.slice(0,-2)+"  |\r\n");
+});

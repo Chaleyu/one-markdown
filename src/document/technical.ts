@@ -103,7 +103,7 @@ export function figurePlan(source: string, chinese: boolean,offset={fig:0,tab:0}
 
 import { numberEquations, equationReview, numberedEquations } from "./equations";
 import { reviewBeforeExport } from "./writing-tools";
-import { applyReplacementEdits } from "./table-formatter";
+import { parseTableRow,applyReplacementEdits } from "./table-formatter";
 
 export function technicalEdits(source:string,chinese:boolean,offset={fig:0,tab:0,eq:0}){
   const edits=[...figurePlan(source,chinese,offset).edits,...numberEquations(source,offset.eq)].sort((a,b)=>a.start-b.start);
@@ -219,7 +219,7 @@ export function bookReport(files:{file:string;text:string;rules:string[]}[],zh:b
 import {parseWaveForm} from "./wave-form";
 export function publicationIssues(text:string,zh:boolean,prior:string[]=[]){
   const offset=chapterOffsets(prior,zh).at(-1)!;
-  const issues:{line:number;label:string;code:string;changes?:ReplacementEdit[]}[]=technicalReport(text,zh,[],offset)
+  const issues:{line:number;label:string;code:string;changes?:ReplacementEdit[];action?:string}[]=technicalReport(text,zh,[],offset)
     .filter(r=>r.column===undefined).map(r=>({...r,code:"publishing"}));
   if(issues.some(i=>/^(Caption or reference|题注或引用|Equation · (stale|unnumbered))/.test(i.label))){
     try{
@@ -228,7 +228,20 @@ export function publicationIssues(text:string,zh:boolean,prior:string[]=[]){
         label:zh?"可同步当前文档的编号及引用":"Document numbering and references can be synchronized",code:"publishing",changes});
     }catch{/* Ambiguous source must be resolved manually. */}
   }
+  const lines=splitTextLines(text);
   for(const token of proseTokens(text)){
+    if(token.type==="table_open"&&!token.level&&token.map){
+      const width=parseTableRow(lines[token.map[0]]!.content)?.cells.length;
+      if(!width||width>64)continue;
+      for(let line=token.map[0]+2;line<token.map[1]&&issues.length<300;line++){
+        const row=lines[line]!,parsed=parseTableRow(row.content);
+        if(!parsed||!parsed.leadingPipe||!parsed.trailingPipe||parsed.cells.length===width)continue;
+        const count=width-parsed.cells.length;
+        issues.push({line,code:"publishing",label:zh?"表格列数不一致":"Mismatched table column count",
+          action:count>0?(zh?"补齐行末空单元格":"Append missing empty cells"):undefined,
+          changes:count>0?[{start:row.contentEnd,end:row.contentEnd,newText:"  |".repeat(count)}]:undefined});
+      }
+    }
     if(token.type!=="fence"||!token.map||!/^wavedrom(?:\s|$)/i.test(token.info.trim()))continue;
     try{
       // Validate only the models supported by the form.

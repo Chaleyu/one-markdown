@@ -2,6 +2,7 @@
   "folders": [{"path": "."}],
   "settings": {
     "oneMarkdown.book.chapters": ["interface.md", "registers.md"],
+    "oneMarkdown.bibliographyFiles": ["example.bib"],
     "oneMarkdown.technicalDiagnostics": true
   }
 }
