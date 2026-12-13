@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.9.1 - 2026-12-13
+
+- Virtualize wide grid editors, add undoable column suggestions and extend v0.9 recovery and verification.
+
 ## 0.9.0 - 2026-12-13
 
 - Bring navigation and publishing together in Explorer, show address gaps and export selected logic windows as SVG.

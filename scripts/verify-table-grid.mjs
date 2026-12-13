@@ -75,6 +75,11 @@ const acquireVsCodeApi=()=>({postMessage(m){
       click("查找");if(document.querySelectorAll(".marked").length!==1)throw Error("find");
       click("替换可见行");if(cells()[2].value!=="abc")throw Error("replace");
       click("撤销");
+      cells()[2].focus();
+      document.querySelector('[placeholder="下拉值，逗号分隔"]').value="a,b,a";
+      click("设置列选项");
+      if(cells()[2].list?.options.length!==2||cells()[0].list)throw Error("dropdown");
+      click("撤销");if(cells()[2].list)throw Error("undo choices");
       const header=document.querySelectorAll("th");
       header[1].dispatchEvent(new DragEvent("dragstart"));
       header[2].dispatchEvent(new DragEvent("drop"));
