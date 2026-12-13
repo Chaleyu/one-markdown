@@ -677,3 +677,26 @@ test("SVD arrays and derived registers expand checked addresses and inherited bi
  assert.throws(()=>importSvd(xml.replace("<dim>2","<dim>1025")));
  assert.throws(()=>importSvd(xml.replace('derivedFrom="CTRL"','derivedFrom="PORT[%s]"')));
 });
+
+test("SVD nested clusters, peripheral inheritance, field arrays and local derived fields",()=>{
+ const xml='<device><width>32</width><peripherals><peripheral><name>P</name><baseAddress>0x100</baseAddress><registers>'+
+ '<cluster><dim>2</dim><dimIncrement>8</dimIncrement><dimIndex>A-B</dimIndex><name>IO%s</name><addressOffset>4</addressOffset>'+
+ '<cluster><name>CH</name><addressOffset>0</addressOffset><register><name>R</name><addressOffset>0</addressOffset><fields>'+
+ '<field><dim>2</dim><dimIncrement>1</dimIncrement><name>B%s</name><bitOffset>0</bitOffset><bitWidth>1</bitWidth></field>'+
+ '<field><name>CFG</name><bitOffset>2</bitOffset><bitWidth>2</bitWidth><access>read-writeOnce</access></field>'+
+ '<field derivedFrom="CFG"><name>MODE</name><bitOffset>4</bitOffset></field></fields></register></cluster></cluster></registers></peripheral>'+
+ '<peripheral derivedFrom="P"><name>Q</name><baseAddress>0x200</baseAddress></peripheral></peripherals></device>';
+ const text=importSvd(xml);
+ assert.deepEqual(registerMap(text).map(r=>r.address),[260n,268n,516n,524n]);
+ assert.match(mapOutput(text,"c"),/REG_Q_IOB_CH_R_MODE_MASK UINT64_C\(0x30\)/);
+ assert.match(exportSvd(text),/<access>read-writeOnce<\/access>/);
+ assert.throws(()=>importSvd(xml.replace('derivedFrom="CFG"','derivedFrom="MODE"')),/inheritance/);
+});
+
+test("SVD side effects survive WaveDrom round trips without accepting XML injection",()=>{
+ const text='~~~wavedrom\n{name:"STAT",offset:0,config:{bits:8},reg:[{name:"FLAG",bits:1,access:"W1C"},{name:"R",bits:1,access:"RC"}]}\n~~~';
+ const xml=exportSvd(importSvd(exportSvd(text)));
+ assert.match(xml,/<modifiedWriteValues>oneToClear</);
+ assert.match(xml,/<readAction>clear</);
+ assert.throws(()=>exportSvd(text.replace('access:"RC"','readAction:"<bad>"')),/readAction/);
+});

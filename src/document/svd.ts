@@ -1,10 +1,16 @@
 import {DOMParser,type Element} from "@xmldom/xmldom";
 import {registerMap,parseWaveForm} from "./wave-form";
 
-const access=new Map([["rw","read-write"],["ro","read-only"],["wo","write-only"]]);
+const access=new Map([["rw","read-write"],["ro","read-only"],["wo","write-only"],["w1","writeOnce"],["rw1","read-writeOnce"]]);
 function id(name:string){
   if(!/^[A-Za-z_]\w*$/.test(name))throw Error("Expected an identifier: "+name);
   return name;
+}
+function fieldEffects(write?:string,read?:string){
+  if(write!==undefined&&!["oneToClear","oneToSet","oneToToggle","zeroToClear","zeroToSet","zeroToToggle","clear","set","modify"].includes(write))
+    throw Error("Invalid modifiedWriteValues");
+  if(read!==undefined&&!["clear","set","modify","modifyExternal"].includes(read))throw Error("Invalid readAction");
+  return (write?"<modifiedWriteValues>"+write+"</modifiedWriteValues>":"")+(read?"<readAction>"+read+"</readAction>":"");
 }
 export function exportSvd(text:string){
   const regs=registerMap(text).map(r=>{
@@ -12,12 +18,16 @@ export function exportSvd(text:string){
     const fields=parseWaveForm(r.text).reg.map((field:any)=>{
       const offset=low;low+=field.bits;
       if(/^reserved$/i.test(field.access??"")||/^reserved$/i.test(field.name??""))return "";
-      const mode=access.get(field.access?.toLowerCase());
+      const code=field.access?.toLowerCase();
+      const mode=access.get(code)??(code==="rc"?"read-only":code==="w1c"||code==="w1s"?"read-write":undefined);
+      const write=field.modifiedWriteValues??(code==="w1c"?"oneToClear":code==="w1s"?"oneToSet":undefined);
+      const read=field.readAction??(code==="rc"?"clear":undefined);
+      const effects=fieldEffects(write,read);
       if(field.access&&!mode)throw Error("Unsupported access: "+field.access);
       const enums=Object.entries(field.enum??{}).map(([name,value])=>
         "<enumeratedValue><name>"+id(name)+"</name><value>"+BigInt(String(value))+"</value></enumeratedValue>").join("");
       return "<field><name>"+id(field.name??"")+"</name><bitOffset>"+offset+"</bitOffset><bitWidth>"+field.bits+"</bitWidth>"+
-        (mode?"<access>"+mode+"</access>":"")+(enums?"<enumeratedValues>"+enums+"</enumeratedValues>":"")+"</field>";
+        (mode?"<access>"+mode+"</access>":"")+effects+(enums?"<enumeratedValues>"+enums+"</enumeratedValues>":"")+"</field>";
     }).join("");
     return "<register><name>"+r.name+"</name><addressOffset>0x"+r.address.toString(16)+"</addressOffset><size>"+r.bits+
       "</size><resetValue>"+r.reset+"</resetValue><resetMask>"+r.known+"</resetMask>"+(fields?"<fields>"+fields+"</fields>":"")+"</register>";
@@ -34,7 +44,13 @@ function indexedNames(reg:Element){
   if(!get(reg,"dim"))return [{name,delta:0n}];
   const count=Number(get(reg,"dim")),increment=BigInt(get(reg,"dimIncrement")??0);
   if(!Number.isInteger(count)||count<1||count>1024||increment<=0n||!name.includes("%s"))throw Error("Invalid register array");
-  const range=get(reg,"dimIndex");
+  let range=get(reg,"dimIndex");
+  const letters=/^([A-Za-z])-([A-Za-z])$/.exec(range??"");
+  if(letters){
+    const start=letters[1]!.charCodeAt(0);
+    if(letters[2]!.charCodeAt(0)-start+1!==count)throw Error("Invalid dimIndex");
+    range=Array.from({length:count},(_,i)=>String.fromCharCode(start+i)).join(",");
+  }
   const span=/^(\d+)-(\d+)$/.exec(range??"");
   const labels=span||!range?Array.from({length:count},(_,i)=>String(Number(span?.[1]??0)+i)):range.split(",").map(s=>s.trim());
   if(labels.length!==count||span&&Number(span[2])-Number(span[1])+1!==count||labels.some(l=>!/^\w{1,48}$/.test(l)))
@@ -48,36 +64,84 @@ function fieldSpan(f:Element){
   const high=Number(range?.[1]??get(f,"msb"));
   const width=get(f,"bitWidth");
   if(!Number.isInteger(low)||low<0||low>=64)throw Error("Invalid field offset");
-  return {f,low,width:width===undefined?high-low+1:Number(width)};
+  return {f,low,width:width===undefined?(Number.isNaN(high)?1:high-low+1):Number(width)};
 }
 
 export function importSvd(xml:string){
-  if(xml.length>2097152||/<!DOCTYPE|<!ENTITY|<(?:cluster|modifiedWriteValues|readAction|alternateRegister)\b/i.test(xml))
+  if(Buffer.byteLength(xml)>2097152||/<!DOCTYPE|<!ENTITY|<(?:alternateRegister|writeConstraint)\b/i.test(xml))
     throw Error("Unsupported SVD structure or side effects");
   const doc=new DOMParser({onError:(_,message)=>{throw Error(message);}}).parseFromString(xml,"application/xml");
   const root=doc.documentElement!;
   if(root.nodeName!=="device"||Number(get(root,"addressUnitBits")??8)!==8)throw Error("Expected a byte addressed SVD device");
   const blocks:string[]=[];
   let remaining=2097152;
-  for(const element of Array.from(root.getElementsByTagName("*"))){
-    if(element.hasAttribute("derivedFrom")&&element.nodeName!=="register"||
-      element.nodeName==="dim"&&element.parentNode?.nodeName!=="register")throw Error("Only register arrays and register inheritance are supported");
-  }
-  for(const p of Array.from(root.getElementsByTagName("peripheral"))){
-    const regs=Array.from(p.getElementsByTagName("register"));
-    const names=new Map(regs.map(r=>[get(r,"name"),r]));
-    if(names.size!==regs.length)throw Error("Duplicate SVD register");
-    const base=get(p,"baseAddress");
-    if(!base)throw Error("Missing baseAddress");
-    for(const r of regs){
-      const chain=[r];
-      while(chain.at(-1)!.hasAttribute("derivedFrom")){
-        const parent=names.get(chain.at(-1)!.getAttribute("derivedFrom")!);
-        if(!parent||chain.includes(parent)||chain.length>=32||get(parent,"dim"))throw Error("Invalid register inheritance");
-        chain.push(parent);
+  const kinds=new Set(["peripheral","cluster","register","field","enumeratedValues"]);
+  const lookup=new Map<string,Element>();
+  const scopes=new Map<Element,string>();
+  let nodes=0,expanded=0;
+  function index(node:Element,scope:string,depth:number){
+    if(++nodes>100000||depth>64)throw Error("SVD structure limit");
+    if(node.hasAttribute("derivedFrom")&&!kinds.has(node.nodeName))throw Error("Unsupported inheritance");
+    if(node.nodeName==="dim"&&!kinds.has(node.parentNode!.nodeName))throw Error("Unsupported array");
+    if(kinds.has(node.nodeName)){
+      scopes.set(node,scope);
+      const name=get(node,"name");
+      if(name){
+        const key=node.nodeName+":"+scope+name;
+        if(lookup.has(key))throw Error("Duplicate SVD name "+name);
+        lookup.set(key,node);
+        scope+=name+".";
       }
+    }
+    for(const child of Array.from(node.childNodes))if(child.nodeType===1)index(child as Element,scope,depth+1);
+  }
+  index(root,"",0);
+  function lineage(node:Element){
+    const chain=[node];
+    while(node.hasAttribute("derivedFrom")){
+      const name=node.getAttribute("derivedFrom")!;
+      const prefix=node.nodeName+":";
+      const parent=lookup.get(prefix+scopes.get(node)+name)??lookup.get(prefix+name);
+      if(!parent||chain.includes(parent)||chain.length>=32)throw Error("Invalid SVD inheritance "+name);
+      chain.push(parent);
+      node=parent;
+    }
+    return chain;
+  }
+  const property=(chain:Element[],key:string)=>{
+    for(const entry of chain){
+      const value=get(entry,key);
+      if(value!==undefined)return value;
+    }
+    return undefined;
+  };
+  const peripherals=children(children(root,"peripherals")[0]??root,"peripheral");
+  for(const p of peripherals){
+    const parents=lineage(p);
+    const baseAddress=property(parents,"baseAddress");
+    if(!baseAddress)throw Error("Missing baseAddress");
+    const container=parents.flatMap(q=>children(q,"registers"))[0];
+    if(!container)continue;
+    for(const unit of indexedNames(p)){
+      const prefix=peripherals.length>1||get(p,"dim")?id(unit.name)+"_":"";
+      visit(container,BigInt(baseAddress)+unit.delta,prefix,[...parents,root],0);
+    }
+  }
+  function visit(container:Element,addr:bigint,prefix:string,defaults:Element[],depth:number){
+    if(depth>16||++expanded>4096)throw Error("Expanded cluster limit");
+    for(const cluster of children(container,"cluster")){
+      const ancestry=lineage(cluster);
+      const members=ancestry.find(el=>children(el,"register").length||children(el,"cluster").length);
+      const offset=property(ancestry,"addressOffset");
+      if(!members||!offset)throw Error("Incomplete cluster");
+      for(const item of indexedNames(cluster))
+        visit(members,addr+BigInt(offset)+item.delta,prefix+id(item.name)+"_",[...ancestry,...defaults],depth+1);
+    }
+    for(const r of children(container,"register")){
+      const base=String(addr);
+      const chain=lineage(r);
       const sourceFields=chain.find(item=>children(item,"fields").length);
-      const prop=(key:string)=>chain.map(item=>get(item,key)).find(v=>v!==undefined)??get(p,key)??get(root,key);
+      const prop=(key:string)=>property(chain,key)??property(defaults,key);
       const bits=Number(prop("size")??get(root,"width"));
       if(![8,16,32,64].includes(bits)||blocks.length>=1024)throw Error("Unsupported size or register count");
       const reset=BigInt(prop("resetValue")??0),known=BigInt(prop("resetMask")??(prop("resetValue")?(1n<<BigInt(bits))-1n:0n));
@@ -91,20 +155,53 @@ export function importSvd(xml:string){
         reg.push({...attrs,bits:width,reset:valid?"0x"+((reset>>shift)&mask).toString(16):undefined});
         next+=width;
       }
-      const fields=(sourceFields?Array.from(sourceFields.getElementsByTagName("field")):[]).map(fieldSpan).sort((a,b)=>a.low-b.low);
-      for(const {f,low,width} of fields){
+      const fields=[];
+      for(const field of sourceFields?children(children(sourceFields,"fields")[0]!,"field"):[]){
+        const ancestry=lineage(field);
+        const location=ancestry.find(f=>["bitRange","bitOffset","lsb"].some(k=>get(f,k)!==undefined));
+        if(!location)throw Error("Missing field offset");
+        const span=fieldSpan(location);
+        for(const item of indexedNames(field)){
+          if(fields.length>=bits)throw Error("Too many fields");
+          fields.push({name:id(item.name),ancestry,low:span.low+Number(item.delta),
+            width:Number(property(ancestry,"bitWidth")??span.width)});
+        }
+      }
+      fields.sort((a,b)=>a.low-b.low);
+      for(const {name,ancestry,low,width} of fields){
         if(low!==next)add(low-next,{name:"reserved"});
-        const mode=get(f,"access")??prop("access");
+        const mode=property(ancestry,"access")??prop("access");
         const key=[...access].find(([,v])=>v===mode)?.[0];
         if(mode&&!key)throw Error("Unsupported access: "+mode);
-        const entries=Array.from(f.getElementsByTagName("enumeratedValue")).map(v=>[id(get(v,"name")??""),BigInt(get(v,"value")??"invalid").toString()]);
-        add(width,{name:id(get(f,"name")??""),access:key,enum:entries.length?Object.fromEntries(entries):undefined});
+        const owner=ancestry.find(f=>children(f,"enumeratedValues").length);
+        const entries=new Map<string,string>();
+        for(const group of owner?children(owner,"enumeratedValues"):[]){
+          const source=lineage(group).find(v=>children(v,"enumeratedValue").length);
+          if(!source)throw Error("Missing enumerated values");
+          for(const value of children(source,"enumeratedValue")){
+            const label=id(get(value,"name")??"");
+            const number=BigInt((get(value,"value")??"invalid").replace(/^#/,"0b")).toString();
+            if(entries.has(label)&&entries.get(label)!==number)throw Error("Ambiguous enumerated value");
+            entries.set(label,number);
+          }
+        }
+        const modifiedWriteValues=property(ancestry,"modifiedWriteValues")??prop("modifiedWriteValues");
+        const readAction=property(ancestry,"readAction")??prop("readAction");
+        fieldEffects(modifiedWriteValues,readAction);
+        add(width,{name,access:key,modifiedWriteValues,readAction,enum:entries.size?Object.fromEntries(entries):undefined});
+      }
+      if(!next&&(prop("access")||prop("readAction")||prop("modifiedWriteValues"))){
+        const mode=prop("access");
+        const key=[...access].find(([,v])=>v===mode)?.[0];
+        if(mode&&!key)throw Error("Unsupported access: "+mode);
+        fieldEffects(prop("modifiedWriteValues"),prop("readAction"));
+        add(bits,{name:"VALUE",access:key,readAction:prop("readAction"),modifiedWriteValues:prop("modifiedWriteValues")});
       }
       if(next<bits)add(bits-next,{name:"reserved"});
-      const offset=get(r,"addressOffset");
+      const offset=property(chain,"addressOffset");
       if(!offset)throw Error("Missing addressOffset");
       for(const item of indexedNames(r)){
-        const block="~~~wavedrom\n"+JSON.stringify({name:item.name,base,offset:String(BigInt(offset)+item.delta),config:{bits},reg},null,2)+"\n~~~";
+        const block="~~~wavedrom\n"+JSON.stringify({name:prefix+item.name,base,offset:String(BigInt(offset)+item.delta),config:{bits},reg},null,2)+"\n~~~";
         if(blocks.length>=1024||(remaining-=block.length)<0)throw Error("Expanded SVD limit exceeded");
         blocks.push(block);
       }

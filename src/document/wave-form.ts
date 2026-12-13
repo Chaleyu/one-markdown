@@ -195,7 +195,7 @@ export function busLane(input:string){
 }
 
 export function validateField(row:{bits:number;access?:string;reset?:string|number}){
-  if(row.access!=null&&!/^(rw|ro|wo|w1c|w1s|rc|reserved)$/i.test(row.access))throw Error("Use RW, RO, WO, W1C, W1S, RC or reserved.");
+  if(row.access!=null&&!/^(rw|ro|wo|w1|rw1|w1c|w1s|rc|reserved)$/i.test(row.access))throw Error("Use RW, RO, WO, W1, RW1, W1C, W1S, RC or reserved.");
   if(row.reset!=null){
     const value=String(row.reset);
     if(value.length>1026||! /^(?:0x[\da-f]+|0b[01]+|\d+)$/i.test(value)||
