@@ -12,10 +12,14 @@ interface ImageCopy {
   readonly data: Buffer;
 }
 
+export const validImagePrefix = /^[\p{L}\p{N}_-]{1,48}$/u;
+
 export async function planImages(
-  root: string, document: string, source: string, check: () => void
+  root: string, document: string, source: string, check: () => void, prefix?: string
 ) {
   check();
+  if (prefix !== undefined && !validImagePrefix.test(prefix)) throw new Error("Invalid image prefix.");
+  const names = new Map<string, string>();
   const directory = path.join(path.dirname(document), "assets");
   const changes = new Map<number, string>();
   const copies = new Map<string, ImageCopy>();
@@ -41,7 +45,11 @@ export async function planImages(
       bytes += data.length;
       if (bytes > 64 * 1024 * 1024) throw new Error("Image copies exceed 64 MiB.");
       const hash = createHash("sha256").update(data).digest("hex").slice(0, 20);
-      to = path.join(directory, "image-" + hash + path.extname(file).toLowerCase());
+      const ext = path.extname(file).toLowerCase();
+      const key = hash + ext;
+      const name = prefix ? prefix + "-" + String(names.size + 1).padStart(3, "0") + ext : "image-" + key;
+      to = names.get(key) ?? path.join(directory, name);
+      names.set(key, to);
       targets.set(file, to);
       if (file !== to) copies.set(to, { from: file, to, data });
     }

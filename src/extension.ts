@@ -156,6 +156,10 @@ export function activate(context: vscode.ExtensionContext): MdeExtensionApi {
       const document = await resolveMarkdownDocument(argument);
       if (document) await runResourceCommand(document, "links");
     }),
+    vscode.commands.registerCommand("mde.images.batchName", async () => {
+      const document = await resolveMarkdownDocument(undefined);
+      if (document) await runResourceCommand(document, "batch");
+    }),
     vscode.commands.registerCommand("mde.images.organize", async (argument?: unknown) => {
       const document = await resolveMarkdownDocument(argument);
       if (document) await runResourceCommand(document, "organize");

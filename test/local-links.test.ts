@@ -196,3 +196,17 @@ test("repair distinguishes the second inline occurrence on the same source line"
   assert.equal(plan.edit.start, text.lastIndexOf("#old"));
   assert.equal(plan.edit.end, plan.edit.start + 4);
 });
+
+test("numbered copies consolidate duplicate content and preserve suffixes and originals", async t => {
+  const root = await realpath(await mkdtemp(path.join(os.tmpdir(), "mde-number-")));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  for (const name of ["one.png", "two.png", "three.png"]) await writeFile(path.join(root, name), name === "three.png" ? "other" : "same");
+  const source = "![](one.png) ![](two.png?raw) ![](three.png)";
+  const make = (prefix: string) => planImages(root, path.join(root, "a.md"), source, () => {}, prefix);
+  const plan = await make("fig");
+  assert.equal(plan.copies.length, 2);
+  assert.deepEqual(plan.edits.map(e => e.newText), ["assets/fig-001.png","assets/fig-001.png?raw","assets/fig-002.png"]);
+  await copyImages(plan, () => {});
+  assert.equal(await readFile(path.join(root, "one.png"), "utf8"), "same");
+  await assert.rejects(make("../escape"));
+});

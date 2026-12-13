@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.1.17 - 2026-12-13
+
+- Batch Name Images creates numbered copies under assets, sharing one target for identical content of the same format. The preview shows changed paths and byte totals. Originals are retained for other documents and undo.
+
 ## 0.1.16 - 2026-12-13
 
 - Transpose a table (resetting alignment), add a numbered column or summarize decimal cells. Import UTF-8 CSV/TSV on a blank line and export to a new file using the same clipboard safeguards.

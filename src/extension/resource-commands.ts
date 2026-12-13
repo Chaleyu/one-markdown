@@ -2,7 +2,7 @@ import path from "node:path";
 import { realpath } from "node:fs/promises";
 import * as vscode from "vscode";
 
-import { planImages, copyImages } from "../document/organize-images";
+import { planImages, copyImages, validImagePrefix } from "../document/organize-images";
 import { isSupportedImagePath } from "../document/image-insertion";
 import { anchorDestination, inside, linkPath, planLinkRepair } from "../document/local-links";
 import {
@@ -27,7 +27,7 @@ function check(token: vscode.CancellationToken) {
 }
 
 export async function runResourceCommand(
-  document: vscode.TextDocument, action: "links" | "images" | "organize"
+  document: vscode.TextDocument, action: "links" | "images" | "organize" | "batch"
 ) {
   try {
     if (!vscode.workspace.isTrusted || document.uri.scheme !== "file") {
@@ -38,8 +38,17 @@ export async function runResourceCommand(
     if (path.relative(await realpath(root), root)) {
       throw new Error(vscode.l10n.t("Open the real folder instead of a symbolic link."));
     }
-    if (action === "organize") {
+    if (action === "organize" || action === "batch") {
       if (!inside(root, await realpath(document.uri.fsPath))) throw new Error(vscode.l10n.t("Document outside workspace."));
+      if (action === "batch") {
+        const prefix = await vscode.window.showInputBox({
+          prompt: vscode.l10n.t("Enter a filename prefix for numbered image copies"), value: "fig",
+          validateInput: name => validImagePrefix.test(name) ? undefined :
+            vscode.l10n.t("Use letters, numbers, hyphens or underscores (1–48 characters).")
+        });
+        if (prefix) await organize(document, root, prefix);
+        return;
+      }
       return await organize(document, root);
     }
     if (action === "links") return await checkLinks(document, root);
@@ -170,12 +179,12 @@ async function reviewImages(root: string) {
   await vscode.workspace.fs.delete(uri, { recursive: false, useTrash: true });
 }
 
-async function organize(document: vscode.TextDocument, root: string) {
+async function organize(document: vscode.TextDocument, root: string, prefix?: string) {
   const version = document.version;
   const source = document.getText();
   const file = document.uri.fsPath;
   const plan = await scan(vscode.l10n.t("Planning local image copies"), token =>
-    planImages(root, file, source, () => check(token)));
+    planImages(root, file, source, () => check(token), prefix));
   const guard = () => {
     if (document.isClosed || document.version !== version) throw new Error(vscode.l10n.t("Document changed. Run the command again."));
   };
@@ -185,6 +194,8 @@ async function organize(document: vscode.TextDocument, root: string) {
     return;
   }
   const preview = plan.edits.map(edit => source.slice(edit.start, edit.end) + " → " + edit.newText);
+  preview.unshift(vscode.l10n.t("{0} unique files, {1} bytes of image data", plan.copies.length,
+    plan.copies.reduce((bytes, copy) => bytes + copy.data.length, 0)));
   const confirmed = await vscode.window.showInformationMessage(
     vscode.l10n.t("Update {0} image references? Originals will be kept.", plan.edits.length),
     { modal: true, detail: preview.join("\n") + vscode.l10n.t("\nSkipped {0} local references.", plan.skipped) }, vscode.l10n.t("Copy and Update")

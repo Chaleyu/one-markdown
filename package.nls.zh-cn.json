@@ -118,5 +118,6 @@
   "command.table.numberRows": "添加行号列",
   "command.table.summary": "统计当前数值列",
   "command.table.importFile": "导入 CSV 或 TSV 文件",
-  "command.table.exportFile": "导出表格到新的 CSV 或 TSV 文件"
+  "command.table.exportFile": "导出表格到新的 CSV 或 TSV 文件",
+  "command.images.batchName": "批量命名并合并图片引用"
 }

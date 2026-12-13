@@ -58,6 +58,8 @@ Run these commands from the Command Palette in a Markdown source editor. They op
 
 - **0.1.16** Transpose a table (resetting alignment), add a numbered column or summarize decimal cells. Import UTF-8 CSV/TSV on a blank line and export to a new file using the same clipboard safeguards.
 
+- **0.1.17** Batch Name Images creates numbered copies under assets, sharing one target for identical content of the same format. The preview shows changed paths and byte totals. Originals are retained for other documents and undo.
+
 ## Versioning
 
 One Markdown follows [Semantic Versioning](https://semver.org/lang/zh-CN/).
@@ -654,15 +656,15 @@ The extension ID is `chale.one-markdown`. If you installed the earlier
 duplicate commands. Update any `editor.defaultFormatter` entries using the old ID.
 
 The packaged extension is written to
-`dist/one-markdown-0.1.16.vsix`. Install it with:
+`dist/one-markdown-0.1.17.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.1.16.vsix
+code --install-extension dist/one-markdown-0.1.17.vsix
 ```
 
 `pnpm package` keeps only the current candidate in `dist`: after a successful
 package it removes older `one-markdown-*.vsix` and checksum files and writes a
-fresh `<name>-<version>.vsix.sha256`. Current version: 0.1.16. Historical package hashes in project
+fresh `<name>-<version>.vsix.sha256`. Current version: 0.1.17. Historical package hashes in project
 reports remain as evidence, but old VSIX files are no longer retained.
 
 ## Scope
