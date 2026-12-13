@@ -100,5 +100,7 @@
   "command.tasks.goTo": "跳转到任务",
   "command.tasks.toggle": "从列表切换任务状态",
   "command.heading.copyLink": "复制标题链接",
-  "command.heading.insertLink": "插入标题链接"
+  "command.heading.insertLink": "插入标题链接",
+  "command.section.up": "上移当前章节",
+  "command.section.down": "下移当前章节"
 }

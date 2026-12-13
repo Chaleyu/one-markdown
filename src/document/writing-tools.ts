@@ -1,4 +1,5 @@
-import type { TocHeading } from "./toc";
+import { splitTextLines } from "./text-lines";
+import { headingsFromTokens, type TocHeading } from "./toc";
 import MarkdownIt from "markdown-it";
 import { blankFrontMatterLines } from "./frontmatter";
 import { installMathBlockRule } from "./markdown-math-block";
@@ -65,4 +66,49 @@ export function headingLink(heading: TocHeading, label = ""): string {
   const text = label || heading.text || heading.slug;
   const escaped = text.replace(/([\\[\]*_`<>~|])/g, "\\$1");
   return "[" + escaped + "](#" + heading.slug + ")";
+}
+
+// Swap only adjacent sibling subtrees. Keep separator whitespace and the
+// original final newline in place, even when the last section moves up.
+export function moveSection(source: string, line: number, direction: -1 | 1) {
+  const headings = headingsFromTokens(tokensFor(source));
+  const index = headings.findLastIndex(h => h.line <= line);
+  const active = headings[index];
+  if (!active) return;
+  const level = active.level;
+  function boundary(start: number, step: -1 | 1) {
+    let i = start + step;
+    while (headings[i] && headings[i]!.level > level) i += step;
+    return i;
+  }
+  const sibling = boundary(index, direction);
+  if (headings[sibling]?.level !== level) return;
+  const left = Math.min(index, sibling);
+  const right = Math.max(index, sibling);
+  const after = boundary(right, 1);
+  const lines = splitTextLines(source);
+  const firstLine = headings[left]!.line;
+  const secondLine = headings[right]!.line;
+  const nextLine = headings[after]?.line ?? lines.length;
+  function bodyEnd(limit: number) {
+    let last = limit - 1;
+    while (last > 0 && !lines[last]!.content.trim()) last--;
+    return lines[last]!.contentEnd;
+  }
+  const start = lines[firstLine]!.start;
+  const middle = lines[secondLine]!.start;
+  const gapStart = bodyEnd(secondLine);
+  const end = bodyEnd(nextLine);
+  const prefix = source.slice(middle, end) + source.slice(gapStart, middle);
+  const newText = prefix + source.slice(start, gapStart);
+  const next = source.slice(0, start) + newText + source.slice(end);
+  const expected = [
+    ...headings.slice(0, left), ...headings.slice(right, after),
+    ...headings.slice(left, right), ...headings.slice(after)
+  ];
+  const actual = headingsFromTokens(tokensFor(next));
+  if (actual.length !== expected.length || actual.some((h, i) =>
+    h.level !== expected[i]!.level || h.text !== expected[i]!.text ||
+    h.slug !== expected[i]!.slug)) return;
+  return { start, end, newText, line: actual[direction === -1 ? left : left + after - right]!.line };
 }

@@ -356,3 +356,28 @@ test("selected link labels round-trip as literal text", () => {
   assert.deepEqual(children.map(child => child.type), ["link_open", "text", "link_close"]);
   assert.equal(children[1]!.content, label);
 });
+
+import { moveSection } from "../src/document/writing-tools";
+
+test("section moves include descendants and preserve CRLF, preamble and EOF", () => {
+  const source = "---\r\nx: 1\r\n---\r\n# A\r\nbody\r\n## 子\r\n\r\n# B\r\nend";
+  const down = moveSection(source, 4, 1)!;
+  const moved = source.slice(0, down.start) + down.newText + source.slice(down.end);
+  assert.equal(moved, "---\r\nx: 1\r\n---\r\n# B\r\nend\r\n\r\n# A\r\nbody\r\n## 子");
+  assert.equal(down.line, 6);
+  const up = moveSection(moved, down.line, -1)!;
+  assert.equal(moved.slice(0, up.start) + up.newText + moved.slice(up.end), source);
+});
+
+test("section moves reject parent crossings, reordered duplicate slugs and swallowed headings", () => {
+  assert.equal(moveSection("# A\n## Child\n# B\n## Other", 1, 1), undefined);
+  assert.equal(moveSection("# A\n# A", 0, 1), undefined);
+  assert.equal(moveSection("# A\n# B\n~~~\n# not a heading", 0, 1), undefined);
+  assert.equal(moveSection("text\n\n# A\n# B", 0, 1), undefined);
+});
+
+test("setext sections preserve separators and skip fenced headings", () => {
+  const source = "A\n===\n~~~\n# example\n~~~\n\nB\n===\n";
+  const plan = moveSection(source, 6, -1)!;
+  assert.equal(plan.newText + source.slice(plan.end), "B\n===\n\nA\n===\n~~~\n# example\n~~~\n");
+});

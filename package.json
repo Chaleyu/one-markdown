@@ -3,7 +3,7 @@
   "displayName": "One Markdown",
   "icon": "media/icon.png",
   "description": "%description%",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "l10n": "./l10n",
   "publisher": "chale",
   "license": "MIT",
@@ -79,7 +79,9 @@
     "onCommand:mde.tasks.goTo",
     "onCommand:mde.tasks.toggle",
     "onCommand:mde.heading.copyLink",
-    "onCommand:mde.heading.insertLink"
+    "onCommand:mde.heading.insertLink",
+    "onCommand:mde.section.up",
+    "onCommand:mde.section.down"
   ],
   "main": "./out/extension.cjs",
   "contributes": {
@@ -97,6 +99,18 @@
       "./out/preview.js"
     ],
     "commands": [
+      {
+        "command": "mde.section.down",
+        "title": "%command.section.down%",
+        "category": "One Markdown",
+        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
+      },
+      {
+        "command": "mde.section.up",
+        "title": "%command.section.up%",
+        "category": "One Markdown",
+        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
+      },
       {
         "command": "mde.heading.insertLink",
         "title": "%command.heading.insertLink%",
@@ -410,6 +424,14 @@
     ],
     "menus": {
       "commandPalette": [
+        {
+          "command": "mde.section.down",
+          "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
+        },
+        {
+          "command": "mde.section.up",
+          "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
+        },
         {
           "command": "mde.heading.insertLink",
           "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"

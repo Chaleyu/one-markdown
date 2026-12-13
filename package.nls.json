@@ -100,5 +100,7 @@
   "command.tasks.goTo": "Go to a Task",
   "command.tasks.toggle": "Toggle Task from List",
   "command.heading.copyLink": "Copy Heading Link",
-  "command.heading.insertLink": "Insert Heading Link"
+  "command.heading.insertLink": "Insert Heading Link",
+  "command.section.up": "Move Section Up",
+  "command.section.down": "Move Section Down"
 }

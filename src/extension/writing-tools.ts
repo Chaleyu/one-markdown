@@ -1,10 +1,12 @@
 import { collectHeadings } from "../document/toc";
 import * as vscode from "vscode";
-import { documentTasks, headingLink, writingStats } from "../document/writing-tools";
+import { documentTasks, headingLink, moveSection, writingStats } from "../document/writing-tools";
 import { activeSourceEditor } from "./table-editing-service";
 
 export function registerWritingTools() {
   return vscode.Disposable.from(
+    vscode.commands.registerCommand("mde.section.down", () => shiftSection(1)),
+    vscode.commands.registerCommand("mde.section.up", () => shiftSection(-1)),
     vscode.commands.registerCommand("mde.heading.insertLink", (slug?: unknown) => chooseHeading(false, slug)),
     vscode.commands.registerCommand("mde.heading.copyLink", () => chooseHeading(true)),
     vscode.commands.registerCommand("mde.tasks.toggle", () => reviewTasks(true)),
@@ -103,4 +105,24 @@ async function chooseHeading(copy: boolean, slug?: unknown) {
   if (!await editor.edit(edit => edit.replace(selection, link))) {
     void vscode.window.showWarningMessage(vscode.l10n.t("The editor rejected the change."));
   }
+}
+
+async function shiftSection(direction: -1 | 1) {
+  const editor = activeSourceEditor();
+  if (!editor) return;
+  const { document, selection } = editor;
+  const plan = editor.selections.length === 1 && selection.isEmpty
+    ? moveSection(document.getText(), selection.active.line, direction) : undefined;
+  if (!plan) {
+    void vscode.window.showInformationMessage(vscode.l10n.t(
+      "Place one cursor in a section with an adjacent sibling. Heading anchors must stay unchanged."
+    ));
+    return;
+  }
+  const range = new vscode.Range(document.positionAt(plan.start), document.positionAt(plan.end));
+  if (!await editor.edit(edit => edit.replace(range, plan.newText))) {
+    void vscode.window.showWarningMessage(vscode.l10n.t("The editor rejected the change."));
+    return;
+  }
+  if (activeSourceEditor() === editor) reveal(editor, plan.line);
 }

@@ -136,5 +136,6 @@
   "The editor rejected the change.": "编辑器拒绝了此次修改。",
   "Use a single cursor or a single-line selection.": "请使用单个光标或单行选区。",
   "Select a heading to link to": "选择要链接的标题",
-  "Copied the Markdown heading link.": "已复制 Markdown 标题链接。"
+  "Copied the Markdown heading link.": "已复制 Markdown 标题链接。",
+  "Place one cursor in a section with an adjacent sibling. Heading anchors must stay unchanged.": "请将单个光标放在有相邻同级章节的章节中。移动后标题锚点必须保持不变。"
 }
