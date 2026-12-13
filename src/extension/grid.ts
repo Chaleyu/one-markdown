@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import {randomBytes} from "node:crypto";
+import {randomBytes,createHash} from "node:crypto";
 import {gridSnapshot,planTableEdit} from "../document/table-editing";
 import {activeSourceEditor} from "./table-editing-service";
 
@@ -20,9 +20,28 @@ export function openGrid(context:vscode.ExtensionContext) {
   const saved=drafts.get(document) ?? new Map();
   drafts.set(document,saved);
   const original=JSON.stringify(values);
-  let busy=false;
+  const persist=vscode.workspace?.getConfiguration("mde.table").get<boolean>("persistDrafts") && document.uri.scheme==="file";
+  const id=persist?"grid."+createHash("sha256").update(document.uri.toString()+"#"+key).digest("hex"):"";
+  const hash=persist?createHash("sha256").update(text).digest("hex"):"";
+  let timer:NodeJS.Timeout|undefined;
+  function flush(){
+    clearTimeout(timer);timer=undefined;
+    if(!id)return;
+    const item=saved.get(key);
+    const data=JSON.stringify({hash,item});
+    const action=item?.version===version && Buffer.byteLength(data)<=131072?context.secrets.store(id,data):context.secrets.delete(id);
+    void action.then(undefined,()=>console.warn("Table draft storage unavailable"));
+  }
+  panel.onDidDispose?.(()=>{if(timer)flush();});
+  let busy=false,usingOriginal=false;
   panel.webview.onDidReceiveMessage(async message=>{
     if(message?.type==="ready"){
+      if(id && saved.get(key)?.version!==version){
+        try{
+          const stored=JSON.parse(await context.secrets.get(id)??"null");
+          if(stored?.hash===hash && stored.item)saved.set(key,{...stored.item,version});
+        }catch{console.warn("Table draft unavailable");}
+      }
       const draft=saved.get(key);
       if(draft?.version===version){
         const restore=vscode.l10n.t("Restore"),original=vscode.l10n.t("Open original"),discard=vscode.l10n.t("Discard draft");
@@ -30,16 +49,27 @@ export function openGrid(context:vscode.ExtensionContext) {
           {modal:true},restore,original,discard);
         if(!choice){panel.dispose();return;}
         if(choice===restore)return panel.webview.postMessage({...draft,zh:vscode.env.language==="zh-cn"});
-        if(choice===discard)saved.delete(key);
+        usingOriginal=choice===original;
+        if(choice===discard){saved.delete(key);flush();}
       }
       return panel.webview.postMessage({values,zh:vscode.env.language==="zh-cn"});
     }
-    if(message?.type==="discard"){saved.delete(key);panel.dispose();return;}
+    if(message?.type==="discard"){saved.delete(key);flush();panel.dispose();return;}
+    if(message?.type==="cell" && !busy && document.version===version){
+      const {r,c,value}=message;
+      const existing=saved.get(key);
+      const item=!usingOriginal && existing?.version===version?existing:{version,values:values.map(row=>row.slice()),order:values[0]!.map((_,i)=>i)};
+      if(!Number.isInteger(r)||!Number.isInteger(c)||typeof item.values[r]?.[c]!=="string"||typeof value!=="string")return;
+      item.values[r][c]=value;
+      message={...item,type:"draft"};
+    }
     if(message?.type==="draft" && !busy && document.version===version){
+      usingOriginal=false;
       const changed=JSON.stringify(message.values)!==original || message.order.some((n:number,i:number)=>n!==i);
       if(changed)saved.set(key,{version,values:message.values,order:message.order});
       else saved.delete(key);
       if(saved.size>8)saved.delete(saved.keys().next().value);
+      if(id){clearTimeout(timer);timer=setTimeout(flush,500);}
       panel.title=(changed?"● ":"")+vscode.l10n.t("Table grid");
       return;
     }
@@ -53,9 +83,9 @@ export function openGrid(context:vscode.ExtensionContext) {
       if(plan.edits.length && !await editor.edit(b=>{
         for(const e of plan.edits) b.replace(new vscode.Range(document.positionAt(e.start),document.positionAt(e.end)),e.newText);
       })) throw new Error(vscode.l10n.t("The editor rejected the change."));
-      saved.delete(key);panel.dispose();
+      saved.delete(key);flush();panel.dispose();
     } catch(e) {busy=false;void vscode.window.showWarningMessage(String(e));}
   });
   panel.webview.html='<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'nonce-'+nonce+'\'; script-src \'nonce-'+nonce+'\'">'+
-    '<style nonce="'+nonce+'">body{padding:0}nav{padding:10px;position:sticky;left:0;top:0;z-index:3;background:var(--vscode-editor-background)}table{border-spacing:0}th,td{padding:1px;background:var(--vscode-panel-border)}th{cursor:grab}input,button{font:inherit;background:var(--vscode-input-background);color:var(--vscode-input-foreground);border:0;padding:7px}button{cursor:pointer;background:var(--vscode-button-background);color:var(--vscode-button-foreground);margin:3px}tr:nth-child(2) input{font-weight:bold}input.selected{outline:2px solid var(--vscode-focusBorder);outline-offset:-2px}output{display:block;color:var(--vscode-errorForeground)}</style><nav></nav><table></table><script nonce="'+nonce+'" src="'+src+'"></script>';
+    '<style nonce="'+nonce+'">body{padding:0}nav{padding:10px;position:sticky;left:0;top:0;z-index:3;background:var(--vscode-editor-background)}table{border-spacing:0}th,td{padding:1px;background:var(--vscode-panel-border)}th{cursor:grab}td{position:relative}td i{position:absolute;bottom:0;right:0;background:var(--vscode-focusBorder);width:9px;height:9px;cursor:crosshair}input,button{font:inherit;background:var(--vscode-input-background);color:var(--vscode-input-foreground);border:0;padding:7px}button{cursor:pointer;background:var(--vscode-button-background);color:var(--vscode-button-foreground);margin:3px}tr:nth-child(2) input{font-weight:bold}input.selected{outline:2px solid var(--vscode-focusBorder);outline-offset:-2px}output{display:block;color:var(--vscode-errorForeground)}</style><nav></nav><table></table><script nonce="'+nonce+'" src="'+src+'"></script>';
 }

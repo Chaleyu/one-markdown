@@ -9,7 +9,7 @@ new Function('module','require',code)(m,n=>n==='vscode'?vscode:n==='./table-edit
 for(let i=0;i<3;i++){
  await m.exports.openGrid({});
  await handle({type:"ready"});
- if(!i)await handle({type:"draft",values:[['A','B'],['Edited','2']],order:[0,1]});
+ if(!i)await handle({type:"cell",r:1,c:0,value:"Edited"});
 }
 assert.equal(prompts,2);
 assert.equal(opened.at(-1),"Edited");

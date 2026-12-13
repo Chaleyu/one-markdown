@@ -36,7 +36,7 @@ window.addEventListener("message",({data})=>{
   }
   function selected(fn:(r:number,c:number)=>void){
     for(let r=Math.min(anchor[0]!,end[0]!);r<=Math.max(anchor[0]!,end[0]!);r++)
-      for(let c=Math.min(anchor[1]!,end[1]!);c<=Math.max(anchor[1]!,end[1]!);c++)fn(r,c);
+      for(let c=Math.min(anchor[1]!,end[1]!);c<=Math.max(anchor[1]!,end[1]!);c++)if(visible(r))fn(r,c);
   }
   function highlight(){
     table.querySelectorAll(".selected").forEach(el=>el.classList.remove("selected"));
@@ -121,6 +121,20 @@ window.addEventListener("message",({data})=>{
       drag=undefined;draw();
     };
   }
+  const filter=document.createElement("input");
+  filter.placeholder=zh?"筛选行":"Filter rows";
+  nav.append(filter);
+  function visible(r:number){return !r || !filter.value || values[r]!.some(v=>v.toLowerCase().includes(filter.value.toLowerCase()));}
+  function filterRows(){values.forEach((_,r)=>table.rows[r+1]!.hidden=!visible(r));}
+  filter.oninput=filterRows;
+  window.oncopy=e=>{
+    if(anchor===end || !table.contains(document.activeElement) || !e.clipboardData)return;
+    const rows:string[][]=[];
+    selected((r,c)=>{(rows[r]??=[]).push(values[r]![c]!);});
+    e.preventDefault();
+    e.clipboardData.setData("text/plain",rows.map(row=>row.map(v=>/[\t"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v).join("\t")).join("\n"));
+  };
+  let fill:string|undefined;
   let initialized=false;
   function draw(){
     error.textContent="";cells.length=0;table.replaceChildren();
@@ -132,7 +146,7 @@ window.addEventListener("message",({data})=>{
       cells[r]=row.map((value,c)=>{
         const el=document.createElement("input");el.value=value;
         el.setAttribute("aria-label",(zh?"行 ":"Row ")+r+(zh?" 列 ":" Column ")+(c+1));
-        el.oninput=()=>{save();row[c]=el.value;draft();};
+        el.oninput=()=>{save();row[c]=el.value;host.postMessage({type:"cell",r,c,value:el.value});};
         el.onfocus=()=>{anchor=end=[r,c];highlight();};
         el.onmousedown=e=>{if(e.shiftKey){e.preventDefault();end=[r,c];highlight();}};
         el.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();cells[r+(e.shiftKey?-1:1)]?.[c]?.focus();}};
@@ -148,10 +162,20 @@ window.addEventListener("message",({data})=>{
             anchor=[r,c];end=[r+block.length-1,c+block[0]!.length-1];error.textContent="";draw();
           }catch(err){error.textContent=String(err);}
         };
-        tr.insertCell().append(el);return el;
+        const cell=tr.insertCell(),grip=document.createElement("i");
+        grip.draggable=true;grip.title=zh?"拖动填充":"Drag to fill";
+        grip.ondragstart=e=>{anchor=end=[r,c];fill=el.value;e.dataTransfer?.setData("text/plain",fill);};
+        grip.ondragend=()=>{fill=undefined;};
+        cell.ondragover=e=>{if(fill!==undefined){e.preventDefault();end=[r,c];highlight();}};
+        cell.ondrop=e=>{
+          if(fill===undefined)return;
+          e.preventDefault();end=[r,c];save();
+          selected((i,j)=>values[i]![j]=fill!);fill=undefined;draw();
+        };
+        cell.append(el,grip);return el;
       });
     });
-    highlight();if(initialized)draft();initialized=true;
+    filterRows();highlight();if(initialized)draft();initialized=true;
   }
   draw();
 },{once:true});

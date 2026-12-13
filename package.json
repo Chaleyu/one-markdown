@@ -3,7 +3,7 @@
   "displayName": "One Markdown",
   "icon": "media/icon.png",
   "description": "%description%",
-  "version": "0.5.3",
+  "version": "0.5.4",
   "l10n": "./l10n",
   "publisher": "chale",
   "license": "MIT",
@@ -1652,6 +1652,12 @@
           "type": "boolean",
           "default": false,
           "description": "%setting.mde.export.refreshOnSave%"
+        },
+        "mde.table.persistDrafts": {
+          "type": "boolean",
+          "default": false,
+          "description": "%setting.mde.table.persistDrafts%",
+          "scope": "machine"
         }
       }
     },
