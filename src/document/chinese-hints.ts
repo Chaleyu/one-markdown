@@ -12,16 +12,24 @@ export function proseHints(source:string,rules:string[]) {
   });
   // Only offer edits where the literal source can be mapped without guessing.
   for(const token of proseTokens(source)){
-    if(token.type!=="inline" || !token.map || !token.children?.every(c=>c.type==="text" || c.type==="softbreak"))continue;
-    const parts=token.content.split("\n");
-    if(parts.length!==token.map[1]-token.map[0])continue;
-    for(const [i,part] of parts.entries()){
-      const line=lines[token.map[0]+i]!;
+    if(token.type!=="inline" || !token.map || !token.children)continue;
+    let lineIndex=token.map[0],linkDepth=0;
+    for(const child of token.children){
+      if(child.type==="softbreak" || child.type==="hardbreak"){lineIndex++;continue;}
+      if(child.type==="link_open")linkDepth++;
+      if(child.type==="link_close")linkDepth--;
+      const part=child.content;
+      if(child.type!=="text" || linkDepth || !part || part.includes("\n")){
+        lineIndex+=(part.match(/\n/g)??[]).length;
+        continue;
+      }
+      const line=lines[lineIndex];
+      if(!line || lineIndex>=token.map[1] || /https?:\/\/|www\.|[\\@]/i.test(part))continue;
       const pos=line.content.indexOf(part);
-      if(pos<0 || !part || line.content.lastIndexOf(part)!==pos || /https?:\/\/|www\.|[\\@]/i.test(part))continue;
+      if(pos<0 || line.content.lastIndexOf(part)!==pos)continue;
       const base=line.start+pos;
       const add=(start:number,length:number,replacement:string,kind:Hint["kind"])=>{
-        if(result.length<300)result.push({start:base+start,end:base+start+length,replacement,kind});
+        if(result.length<300 && !result.some(h=>h.start===base+start || (base+start<h.end && base+start+length>h.start)))result.push({start:base+start,end:base+start+length,replacement,kind});
       };
       for(const {a,b} of pairs) {
         for(let j=part.indexOf(a);j>=0;j=part.indexOf(a,j+a.length)){
@@ -30,7 +38,7 @@ export function proseHints(source:string,rules:string[]) {
         }
       }
       for(const m of part.matchAll(/(?:\p{Script=Han}(?=[A-Za-z0-9])|[A-Za-z0-9](?=\p{Script=Han}))/gu))add(m.index+m[0].length,0," ","space");
-      for(const m of part.matchAll(/(?<![A-Za-z0-9])\d+(?:\.\d+)?(?=(?:[kMG]?Hz|m?s|[mc]?m|kg|m?[AV]|kW|[KMGT]i?B)(?![A-Za-z0-9]))/g))add(m.index+m[0].length,0," ","unit");
+      for(const m of part.matchAll(/(?<![A-Za-z0-9])\d+(?:\.\d+)?(?=(?:[kMG]?Hz|m?s|[mc]?m|kg|[μmk]?[AVW]|°[CF]|Ω|kΩ|[μn]s|[KMGT]i?B)(?![A-Za-z0-9]))/g))add(m.index+m[0].length,0," ","unit");
       const punctuation:Record<string,string>={",":"，",":":"：",";":"；","?":"？","!":"！",".":"。"};
       for(const m of part.matchAll(/(?<=\p{Script=Han})[,;:!?.](?=\p{Script=Han}|$)/gu))add(m.index,1,punctuation[m[0]]!,"punctuation");
       if(result.length>=300)return result;

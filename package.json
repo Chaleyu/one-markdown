@@ -3,7 +3,7 @@
   "displayName": "One Markdown",
   "icon": "media/icon.png",
   "description": "%description%",
-  "version": "0.4.7",
+  "version": "0.4.8",
   "l10n": "./l10n",
   "publisher": "chale",
   "license": "MIT",
@@ -120,7 +120,8 @@
     "onCommand:mde.wavedrom.removeTemplate",
     "onCommand:mde.table.grid",
     "onCommand:mde.exportPreview",
-    "onCommand:mde.exportProfiles"
+    "onCommand:mde.exportProfiles",
+    "onCommand:mde.writing.fixProse"
   ],
   "main": "./out/extension.cjs",
   "contributes": {
@@ -138,6 +139,12 @@
       "./out/preview.js"
     ],
     "commands": [
+      {
+        "command": "mde.writing.fixProse",
+        "title": "%command.writing.fixProse%",
+        "category": "One Markdown",
+        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
+      },
       {
         "command": "mde.exportProfiles",
         "title": "%command.exportProfiles%",
@@ -691,6 +698,10 @@
     ],
     "menus": {
       "commandPalette": [
+        {
+          "command": "mde.writing.fixProse",
+          "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
+        },
         {
           "command": "mde.exportProfiles",
           "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"

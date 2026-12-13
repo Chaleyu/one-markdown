@@ -48,3 +48,24 @@ export function chineseHints() {
       }
     },{providedCodeActionKinds:[vscode.CodeActionKind.QuickFix]}));
 }
+
+export async function fixProse(){
+  const editor=vscode.window.activeTextEditor;
+  if(!editor||editor.document.languageId!=="markdown")return;
+  const doc=editor.document,version=doc.version;
+  const source=doc.getText();
+  const terms=vscode.workspace.getConfiguration("oneMarkdown",doc.uri).get<string[]>("terms",[]);
+  const hints=proseHints(source,terms);
+  if(!hints.length)return vscode.window.showInformationMessage(vscode.l10n.t("No applicable hints. Limit 256 Ki characters."));
+  const apply=vscode.l10n.t("Apply selected fixes");
+  const selected=await vscode.window.showQuickPick(hints.map(item=>{
+    const point=doc.positionAt(item.start);
+    return {item,picked:true,label:(point.line+1)+" · "+doc.lineAt(point).text.trim().slice(0,120),
+      description:(point.character+1)+" → "+(item.replacement===" "?"␣":item.replacement)};
+  }),{canPickMany:true,title:apply});
+  if(!selected?.length)return;
+  if(doc.isClosed || doc.version!==version || editor!==vscode.window.activeTextEditor ||
+    !await editor.edit(builder=>{
+      for(const {item} of selected)builder.replace(new vscode.Range(doc.positionAt(item.start),doc.positionAt(item.end)),item.replacement);
+    }))void vscode.window.showWarningMessage(vscode.l10n.t("The editor changed. Run the command again."));
+}

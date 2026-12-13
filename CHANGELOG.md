@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.4.8 - 2026-12-13
+
+- Check mixed Chinese prose and physical units and select fixes for a single undoable edit.
+
 ## 0.4.7 - 2026-12-13
 
 - Review image sizes, select unused files for confirmed Trash cleanup and configure a copy folder with oneMarkdown.images.directory.

@@ -612,3 +612,9 @@ test("catalog only reuses unchanged disk snapshots, never an editor overlay",asy
   await cache.get("a","# Dirty",async()=>catalogEntry("# Dirty"));
   assert.equal(cache.diskText("a","1"),undefined);
 });
+
+test("mixed prose fixes preserve URLs, labels, code and math while spacing physical units",()=>{
+  const text="打开API页面，见[链接](https://a.cn/中文ABC)。**保持ABC** 和 `代码ABC`，电压3.3V，25°C，功率3W。$中文ABC$";
+  const changes=proseHints(text,[]).map(e=>({...e,newText:e.replacement}));
+  assert.equal(applyReplacementEdits(text,changes),"打开 API 页面，见[链接](https://a.cn/中文ABC)。**保持 ABC** 和 `代码ABC`，电压 3.3 V，25 °C，功率 3 W。$中文ABC$");
+});
