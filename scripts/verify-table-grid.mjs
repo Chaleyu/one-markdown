@@ -17,12 +17,16 @@ const acquireVsCodeApi=()=>({postMessage(m){
     setTimeout(()=>{
       const clip=new DataTransfer();
       clip.setData("text/plain","x\\ty\\r\\nu\\tv");
-      document.querySelectorAll("input")[2].dispatchEvent(new ClipboardEvent("paste",{clipboardData:clip}));
-      if(document.querySelectorAll("input.selected").length!==4)throw Error("paste");
+      document.querySelectorAll("table input")[2].dispatchEvent(new ClipboardEvent("paste",{clipboardData:clip}));
+      if(document.querySelectorAll("table input.selected").length!==4)throw Error("paste");
       document.querySelectorAll("button")[1].click();
-      if(document.querySelectorAll("input")[2].value!=="1")throw Error("undo");
+      if(document.querySelectorAll("table input")[2].value!=="1")throw Error("undo");
       document.querySelectorAll("button")[2].click();
-      if(document.querySelectorAll("input")[2].value!=="x")throw Error("redo");
+      if(document.querySelectorAll("table input")[2].value!=="x")throw Error("redo");
+      const transpose=[...document.querySelectorAll("button")].find(b=>b.textContent.includes("转置"));
+      transpose.click();
+      if(document.querySelectorAll("table input")[1].value!=="x")throw Error("transpose");
+      document.querySelectorAll("button")[1].click();
       const header=document.querySelectorAll("th");
       header[1].dispatchEvent(new DragEvent("dragstart"));
       header[2].dispatchEvent(new DragEvent("drop"));

@@ -47,6 +47,45 @@ window.addEventListener("message",({data})=>{
   button(zh?"重做":"Redo",()=>restore(future,past));
   button(zh?"放弃草稿":"Discard draft",()=>host.postMessage({type:"discard"}));
   button(zh?"清空选区":"Clear selection",()=>{save();selected((r,c)=>values[r]![c]="");draw();});
+  for(const sign of [1,-1])button(sign===1?(zh?"升序":"Sort ↑"):(zh?"降序":"Sort ↓"),()=>{
+    const col=anchor[1]!;
+    const compare=new Intl.Collator(undefined,{numeric:true});
+    save();
+    values.splice(1,values.length-1,...values.slice(1).sort((a,b)=>sign*compare.compare(a[col]!,b[col]!)));
+    draw();
+  });
+  button(zh?"填充序号":"Fill series",()=>{
+    let n=1;save();
+    selected((r,c)=>{if(r>0)values[r]![c]=String(n++);});
+    draw();
+  });
+  button(zh?"转置（重置对齐）":"Transpose (reset alignment)",()=>{
+    if(values.length>64||values.length<2){error.textContent=zh?"需要 2–64 行":"Requires 2–64 rows";return;}
+    save();
+    const result=order.map((_,i)=>values.map(row=>row[i]!));
+    values.splice(0,values.length,...result);
+    order.splice(0,order.length,...result[0]!.map(()=>-1));
+    anchor=end=[0,0];draw();
+  });
+  const find=document.createElement("input"),replace=document.createElement("input");
+  find.placeholder=zh?"查找":"Find";replace.placeholder=zh?"替换为":"Replace with";
+  find.maxLength=replace.maxLength=256;
+  nav.append(find,replace);
+  button(zh?"替换选区":"Replace selection",()=>{
+    if(!find.value)return;
+    const changes:{r:number;c:number;text:string}[]=[];
+    let size=0;
+    selected((r,c)=>{
+      const cell=values[r]![c]!;
+      if(size>1048576 || !cell.includes(find.value))return;
+      const text=cell.split(find.value).join(replace.value);
+      size+=text.length;
+      if(text.length>4096)size=1048577;
+      changes.push({r,c,text});
+    });
+    if(size>1048576){error.textContent=zh?"替换内容过大":"Replacement too large";return;}
+    if(changes.length){save();for(const {r,c,text} of changes)values[r]![c]=text;draw();}
+  });
   nav.append(zh?"Shift+点击框选，拖动行列编号排序":"Shift-click to select. Drag headers to reorder.",error);
   function handle(row:HTMLTableRowElement,axis:string,n:number,label:string){
     const th=document.createElement("th");row.append(th);th.textContent=label;
@@ -83,7 +122,7 @@ window.addEventListener("message",({data})=>{
     };
   }
   function draw(){
-    table.replaceChildren();
+    error.textContent="";cells.length=0;table.replaceChildren();
     const head=table.insertRow();
     handle(head,"",-1,"");
     order.forEach((_,i)=>handle(head,"column",i,String(i+1)));

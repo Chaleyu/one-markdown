@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.4.6 - 2026-12-13
+
+- Sort grid rows by the active column, fill series, transpose and replace literal text in a selection.
+
 ## 0.4.5 - 2026-12-13
 
 - Measure WaveDrom slot deltas, set the ruler origin, find signals and insert an AXI write template.

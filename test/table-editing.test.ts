@@ -373,3 +373,11 @@ test("grid swaps alignments with columns and protects adjacent prose",()=>{
   values[0]![0]="a|b";
   assert.equal(planTableEdit(text,{start:2,end:2},{kind:"grid",values,order:[0,1,2]}).ok,false);
 });
+
+test("grid transpose accepts only matching dimensions and preserves trailing text",()=>{
+  const text="| a | b |\n| --- | --- |\n| 1 | 2 |\n| 3 | 4 |\n\nafter";
+  const values=[["a","1","3"],["b","2","4"]];
+  const result=edit(text,"1",{kind:"grid",values,order:[-1,-1,-1]}).output;
+  assert.deepEqual(tableGrid(result,2),values);
+  assert.ok(result.endsWith("\n\nafter"));
+});

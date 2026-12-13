@@ -364,13 +364,23 @@ export function planTableEdit(
     }
     case "grid": {
       const {values,order}=operation;
-      if (!Array.isArray(values) || values.length!==rows.length-1 || values.length*columnCount>5000 ||
-          !Array.isArray(order) || order.length!==columnCount || new Set(order).size!==columnCount ||
-          order.some(n=>!Number.isInteger(n)||n<0||n>=columnCount) ||
-          values.some(r=>!Array.isArray(r)||r.length!==columnCount||
+      if(!Array.isArray(order)||!Array.isArray(values))return reject("Invalid grid.");
+      const reset=order.every(n=>n===-1);
+      const width=order.length;
+      const shape=reset ? ((width===rows.length-1 && values.length===columnCount) ||
+        (width===columnCount && values.length===rows.length-1)) :
+        width===columnCount && values.length===rows.length-1 && new Set(order).size===columnCount &&
+        order.every(n=>Number.isInteger(n)&&n>=0&&n<columnCount);
+      if (!shape || width<2 || width>MAX_COLUMNS || values.length*width>5000 ||
+          values.some(r=>!Array.isArray(r)||r.length!==width||
             r.some(c=>typeof c!=="string" || c.length>4096 || /[\r\n\0]/.test(c))) ||
           JSON.stringify(values).length>1024*1024) return reject("Invalid grid.");
-      rows[1]!.cells=order.map(i=>rows[1]!.cells[i]!);
+      if(reset){
+        const prefix=rows[1]!.prefix;
+        rows.splice(2,rows.length-2,...values.slice(1).map(()=>({prefix,cells:[] as string[]})));
+        cursorRow=cursorColumn=0;
+      }
+      rows[1]!.cells=order.map(i=>reset?"---":rows[1]!.cells[i]!);
       values.forEach((r,i)=>{rows[i?i+1:0]!.cells=r.map(v=>v.trim());});
       break;
     }
