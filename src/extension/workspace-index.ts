@@ -3,7 +3,7 @@ import { CatalogCache } from "../document/catalog";
 import { analyze } from "./writing-worker";
 import * as vscode from "vscode";
 import path from "node:path";
-import { realpath, stat } from "node:fs/promises";
+import { realpath, lstat } from "node:fs/promises";
 import { boundedFile, inside } from "../document/local-files";
 import { incoming, updateIncoming } from "../document/backlinks";
 import { sectionIndex, sectionAt, renameHeading } from "../document/sections";
@@ -129,30 +129,49 @@ async function readIndex(root:string,token:vscode.CancellationToken,target?:stri
       "**/*.{md,markdown,markdn,mdtext,mdtxt,mdwn,mkd,mkdn,mdown,workbook,MD,MARKDOWN}"), "**/{.git,node_modules}/**", 10001, token);
     const files = new Set([...(target ? [target] : []),...found.map(f => f.fsPath)]);
     if (files.size > 10000) throw limit();
+    const checked=new Map<string,Promise<boolean>>();
+    function validDirectory(file:string){
+      const dir=path.dirname(file);
+      let check=checked.get(dir);
+      if(!check){
+        check=realpath(dir).then(actual=>!path.relative(actual,dir));
+        checked.set(dir,check);
+      }
+      return check;
+    }
     const cacheKey=async (file:string)=>{
-      const info=await stat(file,{bigint:true});
+      const info=await lstat(file,{bigint:true});
+      if(!info.isFile())throw stale();
+      if(info.size>2097152n)throw limit();
       return [info.dev,info.ino,info.size,info.mtimeNs,info.ctimeNs].join("/");
     };
     let remaining = 16 * 1024 * 1024;
     const paths=[...files];
-    for(let i=0;i<paths.length;i+=48){
-      const batch=await Promise.all(paths.slice(i,i+48).map(async file=>{
+    for(let i=0;i<paths.length;i+=64){
+      const batch=await Promise.all(paths.slice(i,i+64).map(async file=>{
       if (token.isCancellationRequested) throw new vscode.CancellationError();
-      if (!inside(root,file) || path.relative(await realpath(file),file)) throw stale();
+      if (!inside(root,file)||!await validDirectory(file))throw stale();
       const opened = buffers.get(file);
       let text:string, stamp:string|undefined;
-      if(opened && !opened.isClosed) text=opened.getText();
+      if(opened && !opened.isClosed){
+        if(path.relative(await realpath(file),file))throw stale();
+        text=opened.getText();
+      }
       else {
         stamp=await cacheKey(file);
         const cached=catalog.diskText(file,stamp);
         if(cached!==undefined)text=cached;
         else {
-          text=new TextDecoder("utf-8",{fatal:true}).decode(await boundedFile(root,file,Math.min(remaining,2*1024*1024)));
+          const bytes=Number(stamp.split("/")[2]);
+          if((remaining-=bytes)<0)throw limit();
+          text=new TextDecoder("utf-8",{fatal:true}).decode(await boundedFile(root,file,bytes));
+          remaining+=bytes;
           if(stamp!==await cacheKey(file))throw stale();
         }
       }
       if (token.isCancellationRequested) throw new vscode.CancellationError();
-      if ((remaining -= Buffer.byteLength(text)) < 0 || Buffer.byteLength(text) > 2 * 1024 * 1024) throw limit();
+      const size=Buffer.byteLength(text);
+      if ((remaining-=size)<0||size>2097152)throw limit();
       return {file,text,stamp};
       }));
       const missing=batch.filter(b=>!catalog.hasText(b.file,b.text));

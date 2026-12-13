@@ -1,6 +1,6 @@
 import {createVscodeMock,loadCjs,MockUri} from "./measure-utils.mjs";
 import {buildSync} from "esbuild";
-import {mkdtemp,writeFile,rm,realpath} from "node:fs/promises";
+import {mkdtemp,writeFile,rm,realpath,symlink,mkdir} from "node:fs/promises";
 import assert from "node:assert/strict";
 import path from "node:path";
 const root=await realpath(await mkdtemp(path.join((await import("node:os")).tmpdir(),"limits-")));
@@ -35,6 +35,17 @@ for(const key of ["hot","update"]){
  if(key==="update")assert.equal(entries[1].entry.headings[0].text,"Updated");
  console.log("Explorer",key,entries.length,(performance.now()-start).toFixed(2),"ms");
 }
+const original=files[0];
+await mkdir(path.join(root,"real"));
+await writeFile(path.join(root,"real","a.md"),"content");
+await symlink(path.join(root,"real"),path.join(root,"alias"),"dir");
+await symlink(original.fsPath,path.join(root,"link.md"));
+for(const name of ["link.md","alias/a.md"]){
+ files[0]=MockUri.file(path.join(root,name));
+ await assert.rejects(scanWorkspace(root,token),/Document changed/);
+}
+files[0]=original;
+console.log("File and directory symlink rejection passed");
 buildSync({entryPoints:["src/document/wave-form.ts","src/document/chinese-hints.ts"],platform:"node",bundle:true,outdir:root,outExtension:{".js":".cjs"}});
 const {parseWaveForm}=loadCjs(path.join(root,"wave-form.cjs"));
 const {proseHints}=loadCjs(path.join(root,"chinese-hints.cjs"));
