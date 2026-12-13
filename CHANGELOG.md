@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.7.7 - 2026-12-13
+
+- Choose publication presets or validated JSON layouts, probe fonts and switch page orientation in Markdown.
+
 ## 0.7.6 - 2026-12-13
 
 - Browse images by usage, size and duplicate status, jump to references and access optimization from the image menu.

@@ -244,3 +244,13 @@ test("keeps chapter-local image caches and enforces the combined asset budget", 
   assert.deepEqual(requests, [source.documentUri, chapters[0]!.documentUri]);
   await assert.rejects(markdownToTypst({ ...options, limits: { maxMarkdownBytes: markdown.length } }), /byte limit/);
 });
+
+test("explicit orientation directives compile and remain literal in code",async()=>{
+  const typst=createTypstRuntime({readAsset:p=>readFile(p)});
+  try{
+    const r=await markdownToTypst({source:{documentUri:"file:///a.md",markdown:"A\n\n<!-- landscape -->\n\nB\n\n<!-- portrait -->\n\nC\n\n~~~\n<!-- landscape -->\n~~~"},
+      resources:{async readImage(){throw Error();}},typst});
+    assert.equal(r.typstSource.match(/#set page\(flipped: true\)/g)?.length,1);
+    assert.ok((await typst.compilePdf(r.typstSource)).data.length);
+  }finally{await typst.dispose();}
+});

@@ -195,6 +195,7 @@ export async function markdownToTypst(
       const body = await renderBlocks(tokens, 0, tokens.length, context, {
         availableWidthPt: markdownMathPageContentWidthPt(context.paper)
       });
+      if(bodies.length&&bodies.at(-1)?.includes("#set page(flipped: true)"))bodies.push("#set page(flipped: false)");
       bodies.push(targets ? `#metadata(none) <${targets.start}>\n\n${body}` : body);
     } catch (error) {
       if (chapters.length === 1 || !(error instanceof Error)) throw error;
@@ -397,6 +398,10 @@ async function renderBlocks(
     }
 
     if (token.type === "html_block") {
+      if(token.level===0&&/^<!-- (landscape|portrait) -->$/.test(token.content.trim())){
+        blocks.push("#set page(flipped: "+token.content.includes("landscape")+")");
+        index++;continue;
+      }
       if(token.level===0 && token.content.trim()==="<!-- pagebreak -->"){
         blocks.push("#pagebreak(weak: true)");
         index++;
