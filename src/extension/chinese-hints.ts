@@ -110,7 +110,7 @@ export function chineseHints() {
           extra.push(...missing);collection.set(doc.uri,[...diagnostics,...extra]);
         }
         const bib=config.get<string[]>("bibliographyFiles",[]);
-        if(!vscode.workspace.isTrusted||root?.scheme!=="file"||ignored.has("citation")||!Array.isArray(bib)||!bib.length||bib.length>8||!text.includes("[@"))return;
+        if(!vscode.workspace.isTrusted||root?.scheme!=="file"||ignored.has("citation")||!Array.isArray(bib)||!bib.length||bib.length>8||!text.includes("[@")&&!text.includes("[-@"))return;
         const sources:string[]=[];
         for(const name of bib){
           if(task.token.isCancellationRequested)return;

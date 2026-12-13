@@ -787,3 +787,25 @@ test("BibTeX resolves forward cross-file inheritance and Unicode citations withi
   assert.throws(()=>bibEntries(["@book{x,}","@article{x,}"]),/Duplicate/);
   assert.throws(()=>bibEntries("书".repeat(350000)),/limit/);
 });
+
+test("BibLaTeX xdata, ids, diacritics and macros work across databases",()=>{
+  const entries=bibEntries([
+    '@string{series="Science "}\n@xdata{common,year=2024,organization={A \\& B}}\n@xdata{override,year=2025}',
+    '@book{k, xdata={common, override},ids={old,旧名},title=series # {\\LaTeX{}: G{\\"o}del, Garc{\\\'i}a},year=2026}']);
+  assert.equal(entries.get("k"),"A & B. Science LaTeX: Gödel, García. 2026");
+  assert.equal(entries.has("common"),false);
+  assert.equal(entries.get("旧名"),entries.get("k"));
+  assert.deepEqual(missingCitations("[@old; @旧名]",new Set(entries.keys())),[]);
+  assert.throws(()=>bibEntries("@book{a,xdata={b}}@xdata{b,xdata={a}}"),/Circular/);
+  assert.throws(()=>bibEntries("@book{a,ids={b}}@book{b,}"),/Duplicate/);
+  assert.throws(()=>bibEntries("@book{a,xdata={missing}}"),/Unknown/);
+});
+
+test("locators preserve exact repair spans and aliases produce a single reference",()=>{
+  const db=bibEntries('@book{main,ids={old},title="Example"}');
+  const text="中文 [-@old, p. 5; @main, ch. 1] [@absent, p. 2]";
+  assert.deepEqual(citedKeys(text),["old","main","absent"]);
+  const repairs=missingCitations(text,new Set(db.keys()));
+  assert.deepEqual(repairs.map(r=>text.slice(r.start,r.end)),["absent"]);
+  assert.equal(references("[-@old, p. 5; @main, ch. 1]",db),"- **main** Example");
+});
