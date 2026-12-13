@@ -36,12 +36,20 @@ export function formula(context:vscode.ExtensionContext){
       await context.workspaceState.update(key,m.type==="star"?[m.value,...rest].slice(0,20):rest);
       return;
     }
-    if(m.type==="svg"){
+    if(m.type==="typst"){
+      const converter= require(path.join(__dirname,"typst-converter.cjs")) as typeof import("../document/typst-converter");
+      const result=converter.typstPreview(m.value);
+      if(!result)return vscode.window.showWarningMessage(zh?"暂不支持该公式":"Unsupported expression");
+      const copy=zh?"复制 Typst":"Copy Typst";
+      if(await vscode.window.showInformationMessage("Typst",{modal:true,detail:result},copy)===copy)await vscode.env.clipboard.writeText(result);
+      return;
+    }
+    if(m.type==="svg"||m.type==="copySvg"){
       busy=true;
       try{
-        const dest=await vscode.window.showSaveDialog({filters:{SVG:["svg"]},saveLabel:zh?"导出新 SVG":"Export new SVG"});
-        if(!dest)return;
-        if(dest.scheme!=="file"||!dest.fsPath.toLowerCase().endsWith(".svg"))throw Error("Choose a local .svg file");
+        const dest=m.type==="copySvg"?undefined:await vscode.window.showSaveDialog({filters:{SVG:["svg"]},saveLabel:zh?"导出新 SVG":"Export new SVG"});
+        if(!dest&&m.type!=="copySvg")return;
+        if(dest&&(dest.scheme!=="file"||!dest.fsPath.toLowerCase().endsWith(".svg")))throw Error("Choose a local .svg file");
         const worker=new Worker(path.join(context.extensionPath,"out","export-worker.cjs"),{
           workerData:{action:"formulaSvg",tex:m.value,display:!!m.block,macros},resourceLimits:{maxOldGenerationSizeMb:192}});
         try{
@@ -51,7 +59,8 @@ export function formula(context:vscode.ExtensionContext){
             worker.once("error",reject);
             worker.once("message",r=>r.svg?resolve(r.svg):reject(Error(r.error)));
           });
-          await writeFile(dest.fsPath,svg,{flag:"wx"});
+          if(!dest)await vscode.env.clipboard.writeText(svg);
+          else await writeFile(dest.fsPath,svg,{flag:"wx"});
         }finally{await worker.terminate();}
       }catch(error){void vscode.window.showWarningMessage(String(error));}
       finally{busy=false;}

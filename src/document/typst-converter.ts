@@ -1,5 +1,5 @@
 import katex from "katex";
-import { typst2tex } from "tex2typst";
+import { tex2typst, typst2tex } from "tex2typst";
 
 export type TypstMathKind = "bare" | "inline" | "display";
 
@@ -713,4 +713,14 @@ function delimitersFor(kind: TypstMathKind): {
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+// Only offer a preview for expressions accepted in both directions.
+export function typstPreview(tex:string){
+  if(!tex.trim()||tex.length>2048||/[#$%]|\\(?:def|newcommand|renewcommand|href|html|url|include)/i.test(tex))return;
+  try{
+    katex.renderToString(tex,{trust:false,maxExpand:200,maxSize:20});
+    const value=tex2typst(tex);
+    if(value&&!/[#$]/.test(value)&&convertTypstMath(value).ok)return value;
+  }catch{/* Unsupported input is left untouched. */}
 }

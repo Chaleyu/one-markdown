@@ -225,3 +225,9 @@ function rejected(
   assert.ok(result.message.length > 0);
   return result as TypstMathConversionFailure;
 }
+
+import {typstPreview} from "../src/document/typst-converter";
+test("Typst preview rejects unsupported commands and converts simple fractions",()=>{
+ assert.equal(typstPreview("\\frac{1}{2}"),"1/2");
+ assert.equal(typstPreview("\\href{file:x}{y}"),undefined);
+});

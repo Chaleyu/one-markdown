@@ -12,6 +12,11 @@ try{
       window.postMessage({text:"$$x$$",zh:false},"*");
       setTimeout(()=>{
         if(!document.querySelector("math")||!document.querySelector("input[type=checkbox]").checked)return;
+        const press=s=>[...document.querySelectorAll("button")].find(b=>b.textContent===s).click();
+        press("Edit matrix");
+        const cells=document.querySelectorAll("td input");if(cells.length!==4)throw Error("matrix cells");
+        cells[1].value="7";document.querySelector("textarea").select();press("Insert matrix");
+        if(!document.querySelector("textarea").value.includes("1&7"))throw Error("matrix value");
         document.querySelector("textarea").select();
         [...document.querySelectorAll("button")].find(b=>b.textContent==="Insert sized matrix").click();
         if(document.querySelectorAll("mtd").length===4)document.querySelector("#apply").click();
