@@ -24,7 +24,7 @@ window.addEventListener("message",({data})=>{
     anchor=item.anchor;end=item.end;draw();
   }
   window.addEventListener("keydown",e=>{
-    if(e.isComposing || !(e.ctrlKey||e.metaKey) || !["z","y"].includes(e.key.toLowerCase()))return;
+    if(nav.contains(e.target as Node)||e.isComposing || !(e.ctrlKey||e.metaKey) || !["z","y"].includes(e.key.toLowerCase()))return;
     e.preventDefault();
     if(e.shiftKey||e.key.toLowerCase()==="y")restore(future,past);else restore(past,future);
   });
@@ -156,10 +156,11 @@ window.addEventListener("message",({data})=>{
           e.preventDefault();
           try{
             const block=parseRows(text,"\t",1);
-            if(r+block.length>values.length || c+block[0]!.length>order.length)throw Error(zh?"粘贴范围超出表格":"Paste exceeds grid");
+            const targets=values.map((_,i)=>i).filter(i=>i>=r&&visible(i));
+            if(block.length>targets.length || c+block[0]!.length>order.length)throw Error(zh?"粘贴范围超出表格":"Paste exceeds grid");
             save();
-            block.forEach((line,i)=>line.forEach((v,j)=>values[r+i]![c+j]=escapeCell(v)));
-            anchor=[r,c];end=[r+block.length-1,c+block[0]!.length-1];error.textContent="";draw();
+            block.forEach((line,i)=>line.forEach((v,j)=>values[targets[i]!]![c+j]=escapeCell(v)));
+            anchor=[r,c];end=[targets[block.length-1]!,c+block[0]!.length-1];error.textContent="";draw();
           }catch(err){error.textContent=String(err);}
         };
         const cell=tr.insertCell(),grip=document.createElement("i");

@@ -5,6 +5,9 @@ export function formula(context:vscode.ExtensionContext){
   const editor=activeSourceEditor();
   if(!editor||editor.selections.length!==1)return;
   const {document,selection}=editor,version=document.version;
+  const text=document.getText(selection);
+  const prefix=text.match(/^\s*/)?.[0]??"";
+  const suffix=text.slice(prefix.length).match(/\s*$/)?.[0]??"";
   const root=vscode.Uri.joinPath(context.extensionUri,"out"),zh=vscode.env.language==="zh-cn";
   const panel=vscode.window.createWebviewPanel("oneMarkdown.formula",zh?"编辑公式":"Edit equation",vscode.ViewColumn.Beside,
     {enableScripts:true,retainContextWhenHidden:true,localResourceRoots:[root]});
@@ -19,7 +22,7 @@ export function formula(context:vscode.ExtensionContext){
     busy=true;
     try{
       const value=m.block?"$$\n"+m.value+"\n$$":"$"+m.value+"$";
-      if(await editor.edit(b=>b.replace(selection,value)))panel.dispose();
+      if(await editor.edit(b=>b.replace(selection,prefix+value+suffix)))panel.dispose();
       else void vscode.window.showWarningMessage(vscode.l10n.t("The editor rejected the change."));
     }finally{busy=false;}
   });

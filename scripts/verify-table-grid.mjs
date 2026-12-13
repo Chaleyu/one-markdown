@@ -33,6 +33,15 @@ const acquireVsCodeApi=()=>({postMessage(m){
       const filter=[...document.querySelectorAll("nav input")].at(-1);
       filter.value="v";filter.dispatchEvent(new Event("input"));
       if(!cells()[2].closest("tr").hidden||cells()[4].closest("tr").hidden)throw Error("filter");
+      filter.value="A";filter.dispatchEvent(new Event("input"));
+      const filtered=new DataTransfer();filtered.setData("text/plain","p\\nq");
+      cells()[1].dispatchEvent(new ClipboardEvent("paste",{clipboardData:filtered}));
+      if(cells()[1].value!=="B")throw Error("overflow");
+      filter.value="v";filter.dispatchEvent(new Event("input"));
+      cells()[1].dispatchEvent(new ClipboardEvent("paste",{clipboardData:filtered}));
+      filter.dispatchEvent(new KeyboardEvent("keydown",{key:"z",ctrlKey:true,bubbles:true}));
+      if(cells()[3].value!=="y"||cells()[5].value!=="q")throw Error("hidden row or undo");
+      document.querySelectorAll("button")[1].click();
       filter.value="";filter.dispatchEvent(new Event("input"));
       document.querySelectorAll("td i")[2].dispatchEvent(new DragEvent("dragstart"));
       cells()[4].closest("td").dispatchEvent(new DragEvent("drop"));

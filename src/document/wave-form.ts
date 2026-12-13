@@ -195,7 +195,7 @@ export function validateField(row:{bits:number;access?:string;reset?:string|numb
 }
 const header=["Name","Bits","Access","Reset","MSB","LSB"];
 export function registerTable(text:string){
-  const {reg}=parseWaveForm(text);
+  const {reg,config}=parseWaveForm(text);
   if(!reg)throw Error("Expected a register");
   const {fields}=fieldRanges(reg);
   const rows=fields.map(({low,high},i)=>{
@@ -203,17 +203,22 @@ export function registerTable(text:string){
     if(/[|\r\n\\]/.test(name)||name.trim()!==name)throw Error("Unsupported field name");
     return [name,bits,access,reset,high,low];
   });
-  return [header,header.map(()=>"---"),...rows].map(cols=>"| "+cols.join(" | ")+" |").join("\n");
+  const columns=config?.bits!=null?[...header,"Width"]:header;
+  if(config?.bits!=null)for(const row of rows)row.push(config.bits);
+  return [columns,columns.map(()=>"---"),...rows].map(cols=>"| "+cols.join(" | ")+" |").join("\n");
 }
 export function tableRegister(rows:string[][]){
-  if(rows[0]?.join(",")!==header.join(","))throw Error("Expected "+header.join(", "));
+  const wide=rows[0]?.join(",")===[...header,"Width"].join(",");
+  if(!wide && rows[0]?.join(",")!==header.join(","))throw Error("Expected "+header.join(", "));
   let next=0;
   const reg=rows.slice(1).map(([name,bits,access,reset,high,low])=>{
     if(low!==String(next)||high!==String(next+Number(bits)-1))throw Error("Inconsistent bit ranges");
     next+=Number(bits);
     return {name,bits:Number(bits),access:access||undefined,reset:reset||undefined};
   });
-  const text=JSON.stringify({reg,config:{bits:next}},null,2);
+  const width=wide?Number(rows[1]?.[6]):next;
+  if(!Number.isSafeInteger(width)||width<next||wide&&rows.slice(1).some(row=>row[6]!==String(width)))throw Error("Invalid register width");
+  const text=JSON.stringify({reg,config:{bits:width}},null,2);
   parseWaveForm(text);
   return "~~~wavedrom\n"+text+"\n~~~";
 }

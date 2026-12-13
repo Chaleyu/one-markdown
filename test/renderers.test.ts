@@ -534,3 +534,9 @@ test("register field table round trip",()=>{
   assert.deepEqual(parseWaveForm(waveBody(tableRegister(rows),1)!.text).reg,reg);
   rows[1]![5]="5";assert.throws(()=>tableRegister(rows));
 });
+
+test("register width survives sparse field table conversion",()=>{
+  const rows=gridSnapshot(registerTable("{reg:[{bits:1}],config:{bits:32}}"),3)!.values;
+  assert.equal(parseWaveForm(waveBody(tableRegister(rows),1)!.text).config.bits,32);
+  rows[1]![6]="0";assert.throws(()=>tableRegister(rows));
+});

@@ -3,6 +3,7 @@ import {randomBytes,createHash} from "node:crypto";
 import {gridSnapshot,planTableEdit} from "../document/table-editing";
 import {activeSourceEditor} from "./table-editing-service";
 
+const panels=new WeakMap<vscode.TextDocument,Map<number,vscode.WebviewPanel>>();
 const drafts=new WeakMap<vscode.TextDocument,Map<number,{version:number;values:string[][];order:number[]}>>();
 export function openGrid(context:vscode.ExtensionContext) {
   const editor=activeSourceEditor();
@@ -11,6 +12,10 @@ export function openGrid(context:vscode.ExtensionContext) {
   const version=document.version, text=document.getText(), offset=document.offsetAt(editor.selection.active);
   const snapshot=gridSnapshot(text,offset);
   if(!snapshot) return vscode.window.showWarningMessage(vscode.l10n.t("Choose a Markdown table with up to 5000 cells."));
+  const opened=panels.get(document)??new Map<number,vscode.WebviewPanel>();
+  const existing=opened.get(snapshot.key);
+  if(existing){existing.reveal();return;}
+  panels.set(document,opened);
   const root=vscode.Uri.joinPath(context.extensionUri,"out");
   const panel=vscode.window.createWebviewPanel("oneMarkdown.grid",vscode.l10n.t("Table grid"),vscode.ViewColumn.Beside,
     {enableScripts:true,retainContextWhenHidden:true,localResourceRoots:[root]});
@@ -32,7 +37,8 @@ export function openGrid(context:vscode.ExtensionContext) {
     const action=item?.version===version && Buffer.byteLength(data)<=131072?context.secrets.store(id,data):context.secrets.delete(id);
     void action.then(undefined,()=>console.warn("Table draft storage unavailable"));
   }
-  panel.onDidDispose?.(()=>{if(timer)flush();});
+  opened.set(key,panel);
+  panel.onDidDispose(()=>{opened.delete(key);if(timer)flush();});
   let busy=false,usingOriginal=false;
   panel.webview.onDidReceiveMessage(async message=>{
     if(message?.type==="ready"){
