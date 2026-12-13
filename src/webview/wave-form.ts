@@ -1,5 +1,5 @@
 import { renderWaveDrom } from "../renderers/wavedrom";
-import { parseWaveForm, nextLogic, fieldRanges } from "../document/wave-form";
+import { editPeriods, parseWaveForm, nextLogic, fieldRanges } from "../document/wave-form";
 declare function acquireVsCodeApi(): {postMessage(data: unknown): void};
 const host = acquireVsCodeApi();
 const apply = document.querySelector<HTMLButtonElement>("#apply")!;
@@ -65,7 +65,41 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
   window.addEventListener("pointerup",finish);
   window.addEventListener("pointercancel",finish);
   window.addEventListener("blur",finish);
+  let selecting=false, clip:string[]=[];
+  let origin:[number,number]|undefined, cursor:[number,number]|undefined;
+  function bounds(){
+    if(!origin||!cursor)return;
+    return {top:Math.min(origin[0],cursor[0]),bottom:Math.max(origin[0],cursor[0]),
+      left:Math.min(origin[1],cursor[1]),right:Math.max(origin[1],cursor[1])};
+  }
   if(signal){
+    const select=tool("select",zh?"框选":"Select",()=>{
+      selecting=!selecting;origin=cursor=undefined;
+      select.setAttribute("aria-pressed",String(selecting));grid();
+    });
+    const warn=()=>document.querySelector("output")!.textContent=zh?
+      "请检查选区、波形长度和 data/node 标注。":"Check selection, wave length and data/node labels.";
+    tool("copy",zh?"复制波形":"Copy wave",()=>{
+      const box=bounds();
+      if(!box)return warn();
+      const block=leaves().slice(box.top,box.bottom+1).map(row=>row.wave.slice(box.left,box.right+1));
+      if(block.some(s=>s.length!==box.right-box.left+1))return warn();
+      clip=block;
+    });
+    for(const action of ["paste","insert","delete"] as const)tool(action,
+      action==="paste"?(zh?"粘贴波形":"Paste wave"):action==="insert"?(zh?"插入周期":"Insert cycles"):(zh?"删除周期":"Delete cycles"),()=>{
+      const box=bounds();
+      if(!box||root.querySelector(":invalid"))return warn();
+      const paste=action==="paste";
+      const lanes=leaves().slice(box.top,paste?box.top+clip.length:box.bottom+1);
+      if(paste && (!clip.length||lanes.length!==clip.length))return warn();
+      const edits=editPeriods(lanes,box.left,paste?clip[0]!.length:box.right-box.left+1,action,clip);
+      if(!edits)return warn();
+      record();
+      edits.forEach((edit,i)=>Object.assign(lanes[i],edit));
+      origin=cursor=undefined;
+      draw();
+    });
     tool("prev","◀ 64",()=>{start=Math.max(0,start-64);preview();});
     tool("next","64 ▶",()=>{start+=64;preview();});
     for(const step of [-20,20]) tool(step>0?"in":"out",step>0?"+":"−",()=>{
@@ -122,7 +156,10 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
             input.value=wave.join("");
             input.dispatchEvent(new Event("input"));
           }
+          const box=bounds();
+          if(box && i>=box.top && i<=box.bottom && j>=box.left && j<=box.right)cell.classList.add("chosen");
           cell.onpointerdown=e=>{
+            if(selecting)return;
             if(e.button!==0) return;
             brush={input,state:nextLogic(Array.from(input.value)[j]!),last:j};
             paint(brush.state);
@@ -133,7 +170,12 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
               brush.last=j;
             }
           };
-          cell.onclick=e=>{ if(!e.detail) paint(nextLogic(Array.from(input.value)[j]!)); };
+          cell.onclick=e=>{
+            if(selecting){
+              if(!e.shiftKey || !origin)origin=[i,j];
+              cursor=[i,j];grid();return;
+            }
+            if(!e.detail) paint(nextLogic(Array.from(input.value)[j]!)); };
           line.append(cell);
         });
         if (input.value.length > start+64) line.append(" …");
@@ -191,6 +233,7 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
     } catch (e) { image.removeAttribute("src"); status.textContent = String(e); }
   }
   function draw() {
+    origin=cursor=undefined;
     root.replaceChildren();
     if (signal && (!initial.edge || Array.isArray(initial.edge) && initial.edge.every((s:unknown)=>typeof s==="string"))) {
       const edge = document.createElement("textarea");

@@ -84,6 +84,7 @@ aside{max-height:30vh;overflow:auto;margin-block:10px}aside div{white-space:nowr
 aside strong{display:inline-block;width:8em;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
 nav{display:flex;flex-wrap:wrap;gap:4px}aside span{display:inline-block;width:3em;text-align:center;font-family:monospace}
 aside button{width:3em;touch-action:none;user-select:none;padding:4px 0;border-radius:0;font-family:monospace}
+aside .chosen,nav [aria-pressed=true]{background:var(--vscode-list-activeSelectionBackground);color:var(--vscode-list-activeSelectionForeground)}
 aside [data-level="1"]{border-top:3px solid var(--vscode-charts-green)}
 aside [data-level="0"]{border-bottom:3px solid var(--vscode-charts-blue)}
 img{width:100%;background:white}output{display:block;color:var(--vscode-errorForeground);margin:12px 0}pre{white-space:pre-wrap}

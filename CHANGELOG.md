@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.4.4 - 2026-12-13
+
+- Select a WaveDrom rectangle with click and Shift-click, copy or paste states, and insert or delete cycles across selected signals.
+
 ## 0.4.3 - 2026-12-13
 
 - Reuse unchanged disk snapshots during workspace scans and cancel superseded Explorer work.

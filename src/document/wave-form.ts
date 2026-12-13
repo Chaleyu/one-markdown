@@ -142,3 +142,26 @@ export function fieldRanges(rows: {bits: number}[], width?: number) {
   });
   return { fields, total: offset, overflow: width != null && offset > width };
 }
+
+export type WaveRow = {wave:string;node?:string;data?:unknown};
+// Return replacements as a group so a short or annotated lane cannot cause a partial edit.
+export function editPeriods(rows:WaveRow[],start:number,width:number,action:"insert"|"delete"|"paste",clip:string[]=[]) {
+  if (!Number.isInteger(start)||start<0||!Number.isInteger(width)||width<1||!rows.length) return;
+  const changes:WaveRow[]=[];
+  for(const [i,row] of rows.entries()){
+    const end=action==="insert"?start:start+width;
+    if(end>row.wave.length || (action==="paste" && clip[i]?.length!==width))return;
+    const removed=row.wave.slice(start,end);
+    const inserted=action==="insert"?(start?".":"x").repeat(width):action==="delete"?"":clip[i]!;
+    if(row.data!=null && (removed.match(/[=2-9]/g)?.length??0)!==(inserted.match(/[=2-9]/g)?.length??0))return;
+    const wave=row.wave.slice(0,start)+inserted+row.wave.slice(end);
+    if(!wave || wave.length>2048)return;
+    const change:WaveRow={wave};
+    if(row.node!=null && action!=="paste"){
+      if(typeof row.node!=="string" || /[^.]/.test(row.node.slice(start,end)))return;
+      change.node=row.node.slice(0,start)+(start<row.node.length?".".repeat(inserted.length):"")+row.node.slice(end);
+    }
+    changes.push(change);
+  }
+  return changes;
+}

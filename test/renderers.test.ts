@@ -474,3 +474,14 @@ test("inline trailing block comments stay with reordered signals",()=>{
   assert.match(out,/DATA'[^}]*\} \/\* DATA \*\/[\s\S]*CLK'[^}]*\} \/\* CLK \*\//);
   assert.deepEqual(parseWaveForm(out),next);
 });
+
+import {editPeriods} from "../src/document/wave-form";
+test("period edits retain nodes and reject partial or destructive writes",()=>{
+  const lanes=[{wave:"01..",node:"..a."},{wave:"x3..",data:["word"]}];
+  assert.equal(editPeriods(lanes,1,2,"delete"),undefined);
+  assert.equal(editPeriods(lanes,1,1,"delete"),undefined);
+  assert.equal(editPeriods(lanes,3,2,"paste",["10","10"]),undefined);
+  assert.deepEqual(editPeriods(lanes,1,2,"insert"),[{wave:"0..1..",node:"....a."},{wave:"x..3.."}]);
+  assert.deepEqual(editPeriods(lanes,2,2,"paste",["10","01"]),[{wave:"0110"},{wave:"x301"}]);
+  assert.equal(lanes[0]!.wave,"01..");
+});
