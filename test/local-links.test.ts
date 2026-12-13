@@ -254,6 +254,22 @@ test("image prefix and lossless PNG copy preserve scanlines and skip corrupt inp
   const output = await smallerPng(input);
   assert.ok(output.length < input.length);
   assert.deepEqual(inflateSync(output.subarray(41, -16)), raw);
+  const header = input.subarray(0, 33);
+  const data = input.subarray(33, -12);
+  const tail = input.subarray(-12);
+  for (const bad of [
+    [header, chunk("IHDR", Buffer.alloc(13)), data, tail],
+    [header.subarray(0, 8), chunk("IHDR", Buffer.alloc(12)), data, tail],
+    [header, data, chunk("IEND", Buffer.of(1))],
+    [header, chunk("fcTL", Buffer.alloc(26)), data, tail]
+  ]) {
+    const malformed = Buffer.concat(bad);
+    assert.equal(await smallerPng(malformed), malformed);
+  }
+  const stream = data.subarray(8, -4);
+  const fragmented = Buffer.concat([header, chunk("IDAT", stream.subarray(0, 3)),
+    chunk("IDAT", Buffer.alloc(0)), chunk("IDAT", stream.subarray(3)), tail]);
+  assert.deepEqual(await smallerPng(fragmented), output);
   input[60] = 1;
   assert.equal(await smallerPng(input), input);
 });

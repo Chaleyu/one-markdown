@@ -747,3 +747,16 @@ test("SVD patches explicit reset edits only when reimport produces exactly the r
  assert.throws(()=>exportSvd(array.replace('"0x1"','"0x2"')),/Registers changed/);
  assert.equal(exportSvd(md+"\n\nNotes"),xml);
 });
+
+test("SVG size ignores quoted lookalikes and handles angle brackets inside attributes", () => {
+  assert.equal(svgDimensions(`<svg aria-label=" width='90' >" width="15" height="20"/>`), "15 × 20 px");
+  assert.equal(svgDimensions(`<svg title=" width='90'" height="20"/>`), undefined);
+  assert.equal(svgDimensions('<svg-icon width="1" height="2"/>'), undefined);
+});
+
+test("SVG metadata validates the entire numeric list and supports exponent notation", () => {
+  for (const invalid of ["x 0 8 9", "0,,0 8 9", "0 0 0x10 5", "0 0 Infinity 4"]) {
+    assert.equal(svgDimensions(`<svg viewBox="${invalid}"/>`), undefined);
+  }
+  assert.equal(svgDimensions('<svg width="1e2px" height=".5"/>'), "100 × 0.5 px");
+});
