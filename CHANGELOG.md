@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.4.0 - 2026-12-13
+
+- Snapshot VS Code math macro settings before sending PDF or HTML work to a background thread.
+- Verify packaged Chinese Quick Fix edits and undo, grid and diagram controls, offline PDF rendering, workspace navigation and release assets.
+
 ## 0.3.10 - 2026-12-13
 
 - Inspect planned Markdown changes in native diffs. Save and select workspace PDF layout profiles. Improve keyboard labels and verify optional bundle sizes.

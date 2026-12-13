@@ -46,7 +46,7 @@ The native visual Markdown Editor has separate controls for inserting diagram bl
 | Prepare a release | Review Before Export checks links, duplicate anchors, headings, tasks and more. Cycle through issues or repair a document link. Large reviews can be cancelled. |
 | Share | Choose `report`, `compact` or `custom` in `mde.export.preset` for PDF. Standalone HTML supports light and dark themes offline. |
 
-### One Markdown 3.0
+### One Markdown 4.0
 
 Use **Open One Markdown Actions** in the Markdown source editor context menu.
 Search by name or command ID. To pin actions and configure optional features,
@@ -80,27 +80,30 @@ start with these settings and adapt the example paths to your workspace.
 - **Export** — Set chapter order relative to the active workspace folder.
   Use `{title}` and `{author}` in PDF headers or footers. All template fields are plain text.
 
-中文说明见 [0.3.0 使用与验收记录](docs/acceptance/release-0.3.0.md)。
+### Editing and preview
 
-- **0.3.1** Move leading JSON5 comments with waveform rows and refuse ambiguous rewrites. Keep captions stable across extra blank lines and skip unfinished diagram fences.
+- In a trusted local workspace, expand **One Markdown** in Explorer for documents,
+  open tasks, incoming links and referenced images. Use **Preview changes** before
+  renaming an image or a heading across documents. Review the proposed files as
+  a group. HTML attributes and documents outside the index need separate checks.
+- **Open Table Grid** edits a source table with up to 5,000 cells. Shift-click
+  selects a rectangle. Paste TSV into an existing area, or drag row and column
+  headers to reorder them. Focus a header and use Alt + arrow keys for the
+  keyboard equivalent. Apply commits the changes in one source edit.
+- WaveDrom supports painting across a row, moving through 64-cell windows,
+  zooming, undo/redo, grouping adjacent signals and editing edge lists.
+  Save a template inside a supported source fence. Reuse it with **Insert
+  WaveDrom Template** on a blank line in the same workspace.
+- Set `oneMarkdown.chineseHints` to true for optional Chinese spacing, unit,
+  punctuation and terminology Quick Fixes. Review each edit in plain prose.
+- **Preview PDF without Saving** compiles a snapshot of the current file.
+  Run it again after edits. **Manage PDF Layout Profiles** stores workspace
+  layouts independently of title, author, watermark, header and footer text.
+  Set `mde.export.figureList` and `mde.export.chapterFigures` for a linked
+  directory and chapter-relative numbering of managed captions. Use a standalone
+  `<!-- pagebreak -->` between blocks for an explicit PDF page break.
 
-- **0.3.2** Parse workspace files in the background and reuse unchanged heading, link and task records in a bounded cache.
-
-- **0.3.3** Browse Markdown files, headings, incoming links and unfinished tasks in the Explorer view. Refresh visible results on source or file changes.
-
-- **0.3.4** Show referenced images and their source locations in Explorer. Rename a local image and update indexed Markdown links with confirmation.
-
-- **0.3.5** Paint waveform cells by dragging, page through long signals, zoom the timeline and undo or redo form edits before applying.
-
-- **0.3.6** Group and ungroup signals, edit edge lists and bus values, and save reusable WaveDrom templates per workspace.
-
-- **0.3.7** Edit Markdown tables in a grid with rectangular TSV paste, range selection, row and column dragging and a single guarded write.
-
-- **0.3.8** Offer opt-in Chinese writing hints and single Quick Fix actions for mixed spacing, punctuation, units and configured terms.
-
-- **0.3.9** Preview compiled PDFs offline in memory. Export linked lists of managed captions, chapter-relative figure numbers and explicit page breaks.
-
-- **0.3.10** Inspect planned Markdown changes in native diffs. Save and select workspace PDF layout profiles. Improve keyboard labels and verify optional bundle sizes.
+中文说明见 [0.4.0 使用与验收记录](docs/acceptance/release-0.4.0.md)。
 
 ## Versioning
 
@@ -698,15 +701,15 @@ The extension ID is `chale.one-markdown`. If you installed the earlier
 duplicate commands. Update any `editor.defaultFormatter` entries using the old ID.
 
 The packaged extension is written to
-`dist/one-markdown-0.3.10.vsix`. Install it with:
+`dist/one-markdown-0.4.0.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.3.10.vsix
+code --install-extension dist/one-markdown-0.4.0.vsix
 ```
 
 `pnpm package` keeps only the current candidate in `dist`: after a successful
 package it removes older `one-markdown-*.vsix` and checksum files and writes a
-fresh `<name>-<version>.vsix.sha256`. Current version: 0.3.10. Historical package hashes in project
+fresh `<name>-<version>.vsix.sha256`. Current version: 0.4.0. Historical package hashes in project
 reports remain as evidence, but old VSIX files are no longer retained.
 
 ## Scope

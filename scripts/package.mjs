@@ -53,7 +53,7 @@ if (result.status !== 0) {
   process.exit(result.status ?? 1);
 }
 
-const maxCompressedBytes = 30 * 1024 * 1024;
+const maxCompressedBytes = 22 * 1024 * 1024;
 const packagedBytes = (await stat(outputFile)).size;
 if (packagedBytes > maxCompressedBytes) {
   throw new Error(

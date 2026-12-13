@@ -24,6 +24,7 @@ export function registerExplorer(context:vscode.ExtensionContext) {
     getTreeItem:item=>item,
     async getChildren(node) {
       if (node) return node.children ?? [];
+      if (!view.visible) return [];
       const uri = vscode.window.activeTextEditor?.document.uri;
       const folder = (uri && vscode.workspace.getWorkspaceFolder(uri)) ?? vscode.workspace.workspaceFolders?.[0];
       if (!vscode.workspace.isTrusted || folder?.uri.scheme !== "file") {

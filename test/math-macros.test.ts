@@ -158,3 +158,12 @@ test("leaves undefined commands failing when no macro is configured", async () =
     }
   );
 });
+
+import {snapshotMacros} from "../src/document/macro-settings";
+test("export snapshots VS Code proxy settings before worker transfer",()=>{
+  const macros=new Proxy({"\\R":"\\mathbb{R}"},{});
+  assert.throws(()=>structuredClone(macros),{name:"DataCloneError"});
+  const copy=structuredClone(snapshotMacros(macros));
+  assert.deepEqual(normalizeMathMacros(copy),normalizeMathMacros(macros));
+  assert.deepEqual(structuredClone(snapshotMacros(new Proxy({},{}))),{});
+});

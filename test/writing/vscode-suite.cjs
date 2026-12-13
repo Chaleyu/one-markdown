@@ -216,6 +216,28 @@ async function run() {
     if (counts?.words !== 14002 || counts.headings !== 1) throw new Error("Worker statistics failed " + JSON.stringify(counts));
     result.editorApi.workerReuse = true;
 
+    const prose = await openText(workspacePath,"hints-v4.md","接口10MHz\n\n\x60接口10MHz\x60");
+    const previousHints = listConfiguration.inspect("chineseHints")?.workspaceValue;
+    try {
+      await setWorkspaceSetting("oneMarkdown","chineseHints",true);
+      const issues = () => vscode.languages.getDiagnostics(prose.document.uri).filter(d=>d.source==="One Markdown");
+      for(let retry=0;retry<30 && issues().length<2;retry++) await delay(100);
+      if (issues().length!==2 || issues().some(d=>d.range.start.line!==0)) throw Error("Unexpected prose diagnostics");
+      const actions = await vscode.commands.executeCommand("vscode.executeCodeActionProvider",
+        prose.document.uri, new vscode.Range(0,4,0,5), "quickfix");
+      const fix = actions?.find(a => a.edit?.get(prose.document.uri)?.some(e =>
+        e.range.start.line===0 && e.range.start.character===4 && e.range.isEmpty && e.newText===" "));
+      if (!fix || !await vscode.workspace.applyEdit(fix.edit)) throw Error("Missing unit Quick Fix " + JSON.stringify(actions));
+      await delay(200);
+      commandResult(prose.document.getText(),s=>s.startsWith("接口10 MHz"));
+      await vscode.commands.executeCommand("undo");
+      await delay(180);
+      commandResult(prose.document.getText(),s=>s.startsWith("接口10MHz"));
+      result.editorApi.chineseQuickFix = true;
+    } finally {
+      await setWorkspaceSetting("oneMarkdown","chineseHints",previousHints);
+    }
+
     const taskSource = "# Tasks\n- [ ] A\n- [X] B\n- [ ] C\n- [ ] D";
     const tasks = await openText(workspacePath, "task-actions.md", taskSource);
     await vscode.commands.executeCommand("mde.tasks.next");

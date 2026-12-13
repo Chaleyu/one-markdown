@@ -721,12 +721,14 @@ async function exportDiagramSvg(argument?: unknown): Promise<void> {
   );
 }
 
+import { snapshotMacros } from "./document/macro-settings";
+
 function exportMathMacros(
   document: vscode.TextDocument
 ): MathMacroConfig {
-  return vscode.workspace
+  return snapshotMacros(vscode.workspace
     .getConfiguration("markdown", document.uri)
-    .get<MathMacroConfig>("math.macros", {}) ?? {};
+    .get<MathMacroConfig>("math.macros", {}));
 }
 
 function currentMarkdownThemeName(): MarkdownThemeName {
