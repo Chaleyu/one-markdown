@@ -481,6 +481,9 @@ test("missing PDF compiler reaches export and preview callers with an actionable
   const original = process.env.PATH;
   try {
     process.env.PATH = "";
+    const source=await host.exportPdf(toVscodeDocument(document),{},{sourceOnly:true});
+    assert.ok(source.typstSource.includes("Unsaved text"));
+    assert.equal(source.pdf.length,0);
     await assert.rejects(host.exportPdf(toVscodeDocument(document), {}, { pdfOnly: true }),
       { code: "pdf-compiler-missing", message: /Tinymist.*Typst CLI/ });
   } finally {

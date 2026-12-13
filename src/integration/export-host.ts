@@ -39,6 +39,7 @@ export interface ExportHostRuntimeOptions {
 export interface PdfExportRunOptions {
   readonly chapters?: readonly vscode.TextDocument[];
   /** File-writing commands need only the PDF, not a second copy of every asset. */
+  readonly sourceOnly?: boolean;
   readonly pdfOnly?: boolean;
   readonly token?: vscode.CancellationToken;
   readonly timeoutMs?: number;
@@ -129,7 +130,7 @@ export class ExportHost {
         documentVersion: document.version
       },
       ...(chapters?.length ? { chapters } : {}),
-      ...(options.pdfOnly ? { pdfOnly: true } : {}),
+      ...(options.sourceOnly ? {sourceOnly:true} : options.pdfOnly ? { pdfOnly: true } : {}),
       paper: {
         ...DEFAULT_EXPORT_PAPER,
         ...paperOverrides

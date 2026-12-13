@@ -25,8 +25,9 @@ import { activeSourceEditor } from "./table-editing-service";
 
 import { showActions } from "./actions";
 
-export function registerWritingTools(context: vscode.ExtensionContext) {
+export function registerWritingTools(context: vscode.ExtensionContext,exportSource:()=>Promise<void>) {
   return vscode.Disposable.from(
+    vscode.commands.registerCommand("mde.exportSource", exportSource),
     vscode.commands.registerCommand("mde.workspace.bookTools", ()=>bookTools(context.workspaceState)),
     vscode.commands.registerCommand("mde.images.convert", ()=>convertImages(context)),
     vscode.commands.registerCommand("mde.equations.edit", ()=>formula(context)),

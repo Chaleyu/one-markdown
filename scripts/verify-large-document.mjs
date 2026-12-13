@@ -265,7 +265,7 @@ async function inspectPdf(data) {
   const missingParagraphs = fixture.paragraphs.filter(paragraph => !body.includes(compact(paragraph)));
   const missingFootnotes = fixture.footnotes.filter(note => !all.includes(compact(note.text)));
   report.pdf = { pages: pages.length, minimumExpectedPages: fixture.pageTarget.minimum, missingMarkers, repeatedCells, missingParagraphs, missingFootnotes, taggedNoteCount: pages.reduce((sum, page) => sum + page.noteCount, 0), paragraphEvidenceMethod: "Complete paragraphs in body reading order with tagged Note MCIDs excluded; full text still checked separately for all footnotes", missingGlyphCount: (text.match(/[\u0000\uFFFD]/gu) ?? []).length, outsidePaperCount: pages.reduce((sum, page) => sum + page.outsidePaper.length, 0), finalMarkerOnLastPage: pages.at(-1).text.includes("LARGEDOCUMENTFINAL"), tablePages: pages.filter(page => page.text.includes("LongHeaderA")).map(page => page.number), selectedPixels: [] };
-  check("actual output reaches one hundred pages", pages.length >= fixture.pageTarget.minimum);
+  check(`actual output reaches ${fixture.pageTarget.minimum} pages`, pages.length >= fixture.pageTarget.minimum);
   check("all paragraph, section, list, footnote and table sentinels survive", missingMarkers.length === 0);
   check(`all ${fixture.paragraphs.length} complete paragraphs survive`, missingParagraphs.length === 0);
   check("all 96 complete footnotes survive", missingFootnotes.length === 0);

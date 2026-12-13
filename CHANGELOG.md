@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.6.0 - 2026-12-13
+
+- Export a standalone Typst project and local assets without loading a compiler. Access the new workflows from One Markdown actions.
+
 ## 0.5.10 - 2026-12-13
 
 - Page signal grids in 24 × 64 windows, avoid full SVG work for large models and cache up to 1000 indexed files within existing byte budgets.

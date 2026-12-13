@@ -11,7 +11,7 @@ const temp=await mkdtemp(path.join(os.tmpdir(),"om-preview-"));
 try {
   const page=path.join(temp,"test.html");
   const bytes=await readFile(process.argv[2]);
-  const script=await readFile("out/pdf-preview.mjs");
+  const script=await readFile(process.env.ONE_MARKDOWN_PREVIEW??"out/pdf-preview.mjs");
   await writeFile(page,`<!doctype html><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob: data:; font-src blob: data:; script-src 'nonce-test'">
 <nav></nav><canvas></canvas><script nonce="test">
@@ -34,6 +34,21 @@ setTimeout(()=>{
   const pixels=c.getContext("2d").getImageData(0,0,c.width,c.height).data;
   if(pixels.some((v,i)=>i%4===0 && v<160))document.title="pass";
 },3000);
+if(sync){
+ const click=title=>[...document.querySelectorAll("button")].find(b=>b.textContent===title).click();
+ setTimeout(()=>{
+   if(document.title!=="pass")return;
+   document.title="searching";
+   document.querySelector("input").value="First";
+   click("Find next");
+ },3100);
+ setTimeout(()=>{
+   if(document.title==="searching"&&document.querySelector("output").textContent.startsWith("1 / "))click("Continuous");
+ },3600);
+ setTimeout(()=>{
+   if(document.querySelectorAll("main div[data-page]").length===2&&document.querySelector("canvas").hidden)document.title="pass";
+ },4100);
+}
 </script><script type="module" nonce="test" src="data:text/javascript;base64,${script.toString("base64")}"></script>`);
   const dom=execFileSync(chrome,["--headless","--no-first-run","--disable-background-networking",
     "--host-resolver-rules=MAP * ~NOTFOUND","--user-data-dir="+path.join(temp,"profile"),

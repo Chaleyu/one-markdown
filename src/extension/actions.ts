@@ -33,7 +33,7 @@ export async function showActions(context: vscode.ExtensionContext) {
   for (const action of commands) {
     const id = action.command;
     if (id === "mde.actions" || !id.startsWith("mde.")) continue;
-    if (!vscode.workspace.isTrusted && /^mde\.(workspace|images|links\.check|exportBook|exportPdf|exportPreview)/.test(id)) continue;
+    if (!vscode.workspace.isTrusted && /^mde\.(workspace|images|links\.check|exportSource|exportBook|exportPdf|exportPreview)/.test(id)) continue;
     if (editor.document.uri.scheme !== "file" && /^mde\.(workspace|images|links\.check)/.test(id)) continue;
     const group = pinned.includes(id) ? pinnedLabel : recent.includes(id) ? recentLabel : groups.find(([,pattern]) => pattern.test(id))?.[0];
     if (!group) continue;
@@ -46,7 +46,7 @@ export async function showActions(context: vscode.ExtensionContext) {
     if (choices.length) items.push({kind:vscode.QuickPickItemKind.Separator,label},...choices);
   }
   items.push({kind:vscode.QuickPickItemKind.Separator,label:vscode.l10n.t("Extension settings")});
-  for (const query of ["", "oneMarkdown.images", "oneMarkdown.terms", "oneMarkdown.chineseHints", "mde.export", "oneMarkdown.pinnedActions"]) {
+  for (const query of ["", "oneMarkdown.images", "oneMarkdown.terms", "oneMarkdown.chineseHints", "mde.export", "mde.table.persistDrafts", "oneMarkdown.pinnedActions"]) {
     items.push({label:"$(settings-gear) " + (query || vscode.l10n.t("Extension settings")),query});
   }
   const item = await vscode.window.showQuickPick(items,{title:"One Markdown",matchOnDescription:true,

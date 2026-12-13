@@ -11,6 +11,7 @@ const root = await mkdtemp(path.join(os.tmpdir(), "one-grid-"));
 try {
   const page=path.join(root,"index.html");
   await writeFile(page,`<nav></nav><table></table><script>
+window.onerror=e=>document.title=String(e);
 const acquireVsCodeApi=()=>({postMessage(m){
   if(m.type==="ready"){
     window.postMessage({values:[["A","B"],["1","2"],["3","4"]],zh:true},"*");
@@ -23,6 +24,20 @@ const acquireVsCodeApi=()=>({postMessage(m){
       if(document.querySelectorAll("table input")[2].value!=="1")throw Error("undo");
       document.querySelectorAll("button")[2].click();
       if(document.querySelectorAll("table input")[2].value!=="x")throw Error("redo");
+      const cells=()=>document.querySelectorAll("table input");
+      cells()[2].focus();
+      cells()[5].dispatchEvent(new MouseEvent("mousedown",{shiftKey:true}));
+      const copy=new DataTransfer();
+      cells()[2].dispatchEvent(new ClipboardEvent("copy",{bubbles:true,cancelable:true,clipboardData:copy}));
+      if(copy.getData("text/plain")!=="x\\ty\\nu\\tv")throw Error("copy");
+      const filter=[...document.querySelectorAll("nav input")].at(-1);
+      filter.value="v";filter.dispatchEvent(new Event("input"));
+      if(!cells()[2].closest("tr").hidden||cells()[4].closest("tr").hidden)throw Error("filter");
+      filter.value="";filter.dispatchEvent(new Event("input"));
+      document.querySelectorAll("td i")[2].dispatchEvent(new DragEvent("dragstart"));
+      cells()[4].closest("td").dispatchEvent(new DragEvent("drop"));
+      if(cells()[4].value!=="x")throw Error("fill");
+      document.querySelectorAll("button")[1].click();
       const transpose=[...document.querySelectorAll("button")].find(b=>b.textContent.includes("转置"));
       transpose.click();
       if(document.querySelectorAll("table input")[1].value!=="x")throw Error("transpose");
@@ -38,6 +53,6 @@ const acquireVsCodeApi=()=>({postMessage(m){
   const dom=execFileSync(chrome,["--headless","--no-first-run","--disable-background-networking",
     "--host-resolver-rules=MAP * ~NOTFOUND","--user-data-dir="+path.join(root,"profile"),
     "--virtual-time-budget=2500","--dump-dom",pathToFileURL(page).href],{encoding:"utf8",timeout:30000});
-  assert.ok(dom.includes("<title>pass</title>"),"Grid interaction failed");
+  assert.ok(dom.includes("<title>pass</title>"),dom.match(/<title>.*<\/title>/)?.[0]??"Grid interaction failed");
   console.log("Grid selection, TSV paste and column drag passed");
 } finally {await rm(root,{recursive:true,force:true,maxRetries:4});}

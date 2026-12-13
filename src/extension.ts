@@ -143,7 +143,7 @@ export function activate(context: vscode.ExtensionContext): MdeExtensionApi {
     chineseHints(),
     registerWaveInput(context),
     vscode.commands.registerCommand("mde.wavedrom.editForm", () => editWaveForm(context)),
-    registerWritingTools(context),
+    registerWritingTools(context,()=>exportSource(context)),
     vscode.commands.registerCommand("mde.exportProfiles",()=>layouts(context.workspaceState,exportPaperOverrides)),
     vscode.commands.registerCommand("mde.exportPreview", async () => {
       const document = await resolveMarkdownDocument(undefined);
@@ -1541,5 +1541,40 @@ async function resolveMarkdownDocument(
       vscode.l10n.t("one-markdown: could not open the active document. {0}", error instanceof Error ? error.message : String(error))
     );
     return undefined;
+  }
+}
+
+async function exportSource(context:vscode.ExtensionContext){
+  const document=vscode.window.activeTextEditor?.document;
+  if(!document||document.languageId!=="markdown")return;
+  const zh=vscode.env.language==="zh-cn";
+  if(!vscode.workspace.isTrusted){
+    void vscode.window.showWarningMessage(vscode.l10n.t("Select files in a trusted workspace."));
+    return;
+  }
+  const folder=(await vscode.window.showOpenDialog({canSelectFiles:false,canSelectFolders:true,
+    title:zh?"选择 Typst 项目的父目录":"Choose parent folder for Typst project"}))?.[0];
+  if(folder?.scheme!=="file")return;
+  const fs=await import("node:fs/promises");
+  let directory:string|undefined;
+  try{
+    const result=await vscode.window.withProgress({location:vscode.ProgressLocation.Notification,
+      title:zh?"导出 Typst 源码":"Export Typst source",cancellable:true},(_,token)=>
+      getExportHost(context).exportPdf(document,{...exportPaperOverrides(),...activeLayout(context.workspaceState)},
+        {token,sourceOnly:true,mathMacros:exportMathMacros(document)}));
+    directory=await fs.mkdtemp(path.join(folder.fsPath,"one-markdown-"));
+    await fs.mkdir(path.join(directory,"assets"));
+    for(const asset of result.assets){
+      if(!/^\/assets\/[\w.-]+$/.test(asset.path)||asset.path.includes(".."))throw Error("Invalid asset path");
+      await fs.writeFile(path.join(directory,asset.path),asset.data,{flag:"wx"});
+    }
+    const entry=path.join(directory,"document.typ");
+    await fs.writeFile(entry,result.typstSource,{flag:"wx"});
+    directory=undefined;
+    const open=zh?"打开源码":"Open source";
+    if(await vscode.window.showInformationMessage(entry,open)===open)await vscode.window.showTextDocument(vscode.Uri.file(entry));
+  }catch(error){
+    if(directory)await fs.rm(directory,{recursive:true,force:true}).catch(()=>undefined);
+    if(!(error instanceof vscode.CancellationError))void vscode.window.showErrorMessage(String(error));
   }
 }

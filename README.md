@@ -46,7 +46,7 @@ The native visual Markdown Editor has separate controls for inserting diagram bl
 | Prepare a release | Review Before Export checks links, duplicate anchors, headings, tasks and more. Cycle through issues or repair a document link. Large reviews can be cancelled. |
 | Share | Choose `report`, `compact` or `custom` in `mde.export.preset` for PDF. Standalone HTML supports light and dark themes offline. |
 
-### One Markdown 5.0
+### One Markdown 6.0
 
 Use **Open One Markdown Actions** in the Markdown source editor context menu.
 Search by name or command ID. To pin actions and configure optional features,
@@ -97,13 +97,13 @@ start with these settings and adapt the example paths to your workspace.
 - Set `oneMarkdown.chineseHints` to true for optional Chinese spacing, unit,
   punctuation and terminology Quick Fixes. Review each edit in plain prose.
 - **Preview PDF without Saving** compiles a snapshot of the current file.
-  Run it again after edits. **Manage PDF Layout Profiles** stores workspace
+  Use Refresh or enable `mde.export.refreshOnSave`. **Manage PDF Layout Profiles** stores workspace
   layouts independently of title, author, watermark, header and footer text.
   Set `mde.export.figureList` and `mde.export.chapterFigures` for a linked
   directory and chapter-relative numbering of managed captions. Use a standalone
   `<!-- pagebreak -->` between blocks for an explicit PDF page break.
 
-中文说明见 [0.5.0 使用与验收记录](docs/acceptance/release-0.5.0.md)。
+中文说明见 [0.6.0 使用与验收记录](docs/acceptance/release-0.6.0.md)。
 
 ### Changes since 0.4.0
 
@@ -148,6 +148,8 @@ start with these settings and adapt the example paths to your workspace.
 - **0.5.9** Save chapter order, insert a globally numbered chapter outline or cross-file link and review findings across chapters.
 
 - **0.5.10** Page signal grids in 24 × 64 windows, avoid full SVG work for large models and cache up to 1000 indexed files within existing byte budgets.
+
+- **0.6.0** Export a standalone Typst project and local assets without loading a compiler. Access the new workflows from One Markdown actions.
 
 ## Versioning
 
@@ -763,15 +765,15 @@ The extension ID is `chale.one-markdown`. If you installed the earlier
 duplicate commands. Update any `editor.defaultFormatter` entries using the old ID.
 
 The packaged extension is written to
-`dist/one-markdown-0.5.10.vsix`. Install it with:
+`dist/one-markdown-0.6.0.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.5.10.vsix
+code --install-extension dist/one-markdown-0.6.0.vsix
 ```
 
 `pnpm package` keeps only the current candidate in `dist`: after a successful
 package it removes older `one-markdown-*.vsix` and checksum files and writes a
-fresh `<name>-<version>.vsix.sha256`. Current version: 0.5.10. Historical package hashes in project
+fresh `<name>-<version>.vsix.sha256`. Current version: 0.6.0. Historical package hashes in project
 reports remain as evidence, but old VSIX files are no longer retained.
 
 ## Scope

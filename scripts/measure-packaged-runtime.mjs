@@ -175,6 +175,20 @@ try {
   }
   const macroPdfPath = path.join(runDirectory, "packaged-macros.pdf");
   await writeFile(macroPdfPath, macroExport.pdf);
+  if(process.env.ONE_MARKDOWN_VERIFY_SOURCE==="1"){
+    const project=path.join(runDirectory,"source");
+    await mkdir(path.join(project,"assets"),{recursive:true});
+    const source=await host.exportPdf(document,{},{sourceOnly:true});
+    if(source.pdf.length||!source.assets.length||!source.typstSource)throw Error("Incomplete Typst source export");
+    for(const asset of source.assets){
+      if(!/^\/assets\/[\w.-]+$/.test(asset.path)||asset.path.includes(".."))throw Error("Bad asset path");
+      await writeFile(path.join(project,asset.path),asset.data,{flag:"wx"});
+    }
+    await writeFile(path.join(project,"document.typ"),source.typstSource,{flag:"wx"});
+    const {execFileSync}=await import("node:child_process");
+    execFileSync("typst",["compile","--root",".","document.typ"],{cwd:project,stdio:"pipe"});
+    if((await readFile(path.join(project,"document.pdf"))).subarray(0,5).toString()!=="%PDF-")throw Error("Invalid project PDF");
+  }
   await host.dispose();
   const memoryAfterDispose = memorySnapshot();
   const diagnosticHost = new hostModule.ExportHost(context);

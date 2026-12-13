@@ -127,12 +127,12 @@ window.addEventListener("message",({data})=>{
   function visible(r:number){return !r || !filter.value || values[r]!.some(v=>v.toLowerCase().includes(filter.value.toLowerCase()));}
   function filterRows(){values.forEach((_,r)=>table.rows[r+1]!.hidden=!visible(r));}
   filter.oninput=filterRows;
-  window.oncopy=e=>{
+  document.oncopy=e=>{
     if(anchor===end || !table.contains(document.activeElement) || !e.clipboardData)return;
     const rows:string[][]=[];
     selected((r,c)=>{(rows[r]??=[]).push(values[r]![c]!);});
     e.preventDefault();
-    e.clipboardData.setData("text/plain",rows.map(row=>row.map(v=>/[\t"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v).join("\t")).join("\n"));
+    e.clipboardData.setData("text/plain",rows.filter(Boolean).map(row=>row.map(v=>/[\t"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v).join("\t")).join("\n"));
   };
   let fill:string|undefined;
   let initialized=false;

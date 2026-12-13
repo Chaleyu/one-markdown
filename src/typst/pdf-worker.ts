@@ -1,5 +1,7 @@
 import { parentPort } from "node:worker_threads";
 
+import { markdownToTypst } from "../export/markdown-to-typst";
+import type { PdfExportOptions } from "../export/types";
 import { markdownToPdf } from "../export/pdf-exporter";
 import type {
   ExportImageRequest,
@@ -40,7 +42,7 @@ port.on("message", (message: HostToWorkerMessage) => {
 
 async function compile(request: WorkerExportRequest): Promise<void> {
   try {
-    const result = await markdownToPdf({
+    const options:PdfExportOptions = {
       source: {
         markdown: request.source.markdown,
         documentUri: request.source.documentUri,
@@ -61,7 +63,10 @@ async function compile(request: WorkerExportRequest): Promise<void> {
       },
       paper: request.paper,
       mathMacros: request.mathMacros
-    });
+    };
+    const result=request.sourceOnly
+      ? {...await markdownToTypst(options),pdf:new Uint8Array()}
+      : await markdownToPdf(options);
     const pdf = new Uint8Array(result.pdf);
     const assets = request.pdfOnly ? [] : result.assets.map(asset => ({
       ...asset,
