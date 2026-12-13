@@ -98,7 +98,7 @@ export function figurePlan(source: string, chinese: boolean,offset={fig:0,tab:0}
       edits.push({start:range.start-match[0].length+1,end:range.start-2,newText:label});
     }
   }
-  return {edits,existing};
+  return {edits,existing,counts};
 }
 
 import { numberEquations, equationReview, numberedEquations } from "./equations";
@@ -115,13 +115,22 @@ export function technicalEdits(source:string,chinese:boolean,offset={fig:0,tab:0
   return edits;
 }
 
-export function technicalReport(source:string,chinese:boolean){
+export function technicalReport(source:string,chinese:boolean,rules:string[]=[],offset={fig:0,tab:0}){
   const items=reviewBeforeExport(source).map(item=>({line:item.line,label:item.kind+" · "+item.detail}));
   for(const eq of equationReview(source))if(eq.kind!=="formula")
     items.push({line:eq.line,label:"Equation · "+eq.kind+" · "+eq.text});
   try {
     const lines=splitTextLines(source);
-    for(const edit of figurePlan(source,chinese).edits){
+    if(source.length>256*1024)items.push({line:0,label:chinese?"已跳过长文档的术语和单位检查":"Term and unit checks skipped for long document"});
+    let line=0;
+    for(const hint of proseHints(source,rules).sort((a,b)=>a.start-b.start)){
+      if(hint.kind!=="unit"&&hint.kind!=="term")continue;
+      while(line+1<lines.length&&lines[line]!.end<=hint.start)line++;
+      const label=hint.kind==="unit"?(chinese?"数值和单位之间需空格":"Separate number and unit"):
+        source.slice(hint.start,hint.end)+" → "+hint.replacement;
+      items.push({line,label:label+" · "+lines[line]!.content.slice(0,100)});
+    }
+    for(const edit of figurePlan(source,chinese,offset).edits){
       let lo=0,hi=lines.length;
       while(lo<hi){
         const mid=(lo+hi)>>>1;
@@ -151,5 +160,28 @@ export function bookNumbering(sources:string[],zh:boolean){
     }
     offset.eq+=numberedEquations(after).length;
     return edits;
+  });
+}
+
+import {proseHints} from "./chinese-hints";
+import path from "node:path";
+export function bookReport(files:{file:string;text:string;rules:string[]}[],zh:boolean){
+  const index=new Map(files.map(f=>[path.resolve(f.file),documentAnchors(f.text)]));
+  const offset={fig:0,tab:0};
+  return files.map(({file,text,rules})=>{
+    const report=technicalReport(text,zh,rules,offset);
+    const anchors=index.get(path.resolve(file))!;
+    for(const anchor of anchors.duplicates)report.push({line:anchor.line,label:(zh?"重复锚点 ":"Duplicate anchor ")+anchor.slug});
+    for(const link of localLinks(text)){
+      if(link.image||!link.fragment||link.file.startsWith("/"))continue;
+      const target=index.get(link.file?path.resolve(path.dirname(file),link.file):path.resolve(file));
+      if(target&&!target.targets.some(t=>t.slug===link.fragment)&&!report.some(r=>r.line===link.line&&r.label.includes(link.href)))
+        report.push({line:link.line,label:(zh?"找不到引用目标 ":"Missing reference ")+link.href});
+    }
+    try{
+      const next=figurePlan(text,zh,offset).counts;
+      Object.assign(offset,next);
+    }catch{/* A caption error is already listed for this chapter. */}
+    return report.sort((a,b)=>a.line-b.line);
   });
 }

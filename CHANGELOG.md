@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.6.9 - 2026-12-13
+
+- Preflight terminology, physical units, duplicate IDs and broken chapter anchors alongside caption checks.
+
 ## 0.6.8 - 2026-12-13
 
 - Browse configured chapters, drag to reorder with confirmation and review continuous figure, table and equation numbering.

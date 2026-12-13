@@ -79,7 +79,7 @@ export async function chooseChapters(state: vscode.Memento): Promise<vscode.Text
 }
 
 import {reviewChanges} from "./diff";
-import {bookNumbering,technicalReport,chapters as outline} from "../document/technical";
+import {bookNumbering,bookReport,chapters as outline} from "../document/technical";
 import {anchorDestination} from "../document/local-links";
 import {activeSourceEditor} from "./table-editing-service";
 
@@ -120,12 +120,14 @@ export async function bookTools(state:vscode.Memento){
       if(!await vscode.workspace.applyEdit(edit))throw Error(vscode.l10n.t("The editor rejected the change."));
       return;
     }
+    const reports=mode.type==="report"?bookReport(docs.map(doc=>({file:doc.uri.fsPath,text:doc.getText(),
+      rules:vscode.workspace.getConfiguration("oneMarkdown",doc.uri).get<string[]>("terms",[])})),zh):[];
     const items=docs.flatMap((doc,i)=>{
       const rel=path.relative(path.dirname(document.uri.fsPath),doc.uri.fsPath);
       if(path.isAbsolute(rel))throw Error(vscode.l10n.t("Choose distinct local chapter paths inside this folder."));
       const href=rel.split(path.sep).map(p=>encodeURIComponent(p).replaceAll("(","%28").replaceAll(")","%29")).join("/");
       const source=doc.getText();
-      if(mode.type==="report")return technicalReport(source,zh).map(h=>({...h,doc,description:rel,link:""}));
+      if(mode.type==="report")return reports[i]!.map(h=>({...h,doc,description:rel,link:""}));
       return outline(source).map(h=>{
         const label=(i+1)+"."+h.label;
         const link="["+label.replace(/[\\[\]*_~\x60<>]/g,"\\$&")+"]("+anchorDestination(href,h.slug)+")";

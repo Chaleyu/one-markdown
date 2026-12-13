@@ -673,3 +673,15 @@ test("continuous book numbering stays stable across independent anchors",()=>{
   assert.match(result[1]!,/\(2\)/);
   assert.deepEqual(bookNumbering(result,false),[[],[]]);
 });
+
+import {bookReport} from "../src/document/technical";
+test("book checks terms, physical units and broken cross-chapter anchors outside code",()=>{
+  const [report]=bookReport([
+    {file:"a.md",text:"ethernet 10MHz\n\n[ok](b.md#good) [bad](b.md#missing)\n\n\x60ethernet 10MHz\x60",rules:["ethernet=Ethernet"]},
+    {file:"b.md",text:"# Good",rules:[]}
+  ],false);
+  assert.ok(report!.some(r=>r.label.includes("Ethernet")));
+  assert.ok(report!.some(r=>r.label.includes("unit")));
+  assert.ok(report!.some(r=>r.label.includes("#missing")));
+  assert.ok(!report!.some(r=>r.line===4||r.label.includes("#good")));
+});

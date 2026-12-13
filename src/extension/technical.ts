@@ -13,7 +13,7 @@ export async function technical(action: "report"|"all"|"chapters"|"captions"|"re
   try {
     if (source.length > 512 * 1024) throw new Error("Limit: 512 Ki characters.");
     if(action==="report"){
-      const report=technicalReport(source,vscode.env.language==="zh-cn");
+      const report=technicalReport(source,vscode.env.language==="zh-cn",vscode.workspace.getConfiguration("oneMarkdown",document.uri).get<string[]>("terms",[]));
       if(!report.length)return vscode.window.showInformationMessage(vscode.l10n.t("No document issues found."));
       const pick=await vscode.window.showQuickPick(report.map(item=>({...item,description:vscode.l10n.t("Line {0}",item.line+1)})),
         {title:vscode.l10n.t("Document report · {0} findings",report.length),matchOnDescription:true});
