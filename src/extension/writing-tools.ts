@@ -15,8 +15,11 @@ import {
 } from "../document/writing-tools";
 import { activeSourceEditor } from "./table-editing-service";
 
-export function registerWritingTools() {
+import { showActions } from "./actions";
+
+export function registerWritingTools(context: vscode.ExtensionContext) {
   return vscode.Disposable.from(
+    vscode.commands.registerCommand("mde.actions", () => showActions(context)),
     vscode.commands.registerCommand("mde.writing.crossReference", () => technical("reference")),
     vscode.commands.registerCommand("mde.writing.captions", () => technical("captions")),
     vscode.commands.registerCommand("mde.writing.chapters", () => technical("chapters")),

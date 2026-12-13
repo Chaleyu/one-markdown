@@ -62,7 +62,9 @@ export async function runResourceCommand(
     return await reviewImages(root);
   } catch (error) {
     if (!(error instanceof vscode.CancellationError)) {
-      void vscode.window.showErrorMessage("one-markdown: " + (error instanceof Error ? error.message : String(error)));
+      const message = error instanceof Error ? error.message : String(error);
+      void vscode.window.showErrorMessage("One Markdown · " + (message.startsWith("Will not overwrite a different image:")
+        ? vscode.l10n.t("Image name conflict. No existing image was overwritten.") : message));
     }
   }
 }

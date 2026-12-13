@@ -145,5 +145,7 @@
   "setting.book.chapters": "Ordered Markdown paths relative to the workspace folder for combined PDF export.",
   "setting.mde.export.subtitle": "Subtitle for the PDF cover.",
   "setting.mde.export.watermark": "Diagonal watermark text on each PDF page.",
-  "setting.mde.export.numberHeadings": "Number PDF headings without changing Markdown source."
+  "setting.mde.export.numberHeadings": "Number PDF headings without changing Markdown source.",
+  "command.actions": "Open One Markdown Actions",
+  "setting.pinnedActions": "Command IDs pinned to the top of One Markdown Actions."
 }

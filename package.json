@@ -3,7 +3,7 @@
   "displayName": "One Markdown",
   "icon": "media/icon.png",
   "description": "%description%",
-  "version": "0.2.9",
+  "version": "0.2.10",
   "l10n": "./l10n",
   "publisher": "chale",
   "license": "MIT",
@@ -112,7 +112,8 @@
     "onCommand:mde.writing.terms",
     "onCommand:mde.writing.chapters",
     "onCommand:mde.writing.captions",
-    "onCommand:mde.writing.crossReference"
+    "onCommand:mde.writing.crossReference",
+    "onCommand:mde.actions"
   ],
   "main": "./out/extension.cjs",
   "contributes": {
@@ -130,6 +131,12 @@
       "./out/preview.js"
     ],
     "commands": [
+      {
+        "command": "mde.actions",
+        "title": "%command.actions%",
+        "category": "One Markdown",
+        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
+      },
       {
         "command": "mde.writing.crossReference",
         "title": "%command.writing.crossReference%",
@@ -642,6 +649,10 @@
     "menus": {
       "commandPalette": [
         {
+          "command": "mde.actions",
+          "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
+        },
+        {
           "command": "mde.writing.crossReference",
           "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
         },
@@ -983,6 +994,11 @@
         }
       ],
       "editor/context": [
+        {
+          "command": "mde.actions",
+          "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor",
+          "group": "1_modification@1"
+        },
         {
           "submenu": "mde.table.edit",
           "when": "oneMarkdown.tableEditingContext",
@@ -1454,6 +1470,17 @@
           "type": "boolean",
           "default": false,
           "description": "%setting.mde.export.numberHeadings%"
+        },
+        "oneMarkdown.pinnedActions": {
+          "type": "array",
+          "default": [],
+          "description": "%setting.pinnedActions%",
+          "items": {
+            "type": "string",
+            "pattern": "^mde[.]"
+          },
+          "uniqueItems": true,
+          "maxItems": 24
         }
       }
     },

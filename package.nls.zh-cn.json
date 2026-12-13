@@ -145,5 +145,7 @@
   "setting.book.chapters": "合并 PDF 时使用的章节顺序，填写相对工作区文件夹的 Markdown 路径。",
   "setting.mde.export.subtitle": "PDF 封面副标题。",
   "setting.mde.export.watermark": "每页 PDF 的斜向文字水印。",
-  "setting.mde.export.numberHeadings": "自动为 PDF 章节编号，保留 Markdown 源码。"
+  "setting.mde.export.numberHeadings": "自动为 PDF 章节编号，保留 Markdown 源码。",
+  "command.actions": "打开 One Markdown 操作面板",
+  "setting.pinnedActions": "置顶在 One Markdown 操作面板中的命令 ID 列表。"
 }

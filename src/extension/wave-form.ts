@@ -23,7 +23,10 @@ export function editWaveForm(context: vscode.ExtensionContext) {
       editor.selection = new vscode.Selection(point, point);
       editor.revealRange(editor.selection);
     }
-    void vscode.window.showWarningMessage(String(error));
+    const message = error instanceof Error ? error.message : String(error);
+    void vscode.window.showWarningMessage(message.startsWith("Use a signal or register array") ?
+      vscode.l10n.t("Use 1–128 signal or register rows.") : message === "Invalid period or phase." ?
+      vscode.l10n.t("Use a positive period up to 100 and a phase between -100 and 100.") : message);
     return;
   }
   const root = vscode.Uri.joinPath(context.extensionUri, "out");

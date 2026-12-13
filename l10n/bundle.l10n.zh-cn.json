@@ -210,5 +210,18 @@
   "Use configured chapters": "使用配置的章节",
   "Select other files": "选择其他文件",
   "Use {0} configured chapters in this order?": "按以下顺序使用配置的 {0} 个章节？",
-  "Choose distinct local chapter paths inside this folder.": "请选择当前文件夹内不重复的本地章节路径。"
+  "Choose distinct local chapter paths inside this folder.": "请选择当前文件夹内不重复的本地章节路径。",
+  "Pinned": "已置顶",
+  "Writing and review": "写作与检查",
+  "Headings and workspace": "标题与工作区",
+  "Tables": "表格",
+  "Images and diagrams": "图片与图表",
+  "Equations and references": "公式与引用",
+  "Editing and formatting": "编辑与格式化",
+  "Export and themes": "导出与主题",
+  "Extension settings": "扩展设置",
+  "Find an action by name or command ID": "按名称或命令 ID 查找操作",
+  "Image name conflict. No existing image was overwritten.": "图片名称冲突，未覆盖已有图片。",
+  "Use 1–128 signal or register rows.": "请使用 1 至 128 行信号或寄存器字段。",
+  "Use a positive period up to 100 and a phase between -100 and 100.": "周期应大于 0 且不超过 100，相位应在 -100 到 100 之间。"
 }

@@ -136,7 +136,7 @@ export function activate(context: vscode.ExtensionContext): MdeExtensionApi {
     markdownlintHost,
     registerWaveInput(context),
     vscode.commands.registerCommand("mde.wavedrom.editForm", () => editWaveForm(context)),
-    registerWritingTools(),
+    registerWritingTools(context),
     registerSpreadsheet(),
     vscode.commands.registerCommand("mde.exportBook", async () => {
       try {

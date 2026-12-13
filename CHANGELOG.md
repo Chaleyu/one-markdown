@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.2.10 - 2026-12-13
+
+- Search grouped actions from the Markdown editor context menu, pin favorites and open focused settings. Translate common workflow errors.
+
 ## 0.2.9 - 2026-12-13
 
 - Customize PDF cover subtitles, heading numbers, watermark text and header/footer fields. Load ordered chapter paths from workspace settings after confirmation.
