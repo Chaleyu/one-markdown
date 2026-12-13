@@ -170,3 +170,16 @@ export function editPeriods(rows:WaveRow[],start:number,width:number,action:"ins
   }
   return changes;
 }
+
+export function laneTime(row:{period?:number;phase?:number}, index:number) {
+  return index*(row.period??1)-(row.phase??0);
+}
+export function clockLane(cycles:number,period:number){
+  if(!Number.isInteger(cycles)||cycles<1||cycles>2048||!(period>=1&&period<=100))throw RangeError("Invalid clock");
+  return {name:"clk",wave:"p"+".".repeat(cycles-1),period};
+}
+export function busLane(input:string){
+  const data=input.split(",").map(v=>v.trim());
+  if(data.some(v=>!v)||data.length>2048)throw RangeError("Invalid bus");
+  return {name:"bus",wave:"=".repeat(data.length),data};
+}

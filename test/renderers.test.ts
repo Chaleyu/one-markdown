@@ -501,3 +501,18 @@ test("wave deletion and paste cannot leave a leading continuation",()=>{
  assert.equal(editPeriods([{wave:"1...0"}],0,1,"delete")![0]!.wave,"1..0");
  assert.equal(editPeriods([{wave:"0.1."}],0,1,"paste",["."]),undefined);
 });
+
+import {clockLane,busLane,laneTime} from "../src/document/wave-form";
+for(const period of [1,1.5,2,10,100])for(const phase of [-100,-.5,0,.5,100])for(const cycles of [1,2,64,65,2048]){
+  test('clock '+[period,phase,cycles],()=>{
+    const row={...clockLane(cycles,period),phase};
+    assert.equal(row.wave.length,cycles);
+    assert.equal(laneTime(row,0),-phase||0);
+    assert.equal(laneTime(row,cycles)-laneTime(row,0),cycles*period);
+  });
+}
+test("bus labels preserve spaces and reject missing entries",()=>{
+  assert.deepEqual(busLane(" 1, hi there "),{name:"bus",wave:"==",data:["1","hi there"]});
+  assert.throws(()=>busLane("1,,3"));
+  assert.throws(()=>clockLane(2049,2));
+});

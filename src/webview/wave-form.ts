@@ -1,5 +1,5 @@
 import { renderWaveDrom } from "../renderers/wavedrom";
-import { editPeriods, parseWaveForm, nextLogic, fieldRanges } from "../document/wave-form";
+import { clockLane, busLane, laneTime, editPeriods, parseWaveForm, nextLogic, fieldRanges } from "../document/wave-form";
 declare function acquireVsCodeApi(): {postMessage(data: unknown): void};
 const host = acquireVsCodeApi();
 const apply = document.querySelector<HTMLButtonElement>("#apply")!;
@@ -78,7 +78,25 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
     return {top:Math.min(origin[0],cursor[0]),bottom:Math.max(origin[0],cursor[0]),
       left:Math.min(origin[1],cursor[1]),right:Math.max(origin[1],cursor[1])};
   }
+  const unit=document.createElement("select");
   if(signal){
+    for(const u of [zh?"周期":"cycles","ps","ns","µs","ms","s"])unit.add(new Option(u,u));
+    unit.onchange=()=>grid();
+    unit.title=zh?"每基础周期的单位":"Unit per base cycle";
+    const cycles=document.createElement("input"),period=document.createElement("input"),bus=document.createElement("input");
+    cycles.type=period.type="number";cycles.min=period.min="1";cycles.max="2048";period.max="100";
+    cycles.value="8";period.value="1";period.step="0.5";
+    cycles.title=zh?"周期数":"Clock cycles";period.title=zh?"周期长度":"Period";
+    bus.placeholder=zh?"逗号分隔总线值":"Comma-separated bus values";
+    function appendLane(make:()=>object){
+      if(add.disabled)return;
+      try{rows.push(make());draw();}
+      catch{document.querySelector("output")!.textContent=zh?"检查周期数、周期长度或总线值":"Check clock cycles, period or bus values";}
+    }
+    toolbar.append(unit,cycles,period);
+    tool("clock",zh?"添加时钟":"Add clock",()=>appendLane(()=>clockLane(cycles.valueAsNumber,period.valueAsNumber)));
+    toolbar.append(bus);
+    tool("bus",zh?"添加总线":"Add bus",()=>appendLane(()=>busLane(bus.value)));
     const search=document.createElement("input");
     search.type="search";search.placeholder=zh?"搜索信号":"Find signal";
     search.setAttribute("aria-label",search.placeholder);
@@ -151,7 +169,10 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
       document.querySelector<HTMLButtonElement>("#prev")!.disabled=!start;
       document.querySelector<HTMLButtonElement>("#next")!.disabled=start+64>=limit;
       const box=bounds(),base=Number(offset.value)||0;
-      measurement.textContent=box ? "A "+(base+origin![1])+" · B "+(base+cursor![1])+" · Δ "+(box.right-box.left)+(zh?" 周期":" cycles") : "";
+      const lanes=leaves();
+      const time=([i,j]:[number,number])=>base+laneTime(lanes[i]??{},j);
+      const fmt=(n:number)=>Number(n.toFixed(8));
+      measurement.textContent=box ? "A "+fmt(time(origin!))+" · B "+fmt(time(cursor!))+" · Δ "+fmt(Math.abs(time(cursor!)-time(origin!)))+" "+unit.value : "";
       const axis=document.createElement("div");
       axis.append(document.createElement("strong"));
       for(let t=start;t<Math.min(start+64,limit);t++) {
