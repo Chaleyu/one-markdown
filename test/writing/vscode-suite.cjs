@@ -150,6 +150,20 @@ async function run() {
     result.markdownLanguageExtensionActive =
       markdownExtension?.isActive === true;
     result.nativeImageSettings = await checkNativeImageSettings();
+    if (process.platform === "linux" && process.env.OM_ISOLATED_XCLIP && fs.existsSync("/inputs/sample.png")) {
+      const editor = await openText(workspacePath, "clipboard.md", "");
+      await delay(600);
+      if (vscode.window.activeColorTheme.kind !== vscode.ColorThemeKind.HighContrast) throw Error("Expected high contrast theme");
+      require("node:child_process").execFileSync(process.env.OM_ISOLATED_XCLIP,
+        ["-selection","clipboard","-t","image/png","-i","/inputs/sample.png"], {stdio:"ignore",timeout:3000});
+      await delay(300);
+      await vscode.commands.executeCommand("editor.action.clipboardPasteAction");
+      for (let n=0; n<50 && editor.document.getText()===""; n++) await delay(100);
+      const match = /!\[.*?\]\((image-[0-9a-f]{16}\.png)\)/.exec(editor.document.getText());
+      if (!match || fs.readFileSync(path.join(workspacePath, match[1])).subarray(0,8).toString("hex") !== "89504e470d0a1a0a")
+        throw Error("PNG paste failed " + JSON.stringify([editor.document.getText().slice(0,100),vscode.workspace.isTrusted,vscode.workspace.getConfiguration("oneMarkdown",editor.document.uri).get("images.pasteCompressed"),vscode.window.state.focused]));
+      result.pngPasteHighContrast = true;
+    }
     const commands = new Set(await vscode.commands.getCommands(true));
     const declared = extension.packageJSON.contributes.commands.map(c => c.command);
     result.manifestCommands = declared.length;
