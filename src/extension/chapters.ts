@@ -114,14 +114,12 @@ export async function bookTools(state:vscode.Memento){
         const files=await vscode.window.showOpenDialog({filters:{BibTeX:["bib"]},canSelectMany:true});
         if(!files?.length)return;
         if(files.length>8||files.some(f=>f.scheme!=="file"))throw Error("Select up to 8 local BibTeX files");
-        const entries=new Map<string,string>();
+        const sources:string[]=[];
         for(const uri of files){
           const data=await boundedFile(await realpath(path.dirname(uri.fsPath)),uri.fsPath,1048576);
-          for(const [key,label] of bibEntries(data.toString("utf8"))){
-            if(entries.has(key))throw Error("Duplicate citation "+key);
-            entries.set(key,label);
-          }
+          sources.push(data.toString("utf8"));
         }
+        const entries=bibEntries(sources);
         if(mode.type==="bookBib"){
           const docs=await chooseChapters(state);
           if(!docs)return;
@@ -129,6 +127,7 @@ export async function bookTools(state:vscode.Memento){
         }else if(mode.type==="cite"){
           const pick=await vscode.window.showQuickPick([...entries].map(([label,description])=>({label,description})),{matchOnDescription:true});
           if(!pick)return;
+          if(!/^[\p{L}\p{M}\p{N}_:./+!?&-]+$/u.test(pick.label))throw Error("Citation key cannot be represented in Markdown");
           value="[@"+pick.label+"]";
         }else value="\n\n"+references(document.getText(),entries)+"\n";
       }

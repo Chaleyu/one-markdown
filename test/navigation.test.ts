@@ -775,3 +775,15 @@ test("short table body row fix keeps escaped pipes and CRLF",()=>{
  assert.ok(issue?.changes);
  assert.equal(applyReplacementEdits(source,issue.changes),source.slice(0,-2)+"  |\r\n");
 });
+
+test("BibTeX resolves forward cross-file inheritance and Unicode citations within limits",()=>{
+  const entries=bibEntries(['@string{pub="Conf"}\n@inproceedings{章:一, title={Paper},crossref="p"}',
+    '@proceedings(p,title=pub # " 1", editor="A",year=2026)\n@misc{empty}']);
+  assert.equal(entries.get("p"),"A. Conf 1. 2026");
+  assert.equal(entries.get("empty"),"empty");
+  assert.equal(references("[@章:一]",entries),"- **章:一** A. Paper. 2026");
+  assert.deepEqual(missingCitations("[@章:二]",new Set(entries.keys())),[{key:"章:二",start:2,end:5}]);
+  assert.throws(()=>bibEntries('@book{a,crossref="b"}@book{b,crossref="a"}'),/Circular/);
+  assert.throws(()=>bibEntries(["@book{x,}","@article{x,}"]),/Duplicate/);
+  assert.throws(()=>bibEntries("书".repeat(350000)),/limit/);
+});

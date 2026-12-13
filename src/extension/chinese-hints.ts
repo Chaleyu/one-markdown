@@ -111,17 +111,18 @@ export function chineseHints() {
         }
         const bib=config.get<string[]>("bibliographyFiles",[]);
         if(!vscode.workspace.isTrusted||root?.scheme!=="file"||ignored.has("citation")||!Array.isArray(bib)||!bib.length||bib.length>8||!text.includes("[@"))return;
-        const keys=new Set<string>();
+        const sources:string[]=[];
         for(const name of bib){
           if(task.token.isCancellationRequested)return;
           if(typeof name!=="string"||!name.toLowerCase().endsWith(".bib")||path.isAbsolute(name)||!inside(root.fsPath,path.resolve(root.fsPath,name)))throw Error("Invalid bibliography path");
           const file=path.resolve(root.fsPath,name);
           const content=await boundedFile(root.fsPath,file,1048576);
           const open=vscode.workspace.textDocuments.find(d=>d.uri.fsPath===file);
-          for(const key of bibEntries(open?.getText()??content.toString("utf8")).keys())keys.add(key);
+          sources.push(open?.getText()??content.toString("utf8"));
         }
         if(task!==pending||doc.isClosed||doc.version!==version)return;
-        const names=[...keys].slice(0,5000);
+        const keys=new Set(bibEntries(sources).keys());
+        const names=[...keys].filter(key=>/^[\p{L}\p{M}\p{N}_:./+!?&-]+$/u.test(key)).slice(0,5000);
         const missing=missingCitations(text,keys).slice(0,100).map(site=>{
           const title=vscode.env.language==="zh-cn"?"缺少引文键 ":"Missing citation ";
           const d=new vscode.Diagnostic(new vscode.Range(doc.positionAt(site.start),doc.positionAt(site.end)),title+site.key,severity("citation",vscode.DiagnosticSeverity.Warning));
