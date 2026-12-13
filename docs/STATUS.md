@@ -163,6 +163,8 @@ titles. It also checks that the 101st image triggers the existing input limit.
 
 ## Local package evidence
 
+- **0.9.5** · One Markdown (`chale.one-markdown`) · 1155 tests and 12 supplementary checks passed · SHA-256 `1bdb264646e2f3f9d4e79a5651f067689c0cb7d03254c4ac064513c2353195dc`
+
 - **0.9.4** · One Markdown (`chale.one-markdown`) · 1130 tests and 12 supplementary checks passed · SHA-256 `b06ffb10438aeeaa2110afbb74c27fbeaea5ac9981f7adbcaf5c8d3f196b2f1f`
 
 - **0.9.3** · One Markdown (`chale.one-markdown`) · 1099 tests and 12 supplementary checks passed · SHA-256 `8fa91283a3b12a5e924ef362cc305a3c3a2a89b4264e470c1aba565d628e2ad8`

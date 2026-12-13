@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.9.5 - 2026-12-14
+
+- Reuse Markdown parsing and line indexes for source edits and list renumbering. Preserve task checkboxes with uneven spacing and avoid invalid ten-digit list markers.
+- Skip unnecessary footnote scans and avoid assigning a new definition to an existing unresolved reference.
+- Preserve YAML front matter during formatting and check fence metadata and inline code in image labels.
+- Apply independent Markdownlint fixes on the same line in one pass while protecting metadata, code and display math.
+- Keep Chinese writing hints out of URLs and inline HTML code, and return hints in source order even at the diagnostic limit.
+
 ## 0.9.4 - 2026-12-14
 
 - Preserve Setext headings and literal labels in tables of contents. Stop before ambiguous markers and correct anchor locations after multiline inline content.
