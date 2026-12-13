@@ -56,6 +56,8 @@ The native visual Markdown Editor has separate controls for inserting diagram bl
 
 - **0.2.4** Preserve JSON5 comments on scalar waveform edits and confirm structural rewrites. Edit grouped signals, bus data and nodes. Add AHB, CAN and DDR timing sketches.
 
+- **0.2.5** Click waveform cells to cycle logic states and drag register boundaries while keeping the total width fixed. Show field offsets and flag register overflow.
+
 ## Versioning
 
 One Markdown follows [Semantic Versioning](https://semver.org/lang/zh-CN/).
@@ -652,15 +654,15 @@ The extension ID is `chale.one-markdown`. If you installed the earlier
 duplicate commands. Update any `editor.defaultFormatter` entries using the old ID.
 
 The packaged extension is written to
-`dist/one-markdown-0.2.4.vsix`. Install it with:
+`dist/one-markdown-0.2.5.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.2.4.vsix
+code --install-extension dist/one-markdown-0.2.5.vsix
 ```
 
 `pnpm package` keeps only the current candidate in `dist`: after a successful
 package it removes older `one-markdown-*.vsix` and checksum files and writes a
-fresh `<name>-<version>.vsix.sha256`. Current version: 0.2.4. Historical package hashes in project
+fresh `<name>-<version>.vsix.sha256`. Current version: 0.2.5. Historical package hashes in project
 reports remain as evidence, but old VSIX files are no longer retained.
 
 ## Scope

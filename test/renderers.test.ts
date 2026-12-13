@@ -437,3 +437,13 @@ test("nested signals preserve comments, commas, quoted bus values and CRLF", () 
   model.signal.push({wave:"10"});
   assert.equal(patchWave(src, model), undefined);
 });
+
+import { nextLogic, fieldRanges } from "../src/document/wave-form";
+test("wave grid logic and register bit ranges handle boundaries", () => {
+  assert.equal(Array.from("01.xz", nextLogic).join(""), "1.xz0");
+  const layout = fieldRanges([{bits:3}, {bits:5}], 8);
+  assert.deepEqual(layout.fields, [{low:0,high:2},{low:3,high:7}]);
+  assert.equal(layout.overflow, false);
+  assert.equal(fieldRanges([{bits:9}], 8).overflow, true);
+  assert.throws(() => fieldRanges([{bits:0}]));
+});

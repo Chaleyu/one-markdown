@@ -1,5 +1,5 @@
 import { renderWaveDrom } from "../renderers/wavedrom";
-import { parseWaveForm } from "../document/wave-form";
+import { parseWaveForm, nextLogic, fieldRanges } from "../document/wave-form";
 declare function acquireVsCodeApi(): {postMessage(data: unknown): void};
 const host = acquireVsCodeApi();
 const apply = document.querySelector<HTMLButtonElement>("#apply")!;
@@ -19,6 +19,68 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
     clearTimeout(timer);
     timer = setTimeout(preview, 160);
   }
+  const controls = document.createElement("aside");
+  root.before(controls);
+  function grid() {
+    controls.replaceChildren();
+    if (signal) {
+      const inputs = root.querySelectorAll<HTMLInputElement>("input[data-wave]");
+      inputs.forEach((input, i) => {
+        const line = document.createElement("div");
+        const name = input.closest("section")!.querySelector("input")!.value || String(i + 1);
+        const caption = document.createElement("strong");
+        caption.textContent = name;
+        line.append(caption);
+        // Keep the DOM bounded on large diagrams. The text input covers the full row.
+        Array.from(input.value).slice(0, 64).forEach((state, j) => {
+          const cell = document.createElement("button");
+          cell.textContent = state;
+          cell.dataset.level = state;
+          cell.setAttribute("aria-label", name + " [" + j + "] " + state);
+          cell.onclick = () => {
+            const wave = Array.from(input.value);
+            wave[j] = nextLogic(wave[j]!);
+            cell.textContent = cell.dataset.level = wave[j]!;
+            input.value = wave.join("");
+            input.dispatchEvent(new Event("input"));
+          };
+          line.append(cell);
+        });
+        if (input.value.length > 64) line.append(" …");
+        controls.append(line);
+      });
+      return;
+    }
+    const {fields, total, overflow} = fieldRanges(rows as {bits:number}[], initial.config?.bits);
+    controls.append((zh ? "总位宽 " : "Bits ") + total);
+    const inputs = root.querySelectorAll<HTMLInputElement>("input[data-bits]");
+    fields.forEach(({high, low}, i) => {
+      const line = document.createElement("div");
+      const left = rows[i], right = rows[i + 1];
+      line.append((left.name ?? "") + " [" + high + ":" + low + "] ");
+      if (right) {
+        const slider = document.createElement("input");
+        const sum = left.bits + right.bits;
+        slider.type = "range";
+        slider.min = String(Math.max(1, sum - 1024));
+        slider.max = String(Math.min(1024, sum - 1));
+        slider.value = String(left.bits);
+        slider.setAttribute("aria-label", (zh ? "调整边界 " : "Resize boundary ") + i);
+        slider.oninput = () => {
+          left.bits = slider.valueAsNumber;
+          right.bits = sum - left.bits;
+          inputs[i]!.value = String(left.bits);
+          inputs[i + 1]!.value = String(right.bits);
+          clearTimeout(timer);
+          apply.disabled = true;
+        };
+        slider.onchange = preview;
+        line.append(slider, String(right.name ?? ""));
+      }
+      controls.append(line);
+    });
+    if (overflow) throw new Error(zh ? "字段总宽度超过配置位宽" : "Fields exceed configured register width");
+  }
   function preview() {
     clearTimeout(timer);
     if (root.querySelector(":invalid")) { apply.disabled = true; return; }
@@ -28,7 +90,9 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
     try {
       const text = JSON.stringify(initial, null, 2);
       document.querySelector("pre")!.textContent = text;
+      controls.replaceChildren();
       parseWaveForm(text);
+      grid();
       const result = renderWaveDrom(text, {idPrefix: "form", theme: "light"});
       if (!result.ok) throw new Error(result.message);
       image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(result.svg);
@@ -39,60 +103,61 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
   function draw() {
     root.replaceChildren();
     function group(rows: any[], depth: number) {
-    rows.forEach((row, i) => {
-      if (depth && !i) return;
-      if (Array.isArray(row)) {
-        const title = document.createElement("input");
-        title.value = row[0];
-        title.setAttribute("aria-label", zh ? "分组" : "Group");
-        title.oninput = () => { row[0] = title.value; queuePreview(); };
-        root.append(title);
-        group(row, depth + 1);
-        return;
-      }
-      const section = document.createElement("section");
-      section.style.paddingLeft = depth * 14 + "px";
-      for (const key of columns) {
-        const label = document.createElement("label");
-        label.textContent = key;
-        const input = document.createElement("input");
-        const numeric = ["period","phase","bits"].includes(key);
-        input.type = numeric ? "number" : "text";
-        input.step = key === "bits" ? "1" : "any";
-        input.value = Array.isArray(row[key]) ? JSON.stringify(row[key]) : String(row[key] ?? "");
-        input.oninput = () => {
-          input.setCustomValidity("");
-          if (key === "data" && input.value.trimStart().startsWith("[")) {
-            try {
-              const data = JSON.parse(input.value);
-              if (!Array.isArray(data) || !data.every(x => typeof x === "string")) throw new Error();
-              row[key] = data;
-            } catch {
-              input.setCustomValidity(zh ? "请输入字符串数组" : "Use an array of strings");
-              input.reportValidity();
-              apply.disabled = true;
-              return;
-            }
-          } else if ((numeric || key === "node" || key === "data") && !input.value) delete row[key];
-          else row[key] = numeric ? input.valueAsNumber : input.value;
-          queuePreview();
-        };
-        label.append(input);
-        section.append(label);
-      }
-      for (const delta of [-1, 1, 0]) {
-        const button = document.createElement("button");
-        button.textContent = delta === -1 ? "↑" : delta ? "↓" : zh ? "删除" : "Remove";
-        button.disabled = i + delta < Number(depth > 0) || i + delta >= rows.length || rows.length === 1 + Number(depth > 0);
-        button.onclick = () => {
-          rows.splice(i, 1);
-          if (delta) rows.splice(i + delta, 0, row);
-          draw();
-        };
-        section.append(button);
-      }
-      root.append(section);
-    });
+      rows.forEach((row, i) => {
+        if (depth && !i) return;
+        if (Array.isArray(row)) {
+          const title = document.createElement("input");
+          title.value = row[0];
+          title.setAttribute("aria-label", zh ? "分组" : "Group");
+          title.oninput = () => { row[0] = title.value; queuePreview(); };
+          root.append(title);
+          group(row, depth + 1);
+          return;
+        }
+        const section = document.createElement("section");
+        section.style.paddingLeft = depth * 14 + "px";
+        for (const key of columns) {
+          const label = document.createElement("label");
+          label.textContent = key;
+          const input = document.createElement("input");
+          const numeric = ["period","phase","bits"].includes(key);
+          if (key === "wave" || key === "bits") input.dataset[key] = "";
+          input.type = numeric ? "number" : "text";
+          input.step = key === "bits" ? "1" : "any";
+          input.value = Array.isArray(row[key]) ? JSON.stringify(row[key]) : String(row[key] ?? "");
+          input.oninput = () => {
+            input.setCustomValidity("");
+            if (key === "data" && input.value.trimStart().startsWith("[")) {
+              try {
+                const data = JSON.parse(input.value);
+                if (!Array.isArray(data) || !data.every(x => typeof x === "string")) throw new Error();
+                row[key] = data;
+              } catch {
+                input.setCustomValidity(zh ? "请输入字符串数组" : "Use an array of strings");
+                input.reportValidity();
+                apply.disabled = true;
+                return;
+              }
+            } else if ((numeric || key === "node" || key === "data") && !input.value) delete row[key];
+            else row[key] = numeric ? input.valueAsNumber : input.value;
+            queuePreview();
+          };
+          label.append(input);
+          section.append(label);
+        }
+        for (const delta of [-1, 1, 0]) {
+          const button = document.createElement("button");
+          button.textContent = delta === -1 ? "↑" : delta ? "↓" : zh ? "删除" : "Remove";
+          button.disabled = i + delta < Number(depth > 0) || i + delta >= rows.length || rows.length === 1 + Number(depth > 0);
+          button.onclick = () => {
+            rows.splice(i, 1);
+            if (delta) rows.splice(i + delta, 0, row);
+            draw();
+          };
+          section.append(button);
+        }
+        root.append(section);
+      });
     }
     group(rows, 0);
     add.disabled = root.querySelectorAll("section").length >= 128;

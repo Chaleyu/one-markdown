@@ -77,6 +77,11 @@ button,input{font:inherit;padding:7px;color:var(--vscode-input-foreground);backg
 button{cursor:pointer;background:var(--vscode-button-secondaryBackground);color:var(--vscode-button-secondaryForeground)}
 button:focus,input:focus{outline:1px solid var(--vscode-focusBorder)}
 button:disabled{opacity:.45}#apply{background:var(--vscode-button-background);color:var(--vscode-button-foreground);float:right}
+aside{max-height:30vh;overflow:auto;margin-block:10px}aside div{white-space:nowrap;padding:3px}
+aside strong{display:inline-block;width:8em;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+aside button{width:2em;padding:4px 0;border-radius:0;font-family:monospace}
+aside [data-level="1"]{border-top:3px solid var(--vscode-charts-green)}
+aside [data-level="0"]{border-bottom:3px solid var(--vscode-charts-blue)}
 img{width:100%;background:white}output{display:block;color:var(--vscode-errorForeground);margin:12px 0}pre{white-space:pre-wrap}
 </style><h2>WaveDrom</h2><img alt="WaveDrom"><output role="status"></output><main></main><p id="note"></p>
 <button id="add"></button><button id="apply"></button><pre></pre><script nonce="${nonce}" src="${script}"></script>`;

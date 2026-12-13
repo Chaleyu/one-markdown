@@ -1,0 +1,48 @@
+// Offline browser smoke test with the VS Code message boundary simulated.
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+
+const chrome = process.env.CHROME_PATH ?? (process.platform === "darwin"
+  ? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" : "google-chrome");
+const root = await mkdtemp(path.join(os.tmpdir(), "one-wave-"));
+try {
+  for (const initial of [{signal:[["bus",{name:"clk",wave:"0..."}]]},
+    {reg:[{name:"data",bits:3},{name:"reserved",bits:5}],config:{bits:8}}]) {
+    const page = path.join(root, "form.html");
+    await writeFile(page, `<img><main></main><output></output><button id="add"></button>
+<button id="apply"></button><p id="note"></p><pre></pre>
+<script>
+const initial = ${JSON.stringify(initial)};
+const acquireVsCodeApi = () => ({postMessage(m) {
+  if (m.type === "ready") {
+    window.postMessage({initial,zh:true},"*");
+    setTimeout(() => {
+      if (initial.signal) document.querySelector("aside button").click();
+      else {
+        const range = document.querySelector("aside input");
+        range.value = "4";
+        range.dispatchEvent(new Event("input"));
+        range.dispatchEvent(new Event("change"));
+      }
+      setTimeout(() => document.querySelector("#apply").click(), 350);
+    }, 250);
+  } else {
+    const result = JSON.parse(m.text);
+    const ok = result.signal ? result.signal[0][1].wave === "1..." :
+      result.reg.map(row => row.bits).join(",") === "4,4";
+    if (ok && document.querySelector("img").naturalWidth) document.title = "pass";
+  }
+}});
+</script><script src="${pathToFileURL(path.resolve("out/wave-form.js")).href}"></script>`);
+    const dom = execFileSync(chrome, ["--headless", "--no-first-run", "--disable-background-networking",
+      "--host-resolver-rules=MAP * ~NOTFOUND", "--user-data-dir=" + path.join(root,"profile"),
+      "--virtual-time-budget=3500", "--dump-dom", pathToFileURL(page).href],
+    { encoding: "utf8", timeout: 30000, maxBuffer: 8 * 1024 * 1024 });
+    assert.ok(dom.includes("<title>pass</title>"), "Wave form failed: " + JSON.stringify(initial));
+  }
+  console.log("Waveform grid and register boundary passed");
+} finally { await rm(root, {recursive:true,force:true,maxRetries:4}); }

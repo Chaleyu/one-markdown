@@ -77,3 +77,19 @@ export function patchWave(source: string, next: unknown) {
     if (JSON.stringify(parseWaveForm(output)) === JSON.stringify(next)) return output;
   } catch { return; }
 }
+
+export function nextLogic(state: string) {
+  const cycle = ["0", "1", ".", "x", "z"];
+  return cycle[(cycle.indexOf(state) + 1) % cycle.length]!;
+}
+
+export function fieldRanges(rows: {bits: number}[], width?: number) {
+  let offset = 0;
+  const fields = rows.map(({bits}) => {
+    if (!Number.isInteger(bits) || bits < 1 || bits > 1024) throw new Error("Invalid field width.");
+    const low = offset;
+    offset += bits;
+    return { low, high: offset - 1 };
+  });
+  return { fields, total: offset, overflow: width != null && offset > width };
+}

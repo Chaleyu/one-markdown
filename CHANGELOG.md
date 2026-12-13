@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.2.5 - 2026-12-13
+
+- Click waveform cells to cycle logic states and drag register boundaries while keeping the total width fixed. Show field offsets and flag register overflow.
+
 ## 0.2.4 - 2026-12-13
 
 - Preserve JSON5 comments on scalar waveform edits and confirm structural rewrites. Edit grouped signals, bus data and nodes. Add AHB, CAN and DDR timing sketches.
