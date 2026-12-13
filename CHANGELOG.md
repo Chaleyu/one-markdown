@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.5.9 - 2026-12-13
+
+- Save chapter order, insert a globally numbered chapter outline or cross-file link and review findings across chapters.
+
 ## 0.5.8 - 2026-12-13
 
 - Resize batches of still images and export PNG, WebP or JPEG copies with identical output deduplication and overwrite protection.

@@ -171,5 +171,6 @@
   "setting.mde.table.persistDrafts": "将不超过 128 KiB 的表格草稿存入本机机密存储。",
   "command.wavedrom.convertRegister": "在新文档中转换寄存器或位域表",
   "command.equations.edit": "编辑或插入 LaTeX 公式",
-  "command.images.convert": "批量缩放与转换本地图片"
+  "command.images.convert": "批量缩放与转换本地图片",
+  "command.workspace.bookTools": "管理章节和全书引用"
 }

@@ -77,3 +77,57 @@ export async function chooseChapters(state: vscode.Memento): Promise<vscode.Text
   await state.update(key, ordered.map(uri => uri.toString()));
   return documents;
 }
+
+import {technicalReport,chapters as outline} from "../document/technical";
+import {anchorDestination} from "../document/local-links";
+import {activeSourceEditor} from "./table-editing-service";
+
+export async function bookTools(state:vscode.Memento){
+  const editor=activeSourceEditor();
+  if(!editor||editor.document.uri.scheme!=="file"||editor.selections.length!==1)return;
+  const {document,selection}=editor,version=document.version,zh=vscode.env.language==="zh-cn";
+  try{
+    const mode=await vscode.window.showQuickPick([
+      {label:zh?"插入跨章引用":"Insert chapter reference",type:"link"},
+      {label:zh?"插入全书编号目录":"Insert numbered book contents",type:"index"},
+      {label:zh?"逐章检查文档":"Review all chapters",type:"report"},
+      {label:zh?"保存章节顺序到工作区文件夹":"Save chapter order to workspace folder",type:"save"}
+    ]);
+    if(!mode)return;
+    const docs=await chooseChapters(state);
+    if(!docs)return;
+    if(mode.type==="save"){
+      const folder=vscode.workspace.getWorkspaceFolder(document.uri);
+      if(!folder||docs.some(d=>!inside(folder.uri.fsPath,d.uri.fsPath)))throw Error(vscode.l10n.t("Choose distinct local chapter paths inside this folder."));
+      const paths=docs.map(d=>path.relative(folder.uri.fsPath,d.uri.fsPath).split(path.sep).join("/"));
+      const ok=zh?"保存":"Save";
+      if(await vscode.window.showInformationMessage("oneMarkdown.book.chapters",{modal:true,detail:paths.join("\n")},ok)===ok)
+        await vscode.workspace.getConfiguration("oneMarkdown",folder.uri).update("book.chapters",paths,vscode.ConfigurationTarget.WorkspaceFolder);
+      return;
+    }
+    const versions=docs.map(d=>d.version);
+    const items=docs.flatMap((doc,i)=>{
+      const rel=path.relative(path.dirname(document.uri.fsPath),doc.uri.fsPath);
+      if(path.isAbsolute(rel))throw Error(vscode.l10n.t("Choose distinct local chapter paths inside this folder."));
+      const href=rel.split(path.sep).map(p=>encodeURIComponent(p).replaceAll("(","%28").replaceAll(")","%29")).join("/");
+      const source=doc.getText();
+      if(mode.type==="report")return technicalReport(source,zh).map(h=>({...h,doc,description:rel,link:""}));
+      return outline(source).map(h=>{
+        const label=(i+1)+"."+h.label;
+        const link="["+label.replace(/[\\[\]*_~\x60<>]/g,"\\$&")+"]("+anchorDestination(href,h.slug)+")";
+        return {label,line:h.line,doc,description:rel,link};
+      });
+    });
+    if(!items.length)return vscode.window.showInformationMessage(zh?"没有匹配项":"No entries");
+    const pick=mode.type==="index"?undefined:await vscode.window.showQuickPick(items,{matchOnDescription:true});
+    if(!pick&&mode.type!=="index")return;
+    if(docs.some((d,i)=>d.isClosed||d.version!==versions[i])||document.version!==version||editor!==activeSourceEditor()||!editor.selection.isEqual(selection))
+      throw Error(vscode.l10n.t("The editor changed. Run the command again."));
+    if(mode.type==="report"&&pick){
+      const location=new vscode.Position(pick.line,0);
+      return await vscode.window.showTextDocument(pick.doc,{selection:new vscode.Range(location,location)});
+    }
+    const value=pick?.link??items.map(h=>"- "+h.link).join("\n")+"\n";
+    if(!await editor.edit(b=>b.replace(selection,value)))throw Error(vscode.l10n.t("The editor rejected the change."));
+  }catch(error){void vscode.window.showWarningMessage(String(error));}
+}
