@@ -421,13 +421,15 @@ test("defines an explicit source-only Typst auto-conversion mode", async () => {
     "utf8"
   );
 
+  const english: Record<string, string> = JSON.parse(await readFile("package.nls.json", "utf8"));
+  const resolveText = (value: string) => value.replace(/%([^%]+)%/g, (_, key: string) => english[key] ?? "");
   assert.equal(manifest.engines.vscode, "^1.147.0");
   assert.equal(
     manifest.capabilities.untrustedWorkspaces.supported,
     "limited"
   );
   assert.match(
-    manifest.capabilities.untrustedWorkspaces.description,
+    resolveText(manifest.capabilities.untrustedWorkspaces.description),
     /workspace trust restrictions/
   );
   assert.equal(setting?.default, "off");
@@ -439,11 +441,11 @@ test("defines an explicit source-only Typst auto-conversion mode", async () => {
   assert.match(inputHost, /LEGACY_AUTO_CONVERT_NAMESPACE = "oenMd"/);
   assert.match(inputHost, /AUTO_CONVERT_NAMESPACE = "oneMarkdown"/);
   assert.match(
-    `${setting?.description ?? ""} ${setting?.markdownDescription ?? ""}`,
+    resolveText(`${setting?.description ?? ""} ${setting?.markdownDescription ?? ""}`),
     /does not.*native visual Markdown Editor/i
   );
   assert.match(
-    `${setting?.description ?? ""} ${setting?.markdownDescription ?? ""}`,
+    resolveText(`${setting?.description ?? ""} ${setting?.markdownDescription ?? ""}`),
     /IME/
   );
 });
@@ -500,5 +502,44 @@ test("keeps bundled internal PDF compiler and font assets byte-identical", async
       digest,
       file
     );
+  }
+});
+
+test("keeps manifest translations complete and WaveDrom command aliases stable", async () => {
+  const manifest = await readFile("package.json", "utf8");
+  const english = JSON.parse(await readFile("package.nls.json", "utf8"));
+  const chinese = JSON.parse(await readFile("package.nls.zh-cn.json", "utf8"));
+  const keys = new Set([...manifest.matchAll(/"%([^%"]+)%"/g)].map(match => match[1]));
+  assert.ok(keys.has("command.wavedrom.insert"));
+  for (const messages of [english, chinese]) {
+    assert.deepEqual(new Set(Object.keys(messages)), keys);
+    for (const key of keys) assert.ok(key && messages[key]?.trim(), key);
+  }
+  const providers = JSON.parse(manifest).contributes["markdown.codeBlockEditorProviders"];
+  const wave = providers.find((item: { id: string }) => item.id === "mde.wavedrom");
+  const labels = wave.insertActions.map(({ label }: { label: string }) =>
+    label.replace(/%([^%]+)%/, (_, key: string) => english[key]));
+  const { originalLabels } = await import("../src/document/wave-input");
+  assert.deepEqual(originalLabels, labels);
+});
+
+test("checks runtime translation coverage and formatting arguments", async () => {
+  const { readdir } = await import("node:fs/promises");
+  const manifest = JSON.parse(await readFile("package.json", "utf8"));
+  const messages = JSON.parse(await readFile(manifest.l10n + "/bundle.l10n.zh-cn.json", "utf8"));
+  const keys = new Set<string>();
+  for (const file of await readdir("src", { recursive: true })) {
+    if (!file.endsWith(".ts")) continue;
+    const source = await readFile("src/" + file, "utf8");
+    for (const match of source.matchAll(/vscode\.l10n\.t\(\s*("(?:[^"\\]|\\.)*")/g)) {
+      keys.add(JSON.parse(match[1]!));
+    }
+  }
+  assert.ok(keys.size > 0);
+  assert.deepEqual(new Set(Object.keys(messages)), keys);
+  const args = (value: string) => (value.match(/\{\d+\}/g) ?? []).sort();
+  for (const key of keys) {
+    assert.ok(messages[key]?.trim(), key);
+    assert.deepEqual(args(messages[key]), args(key), key);
   }
 });

@@ -4,6 +4,18 @@ Updated: 2026-12-13 (Asia/Shanghai)
 
 See [0.1.0 verification](acceptance/release-0.1.0.md) for the offline Linux host results, macOS focus issue and remaining desktop checks.
 
+## 0.1.4 verification
+
+The packaged extension passed the offline Linux arm64 writing suites on VS Code
+1.147.0 and 1.150.0. Isolated macOS profiles verified English and Simplified
+Chinese command titles, WaveDrom labels and stale TOC CodeLens text. The Chinese
+profile inserted a register diagram using both the translated and original
+English command arguments. The default user profile was left unchanged.
+
+GitHub Actions runs type checks, unit tests, compatibility checks, large-document
+fixtures and link tests on Linux, Windows and macOS. The Linux job also checks
+the VSIX checksum, archive integrity and packaged translation files.
+
 ## 0.1.3 verification
 
 The same offline VSIX passed the VS Code 1.147.0 and 1.150.0 Linux arm64
@@ -32,6 +44,8 @@ checks 100 repeated images interleaved with literal examples and preserved
 titles. It also checks that the 101st image triggers the existing input limit.
 
 ## Local package evidence
+
+- **0.1.4** · One Markdown (`chale.one-markdown`) · 376 tests passed · SHA-256 `7212e46c0dd58e12269a96c1b049921318199150cde54e594c991d89d3b83570`
 
 - **0.1.3** · One Markdown (`chale.one-markdown`) · 374 tests passed · SHA-256 `3c1b314b00688fbb32ce1f8ad347ca4d6c8c044b93add4396639298d5b2f27ed`
 
@@ -79,7 +93,7 @@ same selection. This covers the source editor only.
 
 ## Current baseline
 
-The current version is **0.1.3**, targeting **VS Code 1.147** and later.
+The current version is **0.1.4**, targeting **VS Code 1.147** and later.
 The project keeps `@types/vscode` **1.146.0** as a conservative API check.
 The registry skipped 1.147 through 1.149. The 1.150 types can expose newer
 APIs that are unavailable on the minimum host.

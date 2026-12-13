@@ -1,6 +1,6 @@
 import { activeSourceEditor } from "./table-editing-service";
 import * as vscode from "vscode";
-import { WaveCompletionCache, waveCompletions, waveContext, waveFence, type WaveTemplate } from "../document/wave-input";
+import { originalLabels, WaveCompletionCache, waveCompletions, waveContext, waveFence, type WaveTemplate } from "../document/wave-input";
 
 export function registerWaveInput(context: vscode.ExtensionContext) {
   const cache = new WaveCompletionCache();
@@ -16,11 +16,11 @@ export function registerWaveInput(context: vscode.ExtensionContext) {
       const source = document.getText();
       if (editor.selections.length !== 1 || !selection.isEmpty ||
           waveContext(source, selection.active.line) !== "blank") {
-        void vscode.window.showInformationMessage("Place one cursor on a blank line outside a Markdown block.");
+        void vscode.window.showInformationMessage(vscode.l10n.t("Place one cursor on a blank line outside a Markdown block."));
         return;
       }
-      const choice = templates().find(item => item.label === label) ??
-        await vscode.window.showQuickPick(templates(), { placeHolder: "Choose a WaveDrom template" });
+      const choice = templates().find((item, index) => item.label === label || originalLabels[index] === label) ??
+        await vscode.window.showQuickPick(templates(), { placeHolder: vscode.l10n.t("Choose a WaveDrom template") });
       if (!choice || version !== document.version || activeSourceEditor() !== editor ||
           !editor.selection.isEqual(selection) || editor.selections.length !== 1) return;
       const line = document.lineAt(selection.active.line);

@@ -393,7 +393,7 @@ function getExportHost(context: vscode.ExtensionContext): ExportHost {
     exportHost = new loaded.ExportHost(context, state => {
       if (state === "loading") {
         void vscode.window.setStatusBarMessage(
-          "$(sync~spin) one-markdown: preparing offline PDF engine",
+          vscode.l10n.t("$(sync~spin) one-markdown: preparing offline PDF engine"),
           5_000
         );
       }
@@ -476,14 +476,12 @@ async function formatMarkdownDocument(argument?: unknown): Promise<void> {
       .formatDocument(document);
     void vscode.window.showInformationMessage(
       applied
-        ? "one-markdown: formatted the document."
-        : "one-markdown: the document already matches the selected formatting or changed during formatting."
+        ? vscode.l10n.t("one-markdown: formatted the document.")
+        : vscode.l10n.t("one-markdown: the document already matches the selected formatting or changed during formatting.")
     );
   } catch (error) {
     void vscode.window.showErrorMessage(
-      `one-markdown: formatting failed. ${
-        error instanceof Error ? error.message : String(error)
-      }`
+      vscode.l10n.t("one-markdown: formatting failed. {0}", error instanceof Error ? error.message : String(error))
     );
   }
 }
@@ -500,7 +498,7 @@ async function insertImageFromPicker(
   try {
     const result = await vscode.window.withProgress({
       location: vscode.ProgressLocation.Notification,
-      title: "one-markdown: inserting image",
+      title: vscode.l10n.t("one-markdown: inserting image"),
       cancellable: true
     }, async (_progress, token) =>
       service.insertFromPicker(document, {}, token)
@@ -510,18 +508,18 @@ async function insertImageFromPicker(
     }
     if (result.status === "document-changed") {
       void vscode.window.showWarningMessage(
-        "one-markdown: the document changed while inserting the image; no reference was added."
+        vscode.l10n.t("one-markdown: the document changed while inserting the image; no reference was added.")
       );
       return;
     }
     if (result.status === "target-changed") {
       void vscode.window.showWarningMessage(
-        "one-markdown: the source editor selection changed while inserting the image; no reference was added."
+        vscode.l10n.t("one-markdown: the source editor selection changed while inserting the image; no reference was added.")
       );
       return;
     }
     void vscode.window.showInformationMessage(
-      `one-markdown: inserted ${result.assets.length} image${result.assets.length === 1 ? "" : "s"}.`
+      vscode.l10n.t("one-markdown: inserted {0} image(s).", result.assets.length)
     );
   } catch (error) {
     if (
@@ -530,7 +528,7 @@ async function insertImageFromPicker(
     ) {
       const useNative = "Insert Image from Workspace";
       const choice = await vscode.window.showWarningMessage(
-        "one-markdown: explicit insertion requires an active source Markdown cursor. Use VS Code's workspace image command for the visual editor.",
+        vscode.l10n.t("one-markdown: explicit insertion requires an active source Markdown cursor. Use VS Code's workspace image command for the visual editor."),
         useNative
       );
       if (choice === useNative) {
@@ -541,9 +539,7 @@ async function insertImageFromPicker(
       return;
     }
     void vscode.window.showErrorMessage(
-      `one-markdown: image insertion failed. ${
-        error instanceof Error ? error.message : String(error)
-      }`
+      vscode.l10n.t("one-markdown: image insertion failed. {0}", error instanceof Error ? error.message : String(error))
     );
   }
 }
@@ -564,10 +560,10 @@ async function choosePdfDestination(
       )
     : undefined;
   return vscode.window.showSaveDialog({
-    title: "Export Markdown as PDF",
+    title: vscode.l10n.t("Export Markdown as PDF"),
     defaultUri,
     filters: { PDF: ["pdf"] },
-    saveLabel: "Export PDF"
+    saveLabel: vscode.l10n.t("Export PDF")
   });
 }
 
@@ -579,7 +575,7 @@ async function runPdfExportProgress<T>(
 ): Promise<T> {
   return vscode.window.withProgress({
     location: vscode.ProgressLocation.Notification,
-    title: "one-markdown: exporting Markdown to PDF",
+    title: vscode.l10n.t("one-markdown: exporting Markdown to PDF"),
     cancellable: true
   }, task);
 }
@@ -611,7 +607,7 @@ async function exportDiagramSvg(argument?: unknown): Promise<void> {
   const diagrams = diagram.collectDiagramFences(document.getText());
   if (!diagrams.length) {
     void vscode.window.showInformationMessage(
-      "one-markdown: no Mermaid or WaveDrom fences were found."
+      vscode.l10n.t("one-markdown: no Mermaid or WaveDrom fences were found.")
     );
     return;
   }
@@ -635,7 +631,7 @@ async function exportDiagramSvg(argument?: unknown): Promise<void> {
         description: diagram.source.trim().split(/\r?\n/, 1)[0],
         diagram
       })),
-      { placeHolder: "Select the diagram to export as SVG" }
+      { placeHolder: vscode.l10n.t("Select the diagram to export as SVG") }
     );
     selected = choice?.diagram;
   }
@@ -661,10 +657,10 @@ async function exportDiagramSvg(argument?: unknown): Promise<void> {
       )
     : undefined;
   const destination = await vscode.window.showSaveDialog({
-    title: "Export Diagram as SVG",
+    title: vscode.l10n.t("Export Diagram as SVG"),
     defaultUri,
     filters: { SVG: ["svg"] },
-    saveLabel: "Export SVG"
+    saveLabel: vscode.l10n.t("Export SVG")
   });
   if (!destination) {
     return;
@@ -674,7 +670,7 @@ async function exportDiagramSvg(argument?: unknown): Promise<void> {
     new TextEncoder().encode(rendered.svg)
   );
   void vscode.window.showInformationMessage(
-    `one-markdown: exported ${selected.language} SVG.`
+    vscode.l10n.t("one-markdown: exported {0} SVG.", selected.language)
   );
 }
 
@@ -790,7 +786,7 @@ async function importCustomTheme(): Promise<void> {
     canSelectFiles: true,
     canSelectFolders: false,
     canSelectMany: false,
-    title: "Import one-markdown theme JSON",
+    title: vscode.l10n.t("Import one-markdown theme JSON"),
     filters: { JSON: ["json"] }
   });
   const uri = picked?.[0];
@@ -807,9 +803,9 @@ async function importCustomTheme(): Promise<void> {
       const choice = await vscode.window.showQuickPick(
         themes.map(theme => ({
           label: theme.label,
-          description: "Custom theme in this file"
+          description: vscode.l10n.t("Custom theme in this file")
         })),
-        { placeHolder: "Select the custom theme to use" }
+        { placeHolder: vscode.l10n.t("Select the custom theme to use") }
       );
       if (!choice) {
         return;
@@ -821,13 +817,11 @@ async function importCustomTheme(): Promise<void> {
     await updateThemeConfiguration("theme", "custom");
     await reloadPreviewPlugins();
     void vscode.window.showInformationMessage(
-      `one-markdown: imported custom theme ${uri.fsPath}.`
+      vscode.l10n.t("one-markdown: imported custom theme {0}.", uri.fsPath)
     );
   } catch (error) {
     void vscode.window.showErrorMessage(
-      `one-markdown: could not import the theme: ${
-        error instanceof Error ? error.message : String(error)
-      }`
+      vscode.l10n.t("one-markdown: could not import the theme: {0}", error instanceof Error ? error.message : String(error))
     );
   }
 }
@@ -932,7 +926,7 @@ async function refreshThemeFolder(
   if (!folderPath) {
     if (notify) {
       void vscode.window.showErrorMessage(
-        "one-markdown: no theme folder has been imported."
+        vscode.l10n.t("one-markdown: no theme folder has been imported.")
       );
     }
     return;
@@ -951,15 +945,13 @@ async function refreshThemeFolder(
     await applyImportedThemes(context, folder, themes, currentName);
     if (notify) {
       void vscode.window.showInformationMessage(
-        `one-markdown: reloaded ${themes.length} custom theme(s) from the folder.`
+        vscode.l10n.t("one-markdown: reloaded {0} custom theme(s) from the folder.", themes.length)
       );
     }
   } catch (error) {
     if (notify) {
       void vscode.window.showErrorMessage(
-        `one-markdown: could not reload theme folder: ${
-          error instanceof Error ? error.message : String(error)
-        }`
+        vscode.l10n.t("one-markdown: could not reload theme folder: {0}", error instanceof Error ? error.message : String(error))
       );
     }
   } finally {
@@ -974,7 +966,7 @@ async function importCustomThemeFolder(
     canSelectFiles: false,
     canSelectFolders: true,
     canSelectMany: false,
-    title: "Import a folder of one-markdown theme JSON files"
+    title: vscode.l10n.t("Import a folder of one-markdown theme JSON files")
   });
   const folder = picked?.[0];
   if (!folder) {
@@ -987,7 +979,7 @@ async function importCustomThemeFolder(
         label: theme.label,
         description: "Imported custom theme"
       })),
-      { placeHolder: "Select the imported theme to use" }
+      { placeHolder: vscode.l10n.t("Select the imported theme to use") }
     );
     if (!choice) {
       return;
@@ -995,13 +987,11 @@ async function importCustomThemeFolder(
     await applyImportedThemes(context, folder, themes, choice.label);
     watchThemeFolder(context, folder);
     void vscode.window.showInformationMessage(
-      `one-markdown: imported ${themes.length} custom theme(s).`
+      vscode.l10n.t("one-markdown: imported {0} custom theme(s).", themes.length)
     );
   } catch (error) {
     void vscode.window.showErrorMessage(
-      `one-markdown: could not import theme folder: ${
-        error instanceof Error ? error.message : String(error)
-      }`
+      vscode.l10n.t("one-markdown: could not import theme folder: {0}", error instanceof Error ? error.message : String(error))
     );
   }
 }
@@ -1015,7 +1005,7 @@ async function reloadCustomThemeFolder(
     .trim();
   if (!folderPath) {
     void vscode.window.showErrorMessage(
-      "one-markdown: no theme folder has been imported."
+      vscode.l10n.t("one-markdown: no theme folder has been imported.")
     );
     return;
   }
@@ -1042,7 +1032,7 @@ async function exportMarkdownTheme(): Promise<void> {
     });
   }
   const choice = await vscode.window.showQuickPick(items, {
-    placeHolder: "Select the theme palettes to export"
+    placeHolder: vscode.l10n.t("Select the theme palettes to export")
   });
   if (!choice) {
     return;
@@ -1053,7 +1043,7 @@ async function exportMarkdownTheme(): Promise<void> {
   if (choice.theme === "custom-file") {
     if (!custom) {
       void vscode.window.showErrorMessage(
-        "one-markdown: no valid custom theme is loaded."
+        vscode.l10n.t("one-markdown: no valid custom theme is loaded.")
       );
       return;
     }
@@ -1067,7 +1057,7 @@ async function exportMarkdownTheme(): Promise<void> {
     dark = theme.dark;
   }
   const destination = await vscode.window.showSaveDialog({
-    title: "Export one-markdown theme",
+    title: vscode.l10n.t("Export one-markdown theme"),
     defaultUri: vscode.workspace.workspaceFolders?.[0]
       ? vscode.Uri.joinPath(
           vscode.workspace.workspaceFolders[0].uri,
@@ -1090,7 +1080,7 @@ async function exportMarkdownTheme(): Promise<void> {
 `)
   );
   void vscode.window.showInformationMessage(
-    `one-markdown: exported theme to ${destination.fsPath}.`
+    vscode.l10n.t("one-markdown: exported theme to {0}.", destination.fsPath)
   );
 }
 
@@ -1119,7 +1109,7 @@ async function selectMarkdownTheme(): Promise<void> {
       theme: option.name
     })),
     {
-      placeHolder: "Select the Preview and PDF color theme",
+      placeHolder: vscode.l10n.t("Select the Preview and PDF color theme"),
       matchOnDescription: true
     }
   );
@@ -1128,7 +1118,7 @@ async function selectMarkdownTheme(): Promise<void> {
   }
   if (choice.theme === "custom" && !currentCustomTheme()) {
     void vscode.window.showWarningMessage(
-      "one-markdown: set oneMarkdown.customThemePath or import a theme file first."
+      vscode.l10n.t("one-markdown: set oneMarkdown.customThemePath or import a theme file first.")
     );
     return;
   }
@@ -1136,13 +1126,11 @@ async function selectMarkdownTheme(): Promise<void> {
     await updateThemeConfiguration("theme", choice.theme);
     await reloadPreviewPlugins();
     void vscode.window.showInformationMessage(
-      `one-markdown: theme set to ${choice.label}.`
+      vscode.l10n.t("one-markdown: theme set to {0}.", choice.label)
     );
   } catch (error) {
     void vscode.window.showErrorMessage(
-      `one-markdown: could not update the theme: ${
-        error instanceof Error ? error.message : String(error)
-      }`
+      vscode.l10n.t("one-markdown: could not update the theme: {0}", error instanceof Error ? error.message : String(error))
     );
   }
 }
@@ -1291,25 +1279,25 @@ async function createOrUpdateTableOfContents(
     });
     if (!result.headings.length && !result.edit) {
       void vscode.window.showInformationMessage(
-        "one-markdown: no Markdown headings were found."
+        vscode.l10n.t("one-markdown: no Markdown headings were found.")
       );
       return;
     }
     if (!result.edit) {
       void vscode.window.showInformationMessage(
-        "one-markdown: the table of contents is already up to date."
+        vscode.l10n.t("one-markdown: the table of contents is already up to date.")
       );
       return;
     }
     const applied = await applyDocumentEdits(document, [result.edit]);
     if (!applied) {
       void vscode.window.showErrorMessage(
-        "one-markdown: the table of contents edit could not be applied."
+        vscode.l10n.t("one-markdown: the table of contents edit could not be applied.")
       );
       return;
     }
     void vscode.window.showInformationMessage(
-      `one-markdown: updated ${result.headings.length} heading(s) in the table of contents.`
+      vscode.l10n.t("one-markdown: updated {0} heading(s) in the table of contents.", result.headings.length)
     );
   } catch (error) {
     void vscode.window.showWarningMessage(
@@ -1330,7 +1318,7 @@ async function insertFootnoteAtCursor(argument?: unknown): Promise<void> {
   );
   if (!editor) {
     void vscode.window.showWarningMessage(
-      "one-markdown: footnote insertion requires a source Editor cursor. Preview rendering remains available in Markdown Preview."
+      vscode.l10n.t("one-markdown: footnote insertion requires a source Editor cursor. Preview rendering remains available in Markdown Preview.")
     );
     return;
   }
@@ -1345,12 +1333,12 @@ async function insertFootnoteAtCursor(argument?: unknown): Promise<void> {
   const applied = await applyDocumentEdits(document, result.edits);
   if (!applied) {
     void vscode.window.showErrorMessage(
-      "one-markdown: the footnote could not be inserted."
+      vscode.l10n.t("one-markdown: the footnote could not be inserted.")
     );
     return;
   }
   void vscode.window.showInformationMessage(
-    `one-markdown: inserted footnote ${result.label}.`
+    vscode.l10n.t("one-markdown: inserted footnote {0}.", result.label)
   );
 }
 
@@ -1364,19 +1352,19 @@ async function formatTables(argument?: unknown): Promise<void> {
   const result = formatMarkdownTables(text);
   if (result.tableCount === 0) {
     void vscode.window.showInformationMessage(
-      "one-markdown: no GFM table blocks were found in this Markdown document."
+      vscode.l10n.t("one-markdown: no GFM table blocks were found in this Markdown document.")
     );
     return;
   }
   if (result.edits.length === 0) {
     void vscode.window.showInformationMessage(
-      `one-markdown: ${result.tableCount} table(s) are already formatted.`
+      vscode.l10n.t("one-markdown: {0} table(s) are already formatted.", result.tableCount)
     );
     return;
   }
   if (text !== document.getText()) {
     void vscode.window.showWarningMessage(
-      "one-markdown: the document changed while tables were being formatted. Run the command again."
+      vscode.l10n.t("one-markdown: the document changed while tables were being formatted. Run the command again.")
     );
     return;
   }
@@ -1384,15 +1372,15 @@ async function formatTables(argument?: unknown): Promise<void> {
   const applied = await applyDocumentEdits(document, result.edits);
   if (!applied) {
     void vscode.window.showErrorMessage(
-      "one-markdown: the table formatting edit could not be applied."
+      vscode.l10n.t("one-markdown: the table formatting edit could not be applied.")
     );
     return;
   }
   const skipped = result.skippedTableCount
-    ? ` ${result.skippedTableCount} malformed table(s) were left unchanged.`
+    ? vscode.l10n.t(" {0} malformed table(s) were left unchanged.", result.skippedTableCount)
     : "";
   void vscode.window.showInformationMessage(
-    `one-markdown: formatted ${result.changedTableCount} table(s).${skipped}`
+    vscode.l10n.t("one-markdown: formatted {0} table(s).{1}", result.changedTableCount, skipped)
   );
 }
 
@@ -1412,7 +1400,7 @@ async function fixMarkdownlintSafely(argument?: unknown): Promise<void> {
   }
   if (run.result.edits.length === 0) {
     void vscode.window.showInformationMessage(
-      `one-markdown: ${run.result.errors.length} markdownlint finding(s), no safe automatic fixes available.`
+      vscode.l10n.t("one-markdown: {0} markdownlint finding(s), no safe automatic fixes available.", run.result.errors.length)
     );
     return;
   }
@@ -1420,19 +1408,19 @@ async function fixMarkdownlintSafely(argument?: unknown): Promise<void> {
   const current = await vscode.workspace.openTextDocument(document.uri);
   if (current.version !== run.documentVersion) {
     void vscode.window.showWarningMessage(
-      "one-markdown: the document changed while checking fixes. Run the command again."
+      vscode.l10n.t("one-markdown: the document changed while checking fixes. Run the command again.")
     );
     return;
   }
   const applied = await applyDocumentEdits(current, run.result.edits);
   if (!applied) {
     void vscode.window.showErrorMessage(
-      "one-markdown: the safe fixes could not be applied."
+      vscode.l10n.t("one-markdown: the safe fixes could not be applied.")
     );
     return;
   }
   void vscode.window.showInformationMessage(
-    `one-markdown: applied safe fixes for ${run.result.appliedRules.join(", ")}.`
+    vscode.l10n.t("one-markdown: applied safe fixes for {0}.", run.result.appliedRules.join(", "))
   );
 }
 
@@ -1451,7 +1439,7 @@ async function lintMarkdown(argument?: unknown): Promise<void> {
     return;
   }
   void vscode.window.showInformationMessage(
-    `one-markdown: ${snapshot.analysis.errors.length} markdownlint finding(s), ${snapshot.analysis.safeFixableErrors.length} safely fixable.`
+    vscode.l10n.t("one-markdown: {0} markdownlint finding(s), {1} safely fixable.", snapshot.analysis.errors.length, snapshot.analysis.safeFixableErrors.length)
   );
 }
 
@@ -1467,14 +1455,14 @@ async function resolveMarkdownDocument(
     const document = await vscode.workspace.openTextDocument(uri);
     if (document.languageId !== "markdown") {
       void vscode.window.showWarningMessage(
-        "one-markdown: the active tab is not a Markdown document."
+        vscode.l10n.t("one-markdown: the active tab is not a Markdown document.")
       );
       return undefined;
     }
     return document;
   } catch (error) {
     void vscode.window.showErrorMessage(
-      `one-markdown: could not open the active document. ${error instanceof Error ? error.message : String(error)}`
+      vscode.l10n.t("one-markdown: could not open the active document. {0}", error instanceof Error ? error.message : String(error))
     );
     return undefined;
   }

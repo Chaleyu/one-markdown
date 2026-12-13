@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.1.4 - 2026-12-13
+
+- Localize commands, settings, WaveDrom templates and common dialogs for Simplified Chinese, with English fallback.
+- Preserve POSIX image paths when processing Markdown on Windows.
+- Run checks on Windows, macOS and Linux in GitHub Actions and verify packaged translations on Linux.
+
 ## 0.1.3 - 2026-12-13
 
 ### Fixed

@@ -2,14 +2,14 @@ import * as vscode from "vscode";
 import { markdownFile, maxDocumentBytes } from "../document/resource-audit";
 
 export async function chooseChapters(): Promise<vscode.TextDocument[] | undefined> {
-  if (!vscode.workspace.isTrusted) throw new Error("Select files in a trusted workspace.");
+  if (!vscode.workspace.isTrusted) throw new Error(vscode.l10n.t("Select files in a trusted workspace."));
   const files = await vscode.window.showOpenDialog({
     canSelectMany: true,
     filters: { Markdown: ["md", "markdown", "mdown", "mkd", "mdwn"] },
-    openLabel: "Select PDF chapters"
+    openLabel: vscode.l10n.t("Select PDF chapters")
   });
   if (!files?.length) return;
-  if (files.length < 2 || files.length > 64) throw new Error("Choose 2–64 Markdown documents.");
+  if (files.length < 2 || files.length > 64) throw new Error(vscode.l10n.t("Choose 2–64 Markdown documents."));
   const remaining = [...files].sort((a, b) => a.path.localeCompare(b.path, undefined, { numeric: true }));
   const ordered: vscode.Uri[] = [];
   while (remaining.length > 1) {
@@ -17,10 +17,10 @@ export async function chooseChapters(): Promise<vscode.TextDocument[] | undefine
       label: vscode.workspace.asRelativePath(uri), index
     }));
     const selected = await vscode.window.showQuickPick([
-      { label: "$(check) Use remaining files in the order shown", index: -1 }, ...choices
+      { label: vscode.l10n.t("$(check) Use remaining files in the order shown"), index: -1 }, ...choices
     ], {
-      title: `Choose chapter ${ordered.length + 1} of ${files.length}`,
-      placeHolder: "Choose the next chapter or accept the order below"
+      title: vscode.l10n.t("Choose chapter {0} of {1}", ordered.length + 1, files.length),
+      placeHolder: vscode.l10n.t("Choose the next chapter or accept the order below")
     });
     if (!selected) return;
     if (selected.index === -1) break;
@@ -30,12 +30,12 @@ export async function chooseChapters(): Promise<vscode.TextDocument[] | undefine
   let size = 0;
   const documents: vscode.TextDocument[] = [];
   for (const uri of ordered) {
-    if (uri.scheme !== "file" || !markdownFile.test(uri.path)) throw new Error("Choose local Markdown files.");
-    if ((await vscode.workspace.fs.stat(uri)).size > maxDocumentBytes) throw new Error("Maximum document size is 2 MiB.");
+    if (uri.scheme !== "file" || !markdownFile.test(uri.path)) throw new Error(vscode.l10n.t("Choose local Markdown files."));
+    if ((await vscode.workspace.fs.stat(uri)).size > maxDocumentBytes) throw new Error(vscode.l10n.t("Maximum document size is 2 MiB."));
     const doc = await vscode.workspace.openTextDocument(uri);
     if (doc.languageId !== "markdown") throw new Error("Expected Markdown: " + uri.fsPath);
     size += Buffer.byteLength(doc.getText());
-    if (size > maxDocumentBytes) throw new Error("The combined Markdown exceeds 2 MiB.");
+    if (size > maxDocumentBytes) throw new Error(vscode.l10n.t("The combined Markdown exceeds 2 MiB."));
     documents.push(doc);
   }
   return documents;

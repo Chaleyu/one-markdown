@@ -44,3 +44,6 @@ jobs:
           cd dist
           sha256sum --check *.vsix.sha256
           unzip -tq *.vsix
+          for file in package.nls.json package.nls.zh-cn.json l10n/bundle.l10n.zh-cn.json; do
+            unzip -p *.vsix "extension/$file" | cmp - "../$file"
+          done

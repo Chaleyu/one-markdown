@@ -76,8 +76,8 @@ export class TocCodeLensProvider implements vscode.CodeLensProvider, vscode.Disp
           0
         ),
         {
-          title: "one-markdown: TOC is out of date",
-          tooltip: "Update the table of contents from the current headings.",
+          title: vscode.l10n.t("one-markdown: TOC is out of date"),
+          tooltip: vscode.l10n.t("Update the table of contents from the current headings."),
           command: "mde.toc.createOrUpdate",
           arguments: [document.uri]
         }

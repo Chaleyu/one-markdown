@@ -5,14 +5,14 @@ import { activeSourceEditor } from "./table-editing-service";
 async function transfer(separator: Separator, copy: boolean) {
   try {
     const editor = activeSourceEditor();
-    if (!editor || editor.selections.length !== 1) throw new Error("Use one Markdown source selection.");
+    if (!editor || editor.selections.length !== 1) throw new Error(vscode.l10n.t("Use one Markdown source selection."));
     const { document, selection } = editor;
     const version = document.version;
     const source = document.getText();
     if (copy) {
       const text = copySpreadsheet(source, selection.active.line, separator);
       await vscode.env.clipboard.writeText(text);
-      void vscode.window.showInformationMessage("Copied table as " + (separator === "," ? "CSV" : "TSV"));
+      void vscode.window.showInformationMessage(vscode.l10n.t("Copied table as {0}", separator === "," ? "CSV" : "TSV"));
       return;
     }
     const data = selection.isEmpty ? await vscode.env.clipboard.readText() : document.getText(selection);
@@ -22,7 +22,7 @@ async function transfer(separator: Separator, copy: boolean) {
     const applied = await editor.edit(builder => builder.replace(
       new vscode.Range(document.positionAt(edit.start), document.positionAt(edit.end)), edit.newText
     ));
-    if (!applied) throw new Error("The table edit was rejected.");
+    if (!applied) throw new Error(vscode.l10n.t("The table edit was rejected."));
   } catch (error) {
     void vscode.window.showWarningMessage("one-markdown: " + (error instanceof Error ? error.message : String(error)));
   }

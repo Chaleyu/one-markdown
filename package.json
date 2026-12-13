@@ -2,8 +2,9 @@
   "name": "one-markdown",
   "displayName": "One Markdown",
   "icon": "media/icon.png",
-  "description": "Offline Markdown editing, diagrams, linting, and PDF export for VS Code.",
-  "version": "0.1.3",
+  "description": "%description%",
+  "version": "0.1.4",
+  "l10n": "./l10n",
   "publisher": "chale",
   "license": "MIT",
   "packageManager": "pnpm@11.25.0",
@@ -14,7 +15,7 @@
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": "limited",
-      "description": "Markdown commands, Preview, diagnostics, and Typst formula conversion remain available. Code-block editors continue to follow VS Code's workspace trust restrictions."
+      "description": "%trust%"
     }
   },
   "categories": [
@@ -93,275 +94,275 @@
     "commands": [
       {
         "command": "mde.exportBook",
-        "title": "Export Multiple Markdown Files as PDF",
+        "title": "%command.exportBook%",
         "category": "One Markdown"
       },
       {
         "command": "mde.equations.reference",
         "enablement": "editorLangId == markdown && !editorReadonly && activeEditor == workbench.editors.files.textFileEditor",
-        "title": "Insert Equation Reference",
+        "title": "%command.equations.reference%",
         "category": "One Markdown"
       },
       {
         "command": "mde.equations.number",
         "enablement": "editorLangId == markdown && !editorReadonly && activeEditor == workbench.editors.files.textFileEditor",
-        "title": "Number Display Equations",
+        "title": "%command.equations.number%",
         "category": "One Markdown"
       },
       {
         "command": "mde.table.copyTsv",
         "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor",
-        "title": "Copy Table for Excel (TSV)",
+        "title": "%command.table.copyTsv%",
         "category": "One Markdown"
       },
       {
         "command": "mde.table.copyCsv",
         "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor",
-        "title": "Copy Table as CSV",
+        "title": "%command.table.copyCsv%",
         "category": "One Markdown"
       },
       {
         "command": "mde.table.fromTsv",
         "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly",
-        "title": "Convert Excel TSV Selection or Clipboard to Table",
+        "title": "%command.table.fromTsv%",
         "category": "One Markdown"
       },
       {
         "command": "mde.table.fromCsv",
         "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly",
-        "title": "Convert CSV Selection or Clipboard to Table",
+        "title": "%command.table.fromCsv%",
         "category": "One Markdown"
       },
       {
         "command": "mde.wavedrom.insert",
         "enablement": "editorLangId == markdown && !editorReadonly && activeEditor == workbench.editors.files.textFileEditor",
-        "title": "Insert WaveDrom Template",
+        "title": "%command.wavedrom.insert%",
         "category": "One Markdown"
       },
       {
         "command": "mde.exportHtml",
-        "title": "Export Standalone HTML",
+        "title": "%command.exportHtml%",
         "category": "One Markdown"
       },
       {
         "command": "mde.images.organize",
-        "title": "Organize Images in Current Document",
+        "title": "%command.images.organize%",
         "category": "One Markdown"
       },
       {
         "command": "mde.images.review",
-        "title": "Review Unused and Duplicate Images",
+        "title": "%command.images.review%",
         "category": "One Markdown"
       },
       {
         "command": "mde.links.check",
-        "title": "Check and Repair Local Links",
+        "title": "%command.links.check%",
         "category": "One Markdown"
       },
       {
         "command": "mde.formatTable",
-        "title": "Format Markdown Tables",
+        "title": "%command.formatTable%",
         "category": "One Markdown",
         "icon": "$(table)"
       },
       {
         "command": "mde.formatDocument",
-        "title": "Format Document",
+        "title": "%command.formatDocument%",
         "category": "One Markdown",
         "icon": "$(file-code)"
       },
       {
         "command": "mde.insertImage",
-        "title": "Insert Image from File",
+        "title": "%command.insertImage%",
         "category": "One Markdown",
         "icon": "$(file-media)"
       },
       {
         "command": "mde.table.insertRowBefore",
-        "title": "Insert Table Row Before",
+        "title": "%command.table.insertRowBefore%",
         "category": "One Markdown"
       },
       {
         "command": "mde.table.insertRowAfter",
-        "title": "Insert Table Row After",
+        "title": "%command.table.insertRowAfter%",
         "category": "One Markdown"
       },
       {
         "command": "mde.table.deleteRow",
-        "title": "Delete Table Row",
+        "title": "%command.table.deleteRow%",
         "category": "One Markdown"
       },
       {
         "command": "mde.table.insertColumnBefore",
-        "title": "Insert Table Column Before",
+        "title": "%command.table.insertColumnBefore%",
         "category": "One Markdown"
       },
       {
         "command": "mde.table.insertColumnAfter",
-        "title": "Insert Table Column After",
+        "title": "%command.table.insertColumnAfter%",
         "category": "One Markdown"
       },
       {
         "command": "mde.table.deleteColumn",
-        "title": "Delete Table Column",
+        "title": "%command.table.deleteColumn%",
         "category": "One Markdown"
       },
       {
         "command": "mde.table.alignLeft",
-        "title": "Align Table Column Left",
+        "title": "%command.table.alignLeft%",
         "category": "One Markdown"
       },
       {
         "command": "mde.table.alignCenter",
-        "title": "Align Table Column Center",
+        "title": "%command.table.alignCenter%",
         "category": "One Markdown"
       },
       {
         "command": "mde.table.alignRight",
-        "title": "Align Table Column Right",
+        "title": "%command.table.alignRight%",
         "category": "One Markdown"
       },
       {
         "command": "mde.editing.toggleBold",
-        "title": "Toggle Bold",
+        "title": "%command.editing.toggleBold%",
         "category": "One Markdown",
         "enablement": "editorTextFocus && !editorReadonly && editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
       },
       {
         "command": "mde.editing.toggleItalic",
-        "title": "Toggle Italic",
+        "title": "%command.editing.toggleItalic%",
         "category": "One Markdown",
         "enablement": "editorTextFocus && !editorReadonly && editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
       },
       {
         "command": "mde.editing.toggleStrikethrough",
-        "title": "Toggle Strikethrough",
+        "title": "%command.editing.toggleStrikethrough%",
         "category": "One Markdown",
         "enablement": "editorTextFocus && !editorReadonly && editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
       },
       {
         "command": "mde.editing.toggleCodeSpan",
-        "title": "Toggle Inline Code",
+        "title": "%command.editing.toggleCodeSpan%",
         "category": "One Markdown",
         "enablement": "editorTextFocus && !editorReadonly && editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
       },
       {
         "command": "mde.editing.toggleCodeBlock",
-        "title": "Toggle Code Block",
+        "title": "%command.editing.toggleCodeBlock%",
         "category": "One Markdown",
         "enablement": "editorTextFocus && !editorReadonly && editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
       },
       {
         "command": "mde.editing.toggleHeadingUp",
-        "title": "Increase Heading Level",
+        "title": "%command.editing.toggleHeadingUp%",
         "category": "One Markdown",
         "enablement": "editorTextFocus && !editorReadonly && editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
       },
       {
         "command": "mde.editing.toggleHeadingDown",
-        "title": "Decrease Heading Level",
+        "title": "%command.editing.toggleHeadingDown%",
         "category": "One Markdown",
         "enablement": "editorTextFocus && !editorReadonly && editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
       },
       {
         "command": "mde.editing.toggleLink",
-        "title": "Toggle Inline Link",
+        "title": "%command.editing.toggleLink%",
         "category": "One Markdown",
         "enablement": "editorTextFocus && !editorReadonly && editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
       },
       {
         "command": "mde.editing.toggleTask",
-        "title": "Toggle Task List",
+        "title": "%command.editing.toggleTask%",
         "category": "One Markdown",
         "enablement": "editorTextFocus && !editorReadonly && editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
       },
       {
         "command": "mde.toc.createOrUpdate",
-        "title": "Create or Update Table of Contents",
+        "title": "%command.toc.createOrUpdate%",
         "category": "One Markdown",
         "icon": "$(list-tree)"
       },
       {
         "command": "mde.exportDiagramSvg",
-        "title": "Export Diagram as SVG",
+        "title": "%command.exportDiagramSvg%",
         "category": "One Markdown",
         "icon": "$(file-media)"
       },
       {
         "command": "mde.exportPdf",
-        "title": "Export Markdown as PDF",
+        "title": "%command.exportPdf%",
         "category": "One Markdown",
         "icon": "$(file-pdf)"
       },
       {
         "command": "mde.theme.select",
-        "title": "Select Markdown Theme",
+        "title": "%command.theme.select%",
         "category": "One Markdown",
         "icon": "$(symbol-color)"
       },
       {
         "command": "mde.theme.import",
-        "title": "Import Markdown Theme",
+        "title": "%command.theme.import%",
         "category": "One Markdown",
         "icon": "$(cloud-download)"
       },
       {
         "command": "mde.theme.export",
-        "title": "Export Markdown Theme",
+        "title": "%command.theme.export%",
         "category": "One Markdown",
         "icon": "$(cloud-upload)"
       },
       {
         "command": "mde.theme.importFolder",
-        "title": "Import Markdown Theme Folder",
+        "title": "%command.theme.importFolder%",
         "category": "One Markdown",
         "icon": "$(cloud-download)"
       },
       {
         "command": "mde.theme.reloadFolder",
-        "title": "Reload Markdown Theme Folder",
+        "title": "%command.theme.reloadFolder%",
         "category": "One Markdown",
         "icon": "$(refresh)"
       },
       {
         "command": "mde.footnote.insert",
-        "title": "Insert Footnote",
+        "title": "%command.footnote.insert%",
         "category": "One Markdown",
         "icon": "$(references)"
       },
       {
         "command": "mde.footnote.check",
-        "title": "Check Footnote Definitions",
+        "title": "%command.footnote.check%",
         "category": "One Markdown",
         "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
       },
       {
         "command": "mde.footnote.rename",
-        "title": "Rename Footnote",
+        "title": "%command.footnote.rename%",
         "category": "One Markdown",
         "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
       },
       {
         "command": "mde.fixMarkdownlintSafe",
-        "title": "Apply Safe Markdownlint Fixes",
+        "title": "%command.fixMarkdownlintSafe%",
         "category": "One Markdown",
         "icon": "$(lightbulb-autofix)"
       },
       {
         "command": "mde.lintMarkdown",
-        "title": "Check Markdown",
+        "title": "%command.lintMarkdown%",
         "category": "One Markdown",
         "icon": "$(checklist)"
       },
       {
         "command": "mde.typst.convertSelection",
-        "title": "Convert Selected Typst Formula to LaTeX",
+        "title": "%command.typst.convertSelection%",
         "category": "One Markdown",
         "icon": "$(symbol-operator)"
       },
       {
         "command": "mde.typst.pasteAsLatex",
-        "title": "Paste Typst Formula as LaTeX",
+        "title": "%command.typst.pasteAsLatex%",
         "category": "One Markdown",
         "icon": "$(copy)"
       }
@@ -369,7 +370,7 @@
     "submenus": [
       {
         "id": "mde.table.edit",
-        "label": "One Markdown: Edit Table"
+        "label": "%submenu.table%"
       }
     ],
     "menus": {
@@ -708,7 +709,7 @@
             "never"
           ],
           "default": "auto",
-          "description": "Publish one-markdown markdownlint diagnostics. Auto defers to DavidAnson.vscode-markdownlint when it is installed."
+          "description": "%setting.mde.markdownlint.diagnosticsMode%"
         },
         "oneMarkdown.typstInput.mode": {
           "type": "string",
@@ -717,16 +718,16 @@
             "sourceEditor"
           ],
           "enumDescriptions": [
-            "Leave dollar-delimited Typst input unchanged automatically.",
-            "Automatically convert a Typst formula after its closing $ or $$ is typed in the active source Editor."
+            "%setting.oneMarkdown.typstInput.mode.off%",
+            "%setting.oneMarkdown.typstInput.mode.sourceEditor%"
           ],
           "default": "off",
-          "markdownDescription": "Explicit Typst formula input mode. Automatic conversion only observes a delimiter pair typed in the active source Editor. It does not scan existing formulas, run in the native visual Markdown Editor, or claim IME composition support."
+          "markdownDescription": "%setting.oneMarkdown.typstInput.mode%"
         },
         "oneMarkdown.listEditing.enabled": {
           "type": "boolean",
           "default": true,
-          "description": "Enable source Editor list continuation, task-list continuation, indentation and ordered-list renumbering. Automatically disabled while Markdown All in One is installed."
+          "description": "%setting.oneMarkdown.listEditing.enabled%"
         },
         "oneMarkdown.listEditing.indentation": {
           "type": "string",
@@ -736,8 +737,8 @@
           ],
           "default": "adaptive",
           "enumDescriptions": [
-            "Indent nested list items to align with the previous list marker.",
-            "Use the source Editor's configured tab size and insert-spaces setting."
+            "%setting.oneMarkdown.listEditing.indentation.adaptive%",
+            "%setting.oneMarkdown.listEditing.indentation.inherit%"
           ]
         },
         "oneMarkdown.toc.maxDepth": {
@@ -745,22 +746,22 @@
           "minimum": 1,
           "maximum": 6,
           "default": 6,
-          "description": "Deepest heading level included in the generated table of contents."
+          "description": "%setting.oneMarkdown.toc.maxDepth%"
         },
         "oneMarkdown.toc.numbered": {
           "type": "boolean",
           "default": false,
-          "description": "Use hierarchical numbered entries instead of bullets in the generated table of contents."
+          "description": "%setting.oneMarkdown.toc.numbered%"
         },
         "oneMarkdown.toc.title": {
           "type": "string",
           "default": "",
-          "description": "Optional plain-text title line above the generated table of contents."
+          "description": "%setting.oneMarkdown.toc.title%"
         },
         "oneMarkdown.themeOverrides": {
           "type": "object",
           "default": {},
-          "description": "Optional light/dark palette color overrides for named themes, for example { \"light\": { \"accent\": \"#c15f3c\" }, \"dark\": { \"accent\": \"#e08a68\" } }. Invalid or unknown colors are ignored."
+          "description": "%setting.oneMarkdown.themeOverrides%"
         },
         "oneMarkdown.theme": {
           "type": "string",
@@ -773,37 +774,37 @@
             "custom"
           ],
           "enumDescriptions": [
-            "Follow the active VS Code light or dark theme.",
-            "Typora-inspired Drake palette with light and dark variants.",
-            "Typora-inspired Vue green palette with light and dark variants.",
-            "Warm Claude-like paper palette with light and dark variants.",
-            "GitBook documentation palette with light and dark variants.",
-            "Use the JSON theme file at oneMarkdown.customThemePath."
+            "%setting.oneMarkdown.theme.auto%",
+            "%setting.oneMarkdown.theme.drake%",
+            "%setting.oneMarkdown.theme.vue%",
+            "%setting.oneMarkdown.theme.claude%",
+            "%setting.oneMarkdown.theme.gitbook%",
+            "%setting.oneMarkdown.theme.custom%"
           ],
           "default": "auto",
-          "markdownDescription": "Color theme for native Markdown Preview and one-markdown PDF export. Named themes adapt to the active VS Code light/dark preference. Auto leaves Preview entirely to VS Code and uses a matching neutral PDF palette. Custom uses the JSON palette at oneMarkdown.customThemePath."
+          "markdownDescription": "%setting.oneMarkdown.theme%"
         },
         "oneMarkdown.customThemePath": {
           "type": "string",
           "default": "",
-          "markdownDescription": "Absolute or workspace-relative path to a JSON theme with `name`, complete `light` and `dark` palettes, or a collection with a `themes` array. Import/Export Markdown Theme commands validate and manage this file. No JavaScript is executed."
+          "markdownDescription": "%setting.oneMarkdown.customThemePath%"
         },
         "oneMarkdown.customThemeName": {
           "type": "string",
           "default": "",
-          "markdownDescription": "Theme name to select from a custom theme collection; empty uses the first theme or a single-theme file."
+          "markdownDescription": "%setting.oneMarkdown.customThemeName%"
         },
         "oneMarkdown.customThemeFolder": {
           "type": "string",
           "default": "",
-          "markdownDescription": "Last imported custom theme folder. Reload Markdown Theme Folder rescans it into the generated collection."
+          "markdownDescription": "%setting.oneMarkdown.customThemeFolder%"
         },
         "oneMarkdown.formatting.printWidth": {
           "type": "integer",
           "default": 80,
           "minimum": 1,
           "maximum": 10000,
-          "description": "Print width used by the explicit one-markdown Format Document command."
+          "description": "%setting.oneMarkdown.formatting.printWidth%"
         },
         "oneMarkdown.formatting.proseWrap": {
           "type": "string",
@@ -813,19 +814,19 @@
             "preserve"
           ],
           "default": "preserve",
-          "description": "Prose wrapping used by the one-markdown Markdown formatter."
+          "description": "%setting.oneMarkdown.formatting.proseWrap%"
         },
         "oneMarkdown.formatting.tabWidth": {
           "type": "integer",
           "default": 2,
           "minimum": 1,
           "maximum": 32,
-          "description": "Tab width used by the explicit one-markdown Format Document command when no provider formatting options are available."
+          "description": "%setting.oneMarkdown.formatting.tabWidth%"
         },
         "oneMarkdown.formatting.useTabs": {
           "type": "boolean",
           "default": false,
-          "description": "Use tabs in formatted Markdown."
+          "description": "%setting.oneMarkdown.formatting.useTabs%"
         },
         "mde.export.pageSize": {
           "type": "string",
@@ -836,107 +837,107 @@
             "us-letter"
           ],
           "default": "a4",
-          "description": "Paper size for one-markdown PDF export."
+          "description": "%setting.mde.export.pageSize%"
         },
         "mde.export.margin": {
           "type": "string",
           "default": "18mm",
-          "description": "PDF page margin, for example 18mm."
+          "description": "%setting.mde.export.margin%"
         },
         "mde.export.fontSizePt": {
           "type": "number",
           "minimum": 6,
           "maximum": 24,
           "default": 10.5,
-          "description": "PDF body font size in points."
+          "description": "%setting.mde.export.fontSizePt%"
         },
         "mde.export.pageNumbers": {
           "type": "boolean",
           "default": false,
-          "description": "Show page numbers in exported PDFs."
+          "description": "%setting.mde.export.pageNumbers%"
         },
         "mde.export.header": {
           "type": "string",
           "default": "",
-          "description": "Optional PDF page header. Use \n for line breaks."
+          "description": "%setting.mde.export.header%"
         },
         "mde.export.footer": {
           "type": "string",
           "default": "",
-          "description": "Optional PDF page footer. Use \n for line breaks. Page numbers are appended when mde.export.pageNumbers is enabled."
+          "description": "%setting.mde.export.footer%"
         },
         "mde.export.title": {
           "type": "string",
           "default": "",
-          "description": "Optional PDF document title metadata."
+          "description": "%setting.mde.export.title%"
         },
         "mde.export.author": {
           "type": "string",
           "default": "",
-          "description": "Optional PDF document author metadata."
+          "description": "%setting.mde.export.author%"
         },
         "mde.export.keywords": {
           "type": "string",
           "default": "",
-          "description": "Optional comma-separated PDF keywords metadata."
+          "description": "%setting.mde.export.keywords%"
         },
         "mde.export.outlineDepth": {
           "type": "integer",
           "minimum": 1,
           "maximum": 6,
           "default": 6,
-          "description": "Deepest Markdown heading level included in the PDF outline/bookmarks."
+          "description": "%setting.mde.export.outlineDepth%"
         },
         "mde.export.language": {
           "type": "string",
           "default": "",
-          "description": "Optional BCP-47-like PDF text language tag, such as zh or en-US."
+          "description": "%setting.mde.export.language%"
         },
         "mde.export.headerAlign": {
           "type": "string",
           "enum": ["left", "center", "right"],
           "default": "center",
-          "description": "Alignment for PDF page header text."
+          "description": "%setting.mde.export.headerAlign%"
         },
         "mde.export.footerAlign": {
           "type": "string",
           "enum": ["left", "center", "right"],
           "default": "center",
-          "description": "Alignment for PDF page footer text."
+          "description": "%setting.mde.export.footerAlign%"
         },
         "mde.export.headerFontSizePt": {
           "type": "number",
           "minimum": 6,
           "maximum": 12,
           "default": 8,
-          "description": "PDF page header font size in points."
+          "description": "%setting.mde.export.headerFontSizePt%"
         },
         "mde.export.footerFontSizePt": {
           "type": "number",
           "minimum": 6,
           "maximum": 12,
           "default": 8,
-          "description": "PDF page footer font size in points."
+          "description": "%setting.mde.export.footerFontSizePt%"
         },
         "mde.export.headerAscentPt": {
           "type": "number",
           "minimum": 0,
           "maximum": 72,
           "default": 0,
-          "description": "PDF page header ascent in points; 0 keeps Typst's default."
+          "description": "%setting.mde.export.headerAscentPt%"
         },
         "mde.export.footerDescentPt": {
           "type": "number",
           "minimum": 0,
           "maximum": 72,
           "default": 0,
-          "description": "PDF page footer descent in points; 0 keeps Typst's default."
+          "description": "%setting.mde.export.footerDescentPt%"
         },
         "mde.export.pageNumberFormat": {
           "type": "string",
           "enum": ["number", "page", "page-of-total"],
           "default": "number",
-          "description": "Page-number text style: plain number, Page N, or Page N of M."
+          "description": "%setting.mde.export.pageNumberFormat%"
         }
       }
     },
@@ -964,7 +965,7 @@
             ]
           },
           {
-            "label": "WaveDrom · Register",
+            "label": "%wave.register%",
             "content": [
               "{",
               "  reg: [",
@@ -978,7 +979,7 @@
             ]
           },
           {
-            "label": "WaveDrom · Valid / Ready",
+            "label": "%wave.validReady%",
             "content": [
               "{",
               "  signal: [",
@@ -1031,7 +1032,7 @@
             ]
           },
           {
-            "label": "WaveDrom · AXI read",
+            "label": "%wave.axiRead%",
             "content": [
               "{",
               "  signal: [",

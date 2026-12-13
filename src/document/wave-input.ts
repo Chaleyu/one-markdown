@@ -3,6 +3,12 @@ import { blankFrontMatterLines, findFrontMatterRange } from "./frontmatter";
 import { installMathBlockRule } from "./markdown-math-block";
 import { preferredLineEnding, splitTextLines } from "./text-lines";
 
+// Keep original command arguments valid in localized hosts, in insertActions order.
+export const originalLabels = [
+  "WaveDrom", "WaveDrom · Register", "WaveDrom · Valid / Ready",
+  "WaveDrom · SPI", "WaveDrom · I²C", "WaveDrom · APB", "WaveDrom · AXI read"
+] as const;
+
 const parser = new MarkdownIt({ html: true });
 installMathBlockRule(parser);
 

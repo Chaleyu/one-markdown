@@ -1,5 +1,9 @@
 # One Markdown
 
+VS Code selects English (fallback) or Simplified Chinese for commands, settings, WaveDrom templates and common dialogs. Some technical diagnostics remain in English.
+
+命令、设置、WaveDrom 模板和常用对话框跟随 VS Code 显示语言，支持简体中文和英文。部分技术诊断仍使用英文。
+
 Native VS Code Markdown enhancements for VS Code 1.147 and later:
 
 - Offline Mermaid and WaveDrom in Preview, with built-in Mermaid and bundled WaveDrom in the native Markdown Editor.
@@ -619,15 +623,15 @@ The extension ID is `chale.one-markdown`. If you installed the earlier
 duplicate commands. Update any `editor.defaultFormatter` entries using the old ID.
 
 The packaged extension is written to
-`dist/one-markdown-0.1.3.vsix`. Install it with:
+`dist/one-markdown-0.1.4.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.1.3.vsix
+code --install-extension dist/one-markdown-0.1.4.vsix
 ```
 
 `pnpm package` keeps only the current candidate in `dist`: after a successful
 package it removes older `one-markdown-*.vsix` and checksum files and writes a
-fresh `<name>-<version>.vsix.sha256`. Current version: 0.1.3. Historical package hashes in project
+fresh `<name>-<version>.vsix.sha256`. Current version: 0.1.4. Historical package hashes in project
 reports remain as evidence, but old VSIX files are no longer retained.
 
 ## Scope
