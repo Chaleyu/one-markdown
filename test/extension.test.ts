@@ -285,7 +285,7 @@ test("keeps footnote commands enabled from the Command Palette", async () => {
   assert.doesNotMatch(rename, /editorTextFocus/);
 });
 
-test("wires explicit image insertion without adding paste or drop providers", async () => {
+test("keeps explicit image insertion independent and custom PNG paste disabled by default", async () => {
   const manifest = JSON.parse(await readFile("package.json", "utf8")) as {
     activationEvents: string[];
     contributes: {
@@ -304,7 +304,7 @@ test("wires explicit image insertion without adding paste or drop providers", as
   assert.match(extension, /mde\.insertImage/);
   assert.match(extension, /CURSOR_UNAVAILABLE/);
   assert.match(extension, /markdown\.editor\.insertImageFromWorkspace/);
-  assert.doesNotMatch(extension, /registerDocumentPasteEditProvider/);
+  assert.equal(JSON.parse(await readFile("package.json","utf8")).contributes.configuration.properties["oneMarkdown.images.pasteCompressed"].default,false);
   assert.doesNotMatch(extension, /registerDocumentDropEditProvider/);
 });
 

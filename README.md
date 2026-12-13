@@ -163,6 +163,8 @@ start with these settings and adapt the example paths to your workspace.
 
 - **0.6.6** Highlight PDF search matches, count hits per page, adapt continuous layout to page dimensions and report compiler font warnings.
 
+- **0.6.7** Offer opt-in compressed PNG paste, center crop with size reporting and reviewed duplicate reference merging without deletion.
+
 ## Versioning
 
 One Markdown follows [Semantic Versioning](https://semver.org/lang/zh-CN/).
@@ -234,6 +236,8 @@ VS Code's built-in Markdown language feature registers source Editor image/file
 paste and drop edit providers and defaults to copying new media into the
 workspace. End-to-end clipboard/drop relative-path behavior is still a release
 acceptance item rather than a claimed passing feature.
+
+Enable `oneMarkdown.images.pasteCompressed` to offer a compressed PNG edit for trusted local source documents. The new file is placed beside the Markdown document. This option defaults to off.
 
 **Insert Image from File** is a separate explicit workflow for selecting one or
 more local images. It copies them into a relative `assets` directory beside the
@@ -777,15 +781,15 @@ The extension ID is `chale.one-markdown`. If you installed the earlier
 duplicate commands. Update any `editor.defaultFormatter` entries using the old ID.
 
 The packaged extension is written to
-`dist/one-markdown-0.6.6.vsix`. Install it with:
+`dist/one-markdown-0.6.7.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.6.6.vsix
+code --install-extension dist/one-markdown-0.6.7.vsix
 ```
 
 `pnpm package` keeps only the current candidate in `dist`: after a successful
 package it removes older `one-markdown-*.vsix` and checksum files and writes a
-fresh `<name>-<version>.vsix.sha256`. Current version: 0.6.6. Historical package hashes in project
+fresh `<name>-<version>.vsix.sha256`. Current version: 0.6.7. Historical package hashes in project
 reports remain as evidence, but old VSIX files are no longer retained.
 
 ## Scope

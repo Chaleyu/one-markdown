@@ -1,6 +1,8 @@
 import { imagePrefix } from "../document/png";
 import { renameImage } from "./rename-image";
-import { workspaceIndex } from "./workspace-index";
+import { reviewChanges } from "./diff";
+import { imageChanges } from "../document/backlinks";
+import { workspaceIndex,scanWorkspace } from "./workspace-index";
 import path from "node:path";
 import { realpath } from "node:fs/promises";
 import * as vscode from "vscode";
@@ -172,8 +174,42 @@ async function reviewImages(root: string) {
   const choices=items.map(item=>({...item,detail:report.sizes.get(item.file)!.toLocaleString()+" B"}));
   const batch=vscode.l10n.t("Review unused images for Trash");
   if(report.candidates.length)choices.unshift({label:batch,file:"",description:"",detail:"",candidate:false});
+  const merge=vscode.env.language==="zh-cn"?"合并重复图片引用（保留文件）":"Merge duplicate references (keep files)";
+  if(report.duplicates.length)choices.push({label:merge,file:"",description:"",detail:"",candidate:false});
   const chosen = await vscode.window.showQuickPick(choices, { title: summary+" · "+report.mediaBytes.toLocaleString()+" B", placeHolder: vscode.l10n.t("Preview an image"), matchOnDescription: true });
   if (!chosen) return;
+  if(!chosen.file&&chosen.label===merge){
+    const keeper=await vscode.window.showQuickPick(report.duplicates.flatMap((group,i)=>group.map(file=>({
+      label:path.relative(root,file),description:"#"+(i+1),file,group
+    }))),{title:vscode.env.language==="zh-cn"?"选择引用目标":"Choose canonical image"});
+    if(!keeper)return;
+    const files=await scan(merge,token=>scanWorkspace(root,token));
+    const plans=[];
+    for(const {file,text} of files){
+      const edits=[];
+      for(const from of keeper.group){
+        if(from===keeper.file)continue;
+        const changes=imageChanges(root,file,text,from,keeper.file);
+        if(!changes)throw Error("Ambiguous image references");
+        edits.push(...changes);
+      }
+      if(edits.length)plans.push({file,text,edits});
+    }
+    if(!plans.length)return vscode.window.showInformationMessage(vscode.env.language==="zh-cn"?"无需更新":"No changes");
+    if(!await reviewChanges(root,plans,merge,vscode.l10n.t("Apply all changes")))return;
+    const edit=new vscode.WorkspaceEdit(),opened=[];
+    for(const plan of plans){
+      const doc=await vscode.workspace.openTextDocument(vscode.Uri.file(plan.file));
+      opened.push({doc,text:plan.text});
+      for(const change of plan.edits)edit.replace(doc.uri,new vscode.Range(doc.positionAt(change.start),doc.positionAt(change.end)),change.newText);
+    }
+    const latest=await inventory(root);
+    if(!vscode.workspace.isTrusted||opened.some(({doc,text})=>doc.isClosed||doc.getText()!==text)||
+      keeper.group.some(f=>latest.fingerprints.get(f)!==report.fingerprints.get(f))||
+      !latest.duplicates.some(group=>keeper.group.every(f=>group.includes(f))))throw Error(vscode.l10n.t("Image or usage changed. Run the review again."));
+    if(!await vscode.workspace.applyEdit(edit))throw Error(vscode.l10n.t("The editor rejected the change."));
+    return;
+  }
   if(!chosen.file){
     const selection=await vscode.window.showQuickPick(choices.filter(item=>item.candidate),
       {canPickMany:true,title:batch});

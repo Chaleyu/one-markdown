@@ -1,4 +1,4 @@
-import {convertImages} from "./convert-images";
+import {registerImagePaste,convertImages} from "./convert-images";
 import {bookTools} from "./chapters";
 import {formula} from "./formula";
 import { compilerInfo, type Backend } from "../typst/compiler";
@@ -27,6 +27,7 @@ import { showActions } from "./actions";
 
 export function registerWritingTools(context: vscode.ExtensionContext,exportSource:()=>Promise<void>) {
   return vscode.Disposable.from(
+    registerImagePaste(),
     vscode.commands.registerCommand("mde.wavedrom.exportRegister", exportRegister),
     vscode.commands.registerCommand("mde.exportSource", exportSource),
     vscode.commands.registerCommand("mde.workspace.bookTools", ()=>bookTools(context.workspaceState)),

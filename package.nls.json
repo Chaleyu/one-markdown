@@ -174,5 +174,6 @@
   "command.images.convert": "Resize and Convert Local Images",
   "command.workspace.bookTools": "Manage Chapters and Book References",
   "command.exportSource": "Export Typst Source and Assets",
-  "command.wavedrom.exportRegister": "Generate Register Constants"
+  "command.wavedrom.exportRegister": "Generate Register Constants",
+  "setting.oneMarkdown.images.pasteCompressed": "Offer lossless PNG compression in Paste As for local Markdown files."
 }

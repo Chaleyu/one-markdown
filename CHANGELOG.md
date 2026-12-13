@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.6.7 - 2026-12-13
+
+- Offer opt-in compressed PNG paste, center crop with size reporting and reviewed duplicate reference merging without deletion.
+
 ## 0.6.6 - 2026-12-13
 
 - Highlight PDF search matches, count hits per page, adapt continuous layout to page dimensions and report compiler font warnings.
