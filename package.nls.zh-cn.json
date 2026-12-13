@@ -1,6 +1,6 @@
 {
   "description": "在 VS Code 中离线编辑 Markdown、绘制图表、检查格式并导出 PDF。",
-  "trust": "在受限模式下仍可使用 Markdown 命令、预览、诊断和 Typst 公式转换。代码块编辑器遵循 VS Code 的工作区信任限制。",
+  "trust": "在受限模式下仍可使用 Markdown 命令、预览、诊断和 Typst 公式转换。代码块编辑器遵循 VS Code 的工作区信任限制。PDF 导出和 PDF 预览需要受信任的工作区。",
   "command.exportBook": "将多个 Markdown 文件合并导出为 PDF",
   "command.equations.reference": "插入公式引用",
   "command.equations.number": "为独立公式编号",

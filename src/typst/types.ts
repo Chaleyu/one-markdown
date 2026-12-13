@@ -4,7 +4,6 @@ export interface TypstFontAsset {
 }
 
 export interface TypstRuntimeAssetPaths {
-  readonly compilerWasm: string;
   readonly bodyFont?: string;
   readonly mathFont: string;
   readonly monoFont: string;
@@ -12,6 +11,7 @@ export interface TypstRuntimeAssetPaths {
 }
 
 export interface TypstRuntimeOptions {
+  readonly compiler?: string;
   readonly readAsset: (path: string) => Promise<Uint8Array>;
   readonly assetPaths?: Partial<TypstRuntimeAssetPaths>;
   readonly additionalFonts?: readonly TypstFontAsset[];

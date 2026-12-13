@@ -1264,6 +1264,20 @@ async function showExportFailure(
   error: unknown
 ): Promise<void> {
   const record = isRecordLike(error) ? error : {};
+  if (record.code === "pdf-compiler-missing") {
+    const tinymist = vscode.l10n.t("Get Tinymist");
+    const cli = vscode.l10n.t("Install Typst CLI");
+    const selected = await vscode.window.showErrorMessage(
+      vscode.l10n.t("PDF export and preview require Tinymist Typst or the Typst CLI on the extension host PATH. Install one and reload VS Code."),
+      tinymist, cli
+    );
+    if (selected === tinymist) {
+      await vscode.commands.executeCommand("extension.open", "myriad-dreamin.tinymist");
+    } else if (selected === cli) {
+      await vscode.env.openExternal(vscode.Uri.parse("https://github.com/typst/typst#installation"));
+    }
+    return;
+  }
   const line = typeof record.line === "number" ? record.line : undefined;
   const location = line === undefined ? "" : ` at line ${line + 1}`;
   const reason = exportErrorText(error);

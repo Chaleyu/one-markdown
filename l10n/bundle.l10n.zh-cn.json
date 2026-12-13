@@ -1,4 +1,7 @@
 {
+  "Get Tinymist": "获取 Tinymist",
+  "Install Typst CLI": "安装 Typst CLI",
+  "PDF export and preview require Tinymist Typst or the Typst CLI on the extension host PATH. Install one and reload VS Code.": "PDF 导出和预览需要 Tinymist Typst 扩展或扩展宿主 PATH 中的 Typst CLI。请安装其中一个并重新加载 VS Code。",
   "one-markdown: TOC is out of date": "One Markdown 目录已过期",
   "Update the table of contents from the current headings.": "根据当前标题更新目录。",
   "Place one cursor on a blank line outside a Markdown block.": "请将单个光标放在 Markdown 块外的空行。",

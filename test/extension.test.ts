@@ -307,7 +307,7 @@ test("uses an explicit VSIX allowlist with no acceptance or research paths", asy
   assert.match(ignore, /^!out\/export-host\.cjs$/m);
   assert.match(ignore, /^!out\/export-worker\.cjs$/m);
   assert.match(ignore, /^!out\/formatting-service\.cjs$/m);
-  assert.match(ignore, /^!assets\/typst\/typst-compiler\.wasm$/m);
+  assert.doesNotMatch(ignore, /typst-compiler\.wasm/);
   assert.doesNotMatch(ignore, /typst-renderer/i);
   assert.match(ignore, /^!assets\/licenses\/MathJax-LICENSE\.txt$/m);
   assert.doesNotMatch(ignore, /NotoSansSC/);
@@ -374,10 +374,10 @@ test("pins the PDF runtime dependencies and lazy host asset", async () => {
   );
   const extension = await readFile("out/extension.cjs", "utf8");
 
-  assert.equal(manifest.dependencies["@myriaddreamin/typst.ts"], "0.7.0");
+  assert.equal(manifest.dependencies["@myriaddreamin/typst.ts"], undefined);
   assert.equal(
     manifest.dependencies["@myriaddreamin/typst-ts-web-compiler"],
-    "0.7.0"
+    undefined
   );
   assert.equal(
     manifest.dependencies["@myriaddreamin/typst-ts-renderer"],
@@ -397,7 +397,7 @@ test("pins the PDF runtime dependencies and lazy host asset", async () => {
   assert.match(host, /export-worker\.cjs/);
   assert.doesNotMatch(host, /@myriaddreamin|typst-compiler\.wasm/);
   assert.match(worker, /createTypstRuntime|markdownToPdf/);
-  assert.match(worker, /typst-compiler\.wasm/);
+  assert.doesNotMatch(worker, /typst-compiler\.wasm/);
   assert.match(formatting, /prettier/i);
   assert.doesNotMatch(extension, /prettier\/standalone/);
   assert.doesNotMatch(extension, /@myriaddreamin|typst-compiler\.wasm/);
@@ -530,12 +530,8 @@ test("uses the one-markdown brand while retaining mde protocol IDs", async () =>
   assert.match(notices, /KaTeX 0\.19\.1/);
 });
 
-test("keeps bundled internal PDF compiler and font assets byte-identical", async () => {
+test("keeps bundled PDF font assets byte-identical", async () => {
   const expected = new Map([
-    [
-      "assets/typst/typst-compiler.wasm",
-      "1FC968438A672366DFEC39C96C842C26ED29CAFF4EB1BCAAB19A6C60867DE5FD"
-    ],
     [
       "assets/fonts/NotoSansMath-Regular.ttf",
       "3F495FE933C06786E4D5F6D86B8EE70B6753A68EE3B9D87528726DE0F6E2C47D"

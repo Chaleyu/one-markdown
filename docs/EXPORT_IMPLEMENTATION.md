@@ -1,17 +1,17 @@
 # Stage C 导出核心实现说明
 
-状态：PDF 导出核心已实现。Typst 仅作为内部 PDF 排版引擎保留，不是用户可编辑或 Markdown 可调用的 Typst 功能。原生 Editor 没有数学渲染前 hook，因此公开 Typst 数学和 `typst` 围栏渲染已暂停；集成方负责清理 provider/UI/Preview 接线。核心全程使用 Node 扩展进程内的 WebAssembly 与本地资源，不调用 Typst CLI、Pandoc、Chrome 或云端服务。
+PDF 导出、合并导出与预览共用本地外部编译器，需要工作区信任。优先使用扩展宿主上的 Tinymist Typst，找不到其可执行文件时查找 PATH 中的 Typst CLI。两者都不存在时提供安装入口。Markdown 中的 Typst 围栏按普通代码处理。
 
 ## 合并 PDF 与传输开销
 
 `mde.exportBook` 按选定顺序把每份文档的文本、URI 与版本传入同一个 worker。
 章节独立解析并使用独立的脚注表、公式 ID 前缀与图片缓存，共用总大小和资源数量限制。
-写文件的单文档和多文档命令均使用 `pdfOnly`，无需把 Typst 源和图片传回宿主。
+Worker 把排版源和资源交给宿主编译。命令使用 `pdfOnly`，最终结果省略源和资源副本。
 测试和诊断调用仍可取得完整中间结果。
 
 ## 已实现 API
 
-- `src/typst/runtime.ts`：`TypstRuntime` 惰性初始化官方 web compiler，串行编译 PDF，限制输入/输出大小，使用虚拟资产和本地字体；不加载 SVG renderer。
+- `src/typst/runtime.ts` 通过无 shell 的子进程执行本地编译器，限制输入、输出与运行时间。
 - `src/export/markdown-to-typst.ts`：先把 Markdown 解析成 token，再生成保留语义的 Typst 源与虚拟资产。支持标题、段落、强调、代码、链接、列表、引用、GFM 表格、图片、脚注、标准 LaTeX 数学和 WaveDrom。`mermaid`、`typst` 围栏作为普通代码保留。Mermaid 可单独导出 SVG 后作为图片引用。
 - `src/export/pdf-exporter.ts`：执行 Markdown → Typst → PDF；返回 PDF 字节、Typst 源、资源清单、源文 hash 和文档版本。
 - `src/export/paper.ts`：独立纸面主题。PDF 不继承 Preview 主题，允许纸张、颜色、字号和分页不同。
@@ -121,66 +121,29 @@ LaTeX `\frac{1}{2} + \sqrt{x} + \sum_{k=1}^{n} k` 经 `tex2typst` 得到 `frac(1
 
 | 包 | 精确版本 | 用途 | 许可 |
 |---|---|---|---|
-| `@myriaddreamin/typst.ts` | `0.7.0` | 内部 PDF compiler wrapper | Apache-2.0 |
-| `@myriaddreamin/typst-ts-web-compiler` | `0.7.0` | Typst 编译器 WASM 与 JS wrapper | Apache-2.0 |
 | `markdown-it` | `14.1.0` | 已是当前项目依赖；导出转换复用 | MIT |
 | `markdown-it-footnote` | `4.0.0` | 脚注 token | MIT |
 | `mathjax-full` | `3.2.2` | TeX → 自包含 SVG | Apache-2.0 |
 | `parse5` | `8.0.1`（test only） | 解析 MarkdownIt 输出的真实 HTML DOM | MIT |
-| `pdfjs-dist` | `6.4.299`（test only） | 从真实 PDF 提取文本，验证 suffix 未被丢弃 | Apache-2.0 |
+| `pdfjs-dist` | `6.4.299` | PDF 预览与测试中提取文本，验证 suffix 未被丢弃 | Apache-2.0 |
 
-`typst.ts@0.7.0` 的运行时依赖 `idb` 由包管理器解析。`src/export/vendor.d.ts` 提供 `markdown-it-footnote` 的最小类型声明。MathJax 仅在首次 LaTeX 公式转换时动态加载。`@myriaddreamin/typst-ts-renderer`、SVG renderer WASM 与专用 block 脚本已从依赖、源码和打包清单删除；仅剩物理 `assets/typst/typst-renderer.wasm` 等待集成方最终清理。
+MathJax 仅在首次 LaTeX 公式转换时加载。
 
 ## 随包资源
 
 | 路径 | 字节 | SHA-256 | 来源/许可 |
 |---|---:|---|---|
-| `assets/typst/typst-compiler.wasm` | 28,325,178 | `1FC968438A672366DFEC39C96C842C26ED29CAFF4EB1BCAAB19A6C60867DE5FD` | `typst-ts-web-compiler@0.7.0`，Apache-2.0 |
 | `assets/fonts/NotoSansMath-Regular.ttf` | 1,015,396 | `3F495FE933C06786E4D5F6D86B8EE70B6753A68EE3B9D87528726DE0F6E2C47D` | Noto Sans Math，SIL OFL 1.1 |
 | `assets/fonts/JetBrainsMono-Regular.ttf` | 270,224 | `E6FD0D7E91550B3ED2B735D4312474362C4716EDC4FC0577A0F61ED782D5AED1` | JetBrains Mono，SIL OFL 1.1 |
 
-许可原文位于 `assets/fonts/OFL-*.txt`、`assets/typst/LICENSE-typst.ts.txt` 与 `assets/licenses/MathJax-LICENSE.txt`。中文正文使用扩展宿主上的系统字体，按 `src/typst/system-font.ts` 中的候选路径读取，不下载字体。缺少支持的字体时，含中文的 PDF 预览和导出会提示已检查的路径。最终 VSIX 压缩体积以 `pnpm package` 实测为准。
+许可原文位于 `assets/fonts/OFL-*.txt`、`assets/licenses/tex2typst-LICENSE.txt` 与 `assets/licenses/MathJax-LICENSE.txt`。中文正文使用扩展宿主上的系统字体，按 `src/typst/system-font.ts` 中的候选路径读取，不下载字体。缺少支持的字体时，含中文的 PDF 预览和导出会提示已检查的路径。最终 VSIX 压缩体积以 `pnpm package` 实测为准。
 
 `assets/typst/sample.png` 与 `assets/typst/sample.svg` 是真实图片 fixture。仓库原先没有可复用的 PNG/SVG 样本，因此新增了本地样本供 PDF 集成测试使用。
 
 ## 集成模块接线
 
-1. 在扩展激活时只创建轻量配置，不初始化 Typst：
-
-```ts
-import * as vscode from "vscode";
-import { createTypstRuntime } from "./typst";
-
-let typstRuntime: ReturnType<typeof createTypstRuntime> | undefined;
-
-export function getTypstRuntime(context: vscode.ExtensionContext) {
-  typstRuntime ??= createTypstRuntime({
-    readAsset: path => vscode.workspace.fs.readFile(
-      vscode.Uri.joinPath(context.extensionUri, path)
-    )
-  });
-  return typstRuntime;
-}
-```
-
-2. 导出命令先用现有 tab URI resolver 取得 `TextDocument`，记录 `document.version`，然后调用：
-
-```ts
-const result = await markdownToPdf({
-  source: {
-    markdown: document.getText(),
-    documentUri: document.uri.toString(),
-    documentVersion: document.version,
-    getCurrentVersion: async () =>
-      vscode.workspace.textDocuments
-        .find(item => item.uri.toString() === document.uri.toString())
-        ?.version
-  },
-  resources: imageProvider,
-  typst: getTypstRuntime(context),
-  paper: settingsToPaperTheme()
-});
-```
+1. 命令通过 `ExportHost.exportPdf()` 取得文档快照并启动转换 Worker。Worker 将生成的排版源和图片送回宿主。
+2. 宿主通过 `findCompiler()` 选择编译器，运行 `TypstRuntime.compilePdf()`。错误码和源码行号通过消息协议返回命令层。
 
 3. `imageProvider.readImage()` 必须只解析 Markdown 明确引用的图片。相对路径以当前文档 URI 为基准；限制协议为文档允许的本地 scheme，并验证解析后的文件仍在明确允许的工作区或文档目录内。不要遍历目录，不要把任意请求路径直接传给 `fs`。
 
@@ -188,9 +151,9 @@ const result = await markdownToPdf({
 
 5. Preview 的 LaTeX 数学由 VS Code 内置能力处理。扩展不覆盖原生数学 token，也不新增异步数学 bridge。所有 `typst` 围栏恢复普通代码显示与源码保留。
 
-6. 集成方需要把全部五项 Stage C 测试加入构建/测试脚本，并把编译器/字体资源加入 VSIX allowlist。扩展入口应只在 PDF 导出命令首次使用时取得 runtime；编辑器普通打开不得触发 WASM。
+6. 扩展入口仅在导出和预览 PDF 时查找编译器，普通编辑无需安装编译器。
 
-7. 扩展停用时可调用 `await typstRuntime?.dispose()`。WASM 初始化不可强行取消；UI 应显示初始化状态并禁用重复导出。
+7. 取消、超时或停用扩展时由宿主终止编译子进程，清理临时目录。
 
 ### 当前接线检查点
 
@@ -199,9 +162,9 @@ const result = await markdownToPdf({
 - `extendMarkdownIt()` 需安装无参数的 `installMarkdownMathPlugin()`，不得维护第二套 `$`/`$$` 解析器。
 - PDF 核心可使用 LaTeX-only 占位解析器，但该解析器不接入原生 Preview 或原生 Editor。
 - Typst CodeBlock provider、块编辑器页面、runtimeKey、Preview bridge 和 UI 菜单已从当前主实现移除。任何 `typst` 围栏继续由普通 Markdown 代码块路径处理。
-- root `package.json`、锁文件及打包清单已移除 `@myriaddreamin/typst-ts-renderer`；内部 PDF compiler 仍需要 `typst.ts` 与 web compiler。
+- 依赖、锁文件和打包清单中已移除 Typst WASM 及其 JavaScript 包装库。
 - `scripts/build.mjs` 与 `package.json` test 命令已接入全部 Stage C 测试，包括数学分隔边界和 SVG 引用验证。
-- `.vscodeignore` 已放行编译器、数学和等宽两套字体和许可原文，满足真实离线导出。
+- VSIX 保留数学和等宽字体及其许可。
 - 原生 Editor 无数学渲染前 hook，因此 Typst 用户语法不是产品能力，也不得宣称编辑区支持 Typst 公式或片段渲染。
 
 ## 转换和安全规则
@@ -216,13 +179,13 @@ const result = await markdownToPdf({
 - 标准 Markdown 数学仅按 LaTeX 解释并用 MathJax SVG 嵌入。PDF 的正文、表格、代码和链接文本可选择；公式和图表作为自包含视觉资产，不保证可选中其符号。
 - 长表中的表头使用 `table.header(repeat: true)`，跨页时重复；单元格使用 `1fr` 列，超长正文会换行，不裁切。
 - WaveDrom 使用 `renderWaveDrom(..., { theme: "light" })`，再由 `materializeDiagramSvg()` 映射到当前纸面主题。B 后续新增主题能力时，应保持该工厂与纸面色映射接口。
-- PDF 编译器只看到主 Typst 源和显式加入的 `/assets/*` shadow files；不开放系统文件系统、包注册表或网络。
+- 每次编译以独立临时目录为根，目录内含生成的 Typst 源、显式引用的资源、字体和 PDF。成功、失败、取消后均清理该目录。编译器可读取宿主系统字体。
 
 ## 测试与实测结果
 
 已新增：
 
-- `test/typst-runtime.test.ts`：验证内部 PDF compiler 惰性初始化、真实 `%PDF-` 输出，并断言不加载 SVG renderer WASM。
+- `test/typst-runtime.test.ts` 验证编译器优先级、缺少依赖、资源路径和真实 PDF 输出。
 - `test/export-markdown.test.ts`：验证长表、脚注、链接、代码、PNG/SVG 资源和显式错误。
 - `test/export-math-engine.test.ts`：验证 LaTeX-only 分隔规则、货币/转义/代码边界、HTML 标签配对、`typst` 围栏代码保留和标准 LaTeX PDF。
 - `test/export-svg-assets.test.ts`：验证仅允许有效内部 SVG fragment，并覆盖相对、绝对、协议相对、数据引用、缺失 fragment 与 `@import` 失败。

@@ -26,8 +26,9 @@ export type WorkerResourceRequest =
   | {
       readonly type: "resource-request";
       readonly id: number;
-      readonly method: "readAsset";
-      readonly path: string;
+      readonly method: "compilePdf";
+      readonly source: string;
+      readonly options?: import("./types").TypstCompileOptions;
     }
   | {
       readonly type: "resource-request";

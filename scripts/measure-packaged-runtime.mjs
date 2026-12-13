@@ -19,6 +19,7 @@ import {
 const require = Module.createRequire(import.meta.url);
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
 const projectDirectory = path.resolve(scriptDirectory, "..");
+const tinymistPath = process.argv[3] && path.resolve(process.argv[3]);
 const sourcePackage = path.resolve(
   process.argv[2] ??
     path.join(
@@ -82,6 +83,12 @@ const harness = createVscodeMock({
   workspaceRoot: runDirectory,
   documents: [document]
 });
+
+// Optional fixture for exercising the installed extension alongside a PATH CLI.
+if (tinymistPath) {
+  harness.vscode.extensions.getExtension = id =>
+    id === "myriad-dreamin.tinymist" ? { extensionPath: tinymistPath } : undefined;
+}
 
 let fetchCalls = 0;
 const realFetch = globalThis.fetch;
@@ -216,7 +223,6 @@ try {
   const files = await listFiles(packagedDirectory);
   const assetEvidence = {};
   for (const relative of [
-    "assets/typst/typst-compiler.wasm",
     "assets/fonts/NotoSansMath-Regular.ttf",
     "assets/fonts/JetBrainsMono-Regular.ttf"
   ]) {

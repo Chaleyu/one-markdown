@@ -82,8 +82,8 @@ test("ignores stale worker error, exit and resource responses after replacement"
   oldWorker.emit("message", {
     type: "resource-request",
     id: 77,
-    method: "readAsset",
-    path: "assets/typst/LICENSE-typst.ts.txt"
+    method: "compilePdf",
+    source: "stale worker"
   });
   await waitUntil(() => getReadRecords().length > 0);
   oldWorker.emit("error", new Error("old worker failure"));
@@ -230,7 +230,7 @@ test("real worker cancellation terminates sync work and allows retry", {
   );
   assert.ok(
     performance.now() - started < 2_000,
-    "cancellation should terminate the worker instead of waiting for WASM"
+    "cancellation should terminate the worker instead of waiting for the compiler"
   );
 
   const result = await host.exportPdf(
@@ -473,4 +473,19 @@ test("local exports reject aliased destinations and images escaping the chapter 
   await checkExportTarget(html, "html");
   await link(source, html);
   await assert.rejects(checkExportTarget(html, "html"), /hard links/);
+});
+
+test("missing PDF compiler reaches export and preview callers with an actionable code", async () => {
+  const document = resetExportMock("Unsaved text");
+  const host = new ExportHost(context());
+  const original = process.env.PATH;
+  try {
+    process.env.PATH = "";
+    await assert.rejects(host.exportPdf(toVscodeDocument(document), {}, { pdfOnly: true }),
+      { code: "pdf-compiler-missing", message: /Tinymist.*Typst CLI/ });
+  } finally {
+    if (original === undefined) delete process.env.PATH;
+    else process.env.PATH = original;
+    await host.dispose();
+  }
 });

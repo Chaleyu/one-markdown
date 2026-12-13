@@ -3,8 +3,12 @@ import {
   MAX_TYPST_OUTPUT_BYTES,
   MAX_TYPST_SOURCE_BYTES
 } from "./assets";
-import { checkBodyFont, readSystemFont } from "./system-font";
-import type { TypstSnippet } from "@myriaddreamin/typst.ts/contrib/snippet";
+import { execFile } from "node:child_process";
+import { mkdtemp, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { hasSystemFont, checkBodyFont } from "./system-font";
+import { findCompiler } from "./compiler";
 import {
   TypstCompileError,
   type TypstCompileOptions,
@@ -19,8 +23,7 @@ export class TypstRuntime {
   readonly #paths: TypstRuntimeAssetPaths;
   readonly #maxSourceBytes: number;
   readonly #maxOutputBytes: number;
-  #snippetPromise: Promise<TypstSnippet> | undefined;
-  #hasBodyFont = false;
+  readonly #abort = new AbortController();
   #disposed = false;
   #state: TypstInitializationState = "idle";
   #queue: Promise<void> = Promise.resolve();
@@ -40,141 +43,78 @@ export class TypstRuntime {
     source: string,
     options: TypstCompileOptions = {}
   ): Promise<TypstCompileResult<Uint8Array>> {
-    return this.#runExclusive(async snippet => {
+    return this.#runExclusive(async () => {
       this.#validateSource(source);
-      checkBodyFont(source, this.#hasBodyFont);
-      const result = await this.#withShadowAssets(snippet, options.assets, () =>
-        snippet.pdf({
-          mainContent: source,
-          root: "/",
-          inputs: options.inputs ? { ...options.inputs } : {}
-        })
-      );
-      if (!(result instanceof Uint8Array)) {
-        throw new TypstCompileError("Typst did not return PDF bytes.");
+      this.#setState("loading");
+      const compiler = this.#options.compiler ?? await findCompiler();
+      checkBodyFont(source, Boolean(this.#paths.bodyFont) || await hasSystemFont());
+      const root = await mkdtemp(path.join(tmpdir(), "one-markdown-"));
+      try {
+        const fonts = path.join(root, "fonts");
+        await mkdir(fonts);
+        await mkdir(path.join(root, "assets"));
+        const paths = [this.#paths.mathFont, this.#paths.monoFont,
+          this.#paths.bodyFont, ...(this.#options.additionalFonts ?? []).map(font => font.path)];
+        for (const file of new Set(paths)) {
+          this.#abort.signal.throwIfAborted();
+          if (!file) continue;
+          const data = await this.#options.readAsset(file);
+          if (!data.length) throw new TypstCompileError("Empty font: " + file);
+          await writeFile(path.join(fonts, path.basename(file)), data, { flag: "wx" });
+        }
+        for (const asset of options.assets ?? []) {
+          this.#abort.signal.throwIfAborted();
+          if (!/^\/assets\/[\w.-]+$/.test(asset.path) || asset.path.includes("..") || !asset.data.length) {
+            throw new TypstCompileError("Invalid PDF asset: " + asset.path);
+          }
+          await writeFile(path.join(root, asset.path), asset.data, { flag: "wx" });
+        }
+        await writeFile(path.join(root, "document.typ"), source);
+        const args = ["compile", "--root", ".", "--font-path", fonts];
+        for (const [key, value] of Object.entries(options.inputs ?? {})) {
+          args.push("--input", key + "=" + value);
+        }
+        args.push("document.typ", "document.pdf");
+        this.#abort.signal.throwIfAborted();
+        await new Promise<void>((resolve, reject) => {
+          execFile(compiler, args, {
+            cwd: root, encoding: "buffer", windowsHide: true, shell: false,
+            signal: this.#abort.signal, timeout: 120_000, killSignal: "SIGKILL",
+            maxBuffer: 1024 * 1024
+          }, (error, _stdout, stderr) => {
+            if (error) {
+              reject(new TypstCompileError("Typst compilation failed.", [
+                stderr.toString().trim().slice(0, 8192) || error.message
+              ]));
+            } else resolve();
+          });
+        });
+        const output = path.join(root, "document.pdf");
+        this.#validateOutputSize((await stat(output)).size);
+        const data = await readFile(output);
+        if (data.toString("ascii", 0, 5) !== "%PDF-") {
+          throw new TypstCompileError("Typst output is not a PDF document.");
+        }
+        this.#validateOutputSize(data.byteLength);
+        return { data: new Uint8Array(data.buffer, data.byteOffset, data.byteLength), diagnostics: [] };
+      } finally {
+        await rm(root, { recursive: true, force: true, maxRetries: 5 });
       }
-      const magic = new TextDecoder("ascii").decode(result.subarray(0, 5));
-      if (magic !== "%PDF-") {
-        throw new TypstCompileError("Typst output is not a PDF document.");
-      }
-      this.#validateOutputSize(result);
-      return { data: result, diagnostics: [] };
     });
   }
 
   async dispose(): Promise<void> {
-    if (this.#disposed) {
-      return;
-    }
     this.#disposed = true;
-    try {
-      const snippet = await this.#snippetPromise;
-      const compiler = await snippet?.getCompiler();
-      await (
-        compiler as unknown as { evictCache?: (maxAge: number) => Promise<void> }
-      )?.evictCache?.(0);
-    } finally {
-      this.#snippetPromise = undefined;
-      this.#setState("disposed");
-    }
+    this.#abort.abort();
+    await this.#queue;
+    this.#setState("disposed");
   }
 
-  async #getSnippet(): Promise<TypstSnippet> {
-    if (this.#disposed) {
-      throw new TypstCompileError("The Typst runtime has been disposed.");
-    }
-    if (!this.#snippetPromise) {
-      this.#setState("loading");
-      this.#snippetPromise = this.#initialize().catch(error => {
-        this.#snippetPromise = undefined;
-        this.#setState("failed");
-        throw error;
-      });
-    }
-    return this.#snippetPromise;
-  }
-
-  async #initialize(): Promise<TypstSnippet> {
-    const [{ TypstSnippet }, { MemoryAccessModel }, fontPaths] =
-      await Promise.all([
-        import("@myriaddreamin/typst.ts/contrib/snippet"),
-        import("@myriaddreamin/typst.ts/fs/memory"),
-        this.#loadFontPaths()
-      ]);
-    const [compilerWasm, bodyFont, ...fontData] = await Promise.all([
-      this.#readRequiredAsset(this.#paths.compilerWasm),
-      this.#paths.bodyFont ? this.#readRequiredAsset(this.#paths.bodyFont) : readSystemFont(),
-      ...fontPaths.map(path => this.#readRequiredAsset(path))
-    ]);
-
-    this.#hasBodyFont = Boolean(bodyFont);
-    if (bodyFont) fontData.unshift(bodyFont);
-    const snippet = new TypstSnippet();
-    snippet.use(
-      TypstSnippet.withAccessModel(new MemoryAccessModel()),
-      TypstSnippet.disableDefaultFontAssets(),
-      TypstSnippet.preloadFonts(fontData)
-    );
-    snippet.setCompilerInitOptions({
-      getWrapper: () => import("@myriaddreamin/typst-ts-web-compiler"),
-      getModule: () => compilerWasm
-    });
-    return snippet;
-  }
-
-  #loadFontPaths(): Promise<readonly string[]> {
-    const paths = [
-      this.#paths.monoFont,
-      this.#paths.mathFont,
-      ...(this.#options.additionalFonts ?? []).map(font => font.path)
-    ];
-    return Promise.resolve(Array.from(new Set(paths)));
-  }
-
-  async #readRequiredAsset(path: string): Promise<Uint8Array> {
-    const data = await this.#options.readAsset(path);
-    if (!(data instanceof Uint8Array) || data.byteLength === 0) {
-      throw new TypstCompileError(`Typst asset is missing or empty: ${path}`);
-    }
-    return data;
-  }
-
-  async #withShadowAssets<T>(
-    snippet: TypstSnippet,
-    assets: TypstCompileOptions["assets"],
-    callback: () => Promise<T>
-  ): Promise<T> {
-    const paths: string[] = [];
-    for (const asset of assets ?? []) {
-      validateVirtualPath(asset.path);
-      if (!(asset.data instanceof Uint8Array) || asset.data.byteLength === 0) {
-        throw new TypstCompileError(`Export asset is empty: ${asset.path}`);
-      }
-      await snippet.mapShadow(asset.path, asset.data);
-      paths.push(asset.path);
-    }
-
-    try {
-      return await callback();
-    } catch (error) {
-      if (error instanceof TypstCompileError) {
-        throw error;
-      }
-      const diagnostics = Array.isArray(error) ? error : [error];
-      throw new TypstCompileError("Typst compilation failed.", diagnostics);
-    } finally {
-      for (const path of paths) {
-        await snippet.unmapShadow(path).catch(() => undefined);
-      }
-      await snippet.resetShadow().catch(() => undefined);
-    }
-  }
-
-  async #runExclusive<T>(operation: (snippet: TypstSnippet) => Promise<T>): Promise<T> {
+  async #runExclusive<T>(operation: () => Promise<T>): Promise<T> {
     const run = this.#queue.then(async () => {
+      if (this.#disposed) throw new TypstCompileError("The Typst runtime has been disposed.");
       try {
-        const snippet = await this.#getSnippet();
-        const result = await operation(snippet);
+        const result = await operation();
         this.#setState("ready");
         return result;
       } catch (error) {
@@ -201,8 +141,8 @@ export class TypstRuntime {
     }
   }
 
-  #validateOutputSize(value: Uint8Array): void {
-    if (value.byteLength > this.#maxOutputBytes) {
+  #validateOutputSize(bytes: number): void {
+    if (bytes > this.#maxOutputBytes) {
       throw new TypstCompileError(
         `Typst output exceeds the ${this.#maxOutputBytes.toLocaleString()} byte limit.`
       );
@@ -217,14 +157,4 @@ export class TypstRuntime {
 
 export function createTypstRuntime(options: TypstRuntimeOptions): TypstRuntime {
   return new TypstRuntime(options);
-}
-
-function validateVirtualPath(path: string): void {
-  if (
-    !path.startsWith("/assets/") ||
-    path.includes("\\") ||
-    path.split("/").includes("..")
-  ) {
-    throw new TypstCompileError(`Unsafe Typst virtual asset path: ${path}`);
-  }
 }

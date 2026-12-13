@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { access } from "node:fs/promises";
 import { win32 } from "node:path";
 
 import { TypstCompileError } from "./types";
@@ -25,18 +25,18 @@ export function systemFontPaths(platform = process.platform): string[] {
   ];
 }
 
-export async function readSystemFont(paths = systemFontPaths()): Promise<Uint8Array | undefined> {
+export async function hasSystemFont(paths = systemFontPaths()): Promise<boolean> {
   for (const path of paths) {
     try {
-      const data = await readFile(path);
-      if (data.length) return data;
+      await access(path);
+      return true;
     } catch (error) {
       if (!["ENOENT", "EACCES", "EPERM"].includes((error as NodeJS.ErrnoException).code ?? "")) {
         throw error;
       }
     }
   }
-  return undefined;
+  return false;
 }
 
 export function checkBodyFont(source: string, available: boolean): void {

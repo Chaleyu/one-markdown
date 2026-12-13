@@ -1,10 +1,6 @@
 import type { TypstRuntimeAssetPaths } from "./types";
 
-export const TYPST_PACKAGE_VERSION = "0.7.0";
-export const TYPST_WEB_COMPILER_VERSION = "0.7.0";
-
 export const DEFAULT_TYPST_ASSETS: Readonly<TypstRuntimeAssetPaths> = {
-  compilerWasm: "assets/typst/typst-compiler.wasm",
   mathFont: "assets/fonts/NotoSansMath-Regular.ttf",
   monoFont: "assets/fonts/JetBrainsMono-Regular.ttf",
   mathFontFamily: "Noto Sans Math"

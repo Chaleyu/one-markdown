@@ -12,7 +12,8 @@ import {
   type MathMacroConfig,
   type PdfExportResult
 } from "../export";
-import type { TypstInitializationState } from "../typst";
+import { createTypstRuntime, type TypstRuntime, type TypstInitializationState } from "../typst";
+import { findCompiler } from "../typst/compiler";
 import {
   deserializeWorkerError,
   serializeWorkerError,
@@ -80,6 +81,7 @@ export class ExportHost {
   readonly #idleTimeoutMs: number;
   readonly #pendingExports = new Map<number, PendingExport>();
   #worker: Worker | undefined;
+  #compiler?: TypstRuntime;
   #nextExportId = 1;
   #idleTimer: ReturnType<typeof setTimeout> | undefined;
   #queue: Promise<void> = Promise.resolve();
@@ -184,7 +186,7 @@ export class ExportHost {
     this.#pendingExports.clear();
     const worker = this.#worker;
     this.#worker = undefined;
-    await worker?.terminate();
+    await Promise.all([worker?.terminate(), this.#compiler?.dispose()]);
     this.#onTypstState?.("disposed");
   }
 
@@ -306,23 +308,34 @@ export class ExportHost {
     message: WorkerResourceRequest
   ): Promise<void> {
     try {
-      if (message.method === "readAsset") {
-        const data = await vscode.workspace.fs.readFile(
-          vscode.Uri.joinPath(
-            this.#context.extensionUri,
-            message.path
-          )
-        );
-        if (this.#worker !== worker) {
-          return;
+      if (message.method === "compilePdf") {
+        if (vscode.workspace.isTrusted === false) {
+          throw new Error("PDF compilation requires a trusted workspace.");
         }
-        const copy = new Uint8Array(data);
-        this.#postToWorker(worker, {
-          type: "resource-response",
-          id: message.id,
-          ok: true,
-          data: copy
-        }, copy.buffer);
+        const extension = vscode.extensions?.getExtension("myriad-dreamin.tinymist");
+        const compiler = await findCompiler(extension?.extensionPath);
+        if (this.#worker !== worker) return;
+        // Own the process here so retiring a worker also cancels its child and cleans up.
+        const runtime = this.#compiler = createTypstRuntime({
+          compiler,
+          readAsset: async file => vscode.workspace.fs.readFile(
+            vscode.Uri.joinPath(this.#context.extensionUri, file)
+          ),
+          onStateChange: state => {
+            if (this.#worker === worker && state !== "disposed") this.#onTypstState?.(state);
+          }
+        });
+        try {
+          const result = await runtime.compilePdf(message.source, message.options);
+          if (this.#worker !== worker) return;
+          const data = new Uint8Array(result.data);
+          this.#postToWorker(worker, {
+            type: "resource-response", id: message.id, ok: true, data
+          }, data.buffer);
+        } finally {
+          if (this.#compiler === runtime) this.#compiler = undefined;
+          await runtime.dispose();
+        }
         return;
       }
       const image = await this.#readImage(
@@ -408,6 +421,8 @@ export class ExportHost {
     }
     this.#clearIdleRelease();
     this.#worker = undefined;
+    void this.#compiler?.dispose();
+    this.#compiler = undefined;
     for (const [id, pending] of this.#pendingExports) {
       if (pending.worker !== worker) {
         continue;

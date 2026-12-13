@@ -14,8 +14,6 @@ one-markdown bundles the following runtime packages:
 - markdownlint 0.42.0 — MIT
 - yaml 2.9.1 — ISC
 - @vscode/web-editors 0.0.2-121 — MIT
-- @myriaddreamin/typst.ts 0.7.0 — Apache-2.0
-- @myriaddreamin/typst-ts-web-compiler 0.7.0 — Apache-2.0
 - mathjax-full 3.2.2 — Apache-2.0
 - tex2typst 0.6.2 — Apache-2.0
 - highlight.js 11.11.1 — BSD-3-Clause (see `assets/licenses/highlight-js-LICENSE.txt`)
@@ -35,7 +33,6 @@ repositories are:
 - https://github.com/DavidAnson/markdownlint
 - https://github.com/eemeli/yaml
 - https://github.com/microsoft/vscode-packages
-- https://github.com/Myriad-Dreamin/typst.ts
 - https://github.com/mathjax/MathJax
 - https://github.com/prettier/prettier
 - https://github.com/qwinsi/tex2typst
@@ -89,8 +86,8 @@ provided below:
 > TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 > THIS SOFTWARE.
 
-The Apache-2.0 license text used by the internal PDF compiler and tex2typst is
-included at `assets/typst/LICENSE-typst.ts.txt`. MathJax's license is included
+The Apache-2.0 license text used by tex2typst is
+included at `assets/licenses/tex2typst-LICENSE.txt`. MathJax's license is included
 at `assets/licenses/MathJax-LICENSE.txt`.
 
 The bundled font licenses are included at:

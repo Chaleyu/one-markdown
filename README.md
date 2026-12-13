@@ -14,7 +14,7 @@ Native VS Code Markdown enhancements for VS Code 1.147 and later:
   code-span, and East Asian width support.
 - markdownlint diagnostics with a conservative safe-fix command.
 - Accessible diagram zoom, reset, and refresh controls in both render surfaces.
-- Single-document and multi-chapter PDF using local system fonts for Chinese. Mermaid
+- Single-document and multi-chapter PDF with Tinymist or Typst CLI. Mermaid
   stays as source in PDF. Standalone HTML embeds diagrams and local images.
 - Local link repair, image organization, CSV and Excel-compatible TSV table
   conversion, equation references and WaveDrom templates.
@@ -449,23 +449,34 @@ Ordinary Preview paste remains unchanged. The extension does not patch private
 Editor DOM or inject a Typst renderer.
 
 A `typst` fence remains an ordinary code block in Preview, the native Markdown
-Editor, and PDF export. The PDF implementation uses Typst as a private
-typesetting compiler; users do not need to know that implementation detail.
+Editor, and PDF export.
 
-`mde.exportPdf` converts the current `TextDocument` snapshot and compiles an
-offline PDF using a bundled compiler, templates, MathJax for `$` formulas, and
+### PDF export and preview requirements
+
+PDF 导出、合并导出和预览需要受信任的工作区。优先使用扩展宿主上安装的
+Tinymist Typst，找不到其可执行文件时使用 PATH 中的 Typst CLI。两者均不可用时，
+提示可打开 Tinymist 扩展详情页或 Typst 安装说明。远程开发时请在远程环境安装。
+
+In a trusted workspace, PDF export, multi-chapter export and preview use
+[**Tinymist Typst**](https://marketplace.visualstudio.com/items?itemName=myriad-dreamin.tinymist)
+first. If its executable is unavailable, One Markdown searches the extension
+host PATH for the [Typst CLI](https://github.com/typst/typst#installation).
+If neither is found, the notification offers both installation options.
+Restart VS Code after changing PATH. Ordinary Markdown editing and Preview
+work without either compiler.
+
+Each compilation uses the current document snapshot, including unsaved edits.
+The generated Typst source, referenced assets, fonts and PDF are staged in a
+private temporary directory and removed after compilation, failure or cancellation.
+Preview opens the result without saving a PDF in your workspace.
+
+PDFs use MathJax for LaTeX formulas and
 bundled math and monospace fonts. Chinese text uses a system font on the
 extension host (including remote sessions). Supported options include Arial
 Unicode MS or Hiragino Sans GB on macOS, Microsoft YaHei or SimSun on Windows,
 and WenQuanYi or Noto Sans CJK at standard system paths on Linux. No font is
 downloaded. If no supported font is found, Chinese PDF export and preview
 report the paths checked. Font metrics and pagination may vary by host.
-
-Opening or editing ordinary Markdown does not initialize the PDF
-compiler. The first PDF export can take several seconds while the compiler,
-fonts, and any required math support initialize; later exports in the same
-extension process reuse that runtime until it idles out. The compiler runs as
-WebAssembly in a dedicated Node worker and uses CPU and memory while exporting.
 
 Optional heavy engines remain lazy: Mermaid/WaveDrom preview rendering, Typst
 conversion, Markdownlint analysis, formatting, and PDF work are loaded only by
@@ -674,7 +685,7 @@ markdownlint changes to document text, verifies non-empty edits and
 idempotency, checks project-config parsing and rule disabling, and validates
 the extension command/tab contracts. It also exercises strict Typst conversion,
 the source-only input tracker, multi-selection edit planning, and the bundled
-command manifest. The suite loads the bundled PDF compiler,
+command manifest. The suite requires the Typst CLI on PATH and a Chinese font,
 generates a real PDF, and checks content for tables, LaTeX formulas,
 diagrams, images, code, links, and footnotes.
 

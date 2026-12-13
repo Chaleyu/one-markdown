@@ -102,7 +102,7 @@ export interface MarkdownToTypstOptions {
   readonly source: MarkdownExportSource;
   readonly chapters?: readonly MarkdownExportSource[];
   readonly resources: ExportResourceProvider;
-  readonly typst: TypstRuntime;
+  readonly typst: Pick<TypstRuntime, "compilePdf">;
   readonly paper?: Partial<ExportPaperTheme>;
   readonly limits?: ExportLimits;
   readonly diagramRenderer?: ExportDiagramRenderer;

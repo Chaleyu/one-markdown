@@ -34,6 +34,12 @@ jobs:
         run: npm install --global "$(node -p 'require("./package.json").packageManager')"
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
+      - uses: typst-community/setup-typst@0215a551fa8714b290af7956b9973d010f1a5187 # v4.2.0
+        with:
+          typst-version: v0.14.2
+      - name: Install Chinese PDF test fonts
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y fonts-wqy-zenhei
       - run: pnpm test
       - run: node --test test/compat/contract.test.mjs test/large-document/fixture.test.mjs
       - run: node scripts/verify-windows-links.mjs

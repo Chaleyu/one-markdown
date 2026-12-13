@@ -1,6 +1,6 @@
 {
   "description": "Offline Markdown editing, diagrams, linting, and PDF export for VS Code.",
-  "trust": "Markdown commands, Preview, diagnostics, and Typst formula conversion remain available. Code-block editors continue to follow VS Code's workspace trust restrictions.",
+  "trust": "Markdown commands, Preview, diagnostics, and Typst formula conversion remain available. Code-block editors continue to follow VS Code's workspace trust restrictions. PDF export and PDF preview require workspace trust.",
   "command.exportBook": "Export Multiple Markdown Files as PDF",
   "command.equations.reference": "Insert Equation Reference",
   "command.equations.number": "Number Display Equations",

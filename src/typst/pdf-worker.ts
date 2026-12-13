@@ -5,7 +5,6 @@ import type {
   ExportImageRequest,
   ExportImageResource
 } from "../export/types";
-import { createTypstRuntime, type TypstRuntime } from "./runtime";
 import {
   deserializeWorkerError,
   serializeWorkerError,
@@ -25,7 +24,6 @@ const pendingResources = new Map<
   (response: HostResourceResponse) => void
 >();
 let nextResourceId = 1;
-let runtime: TypstRuntime | undefined;
 let queue = Promise.resolve();
 
 port.on("message", (message: HostToWorkerMessage) => {
@@ -52,7 +50,15 @@ async function compile(request: WorkerExportRequest): Promise<void> {
       resources: {
         readImage: image => readImage(image)
       },
-      typst: getRuntime(),
+      typst: {
+        async compilePdf(source, options) {
+          const response = await requestResource({
+            type: "resource-request", id: 0, method: "compilePdf", source, options
+          });
+          if (!response.ok) throw deserializeWorkerError(response.error);
+          return { data: response.data, diagnostics: [] };
+        }
+      },
       paper: request.paper,
       mathMacros: request.mathMacros
     });
@@ -83,32 +89,6 @@ async function compile(request: WorkerExportRequest): Promise<void> {
       error: serializeWorkerError(error)
     });
   }
-}
-
-function getRuntime(): TypstRuntime {
-  runtime ??= createTypstRuntime({
-    readAsset: path => readAsset(path),
-    onStateChange: state => {
-      port.postMessage({
-        type: "state",
-        state
-      });
-    }
-  });
-  return runtime;
-}
-
-async function readAsset(path: string): Promise<Uint8Array> {
-  const response = await requestResource({
-    type: "resource-request",
-    id: 0,
-    method: "readAsset",
-    path
-  });
-  if (!response.ok) {
-    throw deserializeWorkerError(response.error);
-  }
-  return response.data;
 }
 
 async function readImage(
