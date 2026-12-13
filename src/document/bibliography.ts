@@ -1,8 +1,9 @@
 import {proseTokens} from "./writing-tools";
 // Decode data only. Never expand arbitrary TeX commands or run a style file.
+const accents:Record<string,string>={"'":"\u0301","\"":"\u0308","\x60":"\u0300","^":"\u0302","~":"\u0303","=":"\u0304",".":"\u0307",c:"\u0327",v:"\u030c",u:"\u0306",H:"\u030b",r:"\u030a",k:"\u0328"};
+const chars:Record<string,string>={ss:"ß",ae:"æ",AE:"Æ",oe:"œ",OE:"Œ",o:"ø",O:"Ø",aa:"å",AA:"Å",l:"ł",L:"Ł",LaTeX:"LaTeX",TeX:"TeX",textendash:"–",textemdash:"—"};
 function displayText(value:string){
-  const accents:Record<string,string>={"'":"\u0301","\"":"\u0308","\x60":"\u0300","^":"\u0302","~":"\u0303","=":"\u0304",".":"\u0307",c:"\u0327",v:"\u030c",u:"\u0306",H:"\u030b",r:"\u030a",k:"\u0328"};
-  const chars:Record<string,string>={ss:"ß",ae:"æ",AE:"Æ",oe:"œ",OE:"Œ",o:"ø",O:"Ø",aa:"å",AA:"Å",l:"ł",L:"Ł",LaTeX:"LaTeX",TeX:"TeX",textendash:"–",textemdash:"—"};
+  if (!/[\\{}~]/.test(value)) return value.replace(/\s+/g, " ").trim();
   return value.replace(/\\(["'~^=.\x60]|[cvuHrk](?![A-Za-z]))\s*\{?(\\[ij]|[a-zA-Z])\}?/g,
     (_,mark:string,c:string)=>(c.replace("\\","")+accents[mark]).normalize("NFC"))
     .replace(/\\([a-zA-Z]+)(?:\{\})?/g,(s,k:string)=>Object.hasOwn(chars,k)?chars[k]!:s)
@@ -11,15 +12,16 @@ function displayText(value:string){
 }
 const canonicalKeys=new WeakMap<Map<string,string>,Map<string,string>>();
 const citationGroup=/\[(-?@[\p{L}\p{M}\p{N}_:./+!?&-]+(?:,[^;\[\]\r\n]*)?(?:\s*;\s*-?@[\p{L}\p{M}\p{N}_:./+!?&-]+(?:,[^;\[\]\r\n]*)?)*)\]/gu;
+const months = "January February March April May June July August September October November December".split(" ");
+const builtins = months.map(month => [month.slice(0, 3).toLowerCase(), month] as const);
+
 export function bibEntries(input:string|string[]){
   const files=typeof input==="string"?[input]:input;
   if(files.length>8||files.some(s=>Buffer.byteLength(s)>1048576))throw Error("BibTeX limit 8 files, 1 MiB each");
   const records=new Map<string,Map<string,string>>();
-  const types=new Map<string,string>();
+  const shared = new Set<string>();
   const entries=new Map<string,string>();
-  const strings=new Map<string,string>();
-  for(const [i,key] of "jan feb mar apr may jun jul aug sep oct nov dec".split(" ").entries())
-    strings.set(key,"January February March April May June July August September October November December".split(" ")[i]!);
+  const strings = new Map<string, string>(builtins);
   let budget=4194304,output=4194304;
   for(const text of files)parseFile(text);
   function parseFile(text:string){
@@ -40,7 +42,8 @@ export function bibEntries(input:string|string[]){
     }
     function expect(c:string){
       space();
-      if(text[i++]!==c)throw Error("Expected "+c+" at "+i);
+      if (text[i] !== c) throw Error("Expected " + c + " at " + i);
+      i++;
     }
     function group(open:string,close:string){
       const start=++i;
@@ -65,7 +68,10 @@ export function bibEntries(input:string|string[]){
         const c=text[i];
         let part:string;
         if(c==="{"||c==='"')part=group(c,c==="{"?"}":c);
-        else{const name=word();part=strings.get(name.toLowerCase())??name;}
+        else {
+          const name = word();
+          part = /^\d+$/.test(name) ? name : strings.get(name.toLowerCase()) ?? name;
+        }
         if((budget-=part.length)<0)throw Error("BibTeX expansion limit");
         result+=part;
         space();
@@ -83,7 +89,11 @@ export function bibEntries(input:string|string[]){
       space();
       const open=text[i];
       if(open!=="{"&&open!=="("){
-        if(type==="comment"){space();continue;}
+        if (type === "comment") {
+          const end = text.indexOf("\n", at);
+          i = end < 0 ? text.length : end + 1;
+          continue;
+        }
         if(at>0&&!/\s/.test(text[at-1]!))continue;
         throw Error("Invalid BibTeX entry at "+i);
       }
@@ -96,7 +106,7 @@ export function bibEntries(input:string|string[]){
         if(text[i]===",")i++;
         expect(close);continue;
       }
-      types.set(key,type);
+      if (type === "xdata") shared.add(key);
       if(records.has(key))throw Error("Duplicate citation "+key);
       space();
       if(text[i]===close){records.set(key,new Map());i++;continue;}
@@ -124,7 +134,7 @@ export function bibEntries(input:string|string[]){
   }
   const summaries=new Map<string,Map<string,string>>();
   const active=new Set<string>();
-  const inherited=["author","title","year","editor","date","organization","institution","booktitle","journaltitle","subtitle","shorttitle","doi","url"];
+  const inherited=["author","title","year","editor","date","organization","institution","booktitle","journaltitle","shorttitle","doi","url"];
   function resolve(key:string):Map<string,string>{
     key=aliases.get(key)??key;
     const cached=summaries.get(key);
@@ -133,12 +143,8 @@ export function bibEntries(input:string|string[]){
     const fields=records.get(key);
     if(!fields)throw Error("Unknown bibliography parent "+key);
     active.add(key);
-    const result=new Map<string,string>();
-    const parent=fields.get("crossref")?.trim();
-    if(parent){
-      const defaults=resolve(parent);
-      for(const [k,v] of defaults)result.set(k,v);
-    }
+    const parent = fields.get("crossref")?.trim();
+    const result = new Map<string, string>(parent ? resolve(parent) : undefined);
     for(const name of list(fields.get("xdata"))){
       for(const [k,v] of resolve(name))result.set(k,v);
     }
@@ -152,7 +158,7 @@ export function bibEntries(input:string|string[]){
   }
   for(const [key,fields] of records){
     const summary=resolve(key);
-    if(types.get(key)==="xdata")continue;
+    if (shared.has(key)) continue;
     const raw=[summary.get("author")??summary.get("editor")??summary.get("organization")??summary.get("institution"),
       summary.get("title")??summary.get("shorttitle")??summary.get("booktitle")??summary.get("journaltitle"),
       summary.get("year")??summary.get("date")].filter((v):v is string=>!!v);
@@ -171,18 +177,23 @@ export function bibEntries(input:string|string[]){
   return entries;
 }
 export function citedKeys(source:string){
+  if (!source.includes("@")) return [];
   const keys=new Set<string>();
   let literal=0;
   for(const token of proseTokens(source.replace(/(\\+)\[/g,(all,slashes)=>slashes.length%2?" ":all))){
     if(token.type!=="inline")continue;
     for(const t of token.children??[]){
       if(t.type==="html_inline"){
-        if(/^<(?:code|pre|kbd|samp)\b/i.test(t.content))literal++;
-        if(/^<\/(?:code|pre|kbd|samp)>/i.test(t.content))literal=Math.max(0,literal-1);
+        if (/^<(?:code|pre|kbd|samp)(?=[\s>])/i.test(t.content) && !t.content.endsWith("/>")) literal++;
+        if(/^<\/(?:code|pre|kbd|samp)\s*>/i.test(t.content))literal=Math.max(0,literal-1);
       }
       if(literal||t.type!=="text")continue;
       for(const m of t.content.matchAll(citationGroup)){
-        for(const item of m[1]!.split(/\s*;\s*/))keys.add(item.split(",",1)[0]!.replace(/^-?@/,""));
+        for (const item of m[1]!.split(";")) {
+          const comma = item.indexOf(",");
+          const name = (comma < 0 ? item : item.slice(0, comma)).trim();
+          keys.add(name.slice(name.startsWith("-") ? 2 : 1));
+        }
       }
     }
   }
@@ -190,8 +201,12 @@ export function citedKeys(source:string){
 }
 export function references(source:string|string[],entries:Map<string,string>){
   const aliases=canonicalKeys.get(entries);
-  const keys=[...new Set((Array.isArray(source)?source:[source]).flatMap(citedKeys).map(key=>aliases?.get(key)??key))];
-  if(!keys.length)throw Error("No [@key] citations");
+  const unique = new Set<string>();
+  for (const chapter of typeof source === "string" ? [source] : source) {
+    for (const key of citedKeys(chapter)) unique.add(aliases?.get(key) ?? key);
+  }
+  if (!unique.size) throw Error("No [@key] citations");
+  const keys = [...unique];
   return keys.map(key=>{
     const value=entries.get(key);
     if(!value)throw Error("Unknown citation "+key);
@@ -210,5 +225,11 @@ export function missingCitations(source:string,keys:Set<string>){
       const tag=prefix+sites.size,start=offset+pos+sep.length+mark.length;
       sites.set(tag,{key,start,end:start+key.length});return sep+mark+tag;
     }));
-  return [...citedKeys(masked)].flatMap(tag=>sites.has(tag)?[sites.get(tag)!]:[]);
+  if (!sites.size) return [];
+  const missing = [];
+  for (const tag of citedKeys(masked)) {
+    const site = sites.get(tag);
+    if (site) missing.push(site);
+  }
+  return missing;
 }

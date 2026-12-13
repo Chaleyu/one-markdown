@@ -922,3 +922,23 @@ test("Latin-only text keeps terminology and physical-unit hints without touching
   const edits = proseHints(text, ["Old=New"]).map(h => ({ ...h, newText: h.replacement }));
   assert.equal(applyReplacementEdits(text, edits), "New 1.2 V [Old 5V](https://a.org)");
 });
+
+test("citation masking respects HTML element boundaries", () => {
+  assert.deepEqual(citedKeys("x <code /> [@a] <code>[@hidden]</code > [@b] <code-sample>[@c]</code-sample>"), ["a", "b", "c"]);
+});
+
+test("unbraced BibTeX comments cannot introduce entries on their line", () => {
+  const db = bibEntries("@comment ignore @book{fake,title={wrong}}\r\n@book{real,title={Right}}");
+  assert.deepEqual([...db], [["real", "Right"]]);
+});
+
+test("month overrides stay local to one bibliography", () => {
+  assert.equal(bibEntries('@string{jan="一月"} @book{x,title=JAN}').get("x"), "一月");
+  assert.equal(bibEntries("@book{x,title=Jan}").get("x"), "January");
+});
+
+test("grouped locators keep exact missing-key spans after Unicode text", () => {
+  const source = "😀 [@a, 23  ;   -@例, p. 9; @b]";
+  assert.deepEqual(citedKeys(source), ["a", "例", "b"]);
+  assert.deepEqual(missingCitations(source, new Set(["a"])).map(m => source.slice(m.start, m.end)), ["例", "b"]);
+});
