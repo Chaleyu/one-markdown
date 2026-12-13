@@ -888,3 +888,37 @@ test("escaped and inline-code anchors do not compete with HTML anchors", () => {
   assert.equal(result.has("real"), true);
   assert.deepEqual(result.duplicates, []);
 });
+
+test("terminology uses the first valid literal pair and ignores malformed entries", () => {
+  const result = proseHints("Old old", ["Old=A=B", "Old=First", "Old=Second"]);
+  assert.deepEqual(result, [{ start: 0, end: 3, replacement: "First", kind: "term" }]);
+});
+
+test("saturated terminology hints stay sorted by UTF-16 source position", () => {
+  const text = "a ".repeat(200) + "b ".repeat(200);
+  const hints = proseHints(text, ["b=Y", "a=X"]);
+  assert.equal(hints.length, 300);
+  assert.ok(hints.every((hint, i) => !i || hints[i-1]!.end <= hint.start));
+});
+
+test("a replacement starting outside a URL cannot consume its scheme", () => {
+  assert.deepEqual(proseHints("see https://host/path", ["see https=visit"]), []);
+});
+
+test("writing hints respect inline HTML code and keyboard samples", () => {
+  const source = "正文API <code>代码ABC <kbd>按键X</kbd></code> 尾部USB";
+  const edits = proseHints(source, []).map(h => ({ ...h, newText: h.replacement }));
+  assert.equal(applyReplacementEdits(source, edits), "正文 API <code>代码ABC <kbd>按键X</kbd></code> 尾部 USB");
+});
+
+test("term replacement excludes internal spacing edits and preserves adjacent prose", () => {
+  const text = "旧API，新USB";
+  const edits = proseHints(text, ["旧API=New API"]).map(h => ({ ...h, newText: h.replacement }));
+  assert.equal(applyReplacementEdits(text, edits), "New API，新 USB");
+});
+
+test("Latin-only text keeps terminology and physical-unit hints without touching links", () => {
+  const text = "Old 1.2V [Old 5V](https://a.org)";
+  const edits = proseHints(text, ["Old=New"]).map(h => ({ ...h, newText: h.replacement }));
+  assert.equal(applyReplacementEdits(text, edits), "New 1.2 V [Old 5V](https://a.org)");
+});
