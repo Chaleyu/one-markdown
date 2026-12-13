@@ -7,6 +7,7 @@ exports.run=async()=>{
  const root=vscode.workspace.workspaceFolders[0].uri;
  const url=name=>vscode.Uri.joinPath(root,name);
  assert.equal(root.scheme,"file");
+ assert.ok(vscode.workspace.isTrusted,"Trusted disposable workspace required");
  assert.deepEqual(fs.readdirSync(root.fsPath),[],"This test requires a disposable empty workspace");
  const config=vscode.workspace.getConfiguration("oneMarkdown",root);
  await config.update("technicalDiagnostics",true,vscode.ConfigurationTarget.Workspace);
@@ -33,5 +34,11 @@ exports.run=async()=>{
    assert.ok(fix,JSON.stringify([line,actions.map(a=>a.title),vscode.languages.getDiagnostics(doc.uri).map(d=>d.message)]));
    assert.ok(await vscode.workspace.applyEdit(fix.edit));
    assert.ok(doc.lineAt(line).text.includes(expected),doc.lineAt(line).text);
+ }
+ if(process.env.ONE_MARKDOWN_WRITING_RESULT){
+   fs.writeFileSync(process.env.ONE_MARKDOWN_WRITING_RESULT,JSON.stringify({
+     vscodeVersion:vscode.version,extensionVersion:ext.packageJSON.version,
+     repairs:["citation with locator and alias","missing image","short table row"],success:true
+   }),{flag:"wx"});
  }
 };

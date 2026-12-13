@@ -1,7 +1,7 @@
 name: Windows desktop acceptance
 on:
   push:
-    branches: [verify/v0-9-2-windows]
+    branches: [verify/v0-9-2-windows, verify/v0-9-3-windows]
     paths-ignore: ['docs/**']
   workflow_dispatch:
 permissions:
@@ -21,6 +21,9 @@ jobs:
         run: npm install --global "$(node -p 'require("./package.json").packageManager')"
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
+      - uses: typst-community/setup-typst@0215a551fa8714b290af7956b9973d010f1a5187
+        with:
+          typst-version: v0.14.2
       - run: pnpm package
       - run: node scripts/verify-windows-links.mjs
       - name: Install VSIX and run the writing suite in VS Code
@@ -32,3 +35,7 @@ jobs:
           Expand-Archive "$env:RUNNER_TEMP/code.zip" $env:VSCODE_ROOT
           & "$env:VSCODE_ROOT/bin/code.cmd" --version
           node scripts/verify-writing-host.mjs
+          if ($LASTEXITCODE -ne 0) { throw "Writing suite failed" }
+          node scripts/verify-writing-host.mjs --publication-repairs
+      - run: pnpm test
+      - run: node --test test/compat/contract.test.mjs test/large-document/fixture.test.mjs

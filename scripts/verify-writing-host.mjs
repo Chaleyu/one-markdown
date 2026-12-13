@@ -55,11 +55,12 @@ const harnessPath = path.join(
   "writing",
   "harness"
 );
+const repairs = process.argv.includes("--publication-repairs");
 const suitePath = path.join(
   projectDirectory,
   "test",
   "writing",
-  "vscode-suite.cjs"
+  repairs ? "publication-repairs.cjs" : "vscode-suite.cjs"
 );
 
 for (const directory of [
@@ -76,7 +77,7 @@ for (const [entry,outfile] of [
   buildSync({absWorkingDir:projectDirectory,entryPoints:[entry],outfile,
     bundle:true,platform:"node",format:"cjs",target:"node22",external:["vscode"]});
 }
-await writeFile(
+if (!repairs) await writeFile(
   path.join(workspacePath, ".vscode", "settings.json"),
   "{}\n",
   "utf8"
@@ -126,6 +127,7 @@ if (install.status !== 0) {
 const args = [
   `--extensionDevelopmentPath=${harnessPath}`,
   `--extensionTestsPath=${suitePath}`,
+  ...(repairs ? ["--disable-workspace-trust"] : []),
   `--user-data-dir=${userDataPath}`,
   `--extensions-dir=${extensionsPath}`,
   "--disable-updates",
@@ -155,7 +157,13 @@ const child = await runProcess(
   },
   120_000
 );
+if (!await fileExists(resultPath)) {
+  throw new Error(`VS Code did not produce a test report (exit ${child.status}).\n${child.stdout}\n${child.stderr}`);
+}
 const result = JSON.parse(await readFile(resultPath, "utf8"));
+if (repairs && result.extensionVersion !== manifest.version) {
+  throw new Error("Unexpected extension version " + result.extensionVersion);
+}
 const report = {
   runDirectory,
   userDataPath,
@@ -170,7 +178,7 @@ await mkdir(path.join(projectDirectory, ".acceptance", "writing-host"), {
   recursive: true
 });
 await writeFile(
-  path.join(projectDirectory, ".acceptance", "writing-host", "latest.json"),
+  path.join(projectDirectory, ".acceptance", "writing-host", repairs ? "latest-repairs.json" : "latest.json"),
   `${JSON.stringify(report, null, 2)}\n`,
   "utf8"
 );
