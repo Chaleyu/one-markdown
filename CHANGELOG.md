@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.7.0 - 2026-12-13
+
+- Group book publishing and settings, sort visible rows by multiple keys and bound PDF match caching.
+
 ## 0.6.10 - 2026-12-13
 
 - Virtualize large table bodies, track dirty cells incrementally and cache 5000 files within the byte budget.

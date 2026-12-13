@@ -52,6 +52,11 @@ const acquireVsCodeApi=()=>({postMessage(m){
       cells()[0].focus();cells()[0].dispatchEvent(new KeyboardEvent("keydown",{key:"ArrowDown"}));
       if(document.activeElement!==cells()[4])throw Error("keyboard");
       columns[0].value="";columns[0].dispatchEvent(new Event("input"));
+      const keys=document.querySelector("nav input");
+      keys.value="1,-2";
+      [...document.querySelectorAll("button")].find(b=>b.textContent==="多列排序").click();
+      if(cells()[2].value!=="u")throw Error("column sort");
+      document.querySelectorAll("button")[1].click();
       const transpose=[...document.querySelectorAll("button")].find(b=>b.textContent.includes("转置"));
       transpose.click();
       if(document.querySelectorAll("td input")[1].value!=="x")throw Error("transpose");

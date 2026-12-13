@@ -28,7 +28,8 @@ window.addEventListener("message",async ({data:{pdf,zh,headings=[]}})=>{
   let last="";
   const hits=new Map();
   async function matches(page,term){
-    if(hits.has(page.pageNumber))return hits.get(page.pageNumber);
+    const key=term+"#"+page.pageNumber;
+    if(hits.has(key))return hits.get(key);
     const items=(await page.getTextContent()).items.filter(item=>item.str);
     const text=items.map(i=>i.str).join("").toLowerCase();
     const ranges=[];
@@ -43,7 +44,8 @@ window.addEventListener("message",async ({data:{pdf,zh,headings=[]}})=>{
       offset=end;
     }
     const result={count,ranges};
-    hits.set(page.pageNumber,result);
+    if(hits.size>=32)hits.delete(hits.keys().next().value);
+    hits.set(key,result);
     return result;
   }
   async function highlight(page,viewport,c){
@@ -126,7 +128,7 @@ window.addEventListener("message",async ({data:{pdf,zh,headings=[]}})=>{
     prev.disabled=number<=1;next.disabled=number>=doc.numPages;
     const active=index??entries.findLastIndex(item=>item.page<=number);
     chapters.selectedIndex=active+1;source.disabled=active<0;
-    status.textContent=number+" / "+doc.numPages+(last&&hits.has(number)?" · "+hits.get(number).count+(zh?" 处":" matches"):"");
+    status.textContent=number+" / "+doc.numPages+(last&&hits.has(last+"#"+number)?" · "+hits.get(last+"#"+number).count+(zh?" 处":" matches"):"");
   }
   function stream(base){
     const id=++generation;

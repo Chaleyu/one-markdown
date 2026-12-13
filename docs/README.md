@@ -2,6 +2,7 @@
 
 ## Product and progress
 
+- [One Markdown 0.7.0 使用与验收记录](acceptance/release-0.7.0.md)
 - [One Markdown 0.6.0 使用与验收记录](acceptance/release-0.6.0.md)
 - [One Markdown 0.5.0 使用与验收记录](acceptance/release-0.5.0.md)
 - [One Markdown 0.4.0 使用与验收记录](acceptance/release-0.4.0.md)

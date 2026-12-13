@@ -20,6 +20,7 @@ export async function showActions(context: vscode.ExtensionContext) {
   const groups: [string,RegExp][] = [
     [vscode.l10n.t("Technical publishing"),/^mde\.writing\.(numberAll|report|crossReference|captions|chapters)$/],
     [vscode.l10n.t("Writing and review"), /^mde\.(writing|tasks|lint|fix)/],
+    [vscode.env.language==="zh-cn"?"书稿与出版":"Book publishing",/^mde\.(workspace\.bookTools|exportBook|exportSource|exportCompiler)$/],
     [vscode.l10n.t("Headings and workspace"), /^mde\.(heading|section|workspace|links|toc)/],
     [vscode.l10n.t("Tables"), /^mde\.(table|formatTable)/],
     [vscode.l10n.t("Image resources"), /^mde\.(images|insertImage)/],
@@ -46,9 +47,10 @@ export async function showActions(context: vscode.ExtensionContext) {
     if (choices.length) items.push({kind:vscode.QuickPickItemKind.Separator,label},...choices);
   }
   items.push({kind:vscode.QuickPickItemKind.Separator,label:vscode.l10n.t("Extension settings")});
-  for (const query of ["", "oneMarkdown.images", "oneMarkdown.terms", "oneMarkdown.chineseHints", "mde.export", "mde.table.persistDrafts", "oneMarkdown.pinnedActions"]) {
+  for (const query of ["", "oneMarkdown.book.chapters","oneMarkdown.images", "oneMarkdown.terms", "oneMarkdown.chineseHints", "mde.export", "mde.table.persistDrafts", "oneMarkdown.pinnedActions"]) {
     items.push({label:"$(settings-gear) " + (query || vscode.l10n.t("Extension settings")),query});
   }
+  items.push({label:"$(settings-gear) markdown.math.macros",query:"markdown.math.macros"});
   const item = await vscode.window.showQuickPick(items,{title:"One Markdown",matchOnDescription:true,
     placeHolder:vscode.l10n.t("Find an action by name or command ID")});
   if (!item || activeSourceEditor() !== editor) return;
@@ -57,5 +59,5 @@ export async function showActions(context: vscode.ExtensionContext) {
     await context.workspaceState.update(recentKey,[item.id,...recent.filter(id=>id!==item.id)].slice(0,5));
   }
   else if (item.query !== undefined) await vscode.commands.executeCommand("workbench.action.openSettings",
-    "@ext:" + context.extension.id + " " + item.query);
+    item.query==="markdown.math.macros"?"@id:markdown.math.macros":"@ext:" + context.extension.id + " " + item.query);
 }

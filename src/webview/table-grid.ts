@@ -57,13 +57,35 @@ window.addEventListener("message",({data})=>{
     const col=anchor[1]!;
     const compare=new Intl.Collator(undefined,{numeric:true});
     save();
-    values.splice(1,values.length-1,...values.slice(1).sort((a,b)=>sign*compare.compare(a[col]!,b[col]!)));
+    const ids=values.map((_,i)=>i).filter(i=>i&&visible(i));
+    const sorted=ids.map(i=>values[i]!).sort((a,b)=>sign*compare.compare(a[col]!,b[col]!));
+    ids.forEach((id,i)=>values[id]=sorted[i]!);
     draw();
   });
   button(zh?"填充序号":"Fill series",()=>{
     let n=1;save();
     selected((r,c)=>{if(r>0)values[r]![c]=String(n++);});
     draw();
+  });
+  const sortKeys=document.createElement("input");
+  sortKeys.placeholder=zh?"排序列，如 1,-3":"Sort keys, e.g. 1,-3";
+  sortKeys.maxLength=256;nav.append(sortKeys);
+  button(zh?"多列排序":"Sort columns",()=>{
+    const keys=sortKeys.value.split(",").map(Number);
+    if(keys.some(n=>!Number.isInteger(n)||!n||Math.abs(n)>order.length)){
+      error.textContent=zh?"输入列号，负号表示降序":"Enter column numbers, negative for descending";return;
+    }
+    const compare=new Intl.Collator(undefined,{numeric:true});
+    const ids=values.map((_,i)=>i).filter(i=>i&&visible(i));
+    const sorted=ids.map(i=>values[i]!).sort((a,b)=>{
+      for(const key of keys){
+        const col=Math.abs(key)-1;
+        const diff=compare.compare(a[col]!,b[col]!);
+        if(diff)return Math.sign(key)*diff;
+      }
+      return 0;
+    });
+    save();ids.forEach((id,i)=>values[id]=sorted[i]!);draw();
   });
   button(zh?"转置（重置对齐）":"Transpose (reset alignment)",()=>{
     if(values.length>64||values.length<2){error.textContent=zh?"需要 2–64 行":"Requires 2–64 rows";return;}
@@ -110,7 +132,7 @@ window.addEventListener("message",({data})=>{
       save();
       function swap<T>(items:T[]){[items[n],items[to]]=[items[to]!,items[n]!];}
       if(axis==="row")swap(values);
-      else{swap(order);values.forEach(swap);}
+      else{filters.clear();swap(order);values.forEach(swap);}
       draw();
       if(axis==="row")hydrate(to);
       (axis==="row"?table.rows[to+1]?.cells[0]:table.rows[0]?.cells[to+1])?.focus();
@@ -125,7 +147,7 @@ window.addEventListener("message",({data})=>{
       const from=drag.n;
       function move<T>(a:T[]){a.splice(n,0,a.splice(from,1)[0]!);}
       if(axis==="row")move(values);
-      else {move(order);values.forEach(move);}
+      else {filters.clear();move(order);values.forEach(move);}
       drag=undefined;draw();
     };
   }
@@ -142,7 +164,7 @@ window.addEventListener("message",({data})=>{
   button(zh?"冻结首列":"Freeze first column",()=>table.classList.toggle("freeze"));
   new ResizeObserver(()=>table.style.setProperty("--top",nav.offsetHeight+"px")).observe(nav);
   function filterRows(){values.forEach((_,r)=>table.rows[r+1]!.hidden=!visible(r));}
-  filter.oninput=filterRows;
+  filter.oninput=()=>{filterRows();highlight();};
   document.oncopy=e=>{
     if(anchor===end || !table.contains(document.activeElement) || !e.clipboardData)return;
     const rows:string[][]=[];

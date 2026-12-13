@@ -4,6 +4,10 @@ Updated: 2026-12-13 (Asia/Shanghai)
 
 See [0.1.0 verification](acceptance/release-0.1.0.md) for the offline Linux host results, macOS focus issue and remaining desktop checks.
 
+## 0.7.0 verification
+
+The local VSIX passed both Linux arm64 writing suites and isolated macOS preview and localization checks. The extended fixture with explicit breaks rendered 586 pages. See the [0.7.0 guide](acceptance/release-0.7.0.md) for coverage and limitations.
+
 ## 0.6.0 verification
 
 The final local package passed the Linux arm64 1.147.0 and 1.150.0 offline writing suites, isolated macOS preview checks with Tinymist and Typst CLI, and an extended 229-page PDF check. See the [0.6.0 guide](acceptance/release-0.6.0.md) for limits and coverage.
@@ -138,6 +142,8 @@ checks 100 repeated images interleaved with literal examples and preserved
 titles. It also checks that the 101st image triggers the existing input limit.
 
 ## Local package evidence
+
+- **0.7.0** · One Markdown (`chale.one-markdown`) · 1053 tests and 12 supplementary checks passed · SHA-256 `8d24d6942dcdbd26fa9651e7ccaa991dd4fc49998d05311abefcd9643351e85f`
 
 - **0.6.0** · One Markdown (`chale.one-markdown`) · 1040 tests and 12 supplementary checks passed · SHA-256 `296c3130501cd92475ec76152b1764c372a4f5deb2434e418006c7a19d0f74b4`
 
@@ -276,7 +282,7 @@ same selection. This covers the source editor only.
 
 ## Current baseline
 
-The current version is **0.6.10**, targeting **VS Code 1.147** and later.
+The current version is **0.7.0**, targeting **VS Code 1.147** and later.
 The project keeps `@types/vscode` **1.146.0** as a conservative API check.
 The registry skipped 1.147 through 1.149. The 1.150 types can expose newer
 APIs that are unavailable on the minimum host.

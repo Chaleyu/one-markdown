@@ -11,7 +11,8 @@ const chrome = process.env.CHROME_PATH ?? (process.platform === "darwin"
 const root = await mkdtemp(path.join(os.tmpdir(), "one-wave-"));
 try {
   for (const initial of [{signal:[["bus",{name:"clk",wave:"0..."}]]},
-    {reg:[{name:"data",bits:3},{name:"reserved",bits:5}],config:{bits:8}}]) {
+    {reg:[{name:"data",bits:3},{name:"reserved",bits:5}],config:{bits:8}},
+    {signal:Array.from({length:100},(_,i)=>({name:"S"+i,wave:"0"+".".repeat(999)}))}]) {
     const page = path.join(root, "form.html");
     await writeFile(page, `<img><main></main><output></output><button id="add"></button>
 <button id="apply"></button><p id="note"></p><pre></pre>
@@ -21,7 +22,14 @@ const acquireVsCodeApi = () => ({postMessage(m) {
   if (m.type === "ready") {
     window.postMessage({initial,zh:true},"*");
     setTimeout(() => {
-      if (initial.signal) {
+      if(initial.signal?.length===100){
+        if(document.querySelectorAll("aside button").length!==24*64)return;
+        for(let i=0;i<4;i++)document.querySelector("#downRows").click();
+        for(let i=0;i<15;i++)document.querySelector("#next").click();
+        const cells=document.querySelectorAll("aside button");
+        if(cells.length!==4*40)return;
+        cells[cells.length-1].click();
+      }else if (initial.signal) {
         const cells = document.querySelectorAll("aside button");
         cells[0].dispatchEvent(new PointerEvent("pointerdown",{button:0}));
         cells[2].dispatchEvent(new PointerEvent("pointerenter",{buttons:1}));
@@ -52,17 +60,21 @@ const acquireVsCodeApi = () => ({postMessage(m) {
     }, 250);
   } else {
     const result = JSON.parse(m.text);
+    if(result.signal?.length===100){
+      if(result.signal[99].wave.at(-1)==="x"&&result.signal[98].wave.at(-1)===".")document.title="pass";
+      return;
+    }
     const ok = result.signal ? result.signal[0][1].wave === "111." :
       result.reg.map(row => row.bits).join(",") === "4,4";
     if (ok && document.querySelector("img").naturalWidth) document.title = "pass";
   }
 }});
-</script><script src="${pathToFileURL(path.resolve("out/wave-form.js")).href}"></script>`);
+</script><script src="${pathToFileURL(path.resolve(process.argv[2]??"out/wave-form.js")).href}"></script>`);
     const dom = execFileSync(chrome, ["--headless", "--no-first-run", "--disable-background-networking",
       "--host-resolver-rules=MAP * ~NOTFOUND", "--user-data-dir=" + path.join(root,"profile"),
       "--virtual-time-budget=3500", "--dump-dom", pathToFileURL(page).href],
     { encoding: "utf8", timeout: 30000, maxBuffer: 8 * 1024 * 1024 });
-    assert.ok(dom.includes("<title>pass</title>"), "Wave form failed: " + JSON.stringify(initial));
+    assert.ok(dom.includes("<title>pass</title>"), "Wave form failed: " + JSON.stringify(initial).slice(0,150));
   }
-  console.log("Waveform grid and register boundary passed");
+  console.log("Waveform grid, 100 × 1000 last cell and register boundary passed");
 } finally { await rm(root, {recursive:true,force:true,maxRetries:4}); }

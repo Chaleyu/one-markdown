@@ -115,7 +115,10 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
     high.type=phase.type="number";high.value=phase.value="0";high.min="0";phase.step="any";
     high.title=zh?"高电平长度，0 为标准时钟":"High ticks, 0 for standard clock";
     phase.title=zh?"相位":"Phase";
-    toolbar.append(unit,cycles,period,high,phase);
+    for(const field of [cycles,period,high,phase]){
+      const caption=document.createElement("label");caption.append(field.title+" ",field);toolbar.append(caption);
+    }
+    toolbar.append(unit);
     const protocol=document.createElement("select");
     for(const p of ["SPI","I2C","UART","AXI","APB"])protocol.add(new Option(p,p));
     toolbar.append(protocol);
