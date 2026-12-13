@@ -34,15 +34,17 @@ See [CHANGELOG.md](CHANGELOG.md) for the complete release history.
 
 Run these commands from the Command Palette in a Markdown source editor. They operate locally on demand.
 
-- **0.1.9** Show Writing Statistics counts Han characters, other words, headings, tables and fences for the document or primary selection, with estimated reading time at 400 Han characters or 200 words per minute.
+- **0.1.5** Show Writing Statistics counts Han characters, other words, headings, tables and fences for the document or primary selection, with estimated reading time at 400 Han characters or 200 words per minute.
 
-- **0.1.9** Go to a Task and Toggle Task from List show completion counts and searchable source lines. Toggling edits only the checkbox character.
+- **0.1.6** Go to a Task and Toggle Task from List show completion counts and searchable source lines. Toggling edits only the checkbox character.
 
-- **0.1.9** Insert Heading Link uses the selected text or heading title as the label. Copy Heading Link copies a same-document Markdown link. Both use the table of contents anchor rules.
+- **0.1.7** Insert Heading Link uses the selected text or heading title as the label. Copy Heading Link copies a same-document Markdown link. Both use the table of contents anchor rules.
 
-- **0.1.9** Move Section Up or Down swaps the current section and its children with an adjacent sibling in one edit. Moves that change heading anchors are refused. Refresh any generated TOC afterwards.
+- **0.1.8** Move Section Up or Down swaps the current section and its children with an adjacent sibling in one edit. Moves that change heading anchors are refused. Refresh any generated TOC afterwards.
 
 - **0.1.9** Sort Table by Column in the Edit Table menu orders data rows by the active column. Decimal columns sort numerically, text uses natural ordering, ties remain stable and empty cells stay last.
+
+- **0.1.10** Review Before Export lists skipped heading levels, empty Markdown image alt text, unfinished tasks, stale generated contents and missing or duplicate footnotes. Select a result to jump to its source. This optional check never blocks export.
 
 ## Versioning
 
@@ -637,15 +639,15 @@ The extension ID is `chale.one-markdown`. If you installed the earlier
 duplicate commands. Update any `editor.defaultFormatter` entries using the old ID.
 
 The packaged extension is written to
-`dist/one-markdown-0.1.9.vsix`. Install it with:
+`dist/one-markdown-0.1.10.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.1.9.vsix
+code --install-extension dist/one-markdown-0.1.10.vsix
 ```
 
 `pnpm package` keeps only the current candidate in `dist`: after a successful
 package it removes older `one-markdown-*.vsix` and checksum files and writes a
-fresh `<name>-<version>.vsix.sha256`. Current version: 0.1.9. Historical package hashes in project
+fresh `<name>-<version>.vsix.sha256`. Current version: 0.1.10. Historical package hashes in project
 reports remain as evidence, but old VSIX files are no longer retained.
 
 ## Scope

@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import MarkdownIt from "markdown-it";
 
+import {
+  documentTasks, headingLink, moveSection, reviewBeforeExport, writingStats
+} from "../src/document/writing-tools";
 import { insertFootnote } from "../src/document/footnotes";
 import {
   collectHeadings,
@@ -313,8 +316,6 @@ test("adds an optional plain-text TOC title and tracks it for staleness", () => 
   assert.equal(inspectToc(result.text).outdated, true);
 });
 
-import { writingStats } from "../src/document/writing-tools";
-
 test("writing statistics exclude metadata, destinations, code and display formulas", () => {
   const source = "---\ntitle: Hidden\n---\n# 中文\n\n[don't](https://example.org) **stop** `ignore`\n\n~~~js\nignore\n~~~\n\n$$\nx\n$$";
   assert.deepEqual(writingStats(source), { han: 2, words: 2, headings: 1, tables: 0, fences: 1, minutes: 1 });
@@ -325,8 +326,6 @@ test("writing statistics handle Unicode, empty input, GFM and reading time", () 
   assert.equal(writingStats("𠀀".repeat(401)).minutes, 2);
   assert.equal(writingStats("a | b\n---|---\n1 | 2").tables, 1);
 });
-
-import { documentTasks } from "../src/document/writing-tools";
 
 test("task index preserves line and marker positions in ordered, nested and quoted lists", () => {
   const text = "1. [X] one\r\n   - [ ] two [x]\r\n\r\n> * [x] 三";
@@ -342,8 +341,6 @@ test("task index ignores metadata, examples, math, indented code and plain marke
   assert.deepEqual(documentTasks(text), []);
 });
 
-import { headingLink } from "../src/document/writing-tools";
-
 test("heading links use the TOC anchors for setext and repeated Unicode headings", () => {
   const heads = collectHeadings("示例\n====\n\n~~~\n# 示例\n~~~\n\n## 示例");
   assert.deepEqual(heads.map(h => headingLink(h)), ["[示例](#示例)", "[示例](#示例-1)"]);
@@ -356,8 +353,6 @@ test("selected link labels round-trip as literal text", () => {
   assert.deepEqual(children.map(child => child.type), ["link_open", "text", "link_close"]);
   assert.equal(children[1]!.content, label);
 });
-
-import { moveSection } from "../src/document/writing-tools";
 
 test("section moves include descendants and preserve CRLF, preamble and EOF", () => {
   const source = "---\r\nx: 1\r\n---\r\n# A\r\nbody\r\n## 子\r\n\r\n# B\r\nend";
@@ -380,4 +375,24 @@ test("setext sections preserve separators and skip fenced headings", () => {
   const source = "A\n===\n~~~\n# example\n~~~\n\nB\n===\n";
   const plan = moveSection(source, 6, -1)!;
   assert.equal(plan.newText + source.slice(plan.end), "B\n===\n\nA\n===\n~~~\n# example\n~~~\n");
+});
+
+test("preflight orders actionable source lines and excludes checked tasks and image descriptions", () => {
+  const source = "# T\n\n### Gap\n\n![ok](a)\n![](b)\n\n- [x] done\n- [ ] todo\n\nSee [^absent]";
+  assert.deepEqual(reviewBeforeExport(source).map(x => [x.kind, x.line]), [
+    ["heading", 2], ["image", 5], ["task", 8], ["missing-definition", 10]
+  ]);
+});
+
+test("preflight respects custom TOC options and detects duplicate notes", () => {
+  const options = { numbered: true, title: "Index", maxDepth: 1 };
+  const text = createOrUpdateToc("# Title\n\n## Subtitle", options).text;
+  assert.deepEqual(reviewBeforeExport(text, options), []);
+  assert.equal(reviewBeforeExport(text + "\n\n# Added", options)[0]?.kind, "toc");
+  assert.deepEqual(reviewBeforeExport("[^a]: first\n\n[^a]: second").map(x => x.line), [0, 2]);
+});
+
+test("preflight leaves code examples, front matter and completed lists alone", () => {
+  const text = "---\ntitle: '![](file)'\n---\n# Title\n\n~~~\n### Example\n![](image)\n[^a]\n- [ ] demo\n~~~\n\n- [X] done";
+  assert.deepEqual(reviewBeforeExport(text), []);
 });

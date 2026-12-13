@@ -3,7 +3,7 @@
   "displayName": "One Markdown",
   "icon": "media/icon.png",
   "description": "%description%",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "l10n": "./l10n",
   "publisher": "chale",
   "license": "MIT",
@@ -83,7 +83,8 @@
     "onCommand:mde.section.up",
     "onCommand:mde.section.down",
     "onCommand:mde.table.sortAscending",
-    "onCommand:mde.table.sortDescending"
+    "onCommand:mde.table.sortDescending",
+    "onCommand:mde.writing.review"
   ],
   "main": "./out/extension.cjs",
   "contributes": {
@@ -101,6 +102,12 @@
       "./out/preview.js"
     ],
     "commands": [
+      {
+        "command": "mde.writing.review",
+        "title": "%command.writing.review%",
+        "category": "One Markdown",
+        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
+      },
       {
         "command": "mde.table.sortDescending",
         "title": "%command.table.sortDescending%",
@@ -438,6 +445,10 @@
     ],
     "menus": {
       "commandPalette": [
+        {
+          "command": "mde.writing.review",
+          "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
+        },
         {
           "command": "mde.table.sortDescending",
           "when": "oneMarkdown.tableEditingContext"

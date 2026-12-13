@@ -137,5 +137,13 @@
   "Use a single cursor or a single-line selection.": "请使用单个光标或单行选区。",
   "Select a heading to link to": "选择要链接的标题",
   "Copied the Markdown heading link.": "已复制 Markdown 标题链接。",
-  "Place one cursor in a section with an adjacent sibling. Heading anchors must stay unchanged.": "请将单个光标放在有相邻同级章节的章节中。移动后标题锚点必须保持不变。"
+  "Place one cursor in a section with an adjacent sibling. Heading anchors must stay unchanged.": "请将单个光标放在有相邻同级章节的章节中。移动后标题锚点必须保持不变。",
+  "No export review items found.": "导出前检查未发现需要复核的项目。",
+  "Skipped heading level": "标题层级跳跃",
+  "Image with empty alternative text": "图片替代文本为空",
+  "Incomplete task": "未完成的任务",
+  "Missing footnote definition": "缺少脚注定义",
+  "Duplicate footnote definition": "脚注定义重复",
+  "Review before export · {0} items": "导出前检查 · {0} 项",
+  "Select an item to go to its source": "选择项目以跳转到对应源码"
 }

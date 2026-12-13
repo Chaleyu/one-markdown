@@ -4,6 +4,20 @@ Updated: 2026-12-13 (Asia/Shanghai)
 
 See [0.1.0 verification](acceptance/release-0.1.0.md) for the offline Linux host results, macOS focus issue and remaining desktop checks.
 
+## 0.1.10 verification
+
+The source build passed 391 unit tests and 12 additional compatibility and large-document checks. The packaged extension passed the
+offline Linux arm64 writing suite in VS Code 1.147.0 and 1.150.0, including
+statistics, clean preflight, heading links, moving sections and sorting a
+numeric column. The suite verified that a single undo restores each section
+move and table sort.
+
+Three isolated macOS activation probes passed. In a separate Simplified
+Chinese VS Code profile, all ten new command titles were translated. Selecting
+an unfinished task in the preflight list revealed its source line. Toggling
+that task and undoing the edit restored its original checkbox. Windows is
+covered by CI, without a desktop interaction test.
+
 ## 0.1.4 verification
 
 The packaged extension passed the offline Linux arm64 writing suites on VS Code
@@ -44,6 +58,8 @@ checks 100 repeated images interleaved with literal examples and preserved
 titles. It also checks that the 101st image triggers the existing input limit.
 
 ## Local package evidence
+
+- **0.1.10** · One Markdown (`chale.one-markdown`) · 391 tests passed · SHA-256 `60b270260560e538c0352c7e2fa0ffcbe245d138c3e3f788b0349058d938abb5`
 
 - **0.1.9** · One Markdown (`chale.one-markdown`) · 388 tests passed · SHA-256 `2388972198eee41dca9450a0ca94f037269cf4700aaa4ae7506a433c8c6edc51`
 
@@ -103,7 +119,7 @@ same selection. This covers the source editor only.
 
 ## Current baseline
 
-The current version is **0.1.9**, targeting **VS Code 1.147** and later.
+The current version is **0.1.10**, targeting **VS Code 1.147** and later.
 The project keeps `@types/vscode` **1.146.0** as a conservative API check.
 The registry skipped 1.147 through 1.149. The 1.150 types can expose newer
 APIs that are unavailable on the minimum host.

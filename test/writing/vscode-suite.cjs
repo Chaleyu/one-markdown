@@ -5,6 +5,16 @@ const path = require("node:path");
 const vscode = require("vscode");
 
 const commandIds = [
+  "mde.writing.stats",
+  "mde.tasks.goTo",
+  "mde.tasks.toggle",
+  "mde.heading.insertLink",
+  "mde.heading.copyLink",
+  "mde.section.up",
+  "mde.section.down",
+  "mde.table.sortAscending",
+  "mde.table.sortDescending",
+  "mde.writing.review",
   "mde.exportBook",
   "mde.equations.reference",
   "mde.equations.number",
@@ -103,6 +113,34 @@ async function run() {
         `Missing commands: ${missing.map(item => item.command).join(", ")}`
       );
     }
+
+    const writing = await openText(workspacePath, "writing-tools.md", "# 一\n\n# Two\n\nSee ");
+    const stats = await vscode.commands.executeCommand("mde.writing.stats");
+    if (stats?.headings !== 2 || stats.han !== 1) throw new Error("Unexpected writing statistics");
+    const review = await vscode.commands.executeCommand("mde.writing.review");
+    if (review?.length !== 0) throw new Error("Expected a clean preflight");
+    const end = writing.document.positionAt(writing.document.getText().length);
+    writing.selection = new vscode.Selection(end, end);
+    await vscode.commands.executeCommand("mde.heading.insertLink", "一");
+    await delay(100);
+    if (!writing.document.getText().endsWith("See [一](#一)")) throw new Error("Heading link failed");
+    writing.selection = new vscode.Selection(2, 0, 2, 0);
+    await vscode.commands.executeCommand("mde.section.up");
+    await delay(100);
+    commandResult(writing.document.getText(), text => text === "# Two\n\nSee [一](#一)\n\n# 一");
+    await vscode.commands.executeCommand("undo");
+    await delay(150);
+    commandResult(writing.document.getText(), text => text === "# 一\n\n# Two\n\nSee [一](#一)");
+    const tableSource = "| N | Name |\n|---|---|\n|10|b|\n|2|a|";
+    const sorted = await openText(workspacePath, "sort-rows.md", tableSource);
+    sorted.selection = new vscode.Selection(2, 1, 2, 1);
+    await vscode.commands.executeCommand("mde.table.sortAscending");
+    await delay(150);
+    commandResult(sorted.document.getText(), text => text.endsWith("|2|a|\n|10|b|"));
+    await vscode.commands.executeCommand("undo");
+    await delay(150);
+    commandResult(sorted.document.getText(), text => text === tableSource);
+    result.editorApi.writingTools = true;
 
     const equationEditor = await openText(workspacePath, "formula.md", "$$x=1$$\n\nSee ");
     const resourceLoaded = () => Object.keys(require.cache).some(name =>

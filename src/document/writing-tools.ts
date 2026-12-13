@@ -1,5 +1,6 @@
 import { splitTextLines } from "./text-lines";
-import { headingsFromTokens, type TocHeading } from "./toc";
+import { inspectFootnoteProblems } from "./footnote-navigation";
+import { headingsFromTokens, inspectToc, type TocHeading, type TocOptions } from "./toc";
 import MarkdownIt from "markdown-it";
 import { blankFrontMatterLines } from "./frontmatter";
 import { installMathBlockRule } from "./markdown-math-block";
@@ -43,9 +44,12 @@ export interface MarkdownTask {
 }
 
 export function documentTasks(source: string): MarkdownTask[] {
+  return tasksFromTokens(source, tokensFor(source));
+}
+
+function tasksFromTokens(source: string, tokens: ReturnType<typeof tokensFor>): MarkdownTask[] {
   const lines = source.split(/\r?\n/);
   const tasks: MarkdownTask[] = [];
-  const tokens = tokensFor(source);
   for (const [index, token] of tokens.entries()) {
     if (token.type !== "list_item_open" || !token.map) continue;
     const line = token.map[0];
@@ -111,4 +115,52 @@ export function moveSection(source: string, line: number, direction: -1 | 1) {
     h.level !== expected[i]!.level || h.text !== expected[i]!.text ||
     h.slug !== expected[i]!.slug)) return;
   return { start, end, newText, line: actual[direction === -1 ? left : left + after - right]!.line };
+}
+
+export interface ReviewItem {
+  kind: "heading" | "image" | "task" | "toc" | "missing-definition" | "duplicate-definition";
+  line: number;
+  detail: string;
+}
+
+// Advisory only. No disk reads, URL requests or changes to the export pipeline.
+export function reviewBeforeExport(source: string, options: TocOptions = {}): ReviewItem[] {
+  const tokens = tokensFor(source);
+  const items: ReviewItem[] = [];
+  let previous = 0;
+  for (const heading of headingsFromTokens(tokens)) {
+    if (heading.level > previous + 1) {
+      items.push({ kind: "heading", line: heading.line, detail: heading.text });
+    }
+    previous = heading.level;
+  }
+  for (const token of tokens) {
+    if (token.type !== "inline" || !token.map) continue;
+    let line = token.map[0];
+    for (const child of token.children ?? []) {
+      if (child.type === "softbreak" || child.type === "hardbreak") line++;
+      if (child.type === "image" && !child.content.trim()) {
+        items.push({ kind: "image", line, detail: child.attrGet("src")?.slice(0, 120) ?? "" });
+      }
+    }
+  }
+  if (source.includes("[ ]")) {
+    for (const task of tasksFromTokens(source, tokens)) {
+      if (!task.done) items.push({ kind: "task", line: task.line, detail: task.text });
+    }
+  }
+  if (source.includes("[^")) {
+    for (const problem of inspectFootnoteProblems(source)) {
+      for (const occurrence of problem.occurrences) {
+        items.push({ kind: problem.kind, line: occurrence.line, detail: problem.label });
+      }
+    }
+  }
+  if (source.includes("<!-- mde:toc -->")) {
+    const toc = inspectToc(source, options);
+    if (toc.outdated && toc.startLine !== undefined) {
+      items.push({ kind: "toc", line: toc.startLine, detail: "" });
+    }
+  }
+  return items.sort((a, b) => a.line - b.line);
 }

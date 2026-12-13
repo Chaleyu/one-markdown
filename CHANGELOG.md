@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.1.10 - 2026-12-13
+
+- Review Before Export lists skipped heading levels, empty Markdown image alt text, unfinished tasks, stale generated contents and missing or duplicate footnotes. Select a result to jump to its source. This optional check never blocks export.
+
 ## 0.1.9 - 2026-12-13
 
 - Sort Table by Column in the Edit Table menu orders data rows by the active column. Decimal columns sort numerically, text uses natural ordering, ties remain stable and empty cells stay last.

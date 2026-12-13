@@ -104,5 +104,6 @@
   "command.section.up": "Move Section Up",
   "command.section.down": "Move Section Down",
   "command.table.sortAscending": "Sort Table by Column Ascending",
-  "command.table.sortDescending": "Sort Table by Column Descending"
+  "command.table.sortDescending": "Sort Table by Column Descending",
+  "command.writing.review": "Review Before Export"
 }

@@ -1,10 +1,11 @@
 import { collectHeadings } from "../document/toc";
 import * as vscode from "vscode";
-import { documentTasks, headingLink, moveSection, writingStats } from "../document/writing-tools";
+import { documentTasks, headingLink, moveSection, reviewBeforeExport, writingStats } from "../document/writing-tools";
 import { activeSourceEditor } from "./table-editing-service";
 
 export function registerWritingTools() {
   return vscode.Disposable.from(
+    vscode.commands.registerCommand("mde.writing.review", preflight),
     vscode.commands.registerCommand("mde.section.down", () => shiftSection(1)),
     vscode.commands.registerCommand("mde.section.up", () => shiftSection(-1)),
     vscode.commands.registerCommand("mde.heading.insertLink", (slug?: unknown) => chooseHeading(false, slug)),
@@ -125,4 +126,41 @@ async function shiftSection(direction: -1 | 1) {
     return;
   }
   if (activeSourceEditor() === editor) reveal(editor, plan.line);
+}
+
+async function preflight() {
+  const editor = activeSourceEditor();
+  if (!editor) return;
+  const { document } = editor;
+  const version = document.version;
+  const config = vscode.workspace.getConfiguration("oneMarkdown", document.uri);
+  const items = reviewBeforeExport(document.getText(), {
+    maxDepth: config.get<number>("toc.maxDepth", 6),
+    numbered: config.get<boolean>("toc.numbered", false),
+    title: config.get<string>("toc.title", "")
+  });
+  if (!items.length) {
+    void vscode.window.showInformationMessage(vscode.l10n.t("No export review items found."));
+    return items;
+  }
+  const labels = {
+    heading: vscode.l10n.t("Skipped heading level"),
+    image: vscode.l10n.t("Image with empty alternative text"),
+    task: vscode.l10n.t("Incomplete task"),
+    toc: vscode.l10n.t("one-markdown: TOC is out of date"),
+    "missing-definition": vscode.l10n.t("Missing footnote definition"),
+    "duplicate-definition": vscode.l10n.t("Duplicate footnote definition")
+  };
+  const selected = await vscode.window.showQuickPick(items.map(item => ({
+    label: labels[item.kind],
+    description: vscode.l10n.t("Line {0}", item.line + 1),
+    detail: item.detail,
+    line: item.line
+  })), {
+    title: vscode.l10n.t("Review before export · {0} items", items.length),
+    placeHolder: vscode.l10n.t("Select an item to go to its source"),
+    matchOnDescription: true, matchOnDetail: true
+  });
+  if (selected && current(editor, version)) reveal(editor, selected.line);
+  return items;
 }
