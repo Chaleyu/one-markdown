@@ -91,6 +91,7 @@ export async function bookTools(state:vscode.Memento){
   try{
     const mode=await vscode.window.showQuickPick([
       {label:zh?"插入 BibTeX 引文":"Insert BibTeX citation",type:"cite"},
+      {label:zh?"生成全书参考文献":"Generate book references",type:"bookBib"},
       {label:zh?"生成已引用文献列表":"Generate cited references",type:"bib"},
       {label:zh?"插入 Git 提交短标识":"Insert short Git commit ID",type:"version"},
       {label:zh?"插入跨章引用":"Insert chapter reference",type:"link"},
@@ -101,7 +102,7 @@ export async function bookTools(state:vscode.Memento){
     ]);
     if(!mode)return;
     if(!vscode.workspace.isTrusted)throw Error(vscode.l10n.t("Select files in a trusted workspace."));
-    if(["version","cite","bib"].includes(mode.type)){
+    if(["version","cite","bib","bookBib"].includes(mode.type)){
       let value:string;
       if(mode.type==="version"){
         type Git={getAPI(v:number):{getRepository(uri:vscode.Uri):{state:{HEAD?:{commit?:string}}}|null}};
@@ -110,10 +111,22 @@ export async function bookTools(state:vscode.Memento){
         if(!hash||!/^[\da-f]{40,64}$/i.test(hash))throw Error("No Git commit available");
         value=hash.slice(0,12);
       }else{
-        const uri=(await vscode.window.showOpenDialog({filters:{BibTeX:["bib"]},canSelectMany:false}))?.[0];
-        if(uri?.scheme!=="file")return;
-        const entries=bibEntries((await boundedFile(await realpath(path.dirname(uri.fsPath)),uri.fsPath,1048576)).toString("utf8"));
-        if(mode.type==="cite"){
+        const files=await vscode.window.showOpenDialog({filters:{BibTeX:["bib"]},canSelectMany:true});
+        if(!files?.length)return;
+        if(files.length>8||files.some(f=>f.scheme!=="file"))throw Error("Select up to 8 local BibTeX files");
+        const entries=new Map<string,string>();
+        for(const uri of files){
+          const data=await boundedFile(await realpath(path.dirname(uri.fsPath)),uri.fsPath,1048576);
+          for(const [key,label] of bibEntries(data.toString("utf8"))){
+            if(entries.has(key))throw Error("Duplicate citation "+key);
+            entries.set(key,label);
+          }
+        }
+        if(mode.type==="bookBib"){
+          const docs=await chooseChapters(state);
+          if(!docs)return;
+          value="\n\n"+references(docs.map(d=>d.getText()),entries)+"\n";
+        }else if(mode.type==="cite"){
           const pick=await vscode.window.showQuickPick([...entries].map(([label,description])=>({label,description})),{matchOnDescription:true});
           if(!pick)return;
           value="[@"+pick.label+"]";

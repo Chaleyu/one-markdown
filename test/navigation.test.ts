@@ -726,3 +726,15 @@ test("book numbering updates generated chapter labels only",()=>{
  assert.match(changed[0]!,/\[手写\]/);
  assert.deepEqual(bookNumbering(changed,true,["a.md","b.md"]),[[],[]]);
 });
+
+import {movedLinks} from "../src/document/backlinks";
+test("moves update inbound links and relative resources but preserve code",()=>{
+ const root=path.resolve("docs"),a=path.join(root,"a.md"),b=path.join(root,"sub","b.md");
+ const src="[see](a.md#t) \x60[](a.md)\x60";
+ assert.equal(applyReplacementEdits(src,movedLinks(root,path.join(root,"read.md"),src,a,b)!),"[see](sub/b.md#t) \x60[](a.md)\x60");
+ const image="![a](pic.png)";
+ assert.equal(applyReplacementEdits(image,movedLinks(root,b,image,a,b)!),"![a](../pic.png)");
+});
+test("references deduplicate combined citations across independent chapters",()=>{
+ assert.equal(references(["[@b; @a]","[@b]"],new Map([["a","A"],["b","B"]])),"- **b** B\n- **a** A");
+});

@@ -35,13 +35,15 @@ export function citedKeys(source:string){
         if(/^<\/(?:code|pre|kbd|samp)>/i.test(t.content))literal=Math.max(0,literal-1);
       }
       if(literal||t.type!=="text")continue;
-      for(const m of t.content.matchAll(/\[@([\w:.-]+)\]/g))keys.add(m[1]!);
+      for(const m of t.content.matchAll(/\[(@[\w:.-]+(?:\s*;\s*@[\w:.-]+)*)\]/g)){
+        for(const key of m[1]!.split(/\s*;\s*/))keys.add(key.slice(1));
+      }
     }
   }
   return [...keys];
 }
-export function references(source:string,entries:Map<string,string>){
-  const keys=citedKeys(source);
+export function references(source:string|string[],entries:Map<string,string>){
+  const keys=[...new Set((Array.isArray(source)?source:[source]).flatMap(citedKeys))];
   if(!keys.length)throw Error("No [@key] citations");
   return keys.map(key=>{
     const value=entries.get(key);

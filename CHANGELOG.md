@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.8.8 - 2026-12-13
+
+- Review link repairs after single-file moves and merge citations across chapters and bibliography files.
+
 ## 0.8.7 - 2026-12-13
 
 - Configure PDF layouts interactively, alternate running headers and footers and switch column count.

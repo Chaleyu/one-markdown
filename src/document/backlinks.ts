@@ -50,3 +50,15 @@ export function imageChanges(root:string,file:string,text:string,from:string,to:
   }
   return verifiedDestinations(text,links,changes);
 }
+
+export function movedLinks(root:string,file:string,text:string,from:string,to:string){
+  const links=localLinks(text),changes=new Map<number,string>();
+  for(const [index,link] of links.entries()){
+    if(!link.file)continue;
+    const target=localTarget(file===to?from:file,root,link);
+    if(!target||target!==from&&(file!==to||link.file.startsWith("/")||path.dirname(from)===path.dirname(to)))continue;
+    const next=linkPath(file,target===from?to:target)+link.suffix;
+    if(next!==link.href)changes.set(index,next);
+  }
+  return verifiedDestinations(text,links,changes);
+}

@@ -3,7 +3,7 @@ import {boundedFile} from "../document/local-files";
 import { svgDimensions,imagePrefix } from "../document/png";
 import { renameImage } from "./rename-image";
 import { reviewChanges } from "./diff";
-import { imageChanges } from "../document/backlinks";
+import { movedLinks,imageChanges } from "../document/backlinks";
 import { workspaceIndex,scanWorkspace } from "./workspace-index";
 import path from "node:path";
 import { realpath } from "node:fs/promises";
@@ -316,4 +316,26 @@ export async function browseImages(document:vscode.TextDocument){
     if(pick.line<0)await vscode.commands.executeCommand("vscode.open",uri);
     else await vscode.window.showTextDocument(uri,{selection:new vscode.Range(pick.line,0,pick.line,0)});
   }catch(error){void vscode.window.showWarningMessage(String(error));}
+}
+
+export async function offerMovedLinks(root:string,from:string,to:string){
+  const plans=await scan(vscode.l10n.t("Indexing Markdown files"),async token=>{
+    const result=[];
+    for(const {file,text} of await scanWorkspace(root,token,to)){
+      const edits=movedLinks(root,file,text,from,to);
+      if(!edits)throw Error("Ambiguous links: "+file);
+      if(edits.length)result.push({file,text,edits});
+    }
+    return result;
+  });
+  if(!plans.length||!await reviewChanges(root,plans,vscode.env.language==="zh-cn"?"更新移动后的链接？":"Update links after move?",vscode.l10n.t("Apply workspace edit")))return;
+  const edit=new vscode.WorkspaceEdit(),checks=[];
+  for(const plan of plans){
+    if(path.relative(await realpath(plan.file),plan.file))throw Error("Path changed");
+    const doc=await vscode.workspace.openTextDocument(vscode.Uri.file(plan.file));
+    checks.push({doc,text:plan.text});
+    for(const e of plan.edits)edit.replace(doc.uri,new vscode.Range(doc.positionAt(e.start),doc.positionAt(e.end)),e.newText);
+  }
+  if(!vscode.workspace.isTrusted||checks.some(({doc,text})=>doc.isClosed||doc.getText()!==text))throw Error(vscode.l10n.t("Document changed. Run the command again."));
+  if(!await vscode.workspace.applyEdit(edit))throw Error(vscode.l10n.t("The editor rejected the change."));
 }

@@ -3,7 +3,7 @@
   "displayName": "One Markdown",
   "icon": "media/icon.png",
   "description": "%description%",
-  "version": "0.8.7",
+  "version": "0.8.8",
   "l10n": "./l10n",
   "publisher": "chale",
   "license": "MIT",
@@ -1772,6 +1772,11 @@
           "type": "string",
           "default": "",
           "description": "%setting.oneMarkdown.ignoredChecks%"
+        },
+        "oneMarkdown.reviewMovedLinks": {
+          "type": "boolean",
+          "default": false,
+          "description": "%setting.oneMarkdown.reviewMovedLinks%"
         }
       }
     },

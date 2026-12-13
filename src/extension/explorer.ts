@@ -103,8 +103,21 @@ export function registerExplorer(context:vscode.ExtensionContext) {
     if (view.visible) timer=setTimeout(()=>change.fire(undefined),650);
     else job?.cancel();
   }
+  const moved=vscode.workspace.onDidRenameFiles(async e=>{
+    const change=e.files[0];
+    if(!vscode.workspace.isTrusted||!change||e.files.length!==1)return;
+    const {oldUri,newUri}=change;
+    const folder=vscode.workspace.getWorkspaceFolder(newUri);
+    if(!folder||folder.uri.scheme!=="file"||folder.uri.fsPath!==vscode.workspace.getWorkspaceFolder(oldUri)?.uri.fsPath||
+      ![oldUri,newUri].every(u=>u.scheme==="file"&&/\.(md|markdown)$/i.test(u.fsPath))||
+      !vscode.workspace.getConfiguration("oneMarkdown",newUri).get("reviewMovedLinks",false))return;
+    try{
+      const resources=require(path.join(context.extensionPath,"out","resource-commands.cjs")) as typeof import("./resource-commands");
+      await resources.offerMovedLinks(folder.uri.fsPath,oldUri.fsPath,newUri.fsPath);
+    }catch(error){if(!(error instanceof vscode.CancellationError))void vscode.window.showWarningMessage(String(error));}
+  });
   const watcher = vscode.workspace.createFileSystemWatcher("**/*.{md,MD,markdown,MARKDOWN,mkd,mdown,markdn,mdtext,mdtxt,mdwn,mkdn,workbook}");
-  return vscode.Disposable.from(view,change,watcher,vscode.workspace.onDidChangeConfiguration(e=>{if(e.affectsConfiguration("oneMarkdown.book.chapters"))refresh();}),watcher.onDidChange(refresh),watcher.onDidCreate(refresh),
+  return vscode.Disposable.from(view,change,moved,watcher,vscode.workspace.onDidChangeConfiguration(e=>{if(e.affectsConfiguration("oneMarkdown.book.chapters"))refresh();}),watcher.onDidChange(refresh),watcher.onDidCreate(refresh),
     watcher.onDidDelete(refresh),view.onDidChangeVisibility(refresh),vscode.workspace.onDidGrantWorkspaceTrust(refresh),
     vscode.window.onDidChangeActiveTextEditor(refresh),vscode.workspace.onDidChangeWorkspaceFolders(refresh),
     vscode.workspace.onDidChangeTextDocument(e=>{if(e.document.languageId==="markdown" && e.contentChanges.length)refresh();}),
