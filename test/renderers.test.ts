@@ -733,3 +733,17 @@ test("SVD wildcard and default enums never become misleading fixed constants",()
  assert.match(exportSvd(md,true),/<isDefault>true/);
  assert.doesNotMatch(mapOutput(md,"c"),/SPECIAL|OTHER/);
 });
+
+test("SVD patches explicit reset edits only when reimport produces exactly the requested register map",()=>{
+ const xml='<device><width>8</width><peripherals><peripheral><baseAddress>0</baseAddress><registers>'+
+ '<register><name>CTRL</name><description>Keep</description><addressOffset>0</addressOffset><resetValue>1</resetValue><access>read-write</access></register>'+
+ '</registers></peripheral></peripherals><vendorExtensions><note>Keep this</note></vendorExtensions></device>';
+ const md=importSvd(xml);
+ const patched=exportSvd(md.replace('"0x1"','"0x2"'));
+ assert.match(patched,/<note>Keep this<\/note>/);
+ assert.match(patched,/<description>Keep<\/description>/);
+ assert.equal(registerMap(importSvd(patched))[0]?.reset,2n);
+ const array=importSvd(xml.replace("<name>CTRL","<dim>2</dim><dimIncrement>1</dimIncrement><name>CTRL%s"));
+ assert.throws(()=>exportSvd(array.replace('"0x1"','"0x2"')),/Registers changed/);
+ assert.equal(exportSvd(md+"\n\nNotes"),xml);
+});

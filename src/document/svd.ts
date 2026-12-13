@@ -1,4 +1,5 @@
-import {DOMParser,type Element} from "@xmldom/xmldom";
+import {isDeepStrictEqual} from "node:util";
+import {DOMParser,XMLSerializer,type Element} from "@xmldom/xmldom";
 import {registerMap,parseWaveForm} from "./wave-form";
 
 const access=new Map([["rw","read-write"],["ro","read-only"],["wo","write-only"],["w1","writeOnce"],["rw1","read-writeOnce"]]);
@@ -55,11 +56,34 @@ export function exportSvd(text:string,flat=false){
   if(match&&!flat){
     const start=header.lastIndex;
     const end=text.indexOf("\n"+match[1],start);
-    if(end<0||!/^\s*$/.test(text.slice(end+1+match[1]!.length))||header.exec(text))throw Error("Expected one complete SVD source block");
+    if(end<0||!/^\s*$/.test(text.slice(end+1+match[1]!.length).split("\n",1)[0]!)||header.exec(text))throw Error("Expected one complete SVD source block");
     const xml=text.slice(start,end).replace(/\r$/,"");
-    const signature=(s:string)=>JSON.stringify(registerMap(s).map(r=>parseWaveForm(r.text)));
-    if(signature(projectSvd(xml))!==signature(text))throw Error("Registers changed. Choose Export flat SVD to export edits without the original device metadata.");
-    return xml;
+    const origins=new Map<string,Element>();
+    const original=registerMap(projectSvd(xml,origins));
+    const edited=registerMap(text);
+    const models=(rows:typeof original)=>rows.map(r=>parseWaveForm(r.text));
+    const desired=models(edited);
+    if(isDeepStrictEqual(models(original),desired))return xml;
+    // Patch explicit reset values in the original tree. Arrays and inherited
+    // nodes may be shared, so verify the entire projection before returning.
+    const failure="Registers changed. Choose Export flat SVD to export edits without the original device metadata.";
+    const changed=new Map<Element,bigint>();
+    for(const row of edited){
+      const node=origins.get(row.name);
+      const value=node&&children(node,"resetValue")[0];
+      if(!value||BigInt(value.textContent!.trim())===row.reset)continue;
+      if(changed.has(value)&&changed.get(value)!==row.reset)throw Error(failure);
+      changed.set(value,row.reset);
+    }
+    if(!changed.size)throw Error(failure);
+    for(const [node,reset] of changed)node.textContent="0x"+reset.toString(16);
+    const updated=new XMLSerializer().serializeToString(changed.keys().next().value!.ownerDocument!);
+    const projected=models(registerMap(projectSvd(updated)));
+    for(const model of [...projected,...desired]){
+      for(const field of model.reg)if(field.reset!=null)field.reset=BigInt(field.reset).toString();
+    }
+    if(!isDeepStrictEqual(projected,desired))throw Error(failure);
+    return updated;
   }
   const regs=registerMap(text).map(r=>{
     let low=0;
@@ -130,7 +154,7 @@ export function importSvd(xml:string){
   const fence="~".repeat(length);
   return body+"\n\n"+fence+"xml cmsis-svd-source\n"+xml+"\n"+fence;
 }
-function projectSvd(xml:string){
+function projectSvd(xml:string,origins?:Map<string,Element>){
   if(Buffer.byteLength(xml)>2097152||/<!DOCTYPE|<!ENTITY/i.test(xml))
     throw Error("Unsupported SVD structure or side effects");
   const doc=new DOMParser({onError:(_,message)=>{throw Error(message);}}).parseFromString(xml,"application/xml");
@@ -279,6 +303,7 @@ function projectSvd(xml:string){
         const alternateRegister=alt?prefix+id(alt):undefined;
         const alternateGroup=group?prefix+id(group):undefined;
         const writeConstraint=constraint(chain,bits);
+        origins?.set((prefix+item.name).toUpperCase(),r);
         const block="~~~wavedrom\n"+JSON.stringify({name:prefix+item.name,alternateRegister,alternateGroup,writeConstraint,base,offset:String(BigInt(offset)+item.delta),config:{bits},reg},null,2)+"\n~~~";
         if(blocks.length>=1024||(remaining-=block.length)<0)throw Error("Expanded SVD limit exceeded");
         blocks.push(block);
