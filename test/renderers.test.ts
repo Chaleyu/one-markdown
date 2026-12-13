@@ -607,3 +607,13 @@ test("register map checks byte ranges and retains unknown reset bits",()=>{
   assert.match(mapOutput(source,"sv"),/REG_CTRL_MODE_MASK/);
   assert.throws(()=>registerMap(reg("A",0)+reg("B",2)),/overlap/);
 });
+
+import {starters} from "../src/document/starters";
+test("technical starters produce usable maps in both locales",()=>{
+  for(const zh of [true,false]){
+    const [spec,manual,report]=starters(zh);
+    assert.equal(registerMap(spec!.content).length,1);
+    assert.match(mapOutput(manual!.content,"markdown"),/0x1001/);
+    assert.match(report!.content,/- \[ \]/);
+  }
+});

@@ -58,9 +58,9 @@ export function chineseHints() {
         const actions:vscode.CodeAction[]=[];
         for(const d of collection.get(doc.uri)??[]){
           if(d.code==="wave"&&d.range.intersection(range)){
-            const title=vscode.env.language==="zh-cn"?"检查波形字段":"Review waveform fields";
+            const title=vscode.env.language==="zh-cn"?"选中波形问题行":"Select waveform issue line";
             const action=new vscode.CodeAction(title,vscode.CodeActionKind.QuickFix);
-            action.command={title,command:"mde.wavedrom.editForm"};action.diagnostics=[d];actions.push(action);
+            action.command={title,command:"vscode.open",arguments:[doc.uri,{selection:d.range}]};action.diagnostics=[d];actions.push(action);
           }
           const fix=fixes.get(d);
           if(!fix || fix.version!==doc.version || !d.range.intersection(range))continue;

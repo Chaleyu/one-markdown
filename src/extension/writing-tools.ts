@@ -23,10 +23,20 @@ import {
 } from "../document/writing-tools";
 import { activeSourceEditor } from "./table-editing-service";
 
+import { starters } from "../document/starters";
+
+async function newFromTemplate() {
+  const selected = await vscode.window.showQuickPick(starters(vscode.env.language === "zh-cn"));
+  if (!selected) return;
+  const document = await vscode.workspace.openTextDocument({language:"markdown",content:selected.content});
+  await vscode.window.showTextDocument(document,{preview:false});
+}
+
 import { showActions } from "./actions";
 
 export function registerWritingTools(context: vscode.ExtensionContext,exportSource:()=>Promise<void>) {
   return vscode.Disposable.from(
+    vscode.commands.registerCommand("mde.writing.newFromTemplate", newFromTemplate),
     vscode.commands.registerCommand("mde.wavedrom.registerMap", showMap),
     vscode.commands.registerCommand("mde.wavedrom.importVcd", vcdWindow),
     registerImagePaste(),

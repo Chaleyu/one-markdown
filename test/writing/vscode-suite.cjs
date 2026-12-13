@@ -5,6 +5,7 @@ const path = require("node:path");
 const vscode = require("vscode");
 
 const commandIds = [
+  "mde.writing.newFromTemplate",
   "mde.wavedrom.registerMap",
   "mde.wavedrom.importVcd",
   "mde.wavedrom.exportRegister",

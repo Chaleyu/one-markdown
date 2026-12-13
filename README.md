@@ -46,7 +46,7 @@ The native visual Markdown Editor has separate controls for inserting diagram bl
 | Prepare a release | Review Before Export checks links, duplicate anchors, headings, tasks and more. Cycle through issues or repair a document link. Large reviews can be cancelled. |
 | Share | Choose `report`, `compact` or `custom` in `mde.export.preset` for PDF. Standalone HTML supports light and dark themes offline. |
 
-### One Markdown 7.0
+### One Markdown 8.0
 
 Use **Open One Markdown Actions** in the Markdown source editor context menu.
 Search by name or command ID. To pin actions and configure optional features,
@@ -56,6 +56,8 @@ start with these settings and adapt the example paths to your workspace.
 {
   "oneMarkdown.pinnedActions": ["mde.workspace.backlinks", "mde.wavedrom.editForm"],
   "oneMarkdown.writingStatus": true,
+  "oneMarkdown.technicalDiagnostics": false,
+  "oneMarkdown.ignoredChecks": "",
   "oneMarkdown.images.prefix": "{doc}-{date}",
   "oneMarkdown.images.compressPng": true,
   "oneMarkdown.images.pasteCompressed": false,
@@ -104,7 +106,7 @@ start with these settings and adapt the example paths to your workspace.
   directory and chapter-relative numbering of managed captions. Use a standalone
   `<!-- pagebreak -->` between blocks for an explicit PDF page break.
 
-中文说明见 [0.7.0 使用与验收记录](docs/acceptance/release-0.7.0.md)。
+中文说明见 [0.8.0 使用与验收记录](docs/acceptance/release-0.8.0.md)。
 
 ### Changes since 0.4.0
 
@@ -193,6 +195,8 @@ start with these settings and adapt the example paths to your workspace.
 - **0.7.9** Report active document publishing and waveform issues in Problems, with configurable groups and prose quick fixes.
 
 - **0.7.10** Batch workspace reads and parsing, index 10000 files, virtualize up to 100000 cells and bound larger PDF worker inputs.
+
+- **0.8.0** Create unsaved technical Markdown documents from bilingual starters and link diagnostic settings from Actions.
 
 ## Versioning
 
@@ -810,15 +814,15 @@ The extension ID is `chale.one-markdown`. If you installed the earlier
 duplicate commands. Update any `editor.defaultFormatter` entries using the old ID.
 
 The packaged extension is written to
-`dist/one-markdown-0.7.10.vsix`. Install it with:
+`dist/one-markdown-0.8.0.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.7.10.vsix
+code --install-extension dist/one-markdown-0.8.0.vsix
 ```
 
 `pnpm package` keeps only the current candidate in `dist`: after a successful
 package it removes older `one-markdown-*.vsix` and checksum files and writes a
-fresh `<name>-<version>.vsix.sha256`. Current version: 0.7.10. Historical package hashes in project
+fresh `<name>-<version>.vsix.sha256`. Current version: 0.8.0. Historical package hashes in project
 reports remain as evidence, but old VSIX files are no longer retained.
 
 ## Scope

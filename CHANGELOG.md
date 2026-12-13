@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.8.0 - 2026-12-13
+
+- Create unsaved technical Markdown documents from bilingual starters and link diagnostic settings from Actions.
+
 ## 0.7.10 - 2026-12-13
 
 - Batch workspace reads and parsing, index 10000 files, virtualize up to 100000 cells and bound larger PDF worker inputs.

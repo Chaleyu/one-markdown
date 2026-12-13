@@ -179,5 +179,6 @@
   "command.wavedrom.importVcd": "Import Scalar VCD Window",
   "command.wavedrom.registerMap": "Generate Register Map",
   "setting.oneMarkdown.technicalDiagnostics": "Check the active Markdown document for publishing issues in Problems (up to 256 Ki characters).",
-  "setting.oneMarkdown.ignoredChecks": "Comma-separated checks to hide: prose, wave, publishing."
+  "setting.oneMarkdown.ignoredChecks": "Comma-separated checks to hide: prose, wave, publishing.",
+  "command.writing.newFromTemplate": "New Technical Document from Template"
 }
