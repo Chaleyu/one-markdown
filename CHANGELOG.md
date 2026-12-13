@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.2.1 - 2026-12-13
+
+- Protect image batches against conflicts and rejected edits. Keep statistics visible while typing and move large manual counts off the extension thread.
+
 ## 0.2.0 - 2026-12-13
 
 - Consolidate the writing, diagrams and export tools. Test section selection, table undo and large-document review in the packaged extension and verify offline HTML theme switching.

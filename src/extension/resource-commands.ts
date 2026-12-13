@@ -201,9 +201,10 @@ async function organize(document: vscode.TextDocument, root: string, prefix?: st
     { modal: true, detail: preview.join("\n") + vscode.l10n.t("\nSkipped {0} local references.", plan.skipped) }, vscode.l10n.t("Copy and Update")
   );
   if (!confirmed) return;
-  await copyImages(plan, guard);
-  guard();
-  if (!await applyDocumentEdits(document, plan.edits)) {
-    throw new Error(vscode.l10n.t("Copies were kept. The editor rejected the reference changes."));
-  }
+  await copyImages(plan, guard, async () => {
+    guard();
+    if (!await applyDocumentEdits(document, plan.edits)) {
+      throw new Error(vscode.l10n.t("Image references were not updated. Check the assets folder."));
+    }
+  });
 }

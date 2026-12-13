@@ -17,11 +17,15 @@ export function writingStatus() {
     pending = undefined;
     clearTimeout(timer);
   }
+  let shown: vscode.TextDocument | undefined;
   function schedule() {
     cancel();
-    item.hide();
     const doc = activeSourceEditor()?.document;
-    if (!doc || !vscode.workspace.getConfiguration("oneMarkdown", doc.uri).get("writingStatus", false)) return;
+    if (!doc || !vscode.workspace.getConfiguration("oneMarkdown", doc.uri).get("writingStatus", false)) {
+      shown = undefined;
+      return item.hide();
+    }
+    if (shown !== doc) item.hide();
     const version = doc.version;
     timer = setTimeout(async () => {
       if (activeSourceEditor()?.document !== doc || doc.version !== version) return;
@@ -29,7 +33,7 @@ export function writingStatus() {
       let data = cached?.version === version ? cached.data : undefined;
       if (!data) {
         const source = doc.getText();
-        if (source.length > 512 * 1024) return;
+        if (source.length > 512 * 1024) return item.hide();
         const job = pending = new vscode.CancellationTokenSource();
         try {
           data = source.length < 32768 ? writingSnapshot(source) : await analyze("summary", source, job.token);
@@ -43,6 +47,7 @@ export function writingStatus() {
       const s = data.stats;
       const tasks = s.total ? "  $(checklist) " + s.completed + "/" + s.total : "";
       item.text = "$(book) " + vscode.l10n.t("{0} Han · {1} words · {2} min", s.han, s.words, s.minutes) + tasks;
+      shown = doc;
       item.show();
     }, 450);
   }

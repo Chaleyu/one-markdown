@@ -51,7 +51,6 @@
   "Planning local image copies": "正在准备复制本地图片",
   "Document changed. Run the command again.": "文档已更改，请重新运行命令。",
   "Copy and Update": "复制并更新",
-  "Copies were kept. The editor rejected the reference changes.": "编辑器拒绝了引用修改，已保留图片副本。",
   "Export Markdown as PDF": "将 Markdown 导出为 PDF",
   "Export PDF": "导出 PDF",
   "Export SVG": "导出 SVG",
@@ -183,5 +182,7 @@
   "Choose a new filename. The existing file was not overwritten.": "请选择新的文件名。已有文件未被覆盖。",
   "Exported table to {0}": "表格已导出到 {0}",
   "Writing analysis timed out.": "写作分析超时。",
-  "Reviewing Markdown": "正在检查 Markdown 文档"
+  "Reviewing Markdown": "正在检查 Markdown 文档",
+  "Counting Markdown": "正在统计 Markdown",
+  "Image references were not updated. Check the assets folder.": "图片引用未更新，请检查 assets 目录。"
 }

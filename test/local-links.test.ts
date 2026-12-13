@@ -210,3 +210,24 @@ test("numbered copies consolidate duplicate content and preserve suffixes and or
   assert.equal(await readFile(path.join(root, "one.png"), "utf8"), "same");
   await assert.rejects(make("../escape"));
 });
+
+test("image failure rolls back only pristine new copies and checks all conflicts first", async t => {
+  const root = await realpath(await mkdtemp(path.join(os.tmpdir(), "mde-rollback-")));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const names = ["a.png", "b.png", "c.png"];
+  for (const name of names) await writeFile(path.join(root, name), name);
+  const plan = await planImages(root, path.join(root, "doc.md"), names.map(n => "![](" + n + ")").join(" "), () => {});
+  const [a,b,c] = plan.copies.map(x => x.to) as [string,string,string];
+  await mkdir(plan.directory);
+  await writeFile(c, "collision");
+  await assert.rejects(copyImages(plan, () => {}), /overwrite/);
+  await assert.rejects(readFile(a), {code: "ENOENT"});
+  await writeFile(c, "c.png");
+  await assert.rejects(copyImages(plan, () => {}, async () => {
+    await writeFile(b, "external change");
+    throw new Error("rejected");
+  }), /rejected/);
+  await assert.rejects(readFile(a), {code: "ENOENT"});
+  assert.equal(await readFile(b, "utf8"), "external change");
+  assert.equal(await readFile(c, "utf8"), "c.png");
+});

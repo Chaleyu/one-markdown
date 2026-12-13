@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdir, realpath, writeFile } from "node:fs/promises";
+import { mkdir, realpath, open, lstat, unlink } from "node:fs/promises";
 import path from "node:path";
 
 import { isSupportedImagePath } from "./image-insertion";
@@ -67,24 +67,55 @@ export async function planImages(
 }
 
 export async function copyImages(
-  plan: Awaited<ReturnType<typeof planImages>>, check: () => void
+  plan: Awaited<ReturnType<typeof planImages>>, check: () => void, apply?: () => Promise<void>
 ) {
   check();
-  if (!plan.copies.length) return;
+  if (!plan.copies.length) return apply?.();
   await mkdir(plan.directory, { recursive: true });
   if (path.relative(await realpath(plan.directory), plan.directory)) {
     throw new Error("The assets directory must not be a symbolic link.");
   }
-  for (const { to, data } of plan.copies) {
+  const pending: ImageCopy[] = [];
+  for (const copy of plan.copies) {
     check();
-    try {
-      await writeFile(to, data, { flag: "wx" });
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
-      if (!inside(plan.directory, await realpath(to)) ||
-          !(await boundedFile(plan.directory, to, maxMediaBytes)).equals(data)) {
-        throw new Error("Will not overwrite a different image: " + to);
+    const { to, data } = copy;
+    const stat = await lstat(to).catch(error => {
+      if (error.code !== "ENOENT") throw error;
+      return undefined;
+    });
+    if (!stat) pending.push(copy);
+    else if (!stat.isFile() || !inside(plan.directory, await realpath(to)) ||
+        !(await boundedFile(plan.directory, to, maxMediaBytes)).equals(data)) {
+      throw new Error("Will not overwrite a different image: " + to);
+    }
+  }
+  const created: Array<ImageCopy & { ino: number; dev: number }> = [];
+  try {
+    for (const copy of pending) {
+      check();
+      const handle = await open(copy.to, "wx");
+      try {
+        const { ino, dev } = await handle.stat();
+        created.push({ ...copy, ino, dev });
+        await handle.writeFile(copy.data);
+      } finally {
+        await handle.close();
       }
     }
+    check();
+    await apply?.();
+  } catch (error) {
+    // Never remove a reused file or a file another writer replaced or edited.
+    for (const { to, data, ino, dev } of created.reverse()) {
+      try {
+        const stat = await lstat(to);
+        if (stat.isFile() && stat.dev === dev && stat.ino === ino &&
+            await realpath(plan.directory) === plan.directory &&
+            (await boundedFile(plan.directory, to, maxMediaBytes)).equals(data)) await unlink(to);
+      } catch (cleanup) {
+        console.warn("Image cleanup skipped", cleanup);
+      }
+    }
+    throw error;
   }
 }

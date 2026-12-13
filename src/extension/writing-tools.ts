@@ -43,12 +43,24 @@ export function registerWritingTools() {
   );
 }
 
-function showStats() {
+async function showStats() {
   const editor = activeSourceEditor();
   if (!editor) return;
   const selection = editor.selection;
   const source = editor.document.getText(selection.isEmpty ? undefined : selection);
-  const stats = writingStats(source);
+  const version = editor.document.version;
+  let stats;
+  try {
+    stats = source.length < 32768 ? writingStats(source) :
+      (await vscode.window.withProgress({
+        location: vscode.ProgressLocation.Notification,
+        title: vscode.l10n.t("Counting Markdown"), cancellable: true
+      }, (_, token) => analyze("summary", source, token))).stats;
+  } catch (error) {
+    if (!(error instanceof vscode.CancellationError)) void vscode.window.showWarningMessage(String(error));
+    return;
+  }
+  if (!current(editor, version) || !editor.selection.isEqual(selection)) return;
   const scope = selection.isEmpty ? vscode.l10n.t("Document") : vscode.l10n.t("Selection");
   void vscode.window.showInformationMessage(vscode.l10n.t(
     "{0}: {1} Han characters, {2} other words · {3} min · {4} headings, {5} tables, {6} code fences",
