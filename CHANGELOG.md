@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.8.3 - 2026-12-13
+
+- Choose hierarchical VCD signals and bus radix, measure binary clocks and add timing examples and wheel zoom.
+
 ## 0.8.2 - 2026-12-13
 
 - Find and replace visible cells, highlight duplicates and invalid values, remember widths and preview file imports.

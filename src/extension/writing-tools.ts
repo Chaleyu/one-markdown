@@ -11,7 +11,7 @@ import { writingStatus } from "./writing-status";
 import { navigateEquations } from "./equations";
 import { spreadsheetFile } from "./spreadsheet";
 import { editSourceTable } from "./table-editing-service";
-import {mapOutput,importVcd,registerCode,waveBody, registerTable, tableRegister} from "../document/wave-form";
+import {mapOutput,vcdSignals,importVcd,registerCode,waveBody, registerTable, tableRegister} from "../document/wave-form";
 import { gridSnapshot, activeCell, columnSummary } from "../document/table-editing";
 import { sectionCommand } from "./sections";
 import { anchorDestination, planLinkRepair } from "../document/local-links";
@@ -498,7 +498,14 @@ async function vcdWindow(){
     if(!/^\d+\s*,\s*\d+\s*,\s*\d+$/.test(input))throw Error("Expected start,step,count");
     if((await vscode.workspace.fs.stat(uri)).size>4194304)throw Error("VCD limit 4 MiB");
     const [a,b,c]=input.split(",").map(Number);
-    const model=importVcd(new TextDecoder().decode(await vscode.workspace.fs.readFile(uri)),a!,b!,c!);
+    const text=new TextDecoder().decode(await vscode.workspace.fs.readFile(uri));
+    const signals=vcdSignals(text);
+    const picked=await vscode.window.showQuickPick([...signals].map(([id,{name,width}],i)=>({id,label:name,description:width+" bit",picked:i<64})),
+      {canPickMany:true,title:vscode.env.language==="zh-cn"?"选择信号（最多 64 路，支持 1–256 位）":"Choose signals (up to 64, 1–256 bits)"});
+    if(!picked?.length)return;
+    const radix=picked.some(p=>signals.get(p.id)!.width>1)?await vscode.window.showQuickPick(["HEX","DEC","BIN"]):"HEX";
+    if(!radix)return;
+    const model=importVcd(text,a!,b!,c!,picked.map(p=>p.id),radix==="BIN"?2:radix==="DEC"?10:16);
     const content="~~~wavedrom\n"+JSON.stringify(model,null,2)+"\n~~~";
     await vscode.window.showTextDocument(await vscode.workspace.openTextDocument({language:"markdown",content}),vscode.ViewColumn.Beside);
   }catch(e){void vscode.window.showWarningMessage(String(e));}

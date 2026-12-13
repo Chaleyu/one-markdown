@@ -270,6 +270,10 @@ export function protocolLanes(name:string){
     case "I2C":return [{name:"SCL",wave:"1p........1"},{name:"SDA",wave:"0========01",data:"A6 A5 A4 A3 A2 A1 A0 W"}];
     case "UART":return [{name:"TX",wave:"10========1",data:"D0 D1 D2 D3 D4 D5 D6 D7"}];
     case "AXI":return [{name:"ACLK",wave:"p...."},{name:"WVALID",wave:"01..0"},{name:"WREADY",wave:"0..10"},{name:"WDATA",wave:"x=..x",data:"D0"}];
+    case "FIFO":return [{name:"clk",wave:"p...."},{name:"wr_en",wave:"01.0."},{name:"rd_en",wave:"0..10"},{name:"empty",wave:"1.0.."}];
+    case "Reset":return [{name:"clk",wave:"p...."},{name:"rst_n",wave:"0.1.."}];
+    case "Valid/Ready":return [{name:"valid",wave:"01..0"},{name:"ready",wave:"0..1."},{name:"data",wave:"x=..x",data:"D0"}];
+    case "AXI4-Lite":return [{name:"ACLK",wave:"p......"},{name:"AWVALID",wave:"010...."},{name:"AWREADY",wave:"01.0..."},{name:"WVALID",wave:"0.10..."},{name:"WREADY",wave:"0.1.0.."},{name:"BVALID",wave:"0...10."},{name:"BREADY",wave:"1......"}];
     case "APB":return [{name:"PCLK",wave:"p..."},{name:"PSEL",wave:"01.0"},{name:"PENABLE",wave:"0.10"},{name:"PADDR",wave:"x=.x",data:"ADDR"}];
     default:throw Error("Unknown protocol");
   }
@@ -310,36 +314,73 @@ export function registerCode(source:string,language:"c"|"sv"){
   return out.join("\n")+"\n";
 }
 
-export function importVcd(text:string,first:number,step:number,count:number){
+export function clockStats(wave:string,seconds:number){
+  if(!/^[01.]+$/.test(wave)||wave.startsWith(".")||seconds<=0)return;
+  let value="",high=0,first=-1,last=-1,cycles=0,used=0;
+  for(const [i,ch] of [...wave].entries()){
+    if(ch==="1"&&value==="0"){
+      if(first<0)first=i;
+      else{cycles++;last=i;used=high;}
+    }
+    if(ch!==".")value=ch;
+    if(first>=0&&value==="1")high++;
+  }
+  if(cycles)return {hz:cycles/((last-first)*seconds),duty:100*used/(last-first)};
+}
+
+export function vcdSignals(text:string){
+  const scope:string[]=[],signals=new Map<string,{name:string;width:number}>();
+  for(const [,cmd,args] of text.split(/\$enddefinitions\s+\$end/,1)[0]!.replace(/\$comment\b[\s\S]*?\$end/g,"").matchAll(/\$(scope|upscope|var)\s+([\s\S]*?)\$end/g)){
+    const [type,bits,id,name]=args!.trim().split(/\s+/);
+    if(cmd==="scope"){if(scope.length>64)throw Error("VCD nesting limit");scope.push(bits??"");}
+    else if(cmd==="upscope")scope.pop();
+    else if(id&&name&&type!=="real"&&Number.isInteger(Number(bits))&&Number(bits)>0&&Number(bits)<=256&&!signals.has(id)){
+      if(signals.size>=4096)throw Error("VCD signal limit");
+      signals.set(id,{name:[...scope,name].join("."),width:Number(bits)});
+    }
+  }
+  return signals;
+}
+
+export function importVcd(text:string,first:number,step:number,count:number,selected?:string[],radix=16){
   if(text.length>4194304||![first,step,count,first+step*count].every(Number.isSafeInteger)||first<0||step<1||count<1||count>1024)throw Error("Invalid VCD window");
   const split=text.split(/\$enddefinitions\s+\$end/);
   if(split.length!==2)throw Error("Missing VCD definitions");
-  const vars=new Map<string,{name:string;wave:string;value:string;prev:string}>();
-  const scope:string[]=[];
-  for(const [,cmd,args] of split[0]!.matchAll(/\$(scope|upscope|var)\s+([\s\S]*?)\$end/g)){
-    const parts=args!.trim().split(/\s+/);
-    if(cmd==="scope")scope.push(parts[1]??"");
-    else if(cmd==="upscope")scope.pop();
-    else if(parts[1]==="1"&&parts[2]&&parts[3]&&!vars.has(parts[2])){
-      if(vars.size>=64)throw Error("Select a VCD with at most 64 scalar signals");
-      vars.set(parts[2],{name:[...scope,parts[3]].join("."),wave:"",value:"x",prev:""});
-    }
+  const vars=new Map<string,{name:string;width:number;wave:string;value:string;prev:string;data:string[]}>();
+  for(const [id,info] of vcdSignals(text)){
+    if(selected?!selected.includes(id):info.width!==1)continue;
+    if(vars.size>=64)throw Error("Select at most 64 signals");
+    vars.set(id,{...info,wave:"",value:"x",prev:"",data:[]});
   }
-  if(!vars.size)throw Error("No scalar VCD signals");
+  if(!vars.size)throw Error("No selected VCD signals");
   let index=0,time=0;
   function emit(until:number){
     while(index<count&&first+index*step<until){
       for(const v of vars.values()){
-        v.wave+=v.prev===v.value?".":v.value;v.prev=v.value;
+        if(v.prev===v.value)v.wave+=".";
+        else if(v.width===1)v.wave+=v.value;
+        else{
+          v.wave+="=";
+          const bits=v.value.padStart(v.width,/^[xz]/.test(v.value)?v.value[0]:"0");
+          v.data.push(/[xz]/.test(bits)||radix===2?bits:(radix===16?"0x":"")+BigInt("0b"+bits).toString(radix).toUpperCase());
+        }
+        v.prev=v.value;
       }
       index++;
     }
   }
-  let vectorId=false;
+  let vector:string|undefined;
   for(const word of split[1]!.replace(/\$comment\b[\s\S]*?\$end/g,"").split(/\s+/)){
     if(!word)continue;
-    if(vectorId){vectorId=false;continue;}
-    if(/^[br]/i.test(word)){vectorId=true;continue;}
+    if(vector!==undefined){
+      const v=vars.get(word);
+      if(v&&vector){
+        if(!/^[01xz]+$/.test(vector)||vector.length>v.width)throw Error("Invalid VCD bus");
+        v.value=vector;
+      }
+      vector=undefined;continue;
+    }
+    if(/^[br]/i.test(word)){vector=/^b/i.test(word)?word.slice(1).toLowerCase():"";continue;}
     if(word.startsWith("#")){
       const next=Number(word.slice(1));
       if(!Number.isSafeInteger(next)||next<time)throw Error("Invalid VCD timestamp");
@@ -350,7 +391,7 @@ export function importVcd(text:string,first:number,step:number,count:number){
   }
   emit(Infinity);
   const scale=split[0]!.match(/\$timescale\s+(\d+\s*[fpnum]?s)/)?.[1]??"tick";
-  const model={head:{text:"VCD "+scale+" · start "+first+" · step "+step},signal:Array.from(vars.values(),({name,wave})=>({name,wave}))};
+  const model={head:{text:"VCD "+scale+" · start "+first+" · step "+step},signal:Array.from(vars.values(),({name,wave,data})=>({name,wave,...data.length?{data}:{}}))};
   parseWaveForm(JSON.stringify(model));
   return model;
 }

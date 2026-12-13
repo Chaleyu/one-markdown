@@ -1,5 +1,5 @@
 import { renderWaveDrom } from "../renderers/wavedrom";
-import { waveWindow,validateField, timedClock, protocolLanes, moveEdge, busLane, laneTime, editPeriods, parseWaveForm, nextLogic, fieldRanges } from "../document/wave-form";
+import { clockStats, waveWindow,validateField, timedClock, protocolLanes, moveEdge, busLane, laneTime, editPeriods, parseWaveForm, nextLogic, fieldRanges } from "../document/wave-form";
 declare function acquireVsCodeApi(): {postMessage(data: unknown): void};
 const host = acquireVsCodeApi();
 const apply = document.querySelector<HTMLButtonElement>("#apply")!;
@@ -120,7 +120,7 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
     }
     toolbar.append(unit);
     const protocol=document.createElement("select");
-    for(const p of ["SPI","I2C","UART","AXI","APB"])protocol.add(new Option(p,p));
+    for(const p of ["SPI","I2C","UART","AXI","APB","AXI4-Lite","FIFO","Reset","Valid/Ready"])protocol.add(new Option(p,p));
     toolbar.append(protocol);
     tool("protocol",zh?"追加协议示例":"Append protocol example",()=>{
       const lanes=protocolLanes(protocol.value);
@@ -192,6 +192,11 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
     tool("downRows",zh?"下 24 行":"↓ 24 rows",()=>{firstRow+=24;preview();});
     tool("prev","◀ 64",()=>{start=Math.max(0,start-64);preview();});
     tool("next","64 ▶",()=>{start+=64;preview();});
+    controls.addEventListener("wheel",event=>{
+      if(!event.ctrlKey&&!event.metaKey)return;
+      event.preventDefault();zoom=Math.max(60,Math.min(180,zoom+(event.deltaY<0?10:-10)));
+      controls.style.fontSize=zoom+"%";
+    },{passive:false});
     for(const step of [-20,20]) tool(step>0?"in":"out",step>0?"+":"−",()=>{
       zoom=Math.min(180,Math.max(60,zoom+step));
       controls.style.fontSize=zoom+"%";
@@ -219,6 +224,11 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
       const time=([i,j]:[number,number])=>base+laneTime(lanes[i]??{},j);
       const fmt=(n:number)=>Number(n.toFixed(8));
       measurement.textContent=box ? "A "+fmt(time(origin!))+" · B "+fmt(time(cursor!))+" · Δ "+fmt(Math.abs(time(cursor!)-time(origin!)))+" "+unit.value : "";
+      if(box&&box.top===box.bottom&&unit.selectedIndex>0){
+        const row=lanes[box.top];
+        const stats=clockStats(row.wave.slice(box.left,box.right+1),(row.period??1)*10**((unit.selectedIndex-6)*3));
+        if(stats)measurement.textContent+=" · "+stats.hz.toPrecision(5)+" Hz · "+fmt(stats.duty)+"%";
+      }
       const axis=document.createElement("div");
       axis.append(document.createElement("strong"));
       for(let t=start;t<Math.min(start+64,limit);t++) {

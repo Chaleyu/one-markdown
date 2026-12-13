@@ -629,3 +629,12 @@ test("register table roundtrip preserves addressing and enum values",()=>{
  assert.equal(registerMap(back)[0]!.address,4100n);
  assert.match(mapOutput(back,"c"),/REG_CTRL_MODE_RUN/);
 });
+
+import {clockStats,vcdSignals} from "../src/document/wave-form";
+test("hierarchical buses retain unknowns, radix and selected scalar values",()=>{
+ const v="$scope module top $end\n$var wire 8 ! D $end\n$upscope $end\n$enddefinitions $end\nb1010 !\n#2\nbx !";
+ assert.equal(vcdSignals(v).get("!")?.name,"top.D");
+ assert.deepEqual(importVcd(v,0,1,3,["!"]).signal[0],{name:"top.D",wave:"=.=",data:["0xA","xxxxxxxx"]});
+ assert.deepEqual(importVcd(v,0,1,1,["!"],10).signal[0]?.data,["10"]);
+ assert.deepEqual(clockStats("01.0.1",1),{hz:0.25,duty:50});
+});
