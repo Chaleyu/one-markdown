@@ -21,7 +21,17 @@ const acquireVsCodeApi = () => ({postMessage(m) {
   if (m.type === "ready") {
     window.postMessage({initial,zh:true},"*");
     setTimeout(() => {
-      if (initial.signal) document.querySelector("aside button").click();
+      if (initial.signal) {
+        const cells = document.querySelectorAll("aside button");
+        cells[0].dispatchEvent(new PointerEvent("pointerdown",{button:0}));
+        cells[2].dispatchEvent(new PointerEvent("pointerenter",{buttons:1}));
+        window.dispatchEvent(new PointerEvent("pointerup"));
+        setTimeout(()=>{
+          document.querySelector("#undo").click();
+          if (document.querySelector("[data-wave]").value !== "0...") throw Error("Undo failed");
+          document.querySelector("#redo").click();
+        },220);
+      }
       else {
         const range = document.querySelector("aside input");
         range.value = "4";
@@ -32,7 +42,7 @@ const acquireVsCodeApi = () => ({postMessage(m) {
     }, 250);
   } else {
     const result = JSON.parse(m.text);
-    const ok = result.signal ? result.signal[0][1].wave === "1..." :
+    const ok = result.signal ? result.signal[0][1].wave === "111." :
       result.reg.map(row => row.bits).join(",") === "4,4";
     if (ok && document.querySelector("img").naturalWidth) document.title = "pass";
   }

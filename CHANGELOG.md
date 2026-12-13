@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.3.5 - 2026-12-13
+
+- Paint waveform cells by dragging, page through long signals, zoom the timeline and undo or redo form edits before applying.
+
 ## 0.3.4 - 2026-12-13
 
 - Show referenced images and their source locations in Explorer. Rename a local image and update indexed Markdown links with confirmation.

@@ -82,7 +82,8 @@ button:focus,input:focus{outline:1px solid var(--vscode-focusBorder)}
 button:disabled{opacity:.45}#apply{background:var(--vscode-button-background);color:var(--vscode-button-foreground);float:right}
 aside{max-height:30vh;overflow:auto;margin-block:10px}aside div{white-space:nowrap;padding:3px}
 aside strong{display:inline-block;width:8em;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
-aside button{width:2em;padding:4px 0;border-radius:0;font-family:monospace}
+nav{display:flex;flex-wrap:wrap;gap:4px}aside span{display:inline-block;width:3em;text-align:center;font-family:monospace}
+aside button{width:3em;touch-action:none;user-select:none;padding:4px 0;border-radius:0;font-family:monospace}
 aside [data-level="1"]{border-top:3px solid var(--vscode-charts-green)}
 aside [data-level="0"]{border-bottom:3px solid var(--vscode-charts-blue)}
 img{width:100%;background:white}output{display:block;color:var(--vscode-errorForeground);margin:12px 0}pre{white-space:pre-wrap}

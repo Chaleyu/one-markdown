@@ -7,7 +7,7 @@ const add = document.querySelector<HTMLButtonElement>("#add")!;
 const root = document.querySelector("main")!;
 window.addEventListener("message", ({data: {initial, zh}}) => {
   const signal = !!initial.signal;
-  const rows: any[] = initial.signal ?? initial.reg;
+  let rows: any[] = initial.signal ?? initial.reg;
   const identity = new WeakMap<object,number>();
   const leaves = () => rows.flat(Infinity).filter(row => typeof row === "object");
   leaves().forEach((row,i) => identity.set(row,i));
@@ -20,9 +20,59 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
   function queuePreview() {
     apply.disabled = true;
     clearTimeout(timer);
-    timer = setTimeout(preview, 160);
+    if (!brush) timer = setTimeout(preview, 160);
   }
   const controls = document.createElement("aside");
+  const toolbar = document.createElement("nav");
+  root.before(toolbar);
+  function tool(id:string,label:string,handler:()=>void) {
+    const b=document.createElement("button");
+    b.id=id;
+    b.textContent=label;
+    b.onclick=handler;
+    toolbar.append(b);
+    return b;
+  }
+  const history:string[]=[];
+  let position=-1;
+  function record() {
+    const entry=JSON.stringify({initial,order:leaves().map(row=>identity.get(row)??-1)});
+    if(history[position]!==entry) {
+      history.splice(position+1);
+      history.push(entry);
+      if(history.length>40) history.shift();
+      position=history.length-1;
+    }
+    undo.disabled=position<=0;
+    redo.disabled=position>=history.length-1;
+  }
+  function restore(delta:number) {
+    const entry=history[position+delta];
+    if(!entry) return;
+    position+=delta;
+    const saved=JSON.parse(entry);
+    for(const key of Object.keys(initial)) delete initial[key];
+    Object.assign(initial,saved.initial);
+    rows=initial.signal??initial.reg;
+    leaves().forEach((row,i)=>identity.set(row,saved.order[i]));
+    draw();
+  }
+  const undo=tool("undo",zh?"撤销":"Undo",()=>restore(-1));
+  const redo=tool("redo",zh?"重做":"Redo",()=>restore(1));
+  let start=0, zoom=100;
+  let brush:{input:HTMLInputElement;state:string;last:number}|undefined;
+  const finish=()=>{ if(brush){ brush=undefined; queuePreview(); } };
+  window.addEventListener("pointerup",finish);
+  window.addEventListener("pointercancel",finish);
+  window.addEventListener("blur",finish);
+  if(signal){
+    tool("prev","◀ 64",()=>{start=Math.max(0,start-64);preview();});
+    tool("next","64 ▶",()=>{start+=64;preview();});
+    for(const step of [-20,20]) tool(step>0?"in":"out",step>0?"+":"−",()=>{
+      zoom=Math.min(180,Math.max(60,zoom+step));
+      controls.style.fontSize=zoom+"%";
+    });
+  }
   root.before(controls);
   function grid() {
     const focused = document.activeElement;
@@ -36,6 +86,18 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
     controls.replaceChildren();
     if (signal) {
       const inputs = root.querySelectorAll<HTMLInputElement>("input[data-wave]");
+      const limit=Math.max(0,...Array.from(inputs,input=>Array.from(input.value).length));
+      start=Math.min(start,Math.max(0,Math.floor((limit-1)/64)*64));
+      document.querySelector<HTMLButtonElement>("#prev")!.disabled=!start;
+      document.querySelector<HTMLButtonElement>("#next")!.disabled=start+64>=limit;
+      const axis=document.createElement("div");
+      axis.append(document.createElement("strong"));
+      for(let t=start;t<Math.min(start+64,limit);t++) {
+        const tick=document.createElement("span");
+        tick.textContent=String(t);
+        axis.append(tick);
+      }
+      controls.append(axis);
       inputs.forEach((input, i) => {
         const line = document.createElement("div");
         const name = input.closest("section")!.querySelector("input")!.value || String(i + 1);
@@ -43,22 +105,38 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
         caption.textContent = name;
         line.append(caption);
         // Keep the DOM bounded on large diagrams. The text input covers the full row.
-        Array.from(input.value).slice(0, 64).forEach((state, j) => {
+        Array.from(input.value).slice(start,start+64).forEach((state, k) => {
+          const j=start+k;
           const cell = document.createElement("button");
           cell.textContent = state;
           cell.dataset.level = state;
           cell.setAttribute("aria-label", name + " [" + j + "] " + state);
-          cell.onclick = () => {
+          function paint(state:string,from=j) {
             const wave = Array.from(input.value);
-            if (j >= wave.length) return;
-            wave[j] = nextLogic(wave[j]!);
-            cell.textContent = cell.dataset.level = wave[j]!;
-            input.value = wave.join("");
+            if(j>=wave.length) return;
+            for(let n=Math.min(from,j);n<=Math.max(from,j);n++) {
+              const el=line.children[n-start+1] as HTMLButtonElement;
+              wave[n]=state;
+              el.textContent=el.dataset.level=state;
+            }
+            input.value=wave.join("");
             input.dispatchEvent(new Event("input"));
+          }
+          cell.onpointerdown=e=>{
+            if(e.button!==0) return;
+            brush={input,state:nextLogic(Array.from(input.value)[j]!),last:j};
+            paint(brush.state);
           };
+          cell.onpointerenter=e=>{
+            if(brush?.input===input && e.buttons===1){
+              paint(brush.state,brush.last);
+              brush.last=j;
+            }
+          };
+          cell.onclick=e=>{ if(!e.detail) paint(nextLogic(Array.from(input.value)[j]!)); };
           line.append(cell);
         });
-        if (input.value.length > 64) line.append(" …");
+        if (input.value.length > start+64) line.append(" …");
         controls.append(line);
       });
       return;
@@ -95,6 +173,7 @@ window.addEventListener("message", ({data: {initial, zh}}) => {
   }
   function preview() {
     clearTimeout(timer);
+    record();
     if (root.querySelector(":invalid")) { apply.disabled = true; return; }
     const image = document.querySelector("img")!;
     const status = document.querySelector("output")!;
