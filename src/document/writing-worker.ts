@@ -1,5 +1,23 @@
 import { parentPort, workerData } from "node:worker_threads";
 import { reviewBeforeExport, writingSnapshot } from "./writing-tools";
+import { lookupSection, renameHeading, sectionIndex } from "./sections";
+import type { TocOptions } from "./toc";
 
-const { source, options, action } = workerData;
-parentPort!.postMessage(action === "review" ? reviewBeforeExport(source, options) : writingSnapshot(source));
+let last: { source: string; index: ReturnType<typeof sectionIndex> } | undefined;
+type Request = { source: string } & (
+  { action: "review" | "summary"; options?: TocOptions } |
+  { action: "lookup" | "rename"; options: { line: number; name?: string } }
+);
+
+function run(request: Request) {
+  const { source } = request;
+  if (request.action === "review") return reviewBeforeExport(source, request.options);
+  if (request.action === "summary") return writingSnapshot(source);
+  const index = last?.source === source ? last.index : sectionIndex(source);
+  last = source.length <= 1024 * 1024 ? { source, index } : undefined;
+  const { line, name } = request.options as {line: number; name?: string};
+  return request.action === "lookup" ? lookupSection(source, line, index) :
+    renameHeading(source, line, name ?? "", index);
+}
+if (workerData) parentPort!.postMessage(run(workerData));
+else parentPort!.on("message", (request: Request) => parentPort!.postMessage(run(request)));

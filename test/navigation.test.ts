@@ -515,3 +515,17 @@ test("offline writing worker returns the same review and task map on long input"
     } finally { await worker.terminate(); }
   }
 });
+
+test("section worker reuses a document and invalidates same-length changes", async () => {
+  const worker = new Worker(path.resolve("out/writing-worker.cjs"));
+  const request = async (source: string, action = "lookup") => {
+    worker.postMessage({ action, source, options: {line: 0, name: "New"} });
+    return (await once(worker, "message"))[0];
+  };
+  try {
+    const text = "# A\n\n[link](#a)";
+    assert.equal((await request(text)).references.length, 1);
+    assert.equal(applyReplacementEdits(text, await request(text, "rename")), "# New\n\n[link](#new)");
+    assert.equal((await request(text.replace("# A", "# B"))).references.length, 0);
+  } finally { await worker.terminate(); }
+});

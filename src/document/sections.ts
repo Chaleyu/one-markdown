@@ -4,28 +4,31 @@ import { anchorDestination, destinationRanges, localLinks } from "./local-links"
 import { splitTextLines, type ReplacementEdit } from "./text-lines";
 import { applyReplacementEdits } from "./table-formatter";
 
-export function sectionAt(source: string, line: number) {
+export function sectionIndex(source: string) {
   const anchors = documentAnchors(source);
   const headings = anchors.targets.filter(h => h.level > 0);
   const explicit = new Set(anchors.targets.filter(h => h.level === 0).map(h => h.slug));
+  return { headings, explicit, ambiguous: !!anchors.duplicates.length, lines: splitTextLines(source), links: localLinks(source) };
+}
+
+export function sectionAt(source: string, line: number, data = sectionIndex(source)) {
+  const { headings, explicit, ambiguous, lines, links } = data;
   const index = headings.findLastIndex(h => h.line <= line);
   const heading = headings[index];
   if (!heading) return;
   const next = headings.find(h => h.line > heading.line && h.level <= heading.level);
-  const lines = splitTextLines(source);
-  const links = localLinks(source);
   const references = links.filter(l => !l.image && l.href.startsWith("#") &&
     !explicit.has(l.fragment) && l.fragment.toLowerCase() === heading.slug);
-  return { anchors, explicit, heading, headings, index, links, references, start: lines[heading.line]!.start,
+  return { ambiguous, explicit, heading, headings, index, links, references, start: lines[heading.line]!.start,
     end: next ? lines[next.line]!.start : source.length };
 }
 
 // Rebind by original heading position, including siblings whose suffix changed.
-export function renameHeading(source: string, line: number, name: string): ReplacementEdit[] | undefined {
-  const section = sectionAt(source, line);
+export function renameHeading(source: string, line: number, name: string, data = sectionIndex(source)): ReplacementEdit[] | undefined {
+  const section = sectionAt(source, line, data);
   if (!section || !name.trim() || /[\r\n]/.test(name)) return;
   const { heading, headings, links, index } = section;
-  const row = splitTextLines(source)[heading.line]!;
+  const row = data.lines[heading.line]!;
   const prefix = row.content.match(/^ {0,3}(?:#{1,6}[ \t]+)?/)![0];
   const start = row.start + prefix.length;
   if (!heading.text || !row.content.startsWith(heading.text, prefix.length) ||
@@ -35,7 +38,7 @@ export function renameHeading(source: string, line: number, name: string): Repla
   const next = collectHeadings(changed);
   if (next.length !== headings.length || next[index]?.text !== name.trim() ||
       next.some((h, i) => h.level !== headings[i]!.level || h.line !== headings[i]!.line) ||
-      documentAnchors(changed).duplicates.length || section.anchors.duplicates.length) return;
+      documentAnchors(changed).duplicates.length || section.ambiguous) return;
   const remap = new Map(headings.map((h, i) => [h.slug, next[i]!.slug]));
   const updates = new Map<number, string>();
   for (const [i, link] of links.entries()) {
@@ -57,4 +60,11 @@ export function renameHeading(source: string, line: number, name: string): Repla
   if (checked.length !== links.length || checked.some((l,i) => l.image !== links[i]!.image ||
       l.href !== (updates.get(i) ?? links[i]!.href))) return;
   return plan;
+}
+
+export function lookupSection(source: string, line: number, data = sectionIndex(source)) {
+  const section = sectionAt(source, line, data);
+  if (!section) return;
+  const { start, end, references, heading } = section;
+  return { start, end, heading, references: references.map(({line}) => ({line})) };
 }
