@@ -28,6 +28,11 @@ test("contributes the expected commands and Markdown Editor menus", async () => 
   assert.deepEqual(
     manifest.contributes.commands.map(item => item.command),
     [
+      "mde.table.exportFile",
+      "mde.table.importFile",
+      "mde.table.summary",
+      "mde.table.numberRows",
+      "mde.table.transpose",
       "mde.heading.rename",
       "mde.heading.references",
       "mde.section.select",

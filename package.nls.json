@@ -113,5 +113,10 @@
   "command.links.repairDocument": "Repair Broken Document Link",
   "command.section.select": "Select Current Section",
   "command.heading.references": "Find Heading References",
-  "command.heading.rename": "Rename Heading and Update Links"
+  "command.heading.rename": "Rename Heading and Update Links",
+  "command.table.transpose": "Transpose Table",
+  "command.table.numberRows": "Add Row Number Column",
+  "command.table.summary": "Summarize Numeric Column",
+  "command.table.importFile": "Import CSV or TSV File",
+  "command.table.exportFile": "Export Table to New CSV or TSV File"
 }

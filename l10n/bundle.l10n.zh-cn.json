@@ -163,5 +163,7 @@
   "Place the cursor in a section.": "请将光标放在章节内。",
   "No references to this heading.": "当前标题没有文内引用。",
   "Rename heading and update links in this document": "重命名标题并更新当前文档中的链接",
-  "Use a plain heading and resolve ambiguous anchors first.": "请使用纯文本标题并先解决锚点冲突。"
+  "Use a plain heading and resolve ambiguous anchors first.": "请使用纯文本标题并先解决锚点冲突。",
+  "Choose a numeric table column.": "请将光标放在包含数值的表格列中。",
+  "Count {0}, sum {1}, average {2}, min {3}, max {4}, skipped {5}": "计数 {0}，总和 {1}，平均值 {2}，最小值 {3}，最大值 {4}，跳过 {5} 项"
 }

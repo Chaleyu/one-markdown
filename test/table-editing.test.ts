@@ -339,3 +339,12 @@ test("sorting refuses fenced table examples", () => {
   const start = text.indexOf("one");
   assert.equal(planTableEdit(text, { start, end: start }, { kind: "sort", direction: "ascending" }).ok, false);
 });
+
+import { columnSummary } from "../src/document/table-editing";
+
+test("transpose, numbering and decimal statistics preserve row identity", () => {
+  const source = "|Key|N|\n|---|---|\n|a|3|\n|b|-1.5|\n|c|n/a|";
+  assert.deepEqual(columnSummary(source, source.indexOf("N")), {count:2, skipped:1, sum:1.5, mean:0.75, min:-1.5, max:3});
+  assert.match(edit(source, "a", {kind:"transpose"}).output, /Key\s*\|\s*a\s*\|\s*b\s*\|\s*c/);
+  assert.match(edit(source, "Key", {kind:"number-rows"}).output, /3\s*\|\s*c/);
+});

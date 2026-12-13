@@ -7,6 +7,7 @@ import { preferredLineEnding, splitTextLines, type ReplacementEdit } from "./tex
 
 export type TableAlignment = "left" | "center" | "right";
 export type TableEditOperation =
+  | { readonly kind: "transpose" | "number-rows" }
   | { readonly kind: "sort"; readonly direction: "ascending" | "descending" }
   | { readonly kind: "insert-row"; readonly side: "before" | "after" }
   | { readonly kind: "delete-row" }
@@ -321,6 +322,24 @@ export function planTableEdit(
   let cursorColumn = column;
   let sortedLines: string[] | undefined;
   switch (operation.kind) {
+    case "number-rows":
+      if (columnCount >= MAX_COLUMNS) return reject("Too many columns.");
+      rows.forEach((r, i) => r.cells.unshift(i === 0 ? "No." : i === 1 ? "---:" : String(i - 1)));
+      cursorColumn++;
+      break;
+    case "transpose": {
+      if (rows.length < 3 || rows.length - 1 > MAX_COLUMNS) return reject("Transpose requires 1–63 data rows.");
+      const data = rows.filter((_, i) => i !== 1);
+      const prefix = rows[1]!.prefix;
+      const transposed = rows[0]!.cells.map((_, i) => ({
+        prefix: i === 0 ? rows[0]!.prefix : prefix, cells: data.map(r => r.cells[i]!)
+      }));
+      transposed.splice(1, 0, { prefix, cells: data.map(() => "---") });
+      rows.splice(0, rows.length, ...transposed);
+      cursorColumn = Math.max(0, row - 1);
+      cursorRow = column === 0 ? 0 : column + 1;
+      break;
+    }
     case "sort": {
       if (operation.direction !== "ascending" && operation.direction !== "descending") {
         return reject("Invalid sort direction.");
@@ -575,4 +594,17 @@ function sameOutsideTable(before: ParsedDocument, oldTable: ParsedTable, after: 
   })));
   return fingerprint(before.tokens.slice(0, oldTable.tokenStart)) === fingerprint(after.tokens.slice(0, newTable.tokenStart)) &&
     fingerprint(before.tokens.slice(oldTable.tokenEnd + 1)) === fingerprint(after.tokens.slice(newTable.tokenEnd + 1));
+}
+
+export function columnSummary(text: string, offset: number) {
+  const parsed = parseTables(text);
+  const hit = parsed && locateParsedSelection(parsed, { start: offset, end: offset });
+  if (!hit) return;
+  const raw = hit.table.rows.slice(2).map(r => r.cells[hit.context.column]!.text);
+  const numbers = raw.filter(value => /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(value)).map(Number).filter(Number.isFinite);
+  if (!numbers.length) return;
+  const sum = numbers.reduce((a, b) => a + b, 0);
+  if (!Number.isFinite(sum)) return;
+  return { count: numbers.length, skipped: raw.length - numbers.length, sum,
+    mean: sum / numbers.length, min: Math.min(...numbers), max: Math.max(...numbers) };
 }

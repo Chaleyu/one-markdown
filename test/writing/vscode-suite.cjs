@@ -5,6 +5,11 @@ const path = require("node:path");
 const vscode = require("vscode");
 
 const commandIds = [
+  "mde.table.exportFile",
+  "mde.table.importFile",
+  "mde.table.summary",
+  "mde.table.numberRows",
+  "mde.table.transpose",
   "mde.heading.rename",
   "mde.heading.references",
   "mde.section.select",

@@ -1,3 +1,6 @@
+import { spreadsheetFile } from "./spreadsheet";
+import { editSourceTable } from "./table-editing-service";
+import { columnSummary } from "../document/table-editing";
 import { sectionCommand } from "./sections";
 import { anchorDestination, planLinkRepair } from "../document/local-links";
 import { collectHeadings } from "../document/toc";
@@ -10,6 +13,11 @@ import { activeSourceEditor } from "./table-editing-service";
 
 export function registerWritingTools() {
   return vscode.Disposable.from(
+    vscode.commands.registerCommand("mde.table.exportFile", () => spreadsheetFile(true)),
+    vscode.commands.registerCommand("mde.table.importFile", () => spreadsheetFile(false)),
+    vscode.commands.registerCommand("mde.table.summary", summarizeColumn),
+    vscode.commands.registerCommand("mde.table.numberRows", () => editSourceTable({ kind: "number-rows" })),
+    vscode.commands.registerCommand("mde.table.transpose", () => editSourceTable({ kind: "transpose" })),
     vscode.commands.registerCommand("mde.heading.rename", () => sectionCommand("rename")),
     vscode.commands.registerCommand("mde.heading.references", () => sectionCommand("references")),
     vscode.commands.registerCommand("mde.section.select", () => sectionCommand("select")),
@@ -307,4 +315,13 @@ async function repairDocumentLink() {
   if (!await editor.edit(builder => builder.replace(range, edit.newText))) {
     void vscode.window.showWarningMessage(vscode.l10n.t("The editor rejected the change."));
   }
+}
+
+function summarizeColumn() {
+  const editor = activeSourceEditor();
+  if (!editor) return;
+  const s = columnSummary(editor.document.getText(), editor.document.offsetAt(editor.selection.active));
+  void vscode.window.showInformationMessage(s ? vscode.l10n.t(
+    "Count {0}, sum {1}, average {2}, min {3}, max {4}, skipped {5}",
+    s.count, s.sum, s.mean, s.min, s.max, s.skipped) : vscode.l10n.t("Choose a numeric table column."));
 }

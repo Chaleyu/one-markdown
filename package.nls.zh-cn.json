@@ -113,5 +113,10 @@
   "command.links.repairDocument": "修复失效的文内链接",
   "command.section.select": "选择当前章节",
   "command.heading.references": "查找标题引用",
-  "command.heading.rename": "重命名标题并更新链接"
+  "command.heading.rename": "重命名标题并更新链接",
+  "command.table.transpose": "转置表格",
+  "command.table.numberRows": "添加行号列",
+  "command.table.summary": "统计当前数值列",
+  "command.table.importFile": "导入 CSV 或 TSV 文件",
+  "command.table.exportFile": "导出表格到新的 CSV 或 TSV 文件"
 }

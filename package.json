@@ -3,7 +3,7 @@
   "displayName": "One Markdown",
   "icon": "media/icon.png",
   "description": "%description%",
-  "version": "0.1.15",
+  "version": "0.1.16",
   "l10n": "./l10n",
   "publisher": "chale",
   "license": "MIT",
@@ -92,7 +92,12 @@
     "onCommand:mde.links.repairDocument",
     "onCommand:mde.section.select",
     "onCommand:mde.heading.references",
-    "onCommand:mde.heading.rename"
+    "onCommand:mde.heading.rename",
+    "onCommand:mde.table.transpose",
+    "onCommand:mde.table.numberRows",
+    "onCommand:mde.table.summary",
+    "onCommand:mde.table.importFile",
+    "onCommand:mde.table.exportFile"
   ],
   "main": "./out/extension.cjs",
   "contributes": {
@@ -110,6 +115,36 @@
       "./out/preview.js"
     ],
     "commands": [
+      {
+        "command": "mde.table.exportFile",
+        "title": "%command.table.exportFile%",
+        "category": "One Markdown",
+        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
+      },
+      {
+        "command": "mde.table.importFile",
+        "title": "%command.table.importFile%",
+        "category": "One Markdown",
+        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
+      },
+      {
+        "command": "mde.table.summary",
+        "title": "%command.table.summary%",
+        "category": "One Markdown",
+        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
+      },
+      {
+        "command": "mde.table.numberRows",
+        "title": "%command.table.numberRows%",
+        "category": "One Markdown",
+        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
+      },
+      {
+        "command": "mde.table.transpose",
+        "title": "%command.table.transpose%",
+        "category": "One Markdown",
+        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
+      },
       {
         "command": "mde.heading.rename",
         "title": "%command.heading.rename%",
@@ -501,6 +536,26 @@
     ],
     "menus": {
       "commandPalette": [
+        {
+          "command": "mde.table.exportFile",
+          "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
+        },
+        {
+          "command": "mde.table.importFile",
+          "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
+        },
+        {
+          "command": "mde.table.summary",
+          "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
+        },
+        {
+          "command": "mde.table.numberRows",
+          "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
+        },
+        {
+          "command": "mde.table.transpose",
+          "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
+        },
         {
           "command": "mde.heading.rename",
           "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"

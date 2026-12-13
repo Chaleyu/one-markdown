@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.1.16 - 2026-12-13
+
+- Transpose a table (resetting alignment), add a numbered column or summarize decimal cells. Import UTF-8 CSV/TSV on a blank line and export to a new file using the same clipboard safeguards.
+
 ## 0.1.15 - 2026-12-13
 
 - Select the current section, find heading references and rename plain headings with same-document link updates in one edit. Refresh generated TOC labels separately.
