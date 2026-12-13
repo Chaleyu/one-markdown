@@ -195,5 +195,13 @@
   "Use column numbers from 1 to {0}. Example 1,-2 sorts the second column descending within the first.": "请输入 1 至 {0} 的列号。示例 1,-2 表示第一列升序，相同时按第二列降序。",
   "Fill empty body cells in this column": "填充该列正文中的空白单元格",
   "Edit cell as Markdown": "编辑单元格 Markdown 源码",
-  "Place the cursor inside a table cell.": "请将光标放在表格单元格内。"
+  "Place the cursor inside a table cell.": "请将光标放在表格单元格内。",
+  "Indexing Markdown files": "正在索引 Markdown 文件",
+  "Open a trusted local workspace folder.": "请打开受信任的本地工作区文件夹。",
+  "Index limit exceeded (500 files or 16 MiB).": "超出索引限制（500 个文件或 16 MiB）。",
+  "Cannot update an ambiguous reference in {0}.": "无法安全更新 {0} 中的引用。",
+  "Rename in indexed Markdown files": "在已索引 Markdown 文件中重命名",
+  "No matching headings or backlinks.": "未找到匹配的标题或反向链接。",
+  "Apply changes to {0} of {1} indexed files? Excluded files are not checked.": "将修改已索引的 {1} 个文件中的 {0} 个，排除项不会检查。是否继续？",
+  "Apply workspace edit": "应用工作区编辑"
 }

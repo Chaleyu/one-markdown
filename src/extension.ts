@@ -154,6 +154,18 @@ export function activate(context: vscode.ExtensionContext): MdeExtensionApi {
         paper: exportPaperOverrides(), macros: exportMathMacros(document)
       }));
     }),
+    vscode.commands.registerCommand("mde.workspace.headings", async () => {
+      const document = await resolveMarkdownDocument(undefined);
+      if (document) await runResourceCommand(document, "headings");
+    }),
+    vscode.commands.registerCommand("mde.workspace.backlinks", async () => {
+      const document = await resolveMarkdownDocument(undefined);
+      if (document) await runResourceCommand(document, "backlinks");
+    }),
+    vscode.commands.registerCommand("mde.workspace.rename", async () => {
+      const document = await resolveMarkdownDocument(undefined);
+      if (document) await runResourceCommand(document, "rename");
+    }),
     vscode.commands.registerCommand("mde.links.check", async (argument?: unknown) => {
       const document = await resolveMarkdownDocument(argument);
       if (document) await runResourceCommand(document, "links");

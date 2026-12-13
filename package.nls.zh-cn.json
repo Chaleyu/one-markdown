@@ -133,5 +133,8 @@
   "setting.images.compressPng": "整理图片时对 PNG 副本进行无损压缩。",
   "command.table.cell": "编辑表格单元格",
   "command.table.fill": "填充当前列空白单元格",
-  "command.table.sortKeys": "多列排序"
+  "command.table.sortKeys": "多列排序",
+  "command.workspace.headings": "浏览工作区标题",
+  "command.workspace.backlinks": "查看文档反向链接",
+  "command.workspace.rename": "跨文件重命名标题"
 }

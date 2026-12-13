@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.2.7 - 2026-12-13
+
+- Index local Markdown headings and backlinks on demand. Preview and apply workspace heading renames with a single workspace edit.
+
 ## 0.2.6 - 2026-12-13
 
 - Edit individual cells, fill blank cells in a column and sort by multiple ascending or descending keys in one undoable edit.

@@ -133,5 +133,8 @@
   "setting.images.compressPng": "Losslessly recompress PNG copies when organizing images.",
   "command.table.cell": "Edit Table Cell",
   "command.table.fill": "Fill Blank Cells in Column",
-  "command.table.sortKeys": "Sort Table by Multiple Columns"
+  "command.table.sortKeys": "Sort Table by Multiple Columns",
+  "command.workspace.headings": "Browse Workspace Headings",
+  "command.workspace.backlinks": "Show Document Backlinks",
+  "command.workspace.rename": "Rename Heading across Workspace"
 }

@@ -254,3 +254,15 @@ test("image prefix and lossless PNG copy preserve scanlines and skip corrupt inp
   input[60] = 1;
   assert.equal(await smallerPng(input), input);
 });
+
+import { incoming, updateIncoming } from "../src/document/backlinks";
+import { applyReplacementEdits as applyIncoming } from "../src/document/table-formatter";
+test("backlinks update shared definitions once and preserve explicit anchors, query and code", () => {
+  const source = '[a][r] [b][r] [id](../a.md#A) [other](b.md#a) `[code](../a.md#a)`\n\n[r]: ../a.md?q=1#a "title"';
+  const root = path.resolve("docs");
+  const refs = incoming(root,path.join(root,"x","b.md"),path.join(root,"a.md"),source);
+  assert.equal(refs.matches.length, 3);
+  const plan = updateIncoming(source,refs,new Map([["a","b"]]),new Set(["A"]))!;
+  assert.equal(plan.length,1);
+  assert.equal(applyIncoming(source,plan),source.replace("?q=1#a","?q=1#b"));
+});

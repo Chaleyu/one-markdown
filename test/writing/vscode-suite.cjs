@@ -5,6 +5,9 @@ const path = require("node:path");
 const vscode = require("vscode");
 
 const commandIds = [
+  "mde.workspace.rename",
+  "mde.workspace.backlinks",
+  "mde.workspace.headings",
   "mde.table.sortKeys",
   "mde.table.fill",
   "mde.table.cell",

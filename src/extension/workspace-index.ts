@@ -1,0 +1,94 @@
+import * as vscode from "vscode";
+import path from "node:path";
+import { realpath } from "node:fs/promises";
+import { boundedFile } from "../document/local-files";
+import { incoming, updateIncoming } from "../document/backlinks";
+import { sectionIndex, sectionAt, renameHeading } from "../document/sections";
+import { collectHeadings } from "../document/toc";
+import { applyReplacementEdits } from "../document/table-formatter";
+import type { ReplacementEdit } from "../document/text-lines";
+
+export async function workspaceIndex(document: vscode.TextDocument, root: string,
+  action: "headings" | "backlinks" | "rename") {
+  const editor = vscode.window.activeTextEditor;
+  if (editor?.document !== document) return;
+  const target = document.uri.fsPath;
+  const source = document.getText();
+  const line = editor.selection.active.line;
+  const changes = new Map<string,{text:string; edits: ReplacementEdit[]}>();
+  const picks: {label:string;description:string;file:string;line:number;text:string}[] = [];
+  const slugs = new Map<string,string>();
+  let explicit = new Set<string>();
+  if (action === "rename") {
+    const index = sectionIndex(source);
+    const section = sectionAt(source,line,index);
+    if (!section) throw new Error(vscode.l10n.t("Place the cursor in a section."));
+    const name = await vscode.window.showInputBox({title:vscode.l10n.t("Rename in indexed Markdown files"), value:section.heading.text});
+    if (!name || name.trim() === section.heading.text) return;
+    const edits = renameHeading(source,line,name,index);
+    if (!edits) throw new Error(vscode.l10n.t("Use a plain heading and resolve ambiguous anchors first."));
+    const after = collectHeadings(applyReplacementEdits(source,edits));
+    index.headings.forEach((h,i) => slugs.set(h.slug,after[i]!.slug));
+    explicit = index.explicit;
+    changes.set(target,{text:source,edits});
+  }
+  const stale = () => new Error(vscode.l10n.t("Document changed. Run the command again."));
+  const limit = () => new Error(vscode.l10n.t("Index limit exceeded (500 files or 16 MiB)."));
+  const count = await vscode.window.withProgress({location:vscode.ProgressLocation.Notification,
+    title:vscode.l10n.t("Indexing Markdown files"), cancellable:true}, async (_,token) => {
+    const found = await vscode.workspace.findFiles(new vscode.RelativePattern(root,
+      "**/*.{md,markdown,mdown,mdx,mkd,MD}"), "**/{.git,node_modules}/**", 501, token);
+    const files = new Set([target,...found.map(f => f.fsPath)]);
+    if (files.size > 500) throw limit();
+    let remaining = 16 * 1024 * 1024;
+    for (const file of files) {
+      if (token.isCancellationRequested) throw new vscode.CancellationError();
+      if (path.relative(await realpath(file),file)) throw stale();
+      const opened = vscode.workspace.textDocuments.find(d => d.uri.scheme === "file" && d.uri.fsPath === file);
+      const text = opened?.getText() ?? new TextDecoder("utf-8",{fatal:true}).decode(
+        await boundedFile(root,file,Math.min(remaining, 2 * 1024 * 1024)));
+      if ((remaining -= Buffer.byteLength(text)) < 0 || Buffer.byteLength(text) > 2 * 1024 * 1024) throw limit();
+      if (file === target && text !== source) throw stale();
+      const label = (line:number) => path.relative(root,file) + ":" + (line + 1);
+      if (action === "headings") {
+        for (const h of collectHeadings(text)) picks.push({label:h.text,description:label(h.line),line:h.line,file,text});
+      } else {
+        const refs = incoming(root,file,target,text);
+        if (action === "backlinks") {
+          if (file === target) continue;
+          for (const {link} of refs.matches) picks.push({label:label(link.line),description:link.href,line:link.line,file,text});
+        } else {
+          const edits = updateIncoming(text,refs,slugs,explicit);
+          if (!edits) throw new Error(vscode.l10n.t("Cannot update an ambiguous reference in {0}.",file));
+          if (edits.length) changes.set(file,{text,edits:[...changes.get(file)?.edits ?? [],...edits]});
+        }
+      }
+    }
+    if (token.isCancellationRequested) throw new vscode.CancellationError();
+    return files.size;
+  });
+  if (action !== "rename") {
+    if (!picks.length) return vscode.window.showInformationMessage(vscode.l10n.t("No matching headings or backlinks."));
+    const pick = await vscode.window.showQuickPick(picks,{matchOnDescription:true});
+    if (!pick) return;
+    const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(pick.file));
+    if (doc.getText() !== pick.text) throw stale();
+    await vscode.window.showTextDocument(doc,{selection:new vscode.Range(pick.line,0,pick.line,0)});
+    return;
+  }
+  const accept = vscode.l10n.t("Apply workspace edit");
+  const choice = await vscode.window.showWarningMessage(
+    vscode.l10n.t("Apply changes to {0} of {1} indexed files? Excluded files are not checked.",changes.size,count),
+    {modal:true,detail:[...changes].map(([file,p]) => path.relative(root,file) + " (" + p.edits.length + ")").join("\n")},accept);
+  if (choice !== accept) return;
+  const edit = new vscode.WorkspaceEdit();
+  const opened = [];
+  for (const [file,{text,edits}] of changes) {
+    if (path.relative(await realpath(file),file)) throw stale();
+    const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(file));
+    opened.push({doc,text});
+    for (const e of edits) edit.replace(doc.uri,new vscode.Range(doc.positionAt(e.start),doc.positionAt(e.end)),e.newText);
+  }
+  if (!vscode.workspace.isTrusted || opened.some(({doc,text}) => doc.isClosed || doc.getText() !== text)) throw stale();
+  if (!await vscode.workspace.applyEdit(edit)) throw new Error(vscode.l10n.t("The editor rejected the change."));
+}

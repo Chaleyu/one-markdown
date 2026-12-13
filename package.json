@@ -3,7 +3,7 @@
   "displayName": "One Markdown",
   "icon": "media/icon.png",
   "description": "%description%",
-  "version": "0.2.6",
+  "version": "0.2.7",
   "l10n": "./l10n",
   "publisher": "chale",
   "license": "MIT",
@@ -105,7 +105,10 @@
     "onCommand:mde.images.manage",
     "onCommand:mde.table.cell",
     "onCommand:mde.table.fill",
-    "onCommand:mde.table.sortKeys"
+    "onCommand:mde.table.sortKeys",
+    "onCommand:mde.workspace.headings",
+    "onCommand:mde.workspace.backlinks",
+    "onCommand:mde.workspace.rename"
   ],
   "main": "./out/extension.cjs",
   "contributes": {
@@ -123,6 +126,24 @@
       "./out/preview.js"
     ],
     "commands": [
+      {
+        "command": "mde.workspace.rename",
+        "title": "%command.workspace.rename%",
+        "category": "One Markdown",
+        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
+      },
+      {
+        "command": "mde.workspace.backlinks",
+        "title": "%command.workspace.backlinks%",
+        "category": "One Markdown",
+        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
+      },
+      {
+        "command": "mde.workspace.headings",
+        "title": "%command.workspace.headings%",
+        "category": "One Markdown",
+        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
+      },
       {
         "command": "mde.table.sortKeys",
         "title": "%command.table.sortKeys%",
@@ -592,6 +613,18 @@
     ],
     "menus": {
       "commandPalette": [
+        {
+          "command": "mde.workspace.rename",
+          "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
+        },
+        {
+          "command": "mde.workspace.backlinks",
+          "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
+        },
+        {
+          "command": "mde.workspace.headings",
+          "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
+        },
         {
           "command": "mde.table.sortKeys",
           "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
