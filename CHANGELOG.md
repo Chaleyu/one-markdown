@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.7.10 - 2026-12-13
+
+- Batch workspace reads and parsing, index 10000 files, virtualize up to 100000 cells and bound larger PDF worker inputs.
+
 ## 0.7.9 - 2026-12-13
 
 - Report active document publishing and waveform issues in Problems, with configurable groups and prose quick fixes.

@@ -44,7 +44,7 @@ import {
   type MarkdownToTypstResult
 } from "./types";
 
-const MAX_MARKDOWN_BYTES = 2 * 1024 * 1024;
+const MAX_MARKDOWN_BYTES = 10 * 1024 * 1024;
 const MAX_ASSETS = 256;
 const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
 const MAX_TOTAL_ASSET_BYTES = 48 * 1024 * 1024;

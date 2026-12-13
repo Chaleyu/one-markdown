@@ -70,7 +70,7 @@ start with these settings and adapt the example paths to your workspace.
 ~~~
 
 - **Workspace** — Browse headings and incoming links, or preview a cross-file heading rename.
-  Local trusted folders only, with a 5000-file, 16 MiB scan limit and 2 MiB per file.
+  Local trusted folders only, with a 10000-file, 16 MiB scan limit and 2 MiB per file.
   Review the file list before applying. External documents and raw HTML links are outside the scan.
 - **Tables** — Edit a cell, fill empty body cells or sort on multiple keys.
   Enter `1,-2` to sort by column 1 ascending and break ties by column 2 descending.
@@ -87,7 +87,7 @@ start with these settings and adapt the example paths to your workspace.
   open tasks, incoming links and referenced images. Use **Preview changes** before
   renaming an image or a heading across documents. Review the proposed files as
   a group. HTML attributes and documents outside the index need separate checks.
-- **Open Table Grid** edits a source table with up to 50,000 cells. Shift-click
+- **Open Table Grid** edits a source table with up to 100,000 cells. Shift-click
   selects a rectangle. Paste TSV into an existing area, or drag row and column
   headers to reorder them. Focus a header and use Alt + arrow keys for the
   keyboard equivalent. Apply commits the changes in one source edit.
@@ -191,6 +191,8 @@ start with these settings and adapt the example paths to your workspace.
 - **0.7.8** Pick chapter equations and captions, insert BibTeX citations, build references and insert a Git short ID on request.
 
 - **0.7.9** Report active document publishing and waveform issues in Problems, with configurable groups and prose quick fixes.
+
+- **0.7.10** Batch workspace reads and parsing, index 10000 files, virtualize up to 100000 cells and bound larger PDF worker inputs.
 
 ## Versioning
 
@@ -322,7 +324,7 @@ plain code. HTML markup in the Markdown is shown literally. The generated
 page needs no scripts, fonts from a CDN, or development server.
 
 Use a MathML-capable browser. Missing, remote or out-of-folder images stop the
-export. Ordinary links remain links. The worker accepts up to 2 MiB of Markdown,
+export. Ordinary links remain links. The worker accepts up to 10 MiB of Markdown,
 16 MiB per image and 48 MiB of encoded assets, and stops after 60 seconds.
 Use `node scripts/verify-html.mjs` after building for an offline Chrome check.
 
@@ -492,7 +494,7 @@ footnotes and equation targets separate. Relative links to selected chapters,
 top-level heading fragments and numbered equations become internal PDF links.
 For example, `[Timing](bus.md#timing)` jumps to that heading in the included
 chapter. Unresolved links retain their original URL. The first document supplies the
-math macro configuration. The combined source has a 2 MiB limit and shares
+math macro configuration. The combined source has a 10 MiB limit (2 MiB per chapter) and shares
 the normal PDF asset limits. Changing or closing a chapter while rendering
 cancels the write. Source files are never concatenated on disk.
 
@@ -808,15 +810,15 @@ The extension ID is `chale.one-markdown`. If you installed the earlier
 duplicate commands. Update any `editor.defaultFormatter` entries using the old ID.
 
 The packaged extension is written to
-`dist/one-markdown-0.7.9.vsix`. Install it with:
+`dist/one-markdown-0.7.10.vsix`. Install it with:
 
 ```sh
-code --install-extension dist/one-markdown-0.7.9.vsix
+code --install-extension dist/one-markdown-0.7.10.vsix
 ```
 
 `pnpm package` keeps only the current candidate in `dist`: after a successful
 package it removes older `one-markdown-*.vsix` and checksum files and writes a
-fresh `<name>-<version>.vsix.sha256`. Current version: 0.7.9. Historical package hashes in project
+fresh `<name>-<version>.vsix.sha256`. Current version: 0.7.10. Historical package hashes in project
 reports remain as evidence, but old VSIX files are no longer retained.
 
 ## Scope

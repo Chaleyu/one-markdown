@@ -15,6 +15,7 @@ export class CatalogCache {
     if (old) this.size -= old.weight;
     this.entries.delete(file);
   }
+  hasText(file:string,text:string){return this.entries.get(file)?.text===text;}
   diskText(file:string,stamp:string) {
     const item=this.entries.get(file);
     return item?.stamp===stamp ? item.text : undefined;
@@ -30,7 +31,7 @@ export class CatalogCache {
     this.invalidate(file);
     const weight = 256 + text.length*2 + (value.links.length+value.tasks.length+value.headings.length)*256;
     if (weight <= this.budget) {
-      while (this.size + weight > this.budget || this.entries.size >= 5000) {
+      while (this.size + weight > this.budget || this.entries.size >= 10000) {
         this.invalidate(this.entries.keys().next().value!);
       }
       this.entries.set(file,{value,text,weight,stamp});

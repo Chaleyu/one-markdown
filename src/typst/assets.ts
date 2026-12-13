@@ -6,5 +6,5 @@ export const DEFAULT_TYPST_ASSETS: Readonly<TypstRuntimeAssetPaths> = {
   mathFontFamily: "Noto Sans Math"
 };
 
-export const MAX_TYPST_SOURCE_BYTES = 2 * 1024 * 1024;
+export const MAX_TYPST_SOURCE_BYTES = 16 * 1024 * 1024;
 export const MAX_TYPST_OUTPUT_BYTES = 64 * 1024 * 1024;

@@ -72,7 +72,7 @@ export async function chooseChapters(state: vscode.Memento): Promise<vscode.Text
     const doc = await vscode.workspace.openTextDocument(uri);
     if (doc.languageId !== "markdown") throw new Error("Expected Markdown: " + uri.fsPath);
     size += Buffer.byteLength(doc.getText());
-    if (size > maxDocumentBytes) throw new Error(vscode.l10n.t("The combined Markdown exceeds 2 MiB."));
+    if (size > 5*maxDocumentBytes) throw new Error(vscode.l10n.t("The combined Markdown exceeds 10 MiB."));
     documents.push(doc);
   }
   await state.update(key, ordered.map(uri => uri.toString()));

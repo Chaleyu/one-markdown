@@ -575,10 +575,10 @@ test("locate inline and multiline equations outside fences",()=>{
   assert.equal(formulaAt("\x60$x$\x60",2),undefined);
 });
 
-test("large grid accepts 49,984 cells and refuses another row",()=>{
+test("large grid accepts 99,968 cells and refuses another row",()=>{
   const row="|"+(" x |").repeat(64)+"\n";
-  const grid=row+"|"+"---|".repeat(64)+"\n"+row.repeat(780);
-  assert.equal(gridSnapshot(grid,2)?.values.length,781);
+  const grid=row+"|"+"---|".repeat(64)+"\n"+row.repeat(1561);
+  assert.equal(gridSnapshot(grid,2)?.values.length,1562);
   assert.equal(gridSnapshot(grid+row,2),undefined);
 });
 

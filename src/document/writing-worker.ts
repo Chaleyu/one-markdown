@@ -7,6 +7,7 @@ import type { TocOptions } from "./toc";
 
 let last: { source: string; index: ReturnType<typeof sectionIndex> } | undefined;
 type Request = { source: string } & (
+  {action:"batch";options:{texts:string[]}} |
   {action:"publication";options:{zh:boolean}} |
   { action: "review" | "summary" | "catalog"; options?: TocOptions } |
   { action: "lookup" | "rename"; options: { line: number; name?: string; file?: string } }
@@ -14,6 +15,7 @@ type Request = { source: string } & (
 
 function run(request: Request) {
   const { source } = request;
+  if(request.action==="batch")return request.options.texts.map(text=>catalogEntry(text));
   if(request.action==="publication")return publicationIssues(source,request.options.zh);
   if (request.action === "catalog") return catalogEntry(source);
   if (request.action === "review") return reviewBeforeExport(source, request.options);

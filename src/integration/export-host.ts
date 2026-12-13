@@ -96,7 +96,7 @@ export class ExportHost {
     this.#context = context;
     this.#onTypstState = onTypstState;
     this.#workerFactory = options.workerFactory ??
-      (workerPath => new Worker(workerPath));
+      (workerPath => new Worker(workerPath,{resourceLimits:{maxOldGenerationSizeMb:512}}));
     this.#timeoutMs = validTimeout(
       options.timeoutMs,
       PDF_EXPORT_DEFAULT_TIMEOUT_MS,

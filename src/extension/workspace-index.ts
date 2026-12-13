@@ -92,18 +92,20 @@ export async function scanWorkspace(root:string,token:vscode.CancellationToken,t
   if (!vscode.workspace.isTrusted) throw new Error(vscode.l10n.t("Open a trusted local workspace folder."));
   const records = [];
   const stale = () => new Error(vscode.l10n.t("Document changed. Run the command again."));
-  const limit = () => new Error(vscode.l10n.t("Index limit exceeded (5000 files or 16 MiB)."));
+  const limit = () => new Error(vscode.l10n.t("Index limit exceeded (10000 files or 16 MiB)."));
     const buffers = new Map(vscode.workspace.textDocuments.filter(doc=>doc.uri.scheme==="file").map(doc=>[doc.uri.fsPath,doc]));
     const found = await vscode.workspace.findFiles(new vscode.RelativePattern(root,
-      "**/*.{md,markdown,markdn,mdtext,mdtxt,mdwn,mkd,mkdn,mdown,workbook,MD,MARKDOWN}"), "**/{.git,node_modules}/**", 5001, token);
+      "**/*.{md,markdown,markdn,mdtext,mdtxt,mdwn,mkd,mkdn,mdown,workbook,MD,MARKDOWN}"), "**/{.git,node_modules}/**", 10001, token);
     const files = new Set([...(target ? [target] : []),...found.map(f => f.fsPath)]);
-    if (files.size > 5000) throw limit();
+    if (files.size > 10000) throw limit();
     const cacheKey=async (file:string)=>{
       const info=await stat(file,{bigint:true});
       return [info.dev,info.ino,info.size,info.mtimeNs,info.ctimeNs].join("/");
     };
     let remaining = 16 * 1024 * 1024;
-    for (const file of files) {
+    const paths=[...files];
+    for(let i=0;i<paths.length;i+=16){
+      const batch=await Promise.all(paths.slice(i,i+16).map(async file=>{
       if (token.isCancellationRequested) throw new vscode.CancellationError();
       if (!inside(root,file) || path.relative(await realpath(file),file)) throw stale();
       const opened = buffers.get(file);
@@ -120,8 +122,15 @@ export async function scanWorkspace(root:string,token:vscode.CancellationToken,t
       }
       if (token.isCancellationRequested) throw new vscode.CancellationError();
       if ((remaining -= Buffer.byteLength(text)) < 0 || Buffer.byteLength(text) > 2 * 1024 * 1024) throw limit();
-      const entry = await catalog.get(file,text,() => analyze("catalog",text,token),stamp);
-      records.push({file,text,entry});
+      return {file,text,stamp};
+      }));
+      const missing=batch.filter(b=>!catalog.hasText(b.file,b.text));
+      const entries=missing.length?await analyze("batch","",token,{texts:missing.map(m=>m.text)}):[];
+      const parsed=new Map(missing.map((m,k)=>[m.file,entries[k]!]));
+      for(const {file,text,stamp} of batch){
+        const entry=await catalog.get(file,text,async()=>parsed.get(file)??await analyze("catalog",text,token),stamp);
+        records.push({file,text,entry});
+      }
     }
     if (token.isCancellationRequested) throw new vscode.CancellationError();
     return records;

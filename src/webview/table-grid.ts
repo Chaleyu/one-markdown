@@ -123,7 +123,7 @@ window.addEventListener("message",({data})=>{
       const ids=Array.from({length:last-start+1},(_,j)=>j+start).filter(i=>column||i>0&&visible(i));
       const n=ids.length,delta=remove?-n:n;
       const height=values.length+(column?0:delta),width=order.length+(column?delta:0);
-      if(!n||height>999||width>64||width<2||height*width>50000){
+      if(!n||height>1999||width>64||width<2||height*width>100000){
         error.textContent=zh?"请检查选区及表格大小":"Check selection and grid limits";return;
       }
       save();
