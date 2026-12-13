@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.3.8 - 2026-12-13
+
+- Offer opt-in Chinese writing hints and single Quick Fix actions for mixed spacing, punctuation, units and configured terms.
+
 ## 0.3.7 - 2026-12-13
 
 - Edit Markdown tables in a grid with rectangular TSV paste, range selection, row and column dragging and a single guarded write.

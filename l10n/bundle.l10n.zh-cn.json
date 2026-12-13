@@ -241,5 +241,11 @@
   "Choose a unique name of 1–64 characters.": "请使用不重复的名称，长度为 1 至 64 个字符。",
   "Save up to 20 templates of 32 Ki characters each.": "最多保存 20 个模板，每个不超过 32 Ki 字符。",
   "Choose a Markdown table with up to 5000 cells.": "请选择不超过 5000 个单元格的 Markdown 表格。",
-  "Table grid": "表格网格编辑器"
+  "Table grid": "表格网格编辑器",
+  "Replace with “{0}”": "替换为“{0}”",
+  "Insert a space": "插入空格",
+  "Chinese and Latin spacing": "中英文间距",
+  "Number and unit spacing": "数值和单位间距",
+  "Chinese punctuation": "中文标点",
+  "Preferred terminology": "推荐术语"
 }

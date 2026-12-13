@@ -580,3 +580,11 @@ test("workspace outline ignores finished tasks, self references and literal link
   assert.equal(index.tasks.length,1);
   assert.equal(index.tasks[0]!.file,b);
 });
+
+import {proseHints} from "../src/document/chinese-hints";
+test("Chinese quick fixes use UTF-16 offsets and protect code, front matter, math, URLs and links",()=>{
+  const source="---\r\ntitle: 中文ABC\r\n---\r\n\r\n😀中文ABC，频率10MHz, 正常!\r\n\r\nOld\r\n\r\n$中文ABC$ \x60中文ABC\x60\r\n\r\n[中文ABC](x)\r\n\r\nhttps://test/中文ABC";
+  const hints=proseHints(source,["Old=New"]);
+  const out=applyReplacementEdits(source,hints.map(h=>({...h,newText:h.replacement})));
+  assert.equal(out,source.replace("😀中文ABC，频率10MHz, 正常!","😀中文 ABC，频率 10 MHz, 正常！").replace("Old","New"));
+});

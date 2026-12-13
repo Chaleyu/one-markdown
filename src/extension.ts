@@ -120,6 +120,7 @@ const pdfExportService = new PdfExportService({
   }
 });
 
+import { chineseHints } from "./extension/chinese-hints";
 import { registerExplorer } from "./extension/explorer";
 
 export function activate(context: vscode.ExtensionContext): MdeExtensionApi {
@@ -137,6 +138,7 @@ export function activate(context: vscode.ExtensionContext): MdeExtensionApi {
   context.subscriptions.push(
     markdownlintHost,
     registerExplorer(context),
+    chineseHints(),
     registerWaveInput(context),
     vscode.commands.registerCommand("mde.wavedrom.editForm", () => editWaveForm(context)),
     registerWritingTools(context),

@@ -116,6 +116,8 @@ titles. It also checks that the 101st image triggers the existing input limit.
 
 ## Local package evidence
 
+- **0.3.8** · One Markdown (`chale.one-markdown`) · 432 tests passed · SHA-256 `13a1072f2671e41a8c7ec019ee9117fb84416c8047b5151b834d0628193bc21a`
+
 - **0.3.7** · One Markdown (`chale.one-markdown`) · 431 tests passed · SHA-256 `c5ce3ff642310db002bea3c77864ad03934ba32648932ce0bcf257b7aa6b7540`
 
 - **0.3.6** · One Markdown (`chale.one-markdown`) · 430 tests passed · SHA-256 `76fc2e1082a77820133bf287de3f97cf2150279553f382a2a6672035e376bb39`
@@ -241,7 +243,7 @@ same selection. This covers the source editor only.
 
 ## Current baseline
 
-The current version is **0.3.7**, targeting **VS Code 1.147** and later.
+The current version is **0.3.8**, targeting **VS Code 1.147** and later.
 The project keeps `@types/vscode` **1.146.0** as a conservative API check.
 The registry skipped 1.147 through 1.149. The 1.150 types can expose newer
 APIs that are unavailable on the minimum host.

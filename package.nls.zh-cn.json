@@ -151,5 +151,6 @@
   "command.images.rename": "重命名图片并更新工作区链接",
   "command.wavedrom.saveTemplate": "保存 WaveDrom 工作区模板",
   "command.wavedrom.removeTemplate": "删除已保存的 WaveDrom 模板",
-  "command.table.grid": "打开表格网格编辑器"
+  "command.table.grid": "打开表格网格编辑器",
+  "setting.chineseHints": "检查纯文本中的中文混排、单位和术语。通过快速修复逐项应用。"
 }
