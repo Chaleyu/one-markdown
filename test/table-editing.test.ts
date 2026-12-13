@@ -388,3 +388,28 @@ test("grid bulk resize validates column identities and round trips",()=>{
   assert.deepEqual(tableGrid(output,2),values);
   assert.equal(planTableEdit(fixture,{start:2,end:2},{kind:"grid",order:[0,0,2],values}).ok,false);
 });
+
+test("incremental edits keep later CRLF tables aligned across growth, shrink and replacement", () => {
+  const cache = new TableEditingContextCache();
+  const key = "file:///two-tables.md";
+  let source = [fixture, "", fixture.replace("two", "last")].join("\n").replaceAll("\n", "\r\n");
+  let version = 1;
+  const cursor = (at: number) => ({ start: at, end: at });
+  cache.getContext(key, version, cursor(source.indexOf("two")), () => source);
+  for (const [before, after] of [["two", "longer😀"], ["longer😀", "短"], ["短", "中"], ["last", "end"]] as const) {
+    const offset = source.indexOf(before);
+    const line = source.slice(0, offset).split("\n").length - 1;
+    source = source.replace(before, after);
+    assert.equal(cache.applyChange(key, ++version, {
+      startLine: line, endLine: line, rangeLength: before.length, text: after
+    }, () => source), true);
+    for (const at of [source.indexOf(after), source.lastIndexOf("three")]) {
+      const selection = cursor(at);
+      const context = cache.getContext(key, version, selection, () => assert.fail("unexpected source read"));
+      assert.ok(context);
+      assert.deepEqual(context, getTableEditingContext(source, selection));
+    }
+  }
+  assert.equal(cache.parseCount, 1);
+  assert.equal(cache.incrementalCount, 4);
+});

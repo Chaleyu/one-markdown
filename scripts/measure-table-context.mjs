@@ -13,6 +13,8 @@ const outputDirectory = path.join(
   "performance"
 );
 const runId = new Date().toISOString().replace(/[:.]/g, "-");
+// Nearest-rank P95 is the maximum with fewer than 20 samples.
+const sampleCount = 60;
 const targetBytes = 162_026;
 
 const built = await build({
@@ -76,7 +78,7 @@ if (!first) {
 }
 
 const cachedSamples = [];
-for (let index = 0; index < 15; index += 1) {
+for (let index = 0; index < sampleCount; index += 1) {
   const offset = selection.start + (index % 3);
   const started = performance.now();
   const context = cache.getContext(
@@ -100,7 +102,7 @@ if (sourceReads !== 1) {
 const tableLine = source.slice(0, selection.start).split("\n").length - 1;
 const incrementalSamples = [];
 let changedSource = source;
-for (let index = 0; index < 15; index += 1) {
+for (let index = 0; index < sampleCount; index += 1) {
   const at = changedSource.indexOf("two") + 3;
   const next = `${changedSource.slice(0, at)}x${changedSource.slice(at)}`;
   const started = performance.now();
@@ -135,14 +137,14 @@ for (let index = 0; index < 15; index += 1) {
     throw new Error("The incrementally updated table context disappeared.");
   }
 }
-if (sourceReads !== 16) {
+if (sourceReads !== sampleCount + 1) {
   throw new Error(
     `Expected one source read per changed version, received ${sourceReads}.`
   );
 }
 
 const uncachedSamples = [];
-for (let index = 0; index < 15; index += 1) {
+for (let index = 0; index < sampleCount; index += 1) {
   const offset = selection.start + (index % 3);
   const started = performance.now();
   const context = getTableEditingContext(source, {

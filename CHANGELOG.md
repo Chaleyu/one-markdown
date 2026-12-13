@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## 0.9.3 - 2026-12-13
 
+- Update only subsequent line offsets on single-line table edits and enforce the source size limit during incremental updates.
+
 - Preserve original SVD XML and verify explicit reset edits by reimporting. Support aliases, write constraints, masked resets, wildcard and default enums. Offer separate flat export.
 - Resolve BibLaTeX shared data and alternate IDs, decode common accents, and repair citations with page locators.
 - Track inline rendering, table cells, code and Typst diagnostic call sites for PDF source navigation.

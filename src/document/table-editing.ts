@@ -74,7 +74,7 @@ interface ParsedTable {
 interface ParsedDocument {
   readonly tokens: readonly Token[];
   readonly tables: readonly ParsedTable[];
-  readonly lineStarts: readonly number[];
+  readonly lineStarts: number[];
   readonly length: number;
 }
 
@@ -245,7 +245,7 @@ export class TableEditingContextCache {
       entry.parsed.length;
     const delta = change.text.length - change.rangeLength;
     const source = readSource();
-    if (source.length !== entry.parsed.length + delta) {
+    if (source.length > MAX_SOURCE_LENGTH || source.length !== entry.parsed.length + delta) {
       return false;
     }
     const tableEnd = oldTableEnd + delta;
@@ -266,14 +266,15 @@ export class TableEditingContextCache {
       rows: localTable.rows,
       alignments: localTable.alignments
     };
-    const parsed: ParsedDocument = {
-      tokens: entry.parsed.tokens,
-      tables,
-      lineStarts: entry.parsed.lineStarts.map((start, line) =>
-        line > change.endLine ? start + delta : start
-      ),
-      length: source.length
-    };
+    // The cache exclusively owns this index. After validation, move only
+    // the suffix affected by the edit. No other line starts can change.
+    const { lineStarts, tokens } = entry.parsed;
+    if (delta !== 0) {
+      for (let line = change.endLine + 1; line < lineStarts.length; line++) {
+        lineStarts[line] = lineStarts[line]! + delta;
+      }
+    }
+    const parsed: ParsedDocument = { tokens, tables, lineStarts, length: source.length };
     this.#entries.delete(documentKey);
     this.#entries.set(documentKey, { version, parsed });
     this.#incrementalCount += 1;

@@ -37,5 +37,7 @@ jobs:
           node scripts/verify-writing-host.mjs
           if ($LASTEXITCODE -ne 0) { throw "Writing suite failed" }
           node scripts/verify-writing-host.mjs --publication-repairs
-      - run: pnpm test
-      - run: node --test test/compat/contract.test.mjs test/large-document/fixture.test.mjs
+      - if: ${{ !cancelled() }}
+        run: pnpm test
+      - if: ${{ !cancelled() }}
+        run: node --test test/compat/contract.test.mjs test/large-document/fixture.test.mjs

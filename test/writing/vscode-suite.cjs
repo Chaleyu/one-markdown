@@ -988,6 +988,8 @@ async function measureTableContextCache(
   workspacePath,
   TableEditingContextCache
 ) {
+  // Nearest-rank P95 is the maximum with fewer than 20 samples.
+  const sampleCount = 60;
   const targetBytes = 162_026;
   const paragraphs = [];
   for (let index = 0; index < 6_000; index += 1) {
@@ -1030,7 +1032,7 @@ async function measureTableContextCache(
   );
   const firstParseMs = performance.now() - firstStarted;
   const samples = [];
-  for (let index = 0; index < 15; index += 1) {
+  for (let index = 0; index < sampleCount; index += 1) {
     const at = offset + (index % 3);
     const started = performance.now();
     const context = cache.getContext(
@@ -1085,7 +1087,7 @@ async function measureTableContextCache(
     }
   });
   try {
-    for (let index = 0; index < 15; index += 1) {
+    for (let index = 0; index < sampleCount; index += 1) {
       const text = editor.document.getText();
       const at = text.indexOf("two") + 3;
       const position = editor.document.positionAt(at);
@@ -1232,7 +1234,7 @@ async function measureTableContextCache(
   } finally {
     listener.dispose();
   }
-  if (sourceReads !== 16 || cache.incrementalCount !== 15) {
+  if (sourceReads !== sampleCount + 1 || cache.incrementalCount !== sampleCount) {
     throw new Error(
       `Unexpected incremental reads/counts: ${sourceReads}/${cache.incrementalCount}.`
     );
