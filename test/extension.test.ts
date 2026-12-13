@@ -28,6 +28,7 @@ test("contributes the expected commands and Markdown Editor menus", async () => 
   assert.deepEqual(
     manifest.contributes.commands.map(item => item.command),
     [
+      "mde.writing.nextReview",
       "mde.tasks.reopenSelected",
       "mde.tasks.completeSelected",
       "mde.tasks.next",
@@ -380,6 +381,12 @@ test("keeps optional heavy runtimes in packaged lazy chunks", async () => {
   const markdownlint = await readFile("out/markdownlint-service.cjs", "utf8");
   const ignore = await readFile(".vscodeignore", "utf8");
 
+  const htmlParser = await readFile("out/html-parser.cjs", "utf8");
+  const resources = await readFile("out/resource-commands.cjs", "utf8");
+  assert.match(htmlParser, /parseFragment/);
+  assert.match(extension, /html-parser\.cjs/);
+  assert.match(resources, /html-parser\.cjs/);
+  assert.match(ignore, /^!out\/html-parser\.cjs$/m);
   assert.match(extension, /diagram-runtime\.cjs/);
   assert.match(extension, /typst-converter\.cjs/);
   assert.match(extension, /markdownlint-service\.cjs/);

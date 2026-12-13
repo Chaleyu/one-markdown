@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/lang/zh-CN/
 
 ## Unreleased
 
+## 0.1.12 - 2026-12-13
+
+- Go to Next Export Review Line cycles through flagged lines. Review Before Export checks same-document Markdown links against headings and HTML anchors, including numbered equations. File and web links stay outside this offline check.
+
 ## 0.1.11 - 2026-12-13
 
 - Go to Next Unfinished Task wraps at the end of the document. Complete Selected Tasks and Reopen Selected Tasks update the selected lines in one undo step. Empty cursors are ignored, as is the last line when the selection ends at column zero.

@@ -108,5 +108,6 @@
   "command.writing.review": "Review Before Export",
   "command.tasks.next": "Go to Next Unfinished Task",
   "command.tasks.completeSelected": "Complete Selected Tasks",
-  "command.tasks.reopenSelected": "Reopen Selected Tasks"
+  "command.tasks.reopenSelected": "Reopen Selected Tasks",
+  "command.writing.nextReview": "Go to Next Export Review Line"
 }

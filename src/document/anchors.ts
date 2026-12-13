@@ -1,0 +1,51 @@
+import type Token from "markdown-it/lib/token.mjs";
+import { headingsFromTokens, parseTocTokens, type TocHeading } from "./toc";
+
+// Parse only actual Markdown HTML tokens, never Markdown source or code examples.
+// Defer the HTML parser until a candidate attribute occurs.
+function explicitAnchors(html: string, line: number, add: (target: TocHeading) => void) {
+  if (!/\s(?:id|name)\s*=/i.test(html)) return;
+  const { parseFragment } = require("parse5") as typeof import("parse5");
+  const root = parseFragment(html, { sourceCodeLocationInfo: true });
+  const stack = root.childNodes.slice().reverse();
+  while (stack.length) {
+    const node = stack.pop()!;
+    if (!("tagName" in node)) continue;
+    for (const attr of node.attrs) {
+      if (!attr.value || (attr.name !== "id" && !(node.tagName === "a" && attr.name === "name"))) continue;
+      add({
+        slug: attr.value, text: "#" + attr.value, level: 0,
+        line: line + (node.sourceCodeLocation?.startLine ?? 1) - 1
+      });
+    }
+    for (let i = node.childNodes.length - 1; i >= 0; i--) stack.push(node.childNodes[i]!);
+  }
+}
+
+export function anchorIndex(tokens: readonly Token[], headings = headingsFromTokens(tokens)) {
+  const slugs = new Set(headings.map(h => h.slug));
+  const ids = new Set<string>();
+  const targets = [...headings];
+  const add = (target: TocHeading) => {
+    if (!ids.has(target.slug) && !slugs.has(target.slug)) targets.push(target);
+    ids.add(target.slug);
+  };
+  for (const token of tokens) {
+    if (!token.map) continue;
+    let line = token.map[0];
+    if (token.type === "html_block") explicitAnchors(token.content, line, add);
+    if (token.type !== "inline") continue;
+    for (const child of token.children ?? []) {
+      if (child.type === "html_inline") explicitAnchors(child.content, line, add);
+      if (child.type === "hardbreak" || child.type === "softbreak") line++;
+    }
+  }
+  return {
+    targets,
+    has: (fragment: string) => ids.has(fragment) || slugs.has(fragment.toLowerCase())
+  };
+}
+
+export function documentAnchors(source: string) {
+  return anchorIndex(parseTocTokens(source));
+}

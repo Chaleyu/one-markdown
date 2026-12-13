@@ -5,9 +5,9 @@ import { lstat, realpath, stat } from "node:fs/promises";
 import path from "node:path";
 
 import { collectImageReferences } from "./image-references";
-import { numberedEquations } from "./equations";
+import { documentAnchors } from "./anchors";
 import { inside, localLinks, localTarget, type LocalLink } from "./local-links";
-import { collectHeadings, type TocHeading } from "./toc";
+import type { TocHeading } from "./toc";
 
 export const markdownFile = /\.(?:md|markdown|markdn|mdtext|mdtxt|mdwn|mkd|mkdn|mdown|workbook)$/i;
 export const maxDocumentBytes = 2 * 1024 * 1024;
@@ -26,7 +26,7 @@ export async function auditLinks(
 ) {
   const links = localLinks(source);
   const findings: LinkFinding[] = [];
-  const headings = new Map<string, readonly TocHeading[]>();
+  const headings = new Map<string, ReturnType<typeof documentAnchors>>();
   let remaining = 16 * 1024 * 1024;
   if (links.length > 2000) throw new Error("Too many local links to scan (limit 2,000).");
   for (const [index, link] of links.entries()) {
@@ -51,13 +51,11 @@ export async function auditLinks(
             (await boundedFile(root, file, Math.min(remaining, maxDocumentBytes))).toString("utf8");
           remaining -= Buffer.byteLength(text);
           if (remaining < 0) throw new Error("Heading scan budget exceeded");
-          targets = collectHeadings(text).concat(numberedEquations(text).map(item => ({
-            line: item.line, level: 0, text: "Equation " + item.number, slug: item.id
-          })));
+          targets = documentAnchors(text);
           headings.set(file, targets);
         }
-        if (!targets.some(item => item.slug === link.fragment.toLowerCase())) {
-          findings.push({ link, index, reason: "Missing heading", headings: targets });
+        if (!targets.has(link.fragment)) {
+          findings.push({ link, index, reason: "Missing heading", headings: targets.targets });
         }
       }
     } catch (error) {

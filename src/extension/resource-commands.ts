@@ -66,9 +66,15 @@ async function checkLinks(document: vscode.TextDocument, root: string) {
     void vscode.window.showInformationMessage(vscode.l10n.t("Checked {0} local links and images. No issues found.", result.links.length));
     return;
   }
+  const reasons = {
+    "Missing heading": vscode.l10n.t("Missing heading or anchor"),
+    "Missing file": vscode.l10n.t("Missing file"),
+    "Outside folder": vscode.l10n.t("Outside folder"),
+    "Cannot check": vscode.l10n.t("Cannot check")
+  };
   const picked = await vscode.window.showQuickPick(result.findings.map(item => ({
-    label: `${item.reason} · ${item.link.href}`,
-    description: vscode.l10n.t("Block at line {0}", item.link.line + 1), item
+    label: `${reasons[item.reason]} · ${item.link.href}`,
+    description: vscode.l10n.t("Line {0}", item.link.line + 1), item
   })), { placeHolder: vscode.l10n.t("Select a link to inspect or repair"), matchOnDescription: true });
   if (!picked) return;
   guard();
@@ -92,7 +98,7 @@ async function chooseTarget(item: LinkFinding, root: string, document: string) {
   if (item.reason === "Missing heading" && item.headings?.length) {
     const chosen = await vscode.window.showQuickPick(item.headings.map(heading => ({
       label: heading.text, description: "#" + heading.slug, slug: heading.slug
-    })), { placeHolder: vscode.l10n.t("Select a replacement heading") });
+    })), { placeHolder: vscode.l10n.t("Select a replacement heading or anchor") });
     return chosen && item.link.href.split("#")[0] + "#" + encodeURIComponent(chosen.slug);
   }
   if (item.reason !== "Missing file") return;

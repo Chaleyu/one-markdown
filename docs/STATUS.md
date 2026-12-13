@@ -4,6 +4,20 @@ Updated: 2026-12-13 (Asia/Shanghai)
 
 See [0.1.0 verification](acceptance/release-0.1.0.md) for the offline Linux host results, macOS focus issue and remaining desktop checks.
 
+## 0.1.12 verification
+
+The source build passed 400 unit tests and 12 compatibility and large-document
+checks. The packaged VSIX passed offline Linux arm64 writing suites in VS Code
+1.147.0 and 1.150.0. Both verified that the HTML parser loads on demand, valid
+explicit anchors are accepted, review navigation wraps and editing a missing
+heading into the document refreshes the results. A separate Simplified Chinese
+macOS profile verified the command title, the missing anchor and task entries,
+navigation between those entries, and task undo.
+
+The preflight checks Markdown fragment links in the current source buffer.
+Use Check and Repair Local Links for links to other local files. Neither
+command requests external URLs.
+
 ## 0.1.11 verification
 
 The source build passed 395 tests and 12 compatibility and large-document
@@ -73,6 +87,9 @@ titles. It also checks that the 101st image triggers the existing input limit.
 
 ## Local package evidence
 
+- **0.1.12** · One Markdown (`chale.one-markdown`) · 400 tests passed · SHA-256 `b6f2b0acd592d3971395a848780311010fad7ab70ac40091be32027567295aee`
+
+
 - **0.1.11** · One Markdown (`chale.one-markdown`) · 395 tests passed · SHA-256 `2444617e54354f6a9a09dd39ad04d62fdcb164e8ad752e9b6948c990110f7248`
 
 - **0.1.10** · One Markdown (`chale.one-markdown`) · 391 tests passed · SHA-256 `60b270260560e538c0352c7e2fa0ffcbe245d138c3e3f788b0349058d938abb5`
@@ -135,7 +152,7 @@ same selection. This covers the source editor only.
 
 ## Current baseline
 
-The current version is **0.1.11**, targeting **VS Code 1.147** and later.
+The current version is **0.1.12**, targeting **VS Code 1.147** and later.
 The project keeps `@types/vscode` **1.146.0** as a conservative API check.
 The registry skipped 1.147 through 1.149. The 1.150 types can expose newer
 APIs that are unavailable on the minimum host.

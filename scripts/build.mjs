@@ -25,10 +25,22 @@ const sharedOptions = {
   target: "es2022"
 };
 
+// Both consumers call require only after finding an HTML anchor candidate.
+// Tests bundle the same dependency normally so they can run independently.
+const lazyHtmlParser = {
+  name: "lazy-html-parser",
+  setup(context) {
+    context.onResolve({ filter: /^parse5$/ }, () => ({
+      path: "./html-parser.cjs", external: true
+    }));
+  }
+};
+
 const buildResults = await Promise.all([
   build({
     ...sharedOptions,
     entryPoints: ["src/extension.ts"],
+    plugins: [lazyHtmlParser],
     external: ["vscode"],
     format: "cjs",
     metafile: true,
@@ -110,7 +122,18 @@ const buildResults = await Promise.all([
   }),
   build({
     ...sharedOptions,
+    stdin: {
+      contents: 'export { parseFragment } from "parse5";',
+      resolveDir: projectDirectory
+    },
+    format: "cjs",
+    outfile: path.join(outputDirectory, "html-parser.cjs"),
+    platform: "node"
+  }),
+  build({
+    ...sharedOptions,
     entryPoints: ["src/extension/resource-commands.ts"],
+    plugins: [lazyHtmlParser],
     external: ["vscode"],
     format: "cjs",
     outfile: path.join(outputDirectory, "resource-commands.cjs"),
@@ -639,7 +662,7 @@ const extensionInputs = Object.keys(
   extensionOutputs[0]?.inputs ?? {}
 );
 const eagerlyBundledModules = extensionInputs.filter(input =>
-  /(?:^|\/)node_modules\/\.pnpm\/(?:pele|wavedrom|katex|tex2typst|markdownlint|re2js)@/.test(
+  /(?:^|\/)node_modules\/\.pnpm\/(?:parse5|pele|wavedrom|katex|tex2typst|markdownlint|re2js)@/.test(
     input.replace(/\\/g, "/")
   )
 );

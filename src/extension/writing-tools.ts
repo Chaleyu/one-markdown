@@ -8,10 +8,11 @@ import { activeSourceEditor } from "./table-editing-service";
 
 export function registerWritingTools() {
   return vscode.Disposable.from(
+    vscode.commands.registerCommand("mde.writing.nextReview", () => preflight(true)),
     vscode.commands.registerCommand("mde.tasks.reopenSelected", () => changeSelectedTasks(false)),
     vscode.commands.registerCommand("mde.tasks.completeSelected", () => changeSelectedTasks(true)),
     vscode.commands.registerCommand("mde.tasks.next", goToNextTask),
-    vscode.commands.registerCommand("mde.writing.review", preflight),
+    vscode.commands.registerCommand("mde.writing.review", () => preflight(false)),
     vscode.commands.registerCommand("mde.section.down", () => shiftSection(1)),
     vscode.commands.registerCommand("mde.section.up", () => shiftSection(-1)),
     vscode.commands.registerCommand("mde.heading.insertLink", (slug?: unknown) => chooseHeading(false, slug)),
@@ -174,22 +175,34 @@ async function shiftSection(direction: -1 | 1) {
   if (activeSourceEditor() === editor) reveal(editor, plan.line);
 }
 
-async function preflight() {
+const reviewCache = new WeakMap<vscode.TextDocument, {
+  version: number;
+  options: string;
+  items: ReturnType<typeof reviewBeforeExport>;
+}>();
+
+async function preflight(next: boolean) {
   const editor = activeSourceEditor();
   if (!editor) return;
   const { document } = editor;
   const version = document.version;
   const config = vscode.workspace.getConfiguration("oneMarkdown", document.uri);
-  const items = reviewBeforeExport(document.getText(), {
+  const options = {
     maxDepth: config.get<number>("toc.maxDepth", 6),
     numbered: config.get<boolean>("toc.numbered", false),
     title: config.get<string>("toc.title", "")
-  });
+  };
+  const key = JSON.stringify(options);
+  const cached = reviewCache.get(document);
+  const items = cached?.version === version && cached.options === key
+    ? cached.items : reviewBeforeExport(document.getText(), options);
+  reviewCache.set(document, { version, options: key, items });
   if (!items.length) {
     void vscode.window.showInformationMessage(vscode.l10n.t("No export review items found."));
     return items;
   }
   const labels = {
+    anchor: vscode.l10n.t("Missing link target in this document"),
     heading: vscode.l10n.t("Skipped heading level"),
     image: vscode.l10n.t("Image with empty alternative text"),
     task: vscode.l10n.t("Incomplete task"),
@@ -197,6 +210,19 @@ async function preflight() {
     "missing-definition": vscode.l10n.t("Missing footnote definition"),
     "duplicate-definition": vscode.l10n.t("Duplicate footnote definition")
   };
+  if (next) {
+    const line = editor.selection.active.line;
+    const index = items.findIndex(item => item.line > line);
+    const first = index < 0 ? 0 : index;
+    const target = items[first]!;
+    const messages = new Set<string>();
+    for (let i = first; i < items.length && items[i]!.line === target.line; i++) {
+      messages.add(labels[items[i]!.kind]);
+    }
+    reveal(editor, target.line);
+    vscode.window.setStatusBarMessage("One Markdown · " + [...messages].join(" · "), 5000);
+    return target.line;
+  }
   const selected = await vscode.window.showQuickPick(items.map(item => ({
     label: labels[item.kind],
     description: vscode.l10n.t("Line {0}", item.line + 1),

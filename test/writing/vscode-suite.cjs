@@ -5,6 +5,7 @@ const path = require("node:path");
 const vscode = require("vscode");
 
 const commandIds = [
+  "mde.writing.nextReview",
   "mde.tasks.next",
   "mde.tasks.completeSelected",
   "mde.tasks.reopenSelected",
@@ -116,6 +117,25 @@ async function run() {
         `Missing commands: ${missing.map(item => item.command).join(", ")}`
       );
     }
+
+    const htmlParserLoaded = () => Object.keys(require.cache).some(name =>
+      name.endsWith(path.sep + "html-parser.cjs"));
+    if (htmlParserLoaded()) throw new Error("HTML parser loaded on activation");
+    const reviewEditor = await openText(workspacePath, "review-links.md",
+      '# Title\n\n<a id="explicit"></a>\n\n[ok](#explicit)\n[bad](#later)\n\n- [ ] TODO');
+    const nextReview = async line => {
+      await vscode.commands.executeCommand("mde.writing.nextReview");
+      if (reviewEditor.selection.active.line !== line) throw new Error("Unexpected review line " + reviewEditor.selection.active.line);
+    };
+    await nextReview(5);
+    if (!htmlParserLoaded()) throw new Error("Packaged HTML parser was not loaded");
+    await nextReview(7);
+    await nextReview(5);
+    await reviewEditor.edit(edit => edit.insert(reviewEditor.document.lineAt(7).range.end, "\n\n## Later"));
+    await delay(100);
+    reviewEditor.selection = new vscode.Selection(0, 0, 0, 0);
+    await nextReview(7);
+    result.editorApi.reviewLinks = true;
 
     const taskSource = "# Tasks\n- [ ] A\n- [X] B\n- [ ] C\n- [ ] D";
     const tasks = await openText(workspacePath, "task-actions.md", taskSource);

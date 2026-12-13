@@ -134,3 +134,22 @@ test("keeps HTML and YAML image paths on disk and in unsaved Markdown, ignoring 
   open.set(doc, "---\ncover: [broken\n---\n");
   await assert.rejects(imageInventory(root, [doc], files, open, () => {}), /invalid YAML/);
 });
+
+test("links use the actual line after soft and hard breaks, with CRLF and repeated targets", () => {
+  const input = "text\r\n[one](#old)  \r\n[two](#old)";
+  assert.deepEqual(localLinks(input).map(link => link.line), [1, 2]);
+  const edit = replaceDestination(input, 1, "#new")!;
+  assert.equal(input.slice(0, edit.start) + edit.newText + input.slice(edit.end), input.replace("two](#old)", "two](#new)"));
+});
+
+test("link checks find case-sensitive HTML anchors in an unsaved linked file", async t => {
+  const root = await realpath(await mkdtemp(path.join(os.tmpdir(), "mde-anchors-")));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const page = path.join(root, "page.md");
+  await writeFile(page, "# Old");
+  const source = "[ok](page.md#Section) [old](page.md#section) [ok](page.md#fig)";
+  const open = new Map([[page, '<a name="Section"></a>\n\n<div id="fig">Caption</div>']]);
+  const result = await auditLinks(root, path.join(root, "doc.md"), source, open, () => {});
+  assert.deepEqual(result.findings.map(f => f.index), [1]);
+  assert.deepEqual(result.findings[0]?.headings?.map(h => h.slug), ["Section", "fig"]);
+});

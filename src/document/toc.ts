@@ -155,13 +155,16 @@ export function createOrUpdateToc(
   };
 }
 
+export function parseTocTokens(content: string) {
+  return tocParser.parse(blankFrontMatterLines(content), {});
+}
+
 export function collectHeadings(
   content: string,
   options: TocOptions = {}
 ): TocHeading[] {
   const maxDepth = normalizeTocOptions(options).maxDepth;
-  const tokens = tocParser.parse(blankFrontMatterLines(content), {});
-  return headingsFromTokens(tokens, maxDepth);
+  return headingsFromTokens(parseTocTokens(content), maxDepth);
 }
 
 export function headingsFromTokens(tokens: readonly Token[], maxDepth = 6): TocHeading[] {

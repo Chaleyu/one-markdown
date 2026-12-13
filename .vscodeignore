@@ -33,4 +33,7 @@
 !assets/fonts/OFL-NotoSansMath.txt
 !assets/fonts/OFL-JetBrainsMono.txt
 !out/html-worker.cjs
+!out/html-parser.cjs
 !assets/licenses/highlight-js-LICENSE.txt
+!assets/licenses/parse5-LICENSE.txt
+!assets/licenses/entities-LICENSE.txt

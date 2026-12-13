@@ -108,5 +108,6 @@
   "command.writing.review": "导出前检查",
   "command.tasks.next": "跳转到下一个未完成任务",
   "command.tasks.completeSelected": "完成选中的任务",
-  "command.tasks.reopenSelected": "重新打开选中的任务"
+  "command.tasks.reopenSelected": "重新打开选中的任务",
+  "command.writing.nextReview": "跳转到下一处待检查行"
 }

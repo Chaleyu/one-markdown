@@ -1,3 +1,5 @@
+import { anchorIndex } from "./anchors";
+import { localLinks } from "./local-links";
 import { splitTextLines } from "./text-lines";
 import { inspectFootnoteProblems } from "./footnote-navigation";
 import { headingsFromTokens, inspectToc, type TocHeading, type TocOptions } from "./toc";
@@ -164,7 +166,7 @@ export function moveSection(source: string, line: number, direction: -1 | 1) {
 }
 
 export interface ReviewItem {
-  kind: "heading" | "image" | "task" | "toc" | "missing-definition" | "duplicate-definition";
+  kind: "anchor" | "heading" | "image" | "task" | "toc" | "missing-definition" | "duplicate-definition";
   line: number;
   detail: string;
 }
@@ -174,7 +176,8 @@ export function reviewBeforeExport(source: string, options: TocOptions = {}): Re
   const tokens = tokensFor(source);
   const items: ReviewItem[] = [];
   let previous = 0;
-  for (const heading of headingsFromTokens(tokens)) {
+  const headings = headingsFromTokens(tokens);
+  for (const heading of headings) {
     if (heading.level > previous + 1) {
       items.push({ kind: "heading", line: heading.line, detail: heading.text });
     }
@@ -202,10 +205,24 @@ export function reviewBeforeExport(source: string, options: TocOptions = {}): Re
       }
     }
   }
-  if (source.includes("<!-- mde:toc -->")) {
-    const toc = inspectToc(source, options);
+  const toc = source.includes("<!-- mde:toc -->") ? inspectToc(source, options) : undefined;
+  if (toc) {
     if (toc.outdated && toc.startLine !== undefined) {
       items.push({ kind: "toc", line: toc.startLine, detail: "" });
+    }
+  }
+  if (source.includes("]") && source.includes("#")) {
+    const links = localLinks(source).filter(link => !link.image && link.href.startsWith("#") && link.fragment);
+    if (links.length) {
+      const anchors = anchorIndex(tokens, headings);
+      for (const link of links) {
+        // One stale TOC entry is more useful than every broken generated row.
+        if (toc?.startLine !== undefined && toc.endLine !== undefined &&
+            link.line >= toc.startLine && link.line <= toc.endLine) continue;
+        if (!anchors.has(link.fragment)) {
+          items.push({ kind: "anchor", line: link.line, detail: "#" + link.fragment });
+        }
+      }
     }
   }
   return items.sort((a, b) => a.line - b.line);

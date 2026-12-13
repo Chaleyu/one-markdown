@@ -6,6 +6,8 @@ one-markdown bundles the following runtime packages:
 - WaveDrom 3.5.0 — MIT
 - onml 2.1.0 — MIT
 - JSON5 2.2.3 — MIT
+- parse5 8.0.1 — MIT (see `assets/licenses/parse5-LICENSE.txt`)
+- entities 8.1.0 — BSD-2-Clause (see `assets/licenses/entities-LICENSE.txt`)
 - markdown-it 14.1.0 — MIT
 - markdown-it-footnote 4.0.0 — MIT
 - markdownlint 0.42.0 — MIT

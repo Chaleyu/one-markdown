@@ -39,7 +39,6 @@
   "Replace this Markdown destination?": "替换此 Markdown 链接目标？",
   "Replace": "替换",
   "The editor rejected the link replacement.": "编辑器拒绝了链接替换。",
-  "Select a replacement heading": "选择替换标题",
   "Use this file": "使用此文件",
   "Select a file inside the current folder.": "请选择当前文件夹内的文件。",
   "Choose an image file.": "请选择图片文件。",
@@ -91,7 +90,6 @@
   "one-markdown: the active tab is not a Markdown document.": "当前标签页不是 Markdown 文档。",
   "Choose chapter {0} of {1}": "选择第 {0} 章，共 {1} 章",
   "Checked {0} local links and images. No issues found.": "已检查 {0} 个本地链接及图片，未发现问题。",
-  "Block at line {0}": "第 {0} 行的内容块",
   "{0} Markdown files · {1} images · {2} possibly unused · {3} duplicate groups": "{0} 个 Markdown 文件 · {1} 张图片 · {2} 张可能未使用 · {3} 组重复图片",
   "No inline images to organize. Skipped {0} local references.": "没有可整理的行内图片。已跳过 {0} 个本地引用。",
   "Update {0} image references? Originals will be kept.": "更新 {0} 个图片引用？将保留原文件。",
@@ -148,5 +146,11 @@
   "Select an item to go to its source": "选择项目以跳转到对应源码",
   "No unfinished tasks found.": "没有未完成的任务。",
   "Select the task lines to update.": "请先选中要更新的任务行。",
-  "No tasks need updating in the selection.": "选区内没有需要更新的任务。"
+  "No tasks need updating in the selection.": "选区内没有需要更新的任务。",
+  "Missing link target in this document": "未找到文内链接目标",
+  "Missing heading or anchor": "标题或锚点不存在",
+  "Missing file": "文件不存在",
+  "Outside folder": "目标在文件夹之外",
+  "Cannot check": "无法检查",
+  "Select a replacement heading or anchor": "选择替换标题或锚点"
 }

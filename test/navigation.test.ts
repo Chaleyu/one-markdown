@@ -431,3 +431,28 @@ test("batch task edits deduplicate overlapping ranges and honor exclusive ends a
   assert.deepEqual(selectedTaskChanges(tasks, [span(0, 0)], true), []);
   assert.deepEqual(selectedTaskChanges(tasks, [span(4, 4, 1), span(0, 1)], true).map(t => t.line), [0, 4]);
 });
+
+test("preflight recognizes encoded headings, duplicate slugs, equations and explicit anchors", () => {
+  const source = [
+    "# 设置", "## 设置", "", '<a id="eq-7"></a> **(1)**', "", "$$x$$", "",
+    '<a name="Legacy"></a>', "", '<div id="a&amp;b">Description</div>', "",
+    "[first](#%E8%AE%BE%E7%BD%AE) [second](#设置-1) [formula](#eq-7)",
+    "[custom](#Legacy) [entity](#a%26b) [broken](#missing)",
+    "[external](other.md#missing) [web](https://example.org/#missing)"
+  ].join("\r\n");
+  assert.deepEqual(reviewBeforeExport(source), [{ kind: "anchor", line: 12, detail: "#missing" }]);
+});
+
+test("preflight finds reference links and ignores code, comments, literal math and YAML", () => {
+  const source = [
+    "---", "url: '[x](#ignored)'", "---", "# Intro", "",
+    '<!-- <a id="absent"></a> -->', "", "~~~", '<a id="absent"></a>', "~~~", "",
+    "`[x](#ignored)` $[math](#ignored)$", "[ref][link]", "", "[link]: #absent"
+  ].join("\n");
+  assert.deepEqual(reviewBeforeExport(source), [{ kind: "anchor", line: 12, detail: "#absent" }]);
+});
+
+test("an outdated generated TOC is reported once without hiding broken links below it", () => {
+  const source = "<!-- mde:toc -->\n- [Old](#old)\n<!-- /mde:toc -->\n\n# New\n\n[Other](#other)";
+  assert.deepEqual(reviewBeforeExport(source).map(x => [x.kind, x.line]), [["toc", 0], ["anchor", 6]]);
+});

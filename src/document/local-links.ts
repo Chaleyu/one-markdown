@@ -29,7 +29,9 @@ export function localLinks(
   for (const block of parser.parse(blankFrontMatterLines(source), {})) {
     if (block.type === "html_block") onHtml?.(block.content, parser.utils.unescapeAll);
     if (block.type !== "inline" || !block.map) continue;
+    let line = block.map[0];
     for (const token of block.children ?? []) {
+      if (token.type === "softbreak" || token.type === "hardbreak") line++;
       if (token.type === "html_inline") onHtml?.(token.content, parser.utils.unescapeAll);
       const image = token.type === "image";
       if (!image && token.type !== "link_open") continue;
@@ -38,7 +40,7 @@ export function localLinks(
       const file = href.split(/[?#]/, 1)[0]!;
       const fragment = href.split("#").slice(1).join("#");
       links.push({
-        href, image, line: block.map[0], endLine: block.map[1],
+        href, image, line, endLine: block.map[1],
         file: decode(file), fragment: decode(fragment), suffix: href.slice(file.length)
       });
     }
