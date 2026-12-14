@@ -29,7 +29,7 @@ import { MarkdownEditingHost } from "./extension/markdown-editing-service";
 import { chooseChapters } from "./extension/chapters";
 import { editEquations } from "./extension/equations";
 import { registerWaveInput } from "./extension/wave-input";
-import { registerFamily } from "./extension/command-family";
+import { checkFonts } from "./extension/check-fonts";
 import { registerWritingTools } from "./extension/writing-tools";
 import { exportHtml } from "./extension/html-export";
 import { ImageService } from "./extension/image-service";
@@ -57,7 +57,6 @@ import { installPreviewThemePlugin } from "./renderers/preview-theme";
 import {
   isMarkdownThemeName,
   MARKDOWN_THEME_OPTIONS,
-  MARKDOWN_THEMES,
   normalizeThemeOverrides,
   parseCustomThemeCollection,
   previewThemeSelection,
@@ -92,9 +91,6 @@ let diagramRuntime: DiagramRuntimeModule | undefined;
 let diagramRuntimeContext: vscode.ExtensionContext | undefined;
 let typstConverter: TypstMathConverter | undefined;
 let typstConverterContext: vscode.ExtensionContext | undefined;
-let themeFolderWatcher: vscode.FileSystemWatcher | undefined;
-let themeFolderReloadTimer: ReturnType<typeof setTimeout> | undefined;
-let themeFolderReloading = false;
 let customThemeCache: {
   readonly file: string;
   readonly mtimeMs: number;
@@ -121,7 +117,6 @@ const pdfExportService = new PdfExportService({
 });
 
 import { chineseHints } from "./extension/chinese-hints";
-import { activeLayout,layouts } from "./extension/profile";
 import { previewPdf } from "./extension/pdf-preview";
 import { registerExplorer } from "./extension/explorer";
 
@@ -132,7 +127,6 @@ export function activate(context: vscode.ExtensionContext): MdeExtensionApi {
       const resources = require(modulePath) as typeof import("./extension/resource-commands");
       return resources.runResourceCommand(document, action);
     };
-  const aliases = new Map<string, string>();
   exportHostContext = context;
   markdownlintHost = new LazyMarkdownlintHost(
     () => getMarkdownlintService(context)
@@ -144,8 +138,7 @@ export function activate(context: vscode.ExtensionContext): MdeExtensionApi {
     chineseHints(),
     registerWaveInput(context),
     vscode.commands.registerCommand("mde.wavedrom.editForm", () => editWaveForm(context)),
-    registerWritingTools(context, () => exportSource(context), aliases),
-    vscode.commands.registerCommand("mde.exportProfiles",()=>layouts(context.workspaceState,exportPaperOverrides)),
+    registerWritingTools(context, () => exportSource(context), () => checkFonts(exportPaperOverrides())),
     vscode.commands.registerCommand("mde.exportPreview", async () => {
       const document = await resolveMarkdownDocument(undefined);
       if(!document)return;
@@ -231,12 +224,7 @@ export function activate(context: vscode.ExtensionContext): MdeExtensionApi {
         await selectMarkdownTheme();
       }
     ),
-    registerFamily(context, aliases, "mde.theme.files", {
-      import: [vscode.l10n.t("Import Markdown Theme"), importCustomTheme],
-      export: [vscode.l10n.t("Export Markdown Theme"), exportMarkdownTheme],
-      importFolder: [vscode.l10n.t("Import Markdown Theme Folder"), () => importCustomThemeFolder(context)],
-      reloadFolder: [vscode.l10n.t("Reload Markdown Theme Folder"), () => reloadCustomThemeFolder(context)]
-    }, "global"),
+    vscode.commands.registerCommand("mde.theme.import", importCustomTheme),
     vscode.commands.registerCommand(
       "mde.formatDocument",
       async (argument?: unknown) => {
@@ -331,12 +319,6 @@ export function activate(context: vscode.ExtensionContext): MdeExtensionApi {
 }
 
 export function deactivate(): void {
-  themeFolderWatcher?.dispose();
-  themeFolderWatcher = undefined;
-  if (themeFolderReloadTimer) {
-    clearTimeout(themeFolderReloadTimer);
-    themeFolderReloadTimer = undefined;
-  }
   markdownlintHost = undefined;
   exportHostContext = undefined;
   formattingServiceContext = undefined;
@@ -617,7 +599,7 @@ function exportPdfWithHost(
   const host = getExportHost(exportHostContext ?? currentContext());
   return host.exportPdf(
     document,
-    {...exportPaperOverrides(),...activeLayout(exportHostContext?.workspaceState)},
+    exportPaperOverrides(),
     {
       token,
       chapters,
@@ -855,264 +837,6 @@ async function importCustomTheme(): Promise<void> {
       vscode.l10n.t("one-markdown: could not import the theme: {0}", error instanceof Error ? error.message : String(error))
     );
   }
-}
-
-async function readThemeFolder(
-  folder: vscode.Uri
-): Promise<CustomMarkdownTheme[]> {
-  const entries = await vscode.workspace.fs.readDirectory(folder);
-  const themes: CustomMarkdownTheme[] = [];
-  for (const [name, type] of entries) {
-    if (type !== vscode.FileType.File || !name.toLowerCase().endsWith(".json")) {
-      continue;
-    }
-    const text = new TextDecoder().decode(
-      await vscode.workspace.fs.readFile(vscode.Uri.joinPath(folder, name))
-    );
-    themes.push(
-      ...parseCustomThemeCollection(JSON.parse(text) as unknown)
-    );
-  }
-  if (!themes.length) {
-    throw new Error("The folder contains no valid theme JSON files.");
-  }
-  const labels = new Set<string>();
-  for (const theme of themes) {
-    if (labels.has(theme.label)) {
-      throw new Error(`Duplicate theme name: ${theme.label}`);
-    }
-    labels.add(theme.label);
-  }
-  return themes;
-}
-
-async function writeThemeCollection(
-  context: vscode.ExtensionContext,
-  themes: readonly CustomMarkdownTheme[]
-): Promise<vscode.Uri> {
-  await vscode.workspace.fs.createDirectory(context.globalStorageUri);
-  const target = vscode.Uri.joinPath(
-    context.globalStorageUri,
-    "custom-themes.json"
-  );
-  await vscode.workspace.fs.writeFile(
-    target,
-    new TextEncoder().encode(
-      `${JSON.stringify({ themes }, null, 2)}\n`
-    )
-  );
-  return target;
-}
-
-async function applyImportedThemes(
-  context: vscode.ExtensionContext,
-  folder: vscode.Uri,
-  themes: readonly CustomMarkdownTheme[],
-  selectedName: string
-): Promise<void> {
-  const target = await writeThemeCollection(context, themes);
-  const selected =
-    themes.find(theme => theme.label === selectedName) ?? themes[0];
-  if (!selected) {
-    throw new Error("The selected theme is unavailable.");
-  }
-  await updateThemeConfiguration("customThemeFolder", folder.fsPath);
-  await updateThemeConfiguration("customThemePath", target.fsPath);
-  await updateThemeConfiguration("customThemeName", selected.label);
-  await updateThemeConfiguration("theme", "custom");
-  await reloadPreviewPlugins();
-}
-
-function watchThemeFolder(
-  context: vscode.ExtensionContext,
-  folder: vscode.Uri
-): void {
-  themeFolderWatcher?.dispose();
-  const watcher = vscode.workspace.createFileSystemWatcher(
-    new vscode.RelativePattern(folder, "*.json")
-  );
-  const schedule = (): void => {
-    if (themeFolderReloadTimer) {
-      clearTimeout(themeFolderReloadTimer);
-    }
-    themeFolderReloadTimer = setTimeout(() => {
-      themeFolderReloadTimer = undefined;
-      void refreshThemeFolder(context, false);
-    }, 500);
-  };
-  watcher.onDidCreate(schedule);
-  watcher.onDidChange(schedule);
-  watcher.onDidDelete(schedule);
-  themeFolderWatcher = watcher;
-}
-
-async function refreshThemeFolder(
-  context: vscode.ExtensionContext,
-  notify: boolean
-): Promise<void> {
-  const folderPath = vscode.workspace
-    .getConfiguration("oneMarkdown")
-    .get<string>("customThemeFolder", "")
-    .trim();
-  if (!folderPath) {
-    if (notify) {
-      void vscode.window.showErrorMessage(
-        vscode.l10n.t("one-markdown: no theme folder has been imported.")
-      );
-    }
-    return;
-  }
-  if (themeFolderReloading) {
-    return;
-  }
-  themeFolderReloading = true;
-  try {
-    const folder = vscode.Uri.file(folderPath);
-    const themes = await readThemeFolder(folder);
-    const currentName = vscode.workspace
-      .getConfiguration("oneMarkdown")
-      .get<string>("customThemeName", "")
-      .trim();
-    await applyImportedThemes(context, folder, themes, currentName);
-    if (notify) {
-      void vscode.window.showInformationMessage(
-        vscode.l10n.t("one-markdown: reloaded {0} custom theme(s) from the folder.", themes.length)
-      );
-    }
-  } catch (error) {
-    if (notify) {
-      void vscode.window.showErrorMessage(
-        vscode.l10n.t("one-markdown: could not reload theme folder: {0}", error instanceof Error ? error.message : String(error))
-      );
-    }
-  } finally {
-    themeFolderReloading = false;
-  }
-}
-
-async function importCustomThemeFolder(
-  context: vscode.ExtensionContext
-): Promise<void> {
-  const picked = await vscode.window.showOpenDialog({
-    canSelectFiles: false,
-    canSelectFolders: true,
-    canSelectMany: false,
-    title: vscode.l10n.t("Import a folder of one-markdown theme JSON files")
-  });
-  const folder = picked?.[0];
-  if (!folder) {
-    return;
-  }
-  try {
-    const themes = await readThemeFolder(folder);
-    const choice = await vscode.window.showQuickPick(
-      themes.map(theme => ({
-        label: theme.label,
-        description: "Imported custom theme"
-      })),
-      { placeHolder: vscode.l10n.t("Select the imported theme to use") }
-    );
-    if (!choice) {
-      return;
-    }
-    await applyImportedThemes(context, folder, themes, choice.label);
-    watchThemeFolder(context, folder);
-    void vscode.window.showInformationMessage(
-      vscode.l10n.t("one-markdown: imported {0} custom theme(s).", themes.length)
-    );
-  } catch (error) {
-    void vscode.window.showErrorMessage(
-      vscode.l10n.t("one-markdown: could not import theme folder: {0}", error instanceof Error ? error.message : String(error))
-    );
-  }
-}
-
-async function reloadCustomThemeFolder(
-  context: vscode.ExtensionContext
-): Promise<void> {
-  const folderPath = vscode.workspace
-    .getConfiguration("oneMarkdown")
-    .get<string>("customThemeFolder", "")
-    .trim();
-  if (!folderPath) {
-    void vscode.window.showErrorMessage(
-      vscode.l10n.t("one-markdown: no theme folder has been imported.")
-    );
-    return;
-  }
-  await refreshThemeFolder(context, true);
-  watchThemeFolder(context, vscode.Uri.file(folderPath));
-}
-
-async function exportMarkdownTheme(): Promise<void> {
-  const custom = currentCustomTheme();
-  const items: Array<{
-    readonly label: string;
-    readonly description: string;
-    readonly theme: MarkdownThemeName | "custom-file";
-  }> = Object.values(MARKDOWN_THEMES).map(theme => ({
-    label: theme.label,
-    description: "Built-in theme palettes",
-    theme: theme.name
-  }));
-  if (custom) {
-    items.push({
-      label: custom.label,
-      description: "Current custom theme file",
-      theme: "custom-file"
-    });
-  }
-  const choice = await vscode.window.showQuickPick(items, {
-    placeHolder: vscode.l10n.t("Select the theme palettes to export")
-  });
-  if (!choice) {
-    return;
-  }
-  let name: string;
-  let light: CustomMarkdownTheme["light"];
-  let dark: CustomMarkdownTheme["dark"];
-  if (choice.theme === "custom-file") {
-    if (!custom) {
-      void vscode.window.showErrorMessage(
-        vscode.l10n.t("one-markdown: no valid custom theme is loaded.")
-      );
-      return;
-    }
-    name = custom.label;
-    light = custom.light;
-    dark = custom.dark;
-  } else {
-    const theme = MARKDOWN_THEMES[choice.theme as keyof typeof MARKDOWN_THEMES];
-    name = theme.label;
-    light = theme.light;
-    dark = theme.dark;
-  }
-  const destination = await vscode.window.showSaveDialog({
-    title: vscode.l10n.t("Export one-markdown theme"),
-    defaultUri: vscode.workspace.workspaceFolders?.[0]
-      ? vscode.Uri.joinPath(
-          vscode.workspace.workspaceFolders[0].uri,
-          "one-markdown-theme.json"
-        )
-      : undefined,
-    filters: { JSON: ["json"] }
-  });
-  if (!destination) {
-    return;
-  }
-  const themeFile = {
-    name,
-    light,
-    dark
-  };
-  await vscode.workspace.fs.writeFile(
-    destination,
-    new TextEncoder().encode(`${JSON.stringify(themeFile, null, 2)}
-`)
-  );
-  void vscode.window.showInformationMessage(
-    vscode.l10n.t("one-markdown: exported theme to {0}.", destination.fsPath)
-  );
 }
 
 function currentThemeOverrides(): MarkdownThemeOverrides {
@@ -1543,7 +1267,7 @@ async function exportSource(context:vscode.ExtensionContext){
   try{
     const result=await vscode.window.withProgress({location:vscode.ProgressLocation.Notification,
       title:zh?"导出 Typst 源码":"Export Typst source",cancellable:true},(_,token)=>
-      getExportHost(context).exportPdf(document,{...exportPaperOverrides(),...activeLayout(context.workspaceState)},
+      getExportHost(context).exportPdf(document,exportPaperOverrides(),
         {token,sourceOnly:true,mathMacros:exportMathMacros(document)}));
     directory=await fs.mkdtemp(path.join(folder.fsPath,"one-markdown-"));
     await fs.mkdir(path.join(directory,"assets"));

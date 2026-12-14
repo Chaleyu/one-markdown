@@ -55,7 +55,7 @@ export function chineseHints() {
         value==="hint"?vscode.DiagnosticSeverity.Hint:value==="information"?vscode.DiagnosticSeverity.Information:fallback;
     };
     const ignored=new Set(config.get<string>("ignoredChecks","").split(",").map(s=>s.trim()));
-    const prose=(technical||config.get("chineseHints",false))&&!ignored.has("prose");
+    const prose=config.get("chineseHints",false)&&!ignored.has("prose");
     if(!technical&&!prose)return;
     timer=setTimeout(async()=>{
       if(doc.isClosed || doc!==vscode.window.activeTextEditor?.document)return;

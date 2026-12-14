@@ -2,7 +2,7 @@ import { Worker } from "node:worker_threads";
 import path from "node:path";
 import * as vscode from "vscode";
 import type { TocOptions } from "../document/toc";
-import type { reviewBeforeExport, writingSnapshot } from "../document/writing-tools";
+import type { reviewBeforeExport, writingSummary } from "../document/writing-tools";
 
 import type { lookupSection, renameHeading } from "../document/sections";
 
@@ -21,7 +21,7 @@ type Result = {
   lookup: ReturnType<typeof lookupSection>;
   rename: ReturnType<typeof renameHeading>;
   review: ReturnType<typeof reviewBeforeExport>;
-  summary: ReturnType<typeof writingSnapshot>;
+  summary: ReturnType<typeof writingSummary>;
 };
 
 export async function analyze<T extends keyof Result>(action: T, source: string,

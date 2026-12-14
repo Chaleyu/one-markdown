@@ -2,6 +2,8 @@
 
 Updated: 2026-12-14 (Asia/Shanghai)
 
+当前开发分支已精简图片、表格、主题、写作和 PDF 排版功能。请参阅[迁移说明](SIMPLIFICATION.md)。下方各版本记录保留当时的验收范围。
+
 See [0.1.0 verification](acceptance/release-0.1.0.md) for the offline Linux host results, macOS focus issue and remaining desktop checks.
 
 ## 0.9.3 verification

@@ -674,22 +674,3 @@ function sameOutsideTable(before: ParsedDocument, oldTable: ParsedTable, after: 
   return fingerprint(before.tokens.slice(0, oldTable.tokenStart)) === fingerprint(after.tokens.slice(0, newTable.tokenStart)) &&
     fingerprint(before.tokens.slice(oldTable.tokenEnd + 1)) === fingerprint(after.tokens.slice(newTable.tokenEnd + 1));
 }
-
-export function columnSummary(text: string, offset: number) {
-  const parsed = parseTables(text);
-  const hit = parsed && locateParsedSelection(parsed, { start: offset, end: offset });
-  if (!hit) return;
-  let count = 0, sum = 0, min = Infinity, max = -Infinity;
-  for (let i = 2; i < hit.table.rows.length; i++) {
-    const text = hit.table.rows[i]!.cells[hit.context.column]!.text;
-    if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(text)) continue;
-    const value = Number(text);
-    if (!Number.isFinite(value)) continue;
-    count++;
-    sum += value;
-    min = Math.min(min, value);
-    max = Math.max(max, value);
-  }
-  if (!count || !Number.isFinite(sum)) return;
-  return { count, skipped: hit.table.rows.length - 2 - count, sum, mean: sum / count, min, max };
-}

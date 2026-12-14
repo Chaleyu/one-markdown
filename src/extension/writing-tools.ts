@@ -1,4 +1,4 @@
-import {conversionHistory,registerImagePaste,convertImages} from "./convert-images";
+import {registerImagePaste,convertImages} from "./convert-images";
 import {bookTools} from "./chapters";
 import {formula} from "./formula";
 import { compilerInfo, type Backend } from "../typst/compiler";
@@ -7,19 +7,18 @@ import { openGrid } from "./grid";
 import { technical } from "./technical";
 import { manageWaveTemplate } from "./wave-input";
 import { analyze, disposeAnalysis } from "./writing-worker";
-import { writingStatus } from "./writing-status";
 import { navigateEquations } from "./equations";
 import { spreadsheetFile, transfer } from "./spreadsheet";
 import { editSourceTable } from "./table-editing-service";
 import {mapOutput,vcdSignals,importVcd,registerCode,waveBody, registerTable, tableRegister} from "../document/wave-form";
-import { gridSnapshot, activeCell, columnSummary } from "../document/table-editing";
+import { gridSnapshot, activeCell } from "../document/table-editing";
 import { sectionCommand } from "./sections";
 import { anchorDestination, planLinkRepair } from "../document/local-links";
 import { collectHeadings } from "../document/toc";
 import * as vscode from "vscode";
 import {
   brokenDocumentLinks, documentTasks, headingLink, moveSection, nextOpenTask, reviewBeforeExport,
-  selectedTaskChanges, writingStats, type MarkdownTask
+  selectedTaskChanges, writingSummary, type MarkdownTask
 } from "../document/writing-tools";
 import { activeSourceEditor } from "./table-editing-service";
 
@@ -36,8 +35,9 @@ import { registerFamily } from "./command-family";
 import { showActions } from "./actions";
 
 export function registerWritingTools(
-  context: vscode.ExtensionContext, exportSource: () => Promise<void>, aliases: Map<string, string>
+  context: vscode.ExtensionContext, exportSource: () => Promise<void>, checkFonts: () => Promise<void>
 ) {
+  const aliases = new Map<string, string>();
   const family = registerFamily.bind(undefined, context, aliases);
   return vscode.Disposable.from(
     family("mde.table.insert", {
@@ -113,7 +113,7 @@ export function registerWritingTools(
     vscode.commands.registerCommand("mde.workspace.bookTools", ()=>bookTools(context.workspaceState)),
     vscode.commands.registerCommand("mde.images.convert", ()=>convertImages(context)),
     vscode.commands.registerCommand("mde.equations.edit", ()=>formula(context)),
-    vscode.commands.registerCommand("mde.exportCompiler", inspectCompiler),
+    vscode.commands.registerCommand("mde.exportCompiler", () => inspectCompiler(checkFonts)),
     vscode.commands.registerCommand("mde.writing.report", () => technical("report")),
     vscode.commands.registerCommand("mde.writing.fixProse", fixProse),
     vscode.commands.registerCommand("mde.table.grid", () => openGrid(context)),
@@ -121,10 +121,8 @@ export function registerWritingTools(
     vscode.commands.registerCommand("mde.writing.crossReference", () => technical("reference")),
     vscode.commands.registerCommand("mde.writing.chapters", () => technical("chapters")),
     vscode.commands.registerCommand("mde.writing.terms", () => technical("terms")),
-    vscode.commands.registerCommand("mde.images.manage", ()=>manageImages(context)),
+    vscode.commands.registerCommand("mde.images.manage", manageImages),
     new vscode.Disposable(disposeAnalysis),
-    writingStatus(),
-    vscode.commands.registerCommand("mde.table.summary", summarizeColumn),
     vscode.commands.registerCommand("mde.table.numberRows", () => editSourceTable({ kind: "number-rows" })),
     vscode.commands.registerCommand("mde.table.transpose", () => editSourceTable({ kind: "transpose" })),
     vscode.commands.registerCommand("mde.heading.rename", () => sectionCommand("rename")),
@@ -143,11 +141,11 @@ async function showStats() {
   const version = editor.document.version;
   let stats;
   try {
-    stats = source.length < 32768 ? writingStats(source) :
+    stats = source.length < 32768 ? writingSummary(source) :
       (await vscode.window.withProgress({
         location: vscode.ProgressLocation.Notification,
         title: vscode.l10n.t("Counting Markdown"), cancellable: true
-      }, (_, token) => analyze("summary", source, token))).stats;
+      }, (_, token) => analyze("summary", source, token)));
   } catch (error) {
     if (!(error instanceof vscode.CancellationError)) void vscode.window.showWarningMessage(String(error));
     return;
@@ -155,8 +153,8 @@ async function showStats() {
   if (!current(editor, version) || !editor.selection.isEqual(selection)) return;
   const scope = selection.isEmpty ? vscode.l10n.t("Document") : vscode.l10n.t("Selection");
   void vscode.window.showInformationMessage(vscode.l10n.t(
-    "{0}: {1} Han characters, {2} other words · {3} min · {4} headings, {5} tables, {6} code fences",
-    scope, stats.han, stats.words, stats.minutes, stats.headings, stats.tables, stats.fences
+    "{0}: {1} Han characters, {2} other words · {3}/{4} tasks completed · {5} headings, {6} tables, {7} code fences",
+    scope, stats.han, stats.words, stats.completed, stats.total, stats.headings, stats.tables, stats.fences
   ));
   return stats;
 }
@@ -440,22 +438,12 @@ async function repairDocumentLink() {
   }
 }
 
-function summarizeColumn() {
-  const editor = activeSourceEditor();
-  if (!editor) return;
-  const s = columnSummary(editor.document.getText(), editor.document.offsetAt(editor.selection.active));
-  void vscode.window.showInformationMessage(s ? vscode.l10n.t(
-    "Count {0}, sum {1}, average {2}, min {3}, max {4}, skipped {5}",
-    s.count, s.sum, s.mean, s.min, s.max, s.skipped) : vscode.l10n.t("Choose a numeric table column."));
-}
-
-async function manageImages(context:vscode.ExtensionContext) {
+async function manageImages() {
   const editor = activeSourceEditor();
   if (!editor) return;
   const item = await vscode.window.showQuickPick([
     {label:vscode.env.language==="zh-cn"?"浏览图片与引用":"Browse images and references",command:"browse"},
-    {label:vscode.env.language==="zh-cn"?"查看转换记录":"Conversion history",command:"history"},
-    {label:vscode.env.language==="zh-cn"?"转换与裁剪":"Convert and crop",command:"mde.images.convert"},
+    {label:vscode.env.language==="zh-cn"?"转换图片":"Convert images",command:"mde.images.convert"},
     {label:vscode.env.language==="zh-cn"?"重命名与更新引用":"Rename and update references",command:"mde.images.rename"},
     {label: vscode.l10n.t("Copy and consolidate images"), command: "mde.images.organize"},
     {label: vscode.l10n.t("Number and consolidate images"), command: "mde.images.batchName"},
@@ -463,7 +451,6 @@ async function manageImages(context:vscode.ExtensionContext) {
     {label: vscode.l10n.t("Configure image copies"), command: "workbench.action.openSettings"}
   ]);
   if (item && activeSourceEditor() === editor) {
-    if(item.command==="history")return conversionHistory(context);
     if(item.command==="browse"){
       const resources=require(require("node:path").join(__dirname,"resource-commands.cjs")) as typeof import("./resource-commands");
       await resources.browseImages(editor.document);return;
@@ -497,7 +484,7 @@ async function tableInput(kind: "cell" | "fill" | "sort") {
   if ("message" in result) void vscode.window.showWarningMessage(result.message);
 }
 
-async function inspectCompiler(){
+async function inspectCompiler(checkFonts: () => Promise<void>){
   if(!vscode.workspace.isTrusted)return vscode.window.showWarningMessage(vscode.l10n.t("Open a trusted local workspace folder."));
   const config=vscode.workspace.getConfiguration("mde.export");
   const mode=config.get<Backend>("compiler","auto");
@@ -506,9 +493,13 @@ async function inspectCompiler(){
     const found=await compilerInfo(vscode.extensions.getExtension("myriad-dreamin.tinymist")?.extensionPath,mode);
     info=found.version+" · "+found.file;
   }catch(e){info=String(e);}
-  const selected=await vscode.window.showQuickPick(["auto","tinymist","typst"].map(label=>({label,description:label===mode?"✓":""})),
-    {title:info,placeHolder:vscode.l10n.t("Select PDF compiler")});
-  if(selected)await config.update("compiler",selected.label,vscode.ConfigurationTarget.Global);
+  const selected=await vscode.window.showQuickPick([
+    ...["auto","tinymist","typst"].map(label=>({label,description:label===mode?"✓":"",mode:label})),
+    {label:vscode.env.language==="zh-cn"?"检查排版字体":"Check layout fonts",mode:""}
+  ], {title:info,placeHolder:vscode.l10n.t("Select PDF compiler")});
+  if (!selected) return;
+  if (selected.mode) return config.update("compiler",selected.mode,vscode.ConfigurationTarget.Global);
+  try { await checkFonts(); } catch(error) { void vscode.window.showWarningMessage(String(error)); }
 }
 
 async function convertRegister(){

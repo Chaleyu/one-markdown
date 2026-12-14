@@ -38,13 +38,23 @@ The native visual Markdown Editor has separate controls for inserting diagram bl
 | Task | How to use it |
 | --- | --- |
 | Revise a section | Place the cursor under its heading. Select the section including children, move it among siblings, find references or rename a plain heading. Rename updates same-document link destinations in one edit. Refresh generated contents afterwards. |
-| Check a draft | Show Writing Statistics measures the selection or document. Enable `oneMarkdown.writingStatus` for reading time and task progress. Select several tasks to complete or reopen them together. |
-| Prepare a table | Import UTF-8 CSV or TSV on a blank line. Sort a column, summarize decimal values, number rows or transpose the table. Transpose resets alignment. Export to a new file. |
+| Check a draft | Show Writing Statistics counts Han characters, words, headings, tables, code fences and completed tasks on demand for the selection or document. Select several tasks to complete or reopen them together. |
+| Prepare a table | Import UTF-8 CSV or TSV on a blank line. Sort a column, number rows or transpose the table. Transpose resets alignment. Export to a new file. |
 | Gather images | Review unused and duplicate images. Batch Name and Consolidate Images copies into `assets`, shares identical files of the same format and keeps originals. |
 | Review equations | Number display equations, insert a reference, jump to a formula or check for missing and outdated numbers. |
 | Edit a waveform | Run Edit WaveDrom Visually inside a top-level block. Edit grouped signals and bus values, click cells or resize register fields. Scalar edits preserve JSON5 formatting where possible. Confirm before a structural rewrite removes comments. |
 | Prepare a release | Review Before Export checks links, duplicate anchors, headings, tasks and more. Cycle through issues or repair a document link. Large reviews can be cancelled. |
 | Share | Choose `report`, `compact` or `custom` in `mde.export.preset` for PDF. Standalone HTML supports light and dark themes offline. |
+
+### 升级提示 / Migration notes
+
+升级前请将未应用的表格草稿写回 Markdown。新版仅在同一文档会话内恢复草稿。
+图片转换保留原图、按比例缩放和本次报告。旧转换记录、草稿、主题文件和用户设置不会自动清除。
+PDF 排版统一使用 VS Code 设置，旧工作区方案不再覆盖导出参数。详见[迁移说明](docs/SIMPLIFICATION.md)。
+
+Apply grid edits before upgrading. Drafts now last for the current document session.
+Use **Import Markdown Theme** for a single JSON file and VS Code settings for PDF
+layout. See the [migration guide](docs/SIMPLIFICATION.md) for retired options.
 
 ### 合并后的命令 / Combined commands
 
@@ -71,7 +81,6 @@ operation directly. Old pins and recent entries resolve to the combined command.
 | 编辑或填充单元格 | `mde.table.cells` | `cell`, `fill` |
 | 更新图表与公式编号 | `mde.writing.numbering` | `captions`, `numberAll` |
 | WaveDrom 寄存器工具 | `mde.wavedrom.registers` | `registerMap`, `convertRegister`, `exportRegister` |
-| 管理 Markdown 主题文件 | `mde.theme.files` | `import`, `export`, `importFolder`, `reloadFolder` |
 
 ~~~json
 {
@@ -98,7 +107,6 @@ start with these settings and adapt the example paths to your workspace.
 ~~~json
 {
   "oneMarkdown.pinnedActions": ["mde.workspace.backlinks", "mde.wavedrom.editForm"],
-  "oneMarkdown.writingStatus": true,
   "oneMarkdown.technicalDiagnostics": false,
   "oneMarkdown.ignoredChecks": "",
   "oneMarkdown.images.prefix": "{doc}-{date}",
@@ -114,8 +122,8 @@ start with these settings and adapt the example paths to your workspace.
 }
 ~~~
 
-- **0.9.1 tools** — Set column lists for editable suggestions, fold waveform groups, and review image conversion history before moving unchanged copies to Trash. Set `oneMarkdown.bibliographyFiles` to workspace-relative BibTeX paths for citation suggestions when diagnostics are enabled.
-- **Explorer** — Expand One Markdown in a trusted local folder for current document links, diagrams, tasks, templates and publishing. Enable `oneMarkdown.reviewMovedLinks` only if another extension is not already updating links.
+- **Editing** — Set column lists for editable suggestions or fold waveform groups. Set `oneMarkdown.bibliographyFiles` to workspace-relative BibTeX paths for citation suggestions when diagnostics are enabled.
+- **Explorer** — Expand One Markdown in a trusted local folder for chapter order, document outlines, diagrams and links. Enable `oneMarkdown.reviewMovedLinks` only if another extension is not already updating links.
 - **Waveforms** — Select up to 64 VCD signals and choose HEX, DEC or BIN. Import SVD keeps the device XML in a visible source fence. Export SVD checks for changes before reusing it. Export flat SVD writes just the projected register map and discards device metadata. Selection SVG is a logic-only snapshot.
 - **Publishing** — Use `<!-- columns: 2 -->` and `<!-- columns: 1 -->` on separate lines. Split odd and even running text with `{even}`. Book tools can merge citations from up to eight local BibTeX files, with shared xdata, citation aliases and locators such as [@key, p. 3].
 - **Workspace** — Browse headings and incoming links, or preview a cross-file heading rename.
@@ -133,7 +141,7 @@ start with these settings and adapt the example paths to your workspace.
 ### Editing and preview
 
 - In a trusted local workspace, expand **One Markdown** in Explorer for documents,
-  open tasks, incoming links and referenced images. Use **Preview changes** before
+  chapters and incoming links. Use **Manage Image Resources** to inspect images. Use **Preview changes** before
   renaming an image or a heading across documents. Review the proposed files as
   a group. HTML attributes and documents outside the index need separate checks.
 - **Open Table Grid** edits a source table with up to 200,000 cells. Shift-click
@@ -147,8 +155,7 @@ start with these settings and adapt the example paths to your workspace.
 - Set `oneMarkdown.chineseHints` to true for optional Chinese spacing, unit,
   punctuation and terminology Quick Fixes. Review each edit in plain prose.
 - **Preview PDF without Saving** compiles a snapshot of the current file.
-  Use Refresh or enable `mde.export.refreshOnSave`. **Manage PDF Layout Profiles** stores workspace
-  layouts independently of title, author, watermark, header and footer text.
+  Use Refresh or enable `mde.export.refreshOnSave`. Set PDF layout in VS Code settings under `mde.export`.
   Set `mde.export.figureList` and `mde.export.chapterFigures` for a linked
   directory and chapter-relative numbering of managed captions. Use a standalone
   `<!-- pagebreak -->` between blocks for an explicit PDF page break.
@@ -293,8 +300,7 @@ active:
 - `One Markdown: Rename Footnote` (`mde.footnote.rename`)
 - `One Markdown: Export Diagram as SVG` (`mde.exportDiagramSvg`)
 - `One Markdown: Export Markdown as PDF` (`mde.exportPdf`)
-- `One Markdown: Select Markdown Theme` (`mde.theme.select`)
-- `One Markdown: Manage Markdown Theme Files…` (`mde.theme.files`), available even without an open editor
+- **Select Markdown Theme** (`mde.theme.select`) and **Import Markdown Theme** (`mde.theme.import`)
 - `One Markdown: Apply Safe Markdownlint Fixes` (`mde.fixMarkdownlintSafe`)
 - `One Markdown: Check Markdown` (`mde.lintMarkdown`)
 - `One Markdown: Convert Selected Typst Formula to LaTeX`
@@ -744,7 +750,7 @@ Only known palette keys and six-digit hex colors are applied; invalid entries
 are ignored. `auto` Preview remains native and does not consume overrides.
 
 Use the Command Palette command **One Markdown: Select Markdown Theme** to pick
-a theme. Choose **Manage Markdown Theme Files…** in the Command Palette for the following operations. **Import Markdown Theme** accepts a file like:
+a theme. **Import Markdown Theme** accepts a file like:
 
 ```json
 {
@@ -770,9 +776,7 @@ a theme. Choose **Manage Markdown Theme Files…** in the Command Palette for th
 
 All palette keys are required and must be six-digit hex colors. The file is
 read as data only. A file may instead contain a `themes` array; Import asks
-which theme to use and records it in `oneMarkdown.customThemeName`. **Import Markdown Theme Folder** combines all theme JSON files in a chosen folder into a generated collection; **Reload Markdown Theme Folder** rescans the remembered folder; after Import/Reload the folder is also watched for `.json` changes.
-**Export Markdown Theme** writes a single-theme shape for a built-in theme or
-the currently loaded custom theme. A missing/invalid custom
+which theme to use and records it in `oneMarkdown.customThemeName`. A missing/invalid custom
 file leaves Preview native and makes PDF export report an error instead of
 silently using another theme. With an open workspace the choice is written to workspace settings;
 otherwise it is written to user settings. The command asks the built-in

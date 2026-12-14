@@ -1,6 +1,8 @@
 # one-markdown 功能完成度
 
-Updated: 2026-12-13 (Asia/Shanghai)
+Updated: 2026-12-14 (Asia/Shanghai)
+
+当前开发分支已精简图片、表格、主题、写作和 PDF 排版功能。请参阅[迁移说明](SIMPLIFICATION.md)。下方各版本记录保留当时的验收范围。
 
 0.9.3 保留 SVD 原始 XML 并校验复位值修改，解析共享文献数据、别名及页码，扩展 PDF 字符定位。详见[适用范围](acceptance/release-0.9.3.md)。
 

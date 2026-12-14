@@ -7,7 +7,7 @@ const settings = [
   "", "oneMarkdown.book.chapters", "oneMarkdown.images", "oneMarkdown.terms",
   "oneMarkdown.chineseHints", "oneMarkdown.technicalDiagnostics", "oneMarkdown.diagnosticSeverity",
   "oneMarkdown.reviewMovedLinks", "oneMarkdown.bibliographyFiles", "oneMarkdown.ignoredChecks",
-  "mde.export", "mde.table.persistDrafts", "oneMarkdown.pinnedActions", "markdown.math.macros"
+  "mde.export", "oneMarkdown.pinnedActions", "markdown.math.macros"
 ];
 
 export async function showActions(context: vscode.ExtensionContext, aliases: ReadonlyMap<string, string>) {

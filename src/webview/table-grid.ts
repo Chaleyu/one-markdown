@@ -57,16 +57,9 @@ window.addEventListener("message",({data})=>{
   const widths=new Map<number,number>(data.layout?.widths??[]);
   table.classList.toggle("freeze",!!data.layout?.freeze);
   const remember=()=>host.postMessage({type:"layout",freeze:table.classList.contains("freeze"),widths:[...widths]});
-  const summary=document.createElement("span");
   function highlight(){
     table.querySelectorAll(".selected").forEach(el=>el.classList.remove("selected"));
-    let count=0,sum=0,min=Infinity,max=-Infinity;
-    selected((r,c)=>{
-      cells[r]?.[c]?.classList.add("selected");
-      const s=values[r]![c]!.trim(),n=Number(s);
-      if(s&&Number.isFinite(n)){count++;sum+=n;min=Math.min(min,n);max=Math.max(max,n);}
-    });
-    summary.textContent=count?" n="+count+" Σ="+sum+" μ="+(sum/count)+" min="+min+" max="+max:"";
+    selected((r,c)=>cells[r]?.[c]?.classList.add("selected"));
   }
   button(zh?"应用到源码":"Apply",()=>host.postMessage({type:"apply",values,order}));
   button(zh?"撤销":"Undo",()=>restore(past,future));
@@ -120,7 +113,7 @@ window.addEventListener("message",({data})=>{
   });
   const size=document.createElement("input");
   size.type="number";size.min="4";size.max="80";size.value="16";size.title=zh?"列宽（字符）":"Width in characters";
-  nav.append(size,summary);
+  nav.append(size);
   for(const auto of [false,true])button(auto?(zh?"自适应列宽":"Auto width"):(zh?"设置列宽":"Set width"),()=>{
     for(let i=Math.min(anchor[1]!,end[1]!);i<=Math.max(anchor[1]!,end[1]!);i++){
       const width=auto?Math.max(...values.map(row=>Array.from(row[i]!).reduce((n,ch)=>n+(ch.charCodeAt(0)>255?2:1),0))):Number(size.value);
@@ -227,7 +220,6 @@ window.addEventListener("message",({data})=>{
     }
     if(changes.length){save();for(const [r,c,v] of changes)values[r]![c]=v;draw();}
   });
-  summary.setAttribute("role","status");
   const rule=document.createElement("select");
   for(const label of zh?["重复值","数值","日期 YYYY-MM-DD","允许值（查找框，逗号分隔）"]:["Duplicates","Number","Date YYYY-MM-DD","Allowed values (comma-separated in Find)"])rule.add(new Option(label));
   rule.setAttribute("aria-label",zh?"校验规则":"Validation rule");

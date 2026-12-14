@@ -319,12 +319,12 @@ test("adds an optional plain-text TOC title and tracks it for staleness", () => 
 
 test("writing statistics exclude metadata, destinations, code and display formulas", () => {
   const source = "---\ntitle: Hidden\n---\n# 中文\n\n[don't](https://example.org) **stop** `ignore`\n\n~~~js\nignore\n~~~\n\n$$\nx\n$$";
-  assert.deepEqual(writingStats(source), { han: 2, words: 2, headings: 1, tables: 0, fences: 1, minutes: 1 });
+  assert.deepEqual(writingStats(source), { han: 2, words: 2, headings: 1, tables: 0, fences: 1 });
 });
 
-test("writing statistics handle Unicode, empty input, GFM and reading time", () => {
-  assert.equal(writingStats("").minutes, 0);
-  assert.equal(writingStats("𠀀".repeat(401)).minutes, 2);
+test("writing statistics handle Unicode, empty input and GFM", () => {
+  assert.equal(writingStats("").words, 0);
+  assert.equal(writingStats("𠀀".repeat(401)).han, 401);
   assert.equal(writingStats("a | b\n---|---\n1 | 2").tables, 1);
 });
 
@@ -491,27 +491,17 @@ test("writing status combines prose counts with actual task progress", () => {
   assert.deepEqual([s.han, s.words, s.total, s.completed], [2, 2, 2, 1]);
 });
 
-import { writingSnapshot, updateCheckbox } from "../src/document/writing-tools";
 import { Worker } from "node:worker_threads";
 import { once } from "node:events";
 import path from "node:path";
 
-test("incremental checkbox changes agree with full statistics and reject structural edits", () => {
-  const src = "- [ ] first\n- [x] second";
-  const snapshot = writingSnapshot(src);
-  assert.ok(updateCheckbox(snapshot, 0, 3, 1, "X"));
-  assert.deepEqual(snapshot.stats, writingSummary(src.replace("[ ]", "[X]")));
-  assert.equal(updateCheckbox(snapshot, 0, 2, 1, " "), false);
-  assert.equal(updateCheckbox(snapshot, 0, 3, 1, "\n"), false);
-});
-
-test("offline writing worker returns the same review and task map on long input", async () => {
+test("offline writing worker returns the same review and task counts on long input", async () => {
   const source = "# Title\n\n" + "ordinary words\n".repeat(5000) + "\n- [ ] pending\n\n<a id='ok'></a>\n\n[a](#ok) [b](#bad)";
   for (const action of ["review", "summary"]) {
     const worker = new Worker(path.resolve("out/writing-worker.cjs"), {workerData: {source, action}});
     try {
       const [result] = await once(worker, "message");
-      assert.deepEqual(result, action === "review" ? reviewBeforeExport(source) : writingSnapshot(source));
+      assert.deepEqual(result, action === "review" ? reviewBeforeExport(source) : writingSummary(source));
     } finally { await worker.terminate(); }
   }
 });
@@ -560,9 +550,13 @@ test("catalog reuses exact content and evicts changed or least recently used fil
   const first = await read("a","# A");
   assert.equal(await read("a","# A"), first);
   assert.equal((await read("a","# B")).headings[0]!.text,"B");
+  // A task alone adds no catalog metadata. A link should evict the heading.
   await read("b","- [ ] X");
   await read("a","# B");
-  assert.equal(calls,4);
+  assert.equal(calls,3);
+  await read("b","[X](a.md)");
+  await read("a","# B");
+  assert.equal(calls,5);
   const worker = new Worker(path.resolve("out/writing-worker.cjs"));
   try {
     const text = "# Heading\n\n- [ ] [ref](target.md)";
@@ -572,13 +566,11 @@ test("catalog reuses exact content and evicts changed or least recently used fil
 });
 
 import { outline } from "../src/document/catalog";
-test("workspace outline ignores finished tasks, self references and literal links",()=>{
+test("workspace outline ignores self references and literal links",()=>{
   const root = path.resolve("docs"), a = path.join(root,"a.md"), b = path.join(root,"b.md");
   const index = outline(root,[{file:a,entry:catalogEntry("[me](a.md)\n\n- [X] done")},
     {file:b,entry:catalogEntry("- [ ] pending\n\n[go](a.md#top) `[literal](a.md)`")}],a);
   assert.deepEqual(index.backlinks,[{file:b,line:2,label:"a.md#top"}]);
-  assert.equal(index.tasks.length,1);
-  assert.equal(index.tasks[0]!.file,b);
 });
 
 import {proseHints} from "../src/document/chinese-hints";
@@ -753,7 +745,7 @@ test("Explorer classifies islands and navigates real technical blocks",()=>{
  const root=path.resolve("docs"),a=path.join(root,"a.md");
  const index=dependencies(root,["a","b","c"].map((n,i)=>({file:path.join(root,n+".md"),entry:catalogEntry(i?"":"[b](b.md)")})),a);
  assert.equal(index.outgoing.length,1);assert.equal(index.isolated[0]?.label,"c.md");
- assert.deepEqual(documentParts("~~~wavedrom\n{}\n~~~\n\n$$x$$\n\n![a](a.png)").map(p=>p.kind),["wavedrom","math","image"]);
+ assert.deepEqual(documentParts("~~~wavedrom\n{}\n~~~\n\n$$x$$\n\n![a](a.png)").map(p=>p.kind),["wavedrom","math"]);
 });
 
 test("BibTeX parses nested values, concatenation, comments, parenthesized entries and protected commas",()=>{
@@ -872,14 +864,13 @@ test("front matter masking keeps line widths, CRLF offsets and mixed body lines"
   assert.equal(blankFrontMatterLines("---\r\nunclosed"), "---\r\nunclosed");
 });
 
-import { writingSummary as summarizeWriting } from "../src/document/writing-tools";
-test("summary and mutable snapshot agree for mixed scripts and checked tasks", () => {
+test("summary counts words and tasks for mixed scripts and checked tasks", () => {
   const text = "𠀀中文we’re中文here\n\n- [X] done\n- [ ] pending\n- [x] finished";
-  const stats = summarizeWriting(text);
+  const stats = writingSummary(text);
   assert.equal(stats.han, 5);
   assert.equal(stats.words, 5);
   assert.equal(stats.completed, 2);
-  assert.deepEqual(stats, writingSnapshot(text).stats);
+  assert.equal(stats.total, 3);
 });
 
 test("escaped and inline-code anchors do not compete with HTML anchors", () => {

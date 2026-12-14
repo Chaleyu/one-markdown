@@ -1,7 +1,7 @@
 import {publicationIssues} from "./technical";
 import { catalogEntry } from "./catalog";
 import { parentPort, workerData } from "node:worker_threads";
-import { reviewBeforeExport, writingSnapshot } from "./writing-tools";
+import { reviewBeforeExport, writingSummary } from "./writing-tools";
 import { lookupSection, renameHeading, sectionIndex } from "./sections";
 import type { TocOptions } from "./toc";
 
@@ -19,7 +19,7 @@ function run(request: Request) {
   if(request.action==="publication")return publicationIssues(source,request.options.zh,request.options.prior);
   if (request.action === "catalog") return catalogEntry(source);
   if (request.action === "review") return reviewBeforeExport(source, request.options);
-  if (request.action === "summary") return writingSnapshot(source);
+  if (request.action === "summary") return writingSummary(source);
   const index = last?.source === source ? last.index : sectionIndex(source);
   last = source.length <= 1024 * 1024 ? { source, index } : undefined;
   const { line, name, file } = request.options as {line: number; name?: string; file?: string};

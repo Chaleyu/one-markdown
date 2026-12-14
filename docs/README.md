@@ -2,6 +2,8 @@
 
 ## Product and progress
 
+- [精简版迁移说明 / Migration guide](SIMPLIFICATION.md)
+
 - [One Markdown 0.9.3 使用与验收记录](acceptance/release-0.9.3.md)
 - [One Markdown 0.9.2 使用与验收记录](acceptance/release-0.9.2.md)
 - [One Markdown 0.9.1 使用与验收记录](acceptance/release-0.9.1.md)

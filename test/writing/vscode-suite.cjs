@@ -6,9 +6,6 @@ const vscode = require("vscode");
 
 const commandIds = [
   "mde.theme.import",
-  "mde.theme.export",
-  "mde.theme.importFolder",
-  "mde.theme.reloadFolder",
   "mde.writing.newFromTemplate",
   "mde.wavedrom.registerMap",
   "mde.wavedrom.importVcd",
@@ -22,7 +19,6 @@ const commandIds = [
   "mde.writing.report",
   "mde.writing.numberAll",
   "mde.writing.fixProse",
-  "mde.exportProfiles",
   "mde.exportPreview",
   "mde.table.grid",
   "mde.wavedrom.removeTemplate",
@@ -46,7 +42,6 @@ const commandIds = [
   "mde.images.batchName",
   "mde.table.exportFile",
   "mde.table.importFile",
-  "mde.table.summary",
   "mde.table.numberRows",
   "mde.table.transpose",
   "mde.heading.rename",
@@ -126,7 +121,6 @@ async function run() {
     tableContextCache: {},
     linkValidation: {},
     editorApi: {},
-    themeFolder: {},
     failures: []
   };
   const markdownConfiguration = vscode.workspace.getConfiguration("markdown");
@@ -787,74 +781,8 @@ async function run() {
       );
     }
 
-    const palette = accent => ({
-      background: "#ffffff",
-      foreground: "#111111",
-      heading: "#222222",
-      muted: "#777777",
-      border: "#dddddd",
-      accent,
-      surface: "#f8f8f8",
-      codeBackground: "#f0f0f0",
-      codeForeground: "#111111",
-      inlineCode: "#cc0000",
-      tableHeader: "#f0f0f0",
-      blockquoteBackground: "#fafafa",
-      diagramBackground: "#ffffff"
-    });
-    const themeFolder = path.join(workspacePath, "theme-folder");
-    const themeA = path.join(themeFolder, "a.json");
-    await vscode.workspace.fs.createDirectory(vscode.Uri.file(themeFolder));
-    await write(themeA, JSON.stringify({
-      name: "Theme A",
-      light: palette("#aa0000"),
-      dark: palette("#bb0000")
-    }));
-    await write(path.join(themeFolder, "b.json"), JSON.stringify({
-      themes: [{
-        name: "Theme B",
-        light: palette("#00aa00"),
-        dark: palette("#00bb00")
-      }]
-    }));
-    await setWorkspaceSetting("oneMarkdown", "customThemeFolder", themeFolder);
-    await setWorkspaceSetting("oneMarkdown", "customThemeName", "Theme A");
-    await vscode.commands.executeCommand("mde.theme.files", "reloadFolder");
-    await delay(800);
-    const themeConfiguration = vscode.workspace.getConfiguration("oneMarkdown");
-    const generatedPath = themeConfiguration.get("customThemePath", "");
-    result.themeFolder.generatedPath = generatedPath;
-    result.themeFolder.selected = themeConfiguration.get("customThemeName", "");
-    const generated = JSON.parse(
-      new TextDecoder().decode(
-        await vscode.workspace.fs.readFile(vscode.Uri.file(generatedPath))
-      )
-    );
-    result.themeFolder.initialNames = generated.themes.map(theme => theme.label);
-    result.themeFolder.initialAccent = generated.themes
-      .find(theme => theme.label === "Theme A")?.light.accent;
-    if (!result.themeFolder.initialNames.includes("Theme A") ||
-        !result.themeFolder.initialNames.includes("Theme B")) {
-      throw new Error(`Theme folder reload missed themes: ${JSON.stringify(result.themeFolder)}`);
-    }
-    await write(themeA, JSON.stringify({
-      name: "Theme A",
-      light: palette("#cc0000"),
-      dark: palette("#dd0000")
-    }));
-    await delay(3500);
-    const refreshed = JSON.parse(
-      new TextDecoder().decode(
-        await vscode.workspace.fs.readFile(vscode.Uri.file(generatedPath))
-      )
-    );
-    result.themeFolder.watchedAccent = refreshed.themes
-      .find(theme => theme.label === "Theme A")?.light.accent;
-    result.themeFolder.watcherUpdated =
-      result.themeFolder.watchedAccent === "#cc0000";
-    if (!result.themeFolder.watcherUpdated) {
-      throw new Error(`Theme folder watcher did not update: ${JSON.stringify(result.themeFolder)}`);
-    }
+    await verifySingleTheme(extension, workspacePath);
+    result.editorApi.singleFileTheme = true;
   } catch (error) {
     result.failures.push(error instanceof Error
       ? error.stack ?? error.message
@@ -879,6 +807,33 @@ async function run() {
 
   if (!result.success) {
     throw new Error(result.failures.join("\n"));
+  }
+}
+
+async function verifySingleTheme(extension, workspacePath) {
+  const palette = accent => ({
+    background: "#ffffff",
+    foreground: "#111111",
+    heading: "#222222",
+    muted: "#777777",
+    border: "#dddddd",
+    accent,
+    surface: "#f8f8f8",
+    codeBackground: "#f0f0f0",
+    codeForeground: "#111111",
+    inlineCode: "#cc0000",
+    tableHeader: "#f0f0f0",
+    blockquoteBackground: "#fafafa",
+    diagramBackground: "#ffffff"
+  });
+  const theme = path.join(workspacePath, "one-theme.json");
+  await write(theme, JSON.stringify({name: "Custom", light: palette("#aa0011"), dark: palette("#bb0022")}));
+  await setWorkspaceSetting("oneMarkdown", "customThemePath", theme);
+  await setWorkspaceSetting("oneMarkdown", "theme", "custom");
+  const MarkdownIt = require("markdown-it");
+  const html = extension.exports.extendMarkdownIt(new MarkdownIt()).render("# Theme");
+  if (!html.includes('data-mde-theme="custom"') || !html.includes("#aa0011") || !html.includes("#bb0022")) {
+    throw new Error("Preview did not load both palettes from one theme file");
   }
 }
 

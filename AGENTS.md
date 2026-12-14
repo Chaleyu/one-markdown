@@ -5,6 +5,16 @@ the content source for both humans and file-editing AI tools. Reuse VS Code's
 native source editor, visual Markdown Editor and Preview. Keep the distinction
 between source-only features and verified visual-editor support explicit.
 
+## Product principle
+
+能复用 VS Code 原生能力就复用，能合并就合并，能删除就删除。
+
+Prefer native VS Code behavior where it meets the editing need. Combine related
+operations into one implementation. Remove redundant commands, background
+services, settings and stored state instead of hiding their entry points.
+Check source and visual editor support separately. Document migration paths
+and preserve user files when retiring features.
+
 ## Git workflow
 
 The user requires every completed source, configuration or documentation change

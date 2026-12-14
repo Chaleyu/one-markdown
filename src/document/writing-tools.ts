@@ -52,7 +52,7 @@ export function writingStats(source: string, tokens = proseTokens(source)) {
   const word = /[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:['’][\p{L}\p{M}\p{N}]+)*/gu;
   let words = 0;
   while (word.test(prose)) words++;
-  return { han, words, headings, tables, fences, minutes: Math.ceil(han / 400 + words / 200) };
+  return { han, words, headings, tables, fences };
 }
 
 export interface MarkdownTask {
@@ -240,33 +240,9 @@ export function brokenDocumentLinks(
   return { links, issues, targets: anchors.targets };
 }
 
-export function writingSnapshot(source: string) {
-  const tokens = proseTokens(source);
-  const tasks = tasksFromTokens(source, tokens);
-  const markers = new Map<number, { column: number; done: boolean }>();
-  let completed = 0;
-  for (const task of tasks) {
-    markers.set(task.line, { column: task.column, done: task.done });
-    if (task.done) completed++;
-  }
-  return { markers, stats: { ...writingStats(source, tokens), total: tasks.length, completed } };
-}
-
 export function writingSummary(source: string) {
   const tokens = proseTokens(source);
   const tasks = tasksFromTokens(source, tokens);
   const completed = tasks.reduce((count, task) => count + Number(task.done), 0);
   return { ...writingStats(source, tokens), total: tasks.length, completed };
-}
-
-// A single checkbox character cannot change surrounding Markdown blocks.
-// All other edits invalidate the snapshot, including line insertions.
-export function updateCheckbox(snapshot: ReturnType<typeof writingSnapshot>,
-  line: number, column: number, removed: number, text: string) {
-  const marker = snapshot.markers.get(line);
-  if (!marker || column !== marker.column || removed !== 1 || !/^[ xX]$/.test(text)) return false;
-  const done = text !== " ";
-  snapshot.stats.completed += Number(done) - Number(marker.done);
-  marker.done = done;
-  return true;
 }

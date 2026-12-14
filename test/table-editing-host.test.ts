@@ -21,8 +21,6 @@ import {
   Position,
   Range,
   resetListMock,
-  setActiveTabInput,
-  TabInputCustom,
   Selection,
   window,
   windowEvents,
@@ -307,29 +305,4 @@ test("combined commands route aliases and explicit modes without a picker and re
   };
   await execute("mde.heading.link");
   assert.deepEqual(calls, ["alpha", "beta", "copy"]);
-});
-
-test("theme file actions can run outside the source editor without enabling source pickers", async t => {
-  const editor = resetListMock("example");
-  setActiveTabInput(new TabInputCustom(editor.document.uri));
-  const context = { extension: { packageJSON: { contributes: { commands: [] } } } } as unknown as ExtensionContext;
-  const aliases = new Map<string, string>();
-  const calls: string[] = [];
-  const theme = registerFamily(context, aliases, "mde.theme.files", {
-    reloadFolder: ["Reload", () => calls.push("reload")]
-  }, "global");
-  const table = registerFamily(context, aliases, "mde.table.align", {
-    alignLeft: ["Left", () => calls.push("align")]
-  });
-  const picker = window as typeof window & { showQuickPick?: () => unknown };
-  t.after(() => { delete picker.showQuickPick; theme.dispose(); table.dispose(); });
-  picker.showQuickPick = () => {
-    calls.push("picker");
-    return { key: "reloadFolder" };
-  };
-  await commandApi.executeCommand("mde.table.align");
-  await commandApi.executeCommand("mde.theme.files");
-  await commandApi.executeCommand("mde.theme.reloadFolder");
-  assert.deepEqual(calls, ["picker", "reload", "reload"]);
-  assert.equal(aliases.get("mde.theme.reloadFolder"), "mde.theme.files");
 });

@@ -10,29 +10,25 @@ export function registerFamily(
   context: vscode.ExtensionContext,
   aliases: Map<string, string>,
   id: string,
-  operations: Record<string, Operation>,
-  scope: "source" | "global" = "source"
+  operations: Record<string, Operation>
 ) {
   const prefix = id.slice(0, id.lastIndexOf(".") + 1);
   const modes = new Map(Object.entries(operations));
   const run = (mode: string, argument?: unknown) => modes.get(mode)?.[1](argument);
   const command = vscode.commands.registerCommand(id, async (mode?: unknown, argument?: unknown) => {
     if (typeof mode === "string") return run(mode, argument);
-    const editor = scope === "source" ? activeSourceEditor() : undefined;
-    if (scope === "source" && !editor) return;
-    if (mode !== undefined && (!(mode instanceof vscode.Uri) ||
-        mode.toString() !== editor?.document.uri.toString())) return;
-    const selections = editor?.selections;
-    const version = editor?.document.version;
+    const editor = activeSourceEditor();
+    if (!editor || (mode !== undefined && (!(mode instanceof vscode.Uri) ||
+        mode.toString() !== editor.document.uri.toString()))) return;
+
+    const { selections, document: { version } } = editor;
     const actions: Action[] = context.extension.packageJSON.contributes.commands;
     const title = actions.find(action => action.command === id)?.title;
     const choice = await vscode.window.showQuickPick(
       [...modes].map(([key, [label]]) => ({ key, label, description: key })),
       { title: typeof title === "string" ? title : title?.value, matchOnDescription: true }
     );
-    if (!choice) return;
-    if (scope === "global") return run(choice.key);
-    if (!editor || !selections || activeSourceEditor() !== editor || editor.document.version !== version) return;
+    if (!choice || activeSourceEditor() !== editor || editor.document.version !== version) return;
     const current = editor.selections;
     if (current.length !== selections.length || selections.some((selection, i) =>
       !selection.anchor.isEqual(current[i]!.anchor) || !selection.active.isEqual(current[i]!.active))) return;

@@ -28,15 +28,15 @@ vscode.window.showInformationMessage=()=>"Restore";
 editor.document={...document,uri:{scheme:"file",toString:()=>"file:///test.md"}};
 await m.exports.openGrid(context);
 await handle({type:"ready"});
-await handle({type:"cell",r:1,c:0,value:"Persistent"});
+await handle({type:"cell",r:1,c:0,value:"Session only"});
 close();
-assert.equal(storage.size,1);
+assert.equal(storage.size,0);
 for(const changed of [true,false]){
   editor.document={...editor.document,version:4,getText:()=>document.getText()+(changed?"\n\nDifferent":"")};
   await m.exports.openGrid(context);
   await handle({type:"ready"});
-  assert.equal(opened.at(-1),changed?"1":"Persistent");
+  assert.equal(opened.at(-1),"1");
   if(!changed)await handle({type:"discard"});
 }
 assert.equal(storage.size,0);
-console.log("Draft restore, changed document rejection and discard passed");
+console.log("Reopened files never restore drafts or write secret storage");

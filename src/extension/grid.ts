@@ -28,20 +28,8 @@ export function openGrid(context:vscode.ExtensionContext) {
   const layout=context.workspaceState?.get(layoutKey);
   const dirty=new Set<string>();
   let structural=false;
-  const persist=vscode.workspace?.getConfiguration("mde.table").get<boolean>("persistDrafts") && document.uri.scheme==="file";
-  const id=persist?"grid."+createHash("sha256").update(document.uri.toString()+"#"+key).digest("hex"):"";
-  const hash=persist?createHash("sha256").update(text).digest("hex"):"";
-  let timer:NodeJS.Timeout|undefined;
-  function flush(){
-    clearTimeout(timer);timer=undefined;
-    if(!id)return;
-    const item=saved.get(key);
-    const data=JSON.stringify({hash,item});
-    const action=item?.version===version && Buffer.byteLength(data)<=131072?context.secrets.store(id,data):context.secrets.delete(id);
-    void action.then(undefined,()=>console.warn("Table draft storage unavailable"));
-  }
   opened.set(key,panel);
-  panel.onDidDispose(()=>{opened.delete(key);if(timer)flush();});
+  panel.onDidDispose(()=>{opened.delete(key);});
   let busy=false,usingOriginal=false;
   panel.webview.onDidReceiveMessage(async message=>{
     if(message?.type==="layout"&&document.uri.scheme==="file"&&Array.isArray(message.widths)&&message.widths.length<=64&&
@@ -49,12 +37,6 @@ export function openGrid(context:vscode.ExtensionContext) {
       await context.workspaceState.update(layoutKey,{widths:message.widths,freeze:!!message.freeze});return;
     }
     if(message?.type==="ready"){
-      if(id && saved.get(key)?.version!==version){
-        try{
-          const stored=JSON.parse(await context.secrets.get(id)??"null");
-          if(stored?.hash===hash && stored.item)saved.set(key,{...stored.item,version});
-        }catch{console.warn("Table draft unavailable");}
-      }
       const draft=saved.get(key);
       if(draft?.version===version){
         const restore=vscode.l10n.t("Restore"),original=vscode.l10n.t("Open original"),discard=vscode.l10n.t("Discard draft");
@@ -63,11 +45,11 @@ export function openGrid(context:vscode.ExtensionContext) {
         if(!choice){panel.dispose();return;}
         if(choice===restore){structural=true;return panel.webview.postMessage({...draft,layout,zh:vscode.env.language==="zh-cn"});}
         usingOriginal=choice===original;
-        if(choice===discard){saved.delete(key);flush();}
+        if(choice===discard){saved.delete(key);}
       }
       return panel.webview.postMessage({values,layout,zh:vscode.env.language==="zh-cn"});
     }
-    if(message?.type==="discard"){saved.delete(key);flush();panel.dispose();return;}
+    if(message?.type==="discard"){saved.delete(key);panel.dispose();return;}
     if(message?.type==="cell" && !busy && document.version===version){
       const {r,c,value}=message;
       const existing=saved.get(key);
@@ -90,7 +72,6 @@ export function openGrid(context:vscode.ExtensionContext) {
       if(changed)saved.set(key,{version,values:message.values,order:message.order});
       else saved.delete(key);
       if(saved.size>8)saved.delete(saved.keys().next().value);
-      if(id){clearTimeout(timer);timer=setTimeout(flush,500);}
       panel.title=(changed?"● ":"")+vscode.l10n.t("Table grid");
       return;
     }
@@ -104,7 +85,7 @@ export function openGrid(context:vscode.ExtensionContext) {
       if(plan.edits.length && !await editor.edit(b=>{
         for(const e of plan.edits) b.replace(new vscode.Range(document.positionAt(e.start),document.positionAt(e.end)),e.newText);
       })) throw new Error(vscode.l10n.t("The editor rejected the change."));
-      saved.delete(key);flush();panel.dispose();
+      saved.delete(key);panel.dispose();
     } catch(e) {busy=false;void vscode.window.showWarningMessage(String(e));}
   });
   panel.webview.html='<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'nonce-'+nonce+'\'; script-src \'nonce-'+nonce+'\'">'+

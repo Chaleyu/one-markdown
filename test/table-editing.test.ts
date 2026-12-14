@@ -340,11 +340,9 @@ test("sorting refuses fenced table examples", () => {
   assert.equal(planTableEdit(text, { start, end: start }, { kind: "sort", direction: "ascending" }).ok, false);
 });
 
-import { columnSummary } from "../src/document/table-editing";
 
-test("transpose, numbering and decimal statistics preserve row identity", () => {
+test("transpose and numbering preserve row identity", () => {
   const source = "|Key|N|\n|---|---|\n|a|3|\n|b|-1.5|\n|c|n/a|";
-  assert.deepEqual(columnSummary(source, source.indexOf("N")), {count:2, skipped:1, sum:1.5, mean:0.75, min:-1.5, max:3});
   assert.match(edit(source, "a", {kind:"transpose"}).output, /Key\s*\|\s*a\s*\|\s*b\s*\|\s*c/);
   assert.match(edit(source, "Key", {kind:"number-rows"}).output, /3\s*\|\s*c/);
 });
@@ -412,9 +410,4 @@ test("incremental edits keep later CRLF tables aligned across growth, shrink and
   }
   assert.equal(cache.parseCount, 1);
   assert.equal(cache.incrementalCount, 4);
-});
-
-test("column summary handles signed decimals, invalids and out-of-range numbers", () => {
-  const text = "| a | b |\n|---|---|\n| -2.5 | x |\n| .5 | y |\n| ? | z |\n| " + "9".repeat(400) + " | w |";
-  assert.deepEqual(columnSummary(text, 2), { count: 2, skipped: 2, sum: -2, mean: -1, min: -2.5, max: .5 });
 });

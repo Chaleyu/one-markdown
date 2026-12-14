@@ -617,9 +617,9 @@ test("register map checks byte ranges and retains unknown reset bits",()=>{
 import {starters} from "../src/document/starters";
 test("technical starters produce usable maps in both locales",()=>{
   for(const zh of [true,false]){
-    const [spec,manual,report]=starters(zh);
+    const [spec,report]=starters(zh);
     assert.equal(registerMap(spec!.content).length,1);
-    assert.match(mapOutput(manual!.content,"markdown"),/0x1001/);
+    assert.match(mapOutput(spec!.content,"markdown"),/0x1000/);
     assert.match(report!.content,/- \[ \]/);
   }
 });
@@ -663,7 +663,7 @@ test("SVG metadata reads root dimensions without nested attributes",()=>{
 
 test("selected waveform data skips adjacent labels and address view includes gaps",()=>{
  assert.deepEqual(waveWindow([{wave:"=..=.",data:["A","B"]}],1,2)[0]?.data,["A"]);
- assert.match(mapOutput(starters(false)[1]!.content.replace("offset:1","offset:4"),"gaps"),/0x1001 \| 0x1003 \| — \| 3/);
+ assert.match(mapOutput([0,4].map(offset=>starters(false)[0]!.content.replace("offset:0","offset:"+offset).replace("CTRL","REG"+offset)).join("\n\n"),"gaps"),/0x1001 \| 0x1003 \| — \| 3/);
 });
 
 test("SVD arrays and derived registers expand checked addresses and inherited bit ranges",()=>{

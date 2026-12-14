@@ -5,7 +5,6 @@ export function starters(zh:boolean) {
     "| Case | Expected | Observed |\n|---|---|---|\n| Reset | 0x01 | |";
   return [
     {label:zh?"接口规范":"Interface specification",body:[zh?"## 时序":"## Timing",timing,zh?"## 寄存器":"## Registers",register]},
-    {label:zh?"寄存器手册":"Register reference",body:[register,register.replace("CTRL","STATUS").replace("offset:0","offset:1").replace("MODE","STATE")]},
     {label:zh?"验证报告":"Verification report",body:[cases,zh?"## 结论":"## Conclusions",zh?"- [ ] 复核结果":"- [ ] Review results"]}
   ].map(({label,body})=>({label,content:["# "+label,...body].join("\n\n")+"\n"}));
 }

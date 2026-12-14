@@ -28,9 +28,6 @@
     "onCommand:mde.exportPdf",
     "onCommand:mde.theme.select",
     "onCommand:mde.theme.import",
-    "onCommand:mde.theme.export",
-    "onCommand:mde.theme.importFolder",
-    "onCommand:mde.theme.reloadFolder",
     "onCommand:mde.editing.toggleBold",
     "onCommand:mde.editing.toggleCodeBlock",
     "onCommand:mde.editing.toggleCodeSpan",
@@ -95,7 +92,6 @@
     "onCommand:mde.heading.rename",
     "onCommand:mde.table.transpose",
     "onCommand:mde.table.numberRows",
-    "onCommand:mde.table.summary",
     "onCommand:mde.table.importFile",
     "onCommand:mde.table.exportFile",
     "onCommand:mde.images.batchName",
@@ -120,7 +116,6 @@
     "onCommand:mde.wavedrom.removeTemplate",
     "onCommand:mde.table.grid",
     "onCommand:mde.exportPreview",
-    "onCommand:mde.exportProfiles",
     "onCommand:mde.writing.fixProse",
     "onCommand:mde.writing.numberAll",
     "onCommand:mde.writing.report",
@@ -147,8 +142,7 @@
     "onCommand:mde.table.align",
     "onCommand:mde.table.cells",
     "onCommand:mde.writing.numbering",
-    "onCommand:mde.wavedrom.registers",
-    "onCommand:mde.theme.files"
+    "onCommand:mde.wavedrom.registers"
   ],
   "main": "./out/extension.cjs",
   "contributes": {
@@ -231,12 +225,6 @@
         "title": "%command.writing.fixProse%",
         "category": "One Markdown",
         "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
-      },
-      {
-        "command": "mde.exportProfiles",
-        "title": "%command.exportProfiles%",
-        "category": "One Markdown",
-        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
       },
       {
         "command": "mde.exportPreview",
@@ -344,12 +332,6 @@
       {
         "command": "mde.table.transfer",
         "title": "%command.table.transfer%",
-        "category": "One Markdown",
-        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
-      },
-      {
-        "command": "mde.table.summary",
-        "title": "%command.table.summary%",
         "category": "One Markdown",
         "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
       },
@@ -587,9 +569,10 @@
         "icon": "$(symbol-color)"
       },
       {
-        "command": "mde.theme.files",
-        "title": "%command.theme.files%",
-        "category": "One Markdown"
+        "command": "mde.theme.import",
+        "title": "%command.theme.import%",
+        "category": "One Markdown",
+        "icon": "$(cloud-download)"
       },
       {
         "command": "mde.footnote.insert",
@@ -687,10 +670,6 @@
           "when": "false"
         },
         {
-          "command": "mde.exportProfiles",
-          "when": "false"
-        },
-        {
           "command": "mde.exportPreview",
           "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
         },
@@ -760,10 +739,6 @@
         },
         {
           "command": "mde.table.transfer",
-          "when": "false"
-        },
-        {
-          "command": "mde.table.summary",
           "when": "false"
         },
         {
@@ -927,7 +902,7 @@
           "when": "resourceLangId == markdown || editorLangId == markdown || resourceExtname == .md || resourceExtname == .markdown"
         },
         {
-          "command": "mde.theme.files"
+          "command": "mde.theme.import"
         },
         {
           "command": "mde.footnote.insert",
@@ -1182,11 +1157,6 @@
           "default": "",
           "markdownDescription": "%setting.oneMarkdown.customThemeName%"
         },
-        "oneMarkdown.customThemeFolder": {
-          "type": "string",
-          "default": "",
-          "markdownDescription": "%setting.oneMarkdown.customThemeFolder%"
-        },
         "oneMarkdown.formatting.printWidth": {
           "type": "integer",
           "default": 80,
@@ -1369,11 +1339,6 @@
           "default": false,
           "description": "%setting.mde.export.breakBeforeH1%"
         },
-        "oneMarkdown.writingStatus": {
-          "type": "boolean",
-          "default": false,
-          "description": "%setting.writingStatus%"
-        },
         "oneMarkdown.images.prefix": {
           "type": "string",
           "default": "fig",
@@ -1487,12 +1452,6 @@
           "type": "boolean",
           "default": false,
           "description": "%setting.mde.export.refreshOnSave%"
-        },
-        "mde.table.persistDrafts": {
-          "type": "boolean",
-          "default": false,
-          "description": "%setting.mde.table.persistDrafts%",
-          "scope": "machine"
         },
         "oneMarkdown.images.pasteCompressed": {
           "type": "boolean",
