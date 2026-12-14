@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import type { ExtensionContext } from "vscode";
+import { registerFamily } from "../src/extension/command-family";
 
 import {
   getTableEditingContext,
@@ -260,4 +262,47 @@ test("keeps an incremental table cache across a same-version empty document even
   );
   assert.equal(contextValues.get(TABLE_EDITING_CONTEXT_KEY), true);
   host.dispose();
+});
+
+test("combined commands route aliases and explicit modes without a picker and reject stale choices", async t => {
+  const editor = resetListMock("original");
+  const context = { extension: { packageJSON: { contributes: {
+    commands: [{ command: "mde.heading.link", title: "Heading link" }]
+  } } } } as unknown as ExtensionContext;
+  const calls: unknown[] = [];
+  const aliases = new Map<string, string>();
+  const family = registerFamily(context, aliases, "mde.heading.link", {
+    insertLink: ["Insert", slug => calls.push(slug)],
+    copyLink: ["Copy", () => calls.push("copy")]
+  });
+  t.after(() => family.dispose());
+  assert.equal(aliases.get("mde.heading.insertLink"), "mde.heading.link");
+  const execute = commandApi.executeCommand;
+  assert.equal(await execute("mde.heading.insertLink", "alpha"), 1);
+  assert.equal(await execute("mde.heading.link", "insertLink", "beta"), 2);
+  await execute("mde.heading.link", "constructor");
+  assert.deepEqual(calls, ["alpha", "beta"]);
+
+  const picker = window as typeof window & { showQuickPick?: () => unknown };
+  t.after(() => { delete picker.showQuickPick; });
+  picker.showQuickPick = () => undefined;
+  await execute("mde.heading.link");
+  picker.showQuickPick = () => ({ key: "copyLink" });
+  await execute("mde.heading.link");
+  picker.showQuickPick = () => {
+    editor.selection = new Selection(new Position(0, 2), new Position(0, 3));
+    return { key: "insertLink" };
+  };
+  await execute("mde.heading.link");
+  picker.showQuickPick = () => {
+    editor.document.replaceText("changed");
+    return { key: "insertLink" };
+  };
+  await execute("mde.heading.link");
+  picker.showQuickPick = () => {
+    resetListMock("different document");
+    return { key: "insertLink" };
+  };
+  await execute("mde.heading.link");
+  assert.deepEqual(calls, ["alpha", "beta", "copy"]);
 });

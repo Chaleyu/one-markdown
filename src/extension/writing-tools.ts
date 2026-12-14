@@ -9,7 +9,7 @@ import { manageWaveTemplate } from "./wave-input";
 import { analyze, disposeAnalysis } from "./writing-worker";
 import { writingStatus } from "./writing-status";
 import { navigateEquations } from "./equations";
-import { spreadsheetFile } from "./spreadsheet";
+import { spreadsheetFile, transfer } from "./spreadsheet";
 import { editSourceTable } from "./table-editing-service";
 import {mapOutput,vcdSignals,importVcd,registerCode,waveBody, registerTable, tableRegister} from "../document/wave-form";
 import { gridSnapshot, activeCell, columnSummary } from "../document/table-editing";
@@ -32,10 +32,55 @@ async function newFromTemplate() {
   await vscode.window.showTextDocument(document,{preview:false});
 }
 
+import { registerFamily } from "./command-family";
 import { showActions } from "./actions";
 
 export function registerWritingTools(context: vscode.ExtensionContext,exportSource:()=>Promise<void>) {
+  const aliases = new Map<string, string>();
+  const family = registerFamily.bind(undefined, context, aliases);
   return vscode.Disposable.from(
+    family("mde.table.transfer", {
+      fromCsv: [vscode.l10n.t("Convert CSV Selection or Clipboard to Table"), () => transfer(",", false)],
+      fromTsv: [vscode.l10n.t("Convert Excel TSV Selection or Clipboard to Table"), () => transfer("\t", false)],
+      copyCsv: [vscode.l10n.t("Copy Table as CSV"), () => transfer(",", true)],
+      copyTsv: [vscode.l10n.t("Copy Table for Excel (TSV)"), () => transfer("\t", true)],
+      importFile: [vscode.l10n.t("Import CSV or TSV File"), () => spreadsheetFile(false)],
+      exportFile: [vscode.l10n.t("Export Table to New CSV or TSV File"), () => spreadsheetFile(true)]
+    }),
+    family("mde.table.sort", {
+      sortAscending: [vscode.l10n.t("Sort Table by Column Ascending"), arg => editSourceTable({ kind: "sort", direction: "ascending" }, arg)],
+      sortDescending: [vscode.l10n.t("Sort Table by Column Descending"), arg => editSourceTable({ kind: "sort", direction: "descending" }, arg)],
+      sortKeys: [vscode.l10n.t("Sort Table by Multiple Columns"), () => tableInput("sort")]
+    }),
+    family("mde.tasks.setStatus", {
+      completeSelected: [vscode.l10n.t("Complete Selected Tasks"), () => changeSelectedTasks(true)],
+      reopenSelected: [vscode.l10n.t("Reopen Selected Tasks"), () => changeSelectedTasks(false)]
+    }),
+    family("mde.tasks.browse", {
+      goTo: [vscode.l10n.t("Go to a Task"), () => reviewTasks(false)],
+      next: [vscode.l10n.t("Go to Next Unfinished Task"), goToNextTask],
+      toggle: [vscode.l10n.t("Toggle Task from List"), () => reviewTasks(true)]
+    }),
+    family("mde.section.move", {
+      up: [vscode.l10n.t("Move Section Up"), () => shiftSection(-1)],
+      down: [vscode.l10n.t("Move Section Down"), () => shiftSection(1)]
+    }),
+    family("mde.heading.link", {
+      insertLink: [vscode.l10n.t("Insert Heading Link"), slug => chooseHeading(false, slug)],
+      copyLink: [vscode.l10n.t("Copy Heading Link"), () => chooseHeading(true)]
+    }),
+    family("mde.equations.browse", {
+      goTo: [vscode.l10n.t("Go to Equation"), () => navigateEquations(false)],
+      check: [vscode.l10n.t("Check Equation Numbers and References"), () => navigateEquations(true)]
+    }),
+    family("mde.writing.preflight", {
+      review: [vscode.l10n.t("Review Before Export"), () => preflight(false)],
+      nextReview: [vscode.l10n.t("Go to Next Export Review Line"), () => preflight(true)]
+    }),
+    family("mde.wavedrom.templates", {
+      saveTemplate: [vscode.l10n.t("Save WaveDrom Template in Workspace"), () => manageWaveTemplate(context,false)],
+      removeTemplate: [vscode.l10n.t("Remove Saved WaveDrom Template"), () => manageWaveTemplate(context,true)]
+    }),
     vscode.commands.registerCommand("mde.writing.newFromTemplate", newFromTemplate),
     vscode.commands.registerCommand("mde.wavedrom.registerMap", showMap),
     vscode.commands.registerCommand("mde.wavedrom.importVcd", vcdWindow),
@@ -51,23 +96,16 @@ export function registerWritingTools(context: vscode.ExtensionContext,exportSour
     vscode.commands.registerCommand("mde.writing.numberAll", () => technical("all")),
     vscode.commands.registerCommand("mde.writing.fixProse", fixProse),
     vscode.commands.registerCommand("mde.table.grid", () => openGrid(context)),
-    vscode.commands.registerCommand("mde.wavedrom.removeTemplate", () => manageWaveTemplate(context,true)),
-    vscode.commands.registerCommand("mde.wavedrom.saveTemplate", () => manageWaveTemplate(context,false)),
-    vscode.commands.registerCommand("mde.actions", () => showActions(context)),
+    vscode.commands.registerCommand("mde.actions", () => showActions(context, aliases)),
     vscode.commands.registerCommand("mde.writing.crossReference", () => technical("reference")),
     vscode.commands.registerCommand("mde.writing.captions", () => technical("captions")),
     vscode.commands.registerCommand("mde.writing.chapters", () => technical("chapters")),
     vscode.commands.registerCommand("mde.writing.terms", () => technical("terms")),
-    vscode.commands.registerCommand("mde.table.sortKeys", () => tableInput("sort")),
     vscode.commands.registerCommand("mde.table.fill", () => tableInput("fill")),
     vscode.commands.registerCommand("mde.table.cell", () => tableInput("cell")),
     vscode.commands.registerCommand("mde.images.manage", ()=>manageImages(context)),
     new vscode.Disposable(disposeAnalysis),
     writingStatus(),
-    vscode.commands.registerCommand("mde.equations.check", () => navigateEquations(true)),
-    vscode.commands.registerCommand("mde.equations.goTo", () => navigateEquations(false)),
-    vscode.commands.registerCommand("mde.table.exportFile", () => spreadsheetFile(true)),
-    vscode.commands.registerCommand("mde.table.importFile", () => spreadsheetFile(false)),
     vscode.commands.registerCommand("mde.table.summary", summarizeColumn),
     vscode.commands.registerCommand("mde.table.numberRows", () => editSourceTable({ kind: "number-rows" })),
     vscode.commands.registerCommand("mde.table.transpose", () => editSourceTable({ kind: "transpose" })),
@@ -75,17 +113,6 @@ export function registerWritingTools(context: vscode.ExtensionContext,exportSour
     vscode.commands.registerCommand("mde.heading.references", () => sectionCommand("references")),
     vscode.commands.registerCommand("mde.section.select", () => sectionCommand("select")),
     vscode.commands.registerCommand("mde.links.repairDocument", repairDocumentLink),
-    vscode.commands.registerCommand("mde.writing.nextReview", () => preflight(true)),
-    vscode.commands.registerCommand("mde.tasks.reopenSelected", () => changeSelectedTasks(false)),
-    vscode.commands.registerCommand("mde.tasks.completeSelected", () => changeSelectedTasks(true)),
-    vscode.commands.registerCommand("mde.tasks.next", goToNextTask),
-    vscode.commands.registerCommand("mde.writing.review", () => preflight(false)),
-    vscode.commands.registerCommand("mde.section.down", () => shiftSection(1)),
-    vscode.commands.registerCommand("mde.section.up", () => shiftSection(-1)),
-    vscode.commands.registerCommand("mde.heading.insertLink", (slug?: unknown) => chooseHeading(false, slug)),
-    vscode.commands.registerCommand("mde.heading.copyLink", () => chooseHeading(true)),
-    vscode.commands.registerCommand("mde.tasks.toggle", () => reviewTasks(true)),
-    vscode.commands.registerCommand("mde.tasks.goTo", () => reviewTasks(false)),
     vscode.commands.registerCommand("mde.writing.stats", showStats),
   );
 }

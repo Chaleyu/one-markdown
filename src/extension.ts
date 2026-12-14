@@ -28,7 +28,6 @@ import { ListEditingHost } from "./extension/list-editing-host";
 import { MarkdownEditingHost } from "./extension/markdown-editing-service";
 import { chooseChapters } from "./extension/chapters";
 import { editEquations } from "./extension/equations";
-import { registerSpreadsheet } from "./extension/spreadsheet";
 import { registerWaveInput } from "./extension/wave-input";
 import { registerWritingTools } from "./extension/writing-tools";
 import { exportHtml } from "./extension/html-export";
@@ -160,7 +159,6 @@ export function activate(context: vscode.ExtensionContext): MdeExtensionApi {
         if(!(error instanceof vscode.CancellationError)) await showExportFailure(document,"PDF preview",error);
       }
     }),
-    registerSpreadsheet(),
     vscode.commands.registerCommand("mde.exportBook", async () => {
       try {
         const chapters = await chooseChapters(context.workspaceState);

@@ -2,7 +2,7 @@ import * as vscode from "vscode";
 import { copySpreadsheet, tableInsertion, type Separator } from "../document/spreadsheet";
 import { activeSourceEditor } from "./table-editing-service";
 
-async function transfer(separator: Separator, copy: boolean) {
+export async function transfer(separator: Separator, copy: boolean) {
   try {
     const editor = activeSourceEditor();
     if (!editor || editor.selections.length !== 1) throw new Error(vscode.l10n.t("Use one Markdown source selection."));
@@ -26,15 +26,6 @@ async function transfer(separator: Separator, copy: boolean) {
   } catch (error) {
     void vscode.window.showWarningMessage("one-markdown: " + (error instanceof Error ? error.message : String(error)));
   }
-}
-
-export function registerSpreadsheet() {
-  return vscode.Disposable.from(
-    vscode.commands.registerCommand("mde.table.fromCsv", () => transfer(",", false)),
-    vscode.commands.registerCommand("mde.table.fromTsv", () => transfer("\t", false)),
-    vscode.commands.registerCommand("mde.table.copyCsv", () => transfer(",", true)),
-    vscode.commands.registerCommand("mde.table.copyTsv", () => transfer("\t", true))
-  );
 }
 
 export async function spreadsheetFile(output: boolean) {

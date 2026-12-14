@@ -92,6 +92,9 @@ export class TabInputTextDiff {
 }
 
 export class Disposable {
+  static from(...items: Disposable[]) {
+    return new Disposable(() => items.forEach(item => item.dispose()));
+  }
   constructor(private readonly action?: () => void) {}
   dispose(): void {
     this.action?.();

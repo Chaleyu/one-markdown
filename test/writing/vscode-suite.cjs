@@ -267,7 +267,7 @@ async function run() {
 
     const taskSource = "# Tasks\n- [ ] A\n- [X] B\n- [ ] C\n- [ ] D";
     const tasks = await openText(workspacePath, "task-actions.md", taskSource);
-    await vscode.commands.executeCommand("mde.tasks.next");
+    await vscode.commands.executeCommand("mde.tasks.browse", "next");
     if (tasks.selection.active.line !== 1) throw new Error("Next task did not select A");
     tasks.selections = [new vscode.Selection(1, 0, 2, 0), new vscode.Selection(3, 3, 3, 4)];
     await vscode.commands.executeCommand("mde.tasks.completeSelected");
@@ -281,7 +281,9 @@ async function run() {
     await delay(150);
     commandResult(tasks.document.getText(), text => text === taskSource);
     tasks.selection = new vscode.Selection(2, 0, 3, 0);
-    await vscode.commands.executeCommand("mde.tasks.reopenSelected");
+    await vscode.commands.executeCommand("mde.tasks.setStatus", "invalid");
+    commandResult(tasks.document.getText(), text => text === taskSource);
+    await vscode.commands.executeCommand("mde.tasks.setStatus", "reopenSelected");
     await delay(100);
     commandResult(tasks.document.getText(), text => text === taskSource.replace("[X]", "[ ]"));
     tasks.selection = new vscode.Selection(4, 0, 4, 0);
@@ -294,6 +296,8 @@ async function run() {
     if (stats?.headings !== 2 || stats.han !== 1) throw new Error("Unexpected writing statistics");
     const review = await vscode.commands.executeCommand("mde.writing.review");
     if (review?.length !== 0) throw new Error("Expected a clean preflight");
+    const combinedReview = await vscode.commands.executeCommand("mde.writing.preflight", "review");
+    if (combinedReview?.length !== 0) throw new Error("Combined preflight lost its result");
     const end = writing.document.positionAt(writing.document.getText().length);
     writing.selection = new vscode.Selection(end, end);
     await vscode.commands.executeCommand("mde.heading.insertLink", "一");
@@ -315,6 +319,24 @@ async function run() {
     await vscode.commands.executeCommand("undo");
     await delay(150);
     commandResult(sorted.document.getText(), text => text === tableSource);
+    sorted.selection = new vscode.Selection(2, 1, 2, 1);
+    await vscode.commands.executeCommand("mde.table.sort", "sortAscending");
+    await delay(150);
+    commandResult(sorted.document.getText(), text => text.endsWith("|2|a|\n|10|b|"));
+    await vscode.commands.executeCommand("undo");
+    await delay(150);
+    commandResult(sorted.document.getText(), text => text === tableSource);
+    sorted.selection = new vscode.Selection(2, 1, 2, 1);
+    const sorting = vscode.commands.executeCommand("mde.table.sort");
+    await delay(650);
+    await vscode.commands.executeCommand("workbench.action.acceptSelectedQuickOpenItem");
+    await Promise.race([sorting, delay(3000).then(() => { throw new Error("Sort picker timed out"); })]);
+    await delay(150);
+    commandResult(sorted.document.getText(), text => text.endsWith("|2|a|\n|10|b|"));
+    await vscode.commands.executeCommand("undo");
+    await delay(150);
+    commandResult(sorted.document.getText(), text => text === tableSource);
+    result.editorApi.combinedCommands = true;
     result.editorApi.writingTools = true;
 
     const equationEditor = await openText(workspacePath, "formula.md", "$$x=1$$\n\nSee ");

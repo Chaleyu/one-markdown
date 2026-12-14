@@ -46,6 +46,36 @@ The native visual Markdown Editor has separate controls for inserting diagram bl
 | Prepare a release | Review Before Export checks links, duplicate anchors, headings, tasks and more. Cycle through issues or repair a document link. Large reviews can be cancelled. |
 | Share | Choose `report`, `compact` or `custom` in `mde.export.preset` for PDF. Standalone HTML supports light and dark themes offline. |
 
+### 合并后的命令 / Combined commands
+
+在 Markdown 源码编辑器中打开 **One Markdown 操作面板**，搜索下表中的名称或 ID，再选择具体操作。快捷键可以通过 `args` 直接指定操作。旧 ID 仍按原动作执行，旧置顶项会归入对应的新命令。
+
+Find these commands in **Open One Markdown Actions** in the Markdown source editor.
+Choose an operation or pass its
+name as the first argument to skip the picker. Legacy IDs still run their original
+operation directly. Old pins and recent entries resolve to the combined command.
+
+| 操作 | Command ID | Argument |
+|---|---|---|
+| 表格数据交换（CSV / TSV） | `mde.table.transfer` | `fromCsv`, `fromTsv`, `copyCsv`, `copyTsv`, `importFile`, `exportFile` |
+| 表格排序 | `mde.table.sort` | `sortAscending`, `sortDescending`, `sortKeys` |
+| 设置选中任务状态 | `mde.tasks.setStatus` | `completeSelected`, `reopenSelected` |
+| 定位或切换任务 | `mde.tasks.browse` | `goTo`, `next`, `toggle` |
+| 移动章节 | `mde.section.move` | `up`, `down` |
+| 插入或复制标题链接 | `mde.heading.link` | `insertLink`, `copyLink` |
+| 定位或检查公式 | `mde.equations.browse` | `goTo`, `check` |
+| 导出前检查 | `mde.writing.preflight` | `review`, `nextReview` |
+| 管理 WaveDrom 模板 | `mde.wavedrom.templates` | `saveTemplate`, `removeTemplate` |
+
+~~~json
+{
+  "key": "ctrl+alt+shift+s",
+  "command": "mde.table.sort",
+  "args": "sortAscending",
+  "when": "oneMarkdown.tableEditingContext && !editorReadonly"
+}
+~~~
+
 ### One Markdown 0.9
 
 在 Markdown 源码编辑器的标题栏、右键菜单或命令面板中选择 **打开 One Markdown 操作面板**。

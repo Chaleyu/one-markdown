@@ -133,7 +133,16 @@
     "onCommand:mde.wavedrom.exportRegister",
     "onCommand:mde.wavedrom.importVcd",
     "onCommand:mde.wavedrom.registerMap",
-    "onCommand:mde.writing.newFromTemplate"
+    "onCommand:mde.writing.newFromTemplate",
+    "onCommand:mde.table.transfer",
+    "onCommand:mde.table.sort",
+    "onCommand:mde.tasks.setStatus",
+    "onCommand:mde.tasks.browse",
+    "onCommand:mde.section.move",
+    "onCommand:mde.heading.link",
+    "onCommand:mde.equations.browse",
+    "onCommand:mde.writing.preflight",
+    "onCommand:mde.wavedrom.templates"
   ],
   "main": "./out/extension.cjs",
   "contributes": {
@@ -248,14 +257,8 @@
         "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
       },
       {
-        "command": "mde.wavedrom.removeTemplate",
-        "title": "%command.wavedrom.removeTemplate%",
-        "category": "One Markdown",
-        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
-      },
-      {
-        "command": "mde.wavedrom.saveTemplate",
-        "title": "%command.wavedrom.saveTemplate%",
+        "command": "mde.wavedrom.templates",
+        "title": "%command.wavedrom.templates%",
         "category": "One Markdown",
         "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
       },
@@ -315,8 +318,8 @@
         "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
       },
       {
-        "command": "mde.table.sortKeys",
-        "title": "%command.table.sortKeys%",
+        "command": "mde.table.sort",
+        "title": "%command.table.sort%",
         "category": "One Markdown",
         "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
       },
@@ -345,14 +348,8 @@
         "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
       },
       {
-        "command": "mde.equations.check",
-        "title": "%command.equations.check%",
-        "category": "One Markdown",
-        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
-      },
-      {
-        "command": "mde.equations.goTo",
-        "title": "%command.equations.goTo%",
+        "command": "mde.equations.browse",
+        "title": "%command.equations.browse%",
         "category": "One Markdown",
         "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
       },
@@ -363,16 +360,10 @@
         "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
       },
       {
-        "command": "mde.table.exportFile",
-        "title": "%command.table.exportFile%",
+        "command": "mde.table.transfer",
+        "title": "%command.table.transfer%",
         "category": "One Markdown",
         "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
-      },
-      {
-        "command": "mde.table.importFile",
-        "title": "%command.table.importFile%",
-        "category": "One Markdown",
-        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
       },
       {
         "command": "mde.table.summary",
@@ -417,80 +408,32 @@
         "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
       },
       {
-        "command": "mde.writing.nextReview",
-        "title": "%command.writing.nextReview%",
+        "command": "mde.writing.preflight",
+        "title": "%command.writing.preflight%",
         "category": "One Markdown",
         "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
       },
       {
-        "command": "mde.tasks.reopenSelected",
-        "title": "%command.tasks.reopenSelected%",
+        "command": "mde.tasks.setStatus",
+        "title": "%command.tasks.setStatus%",
         "category": "One Markdown",
         "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
       },
       {
-        "command": "mde.tasks.completeSelected",
-        "title": "%command.tasks.completeSelected%",
-        "category": "One Markdown",
-        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
-      },
-      {
-        "command": "mde.tasks.next",
-        "title": "%command.tasks.next%",
+        "command": "mde.tasks.browse",
+        "title": "%command.tasks.browse%",
         "category": "One Markdown",
         "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
       },
       {
-        "command": "mde.writing.review",
-        "title": "%command.writing.review%",
-        "category": "One Markdown",
-        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
-      },
-      {
-        "command": "mde.table.sortDescending",
-        "title": "%command.table.sortDescending%",
+        "command": "mde.section.move",
+        "title": "%command.section.move%",
         "category": "One Markdown",
         "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
       },
       {
-        "command": "mde.table.sortAscending",
-        "title": "%command.table.sortAscending%",
-        "category": "One Markdown",
-        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
-      },
-      {
-        "command": "mde.section.down",
-        "title": "%command.section.down%",
-        "category": "One Markdown",
-        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
-      },
-      {
-        "command": "mde.section.up",
-        "title": "%command.section.up%",
-        "category": "One Markdown",
-        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
-      },
-      {
-        "command": "mde.heading.insertLink",
-        "title": "%command.heading.insertLink%",
-        "category": "One Markdown",
-        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
-      },
-      {
-        "command": "mde.heading.copyLink",
-        "title": "%command.heading.copyLink%",
-        "category": "One Markdown",
-        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
-      },
-      {
-        "command": "mde.tasks.toggle",
-        "title": "%command.tasks.toggle%",
-        "category": "One Markdown",
-        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
-      },
-      {
-        "command": "mde.tasks.goTo",
-        "title": "%command.tasks.goTo%",
+        "command": "mde.heading.link",
+        "title": "%command.heading.link%",
         "category": "One Markdown",
         "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
       },
@@ -515,30 +458,6 @@
         "command": "mde.equations.number",
         "enablement": "editorLangId == markdown && !editorReadonly && activeEditor == workbench.editors.files.textFileEditor",
         "title": "%command.equations.number%",
-        "category": "One Markdown"
-      },
-      {
-        "command": "mde.table.copyTsv",
-        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor",
-        "title": "%command.table.copyTsv%",
-        "category": "One Markdown"
-      },
-      {
-        "command": "mde.table.copyCsv",
-        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor",
-        "title": "%command.table.copyCsv%",
-        "category": "One Markdown"
-      },
-      {
-        "command": "mde.table.fromTsv",
-        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly",
-        "title": "%command.table.fromTsv%",
-        "category": "One Markdown"
-      },
-      {
-        "command": "mde.table.fromCsv",
-        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly",
-        "title": "%command.table.fromCsv%",
         "category": "One Markdown"
       },
       {
@@ -848,11 +767,7 @@
           "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
         },
         {
-          "command": "mde.wavedrom.removeTemplate",
-          "when": "false"
-        },
-        {
-          "command": "mde.wavedrom.saveTemplate",
+          "command": "mde.wavedrom.templates",
           "when": "false"
         },
         {
@@ -892,7 +807,7 @@
           "when": "false"
         },
         {
-          "command": "mde.table.sortKeys",
+          "command": "mde.table.sort",
           "when": "false"
         },
         {
@@ -912,11 +827,7 @@
           "when": "false"
         },
         {
-          "command": "mde.equations.check",
-          "when": "false"
-        },
-        {
-          "command": "mde.equations.goTo",
+          "command": "mde.equations.browse",
           "when": "false"
         },
         {
@@ -924,11 +835,7 @@
           "when": "false"
         },
         {
-          "command": "mde.table.exportFile",
-          "when": "false"
-        },
-        {
-          "command": "mde.table.importFile",
+          "command": "mde.table.transfer",
           "when": "false"
         },
         {
@@ -960,55 +867,23 @@
           "when": "false"
         },
         {
-          "command": "mde.writing.nextReview",
+          "command": "mde.writing.preflight",
           "when": "false"
         },
         {
-          "command": "mde.tasks.reopenSelected",
+          "command": "mde.tasks.setStatus",
           "when": "false"
         },
         {
-          "command": "mde.tasks.completeSelected",
+          "command": "mde.tasks.browse",
           "when": "false"
         },
         {
-          "command": "mde.tasks.next",
+          "command": "mde.section.move",
           "when": "false"
         },
         {
-          "command": "mde.writing.review",
-          "when": "false"
-        },
-        {
-          "command": "mde.table.sortDescending",
-          "when": "false"
-        },
-        {
-          "command": "mde.table.sortAscending",
-          "when": "false"
-        },
-        {
-          "command": "mde.section.down",
-          "when": "false"
-        },
-        {
-          "command": "mde.section.up",
-          "when": "false"
-        },
-        {
-          "command": "mde.heading.insertLink",
-          "when": "false"
-        },
-        {
-          "command": "mde.heading.copyLink",
-          "when": "false"
-        },
-        {
-          "command": "mde.tasks.toggle",
-          "when": "false"
-        },
-        {
-          "command": "mde.tasks.goTo",
+          "command": "mde.heading.link",
           "when": "false"
         },
         {
@@ -1025,22 +900,6 @@
         },
         {
           "command": "mde.equations.number",
-          "when": "false"
-        },
-        {
-          "command": "mde.table.copyTsv",
-          "when": "false"
-        },
-        {
-          "command": "mde.table.copyCsv",
-          "when": "false"
-        },
-        {
-          "command": "mde.table.fromTsv",
-          "when": "false"
-        },
-        {
-          "command": "mde.table.fromCsv",
           "when": "false"
         },
         {
@@ -1264,11 +1123,7 @@
           "when": "oneMarkdown.tableEditingContext"
         },
         {
-          "command": "mde.table.sortAscending",
-          "when": "oneMarkdown.tableEditingContext"
-        },
-        {
-          "command": "mde.table.sortDescending",
+          "command": "mde.table.sort",
           "when": "oneMarkdown.tableEditingContext"
         }
       ],

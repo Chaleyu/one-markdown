@@ -10,14 +10,15 @@ const settings = [
   "mde.export", "mde.table.persistDrafts", "oneMarkdown.pinnedActions", "markdown.math.macros"
 ];
 
-export async function showActions(context: vscode.ExtensionContext) {
+export async function showActions(context: vscode.ExtensionContext, aliases: ReadonlyMap<string, string>) {
   const editor = activeSourceEditor();
   if (!editor) return;
   const config = vscode.workspace.getConfiguration("oneMarkdown", editor.document.uri);
   const pinned = config.get<string[]>("pinnedActions", []);
-  const recent = context.workspaceState.get<string[]>(recentKey, []);
+  const canonical = (id: string) => aliases.get(id) ?? id;
+  const recent = () => context.workspaceState.get<string[]>(recentKey, []).map(canonical);
   const groups = groupActions(context.extension.packageJSON.contributes.commands,
-    Array.isArray(pinned) ? pinned : [], recent, vscode.workspace.isTrusted, editor.document.uri.scheme === "file");
+    Array.isArray(pinned) ? pinned.map(canonical) : [], recent(), vscode.workspace.isTrusted, editor.document.uri.scheme === "file");
   const labels: Record<ActionGroup, string> = {
     pinned: vscode.l10n.t("Pinned"),
     recent: vscode.l10n.t("Recent actions"),
@@ -50,8 +51,8 @@ export async function showActions(context: vscode.ExtensionContext) {
   if (!item || activeSourceEditor() !== editor) return;
   if (item.id) {
     await vscode.commands.executeCommand(item.id);
-    const latest = context.workspaceState.get<string[]>(recentKey, []);
-    await context.workspaceState.update(recentKey, [item.id, ...latest.filter(id => id !== item.id)].slice(0, 5));
+    const latest = new Set([item.id, ...recent()]);
+    await context.workspaceState.update(recentKey, [...latest].slice(0, 5));
     return;
   }
 

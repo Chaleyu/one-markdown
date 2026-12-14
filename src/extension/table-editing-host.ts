@@ -58,14 +58,6 @@ export const TABLE_EDITING_COMMANDS: readonly TableEditingCommand[] = [
   {
     id: "mde.table.alignRight",
     operation: { kind: "align-column", alignment: "right" }
-  },
-  {
-    id: "mde.table.sortAscending",
-    operation: { kind: "sort", direction: "ascending" }
-  },
-  {
-    id: "mde.table.sortDescending",
-    operation: { kind: "sort", direction: "descending" }
   }
 ] as const;
 
