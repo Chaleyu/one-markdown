@@ -35,10 +35,35 @@ async function newFromTemplate() {
 import { registerFamily } from "./command-family";
 import { showActions } from "./actions";
 
-export function registerWritingTools(context: vscode.ExtensionContext,exportSource:()=>Promise<void>) {
-  const aliases = new Map<string, string>();
+export function registerWritingTools(
+  context: vscode.ExtensionContext, exportSource: () => Promise<void>, aliases: Map<string, string>
+) {
   const family = registerFamily.bind(undefined, context, aliases);
   return vscode.Disposable.from(
+    family("mde.table.insert", {
+      insertRowBefore: [vscode.l10n.t("Insert Table Row Before"), arg => editSourceTable({ kind: "insert-row", side: "before" }, arg)],
+      insertRowAfter: [vscode.l10n.t("Insert Table Row After"), arg => editSourceTable({ kind: "insert-row", side: "after" }, arg)],
+      insertColumnBefore: [vscode.l10n.t("Insert Table Column Before"), arg => editSourceTable({ kind: "insert-column", side: "before" }, arg)],
+      insertColumnAfter: [vscode.l10n.t("Insert Table Column After"), arg => editSourceTable({ kind: "insert-column", side: "after" }, arg)]
+    }),
+    family("mde.table.align", {
+      alignLeft: [vscode.l10n.t("Align Table Column Left"), arg => editSourceTable({ kind: "align-column", alignment: "left" }, arg)],
+      alignCenter: [vscode.l10n.t("Align Table Column Center"), arg => editSourceTable({ kind: "align-column", alignment: "center" }, arg)],
+      alignRight: [vscode.l10n.t("Align Table Column Right"), arg => editSourceTable({ kind: "align-column", alignment: "right" }, arg)]
+    }),
+    family("mde.table.cells", {
+      cell: [vscode.l10n.t("Edit Table Cell"), () => tableInput("cell")],
+      fill: [vscode.l10n.t("Fill Blank Cells in Column"), () => tableInput("fill")]
+    }),
+    family("mde.writing.numbering", {
+      captions: [vscode.l10n.t("Number Figures and Tables"), () => technical("captions")],
+      numberAll: [vscode.l10n.t("Refresh Figure, Table and Equation Numbers"), () => technical("all")]
+    }),
+    family("mde.wavedrom.registers", {
+      registerMap: [vscode.l10n.t("Generate Register Map"), showMap],
+      convertRegister: [vscode.l10n.t("Convert Register or Field Table in New Document"), convertRegister],
+      exportRegister: [vscode.l10n.t("Generate Register Constants"), exportRegister]
+    }),
     family("mde.table.transfer", {
       fromCsv: [vscode.l10n.t("Convert CSV Selection or Clipboard to Table"), () => transfer(",", false)],
       fromTsv: [vscode.l10n.t("Convert Excel TSV Selection or Clipboard to Table"), () => transfer("\t", false)],
@@ -82,27 +107,20 @@ export function registerWritingTools(context: vscode.ExtensionContext,exportSour
       removeTemplate: [vscode.l10n.t("Remove Saved WaveDrom Template"), () => manageWaveTemplate(context,true)]
     }),
     vscode.commands.registerCommand("mde.writing.newFromTemplate", newFromTemplate),
-    vscode.commands.registerCommand("mde.wavedrom.registerMap", showMap),
     vscode.commands.registerCommand("mde.wavedrom.importVcd", vcdWindow),
     registerImagePaste(),
-    vscode.commands.registerCommand("mde.wavedrom.exportRegister", exportRegister),
     vscode.commands.registerCommand("mde.exportSource", exportSource),
     vscode.commands.registerCommand("mde.workspace.bookTools", ()=>bookTools(context.workspaceState)),
     vscode.commands.registerCommand("mde.images.convert", ()=>convertImages(context)),
     vscode.commands.registerCommand("mde.equations.edit", ()=>formula(context)),
-    vscode.commands.registerCommand("mde.wavedrom.convertRegister", convertRegister),
     vscode.commands.registerCommand("mde.exportCompiler", inspectCompiler),
     vscode.commands.registerCommand("mde.writing.report", () => technical("report")),
-    vscode.commands.registerCommand("mde.writing.numberAll", () => technical("all")),
     vscode.commands.registerCommand("mde.writing.fixProse", fixProse),
     vscode.commands.registerCommand("mde.table.grid", () => openGrid(context)),
     vscode.commands.registerCommand("mde.actions", () => showActions(context, aliases)),
     vscode.commands.registerCommand("mde.writing.crossReference", () => technical("reference")),
-    vscode.commands.registerCommand("mde.writing.captions", () => technical("captions")),
     vscode.commands.registerCommand("mde.writing.chapters", () => technical("chapters")),
     vscode.commands.registerCommand("mde.writing.terms", () => technical("terms")),
-    vscode.commands.registerCommand("mde.table.fill", () => tableInput("fill")),
-    vscode.commands.registerCommand("mde.table.cell", () => tableInput("cell")),
     vscode.commands.registerCommand("mde.images.manage", ()=>manageImages(context)),
     new vscode.Disposable(disposeAnalysis),
     writingStatus(),

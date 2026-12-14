@@ -24,40 +24,12 @@ export interface TableEditingCommand {
 
 export const TABLE_EDITING_COMMANDS: readonly TableEditingCommand[] = [
   {
-    id: "mde.table.insertRowBefore",
-    operation: { kind: "insert-row", side: "before" }
-  },
-  {
-    id: "mde.table.insertRowAfter",
-    operation: { kind: "insert-row", side: "after" }
-  },
-  {
     id: "mde.table.deleteRow",
     operation: { kind: "delete-row" }
   },
   {
-    id: "mde.table.insertColumnBefore",
-    operation: { kind: "insert-column", side: "before" }
-  },
-  {
-    id: "mde.table.insertColumnAfter",
-    operation: { kind: "insert-column", side: "after" }
-  },
-  {
     id: "mde.table.deleteColumn",
     operation: { kind: "delete-column" }
-  },
-  {
-    id: "mde.table.alignLeft",
-    operation: { kind: "align-column", alignment: "left" }
-  },
-  {
-    id: "mde.table.alignCenter",
-    operation: { kind: "align-column", alignment: "center" }
-  },
-  {
-    id: "mde.table.alignRight",
-    operation: { kind: "align-column", alignment: "right" }
   }
 ] as const;
 

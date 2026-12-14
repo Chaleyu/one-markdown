@@ -66,6 +66,12 @@ operation directly. Old pins and recent entries resolve to the combined command.
 | 定位或检查公式 | `mde.equations.browse` | `goTo`, `check` |
 | 导出前检查 | `mde.writing.preflight` | `review`, `nextReview` |
 | 管理 WaveDrom 模板 | `mde.wavedrom.templates` | `saveTemplate`, `removeTemplate` |
+| 插入表格行或列 | `mde.table.insert` | `insertRowBefore`, `insertRowAfter`, `insertColumnBefore`, `insertColumnAfter` |
+| 设置表格列对齐方式 | `mde.table.align` | `alignLeft`, `alignCenter`, `alignRight` |
+| 编辑或填充单元格 | `mde.table.cells` | `cell`, `fill` |
+| 更新图表与公式编号 | `mde.writing.numbering` | `captions`, `numberAll` |
+| WaveDrom 寄存器工具 | `mde.wavedrom.registers` | `registerMap`, `convertRegister`, `exportRegister` |
+| 管理 Markdown 主题文件 | `mde.theme.files` | `import`, `export`, `importFolder`, `reloadFolder` |
 
 ~~~json
 {
@@ -288,10 +294,7 @@ active:
 - `One Markdown: Export Diagram as SVG` (`mde.exportDiagramSvg`)
 - `One Markdown: Export Markdown as PDF` (`mde.exportPdf`)
 - `One Markdown: Select Markdown Theme` (`mde.theme.select`)
-- `One Markdown: Import Markdown Theme` (`mde.theme.import`)
-- `One Markdown: Export Markdown Theme` (`mde.theme.export`)
-- `One Markdown: Import Markdown Theme Folder` (`mde.theme.importFolder`)
-- `One Markdown: Reload Markdown Theme Folder` (`mde.theme.reloadFolder`)
+- `One Markdown: Manage Markdown Theme Files…` (`mde.theme.files`), available even without an open editor
 - `One Markdown: Apply Safe Markdownlint Fixes` (`mde.fixMarkdownlintSafe`)
 - `One Markdown: Check Markdown` (`mde.lintMarkdown`)
 - `One Markdown: Convert Selected Typst Formula to LaTeX`
@@ -741,7 +744,7 @@ Only known palette keys and six-digit hex colors are applied; invalid entries
 are ignored. `auto` Preview remains native and does not consume overrides.
 
 Use the Command Palette command **One Markdown: Select Markdown Theme** to pick
-a theme. **Import Markdown Theme** accepts a file like:
+a theme. Choose **Manage Markdown Theme Files…** in the Command Palette for the following operations. **Import Markdown Theme** accepts a file like:
 
 ```json
 {

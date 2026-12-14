@@ -5,6 +5,10 @@ const path = require("node:path");
 const vscode = require("vscode");
 
 const commandIds = [
+  "mde.theme.import",
+  "mde.theme.export",
+  "mde.theme.importFolder",
+  "mde.theme.reloadFolder",
   "mde.writing.newFromTemplate",
   "mde.wavedrom.registerMap",
   "mde.wavedrom.importVcd",
@@ -551,7 +555,7 @@ async function run() {
     const centeredTable = tableEditor.document.getText();
     result.tableEditing.alignCenter =
       /^\|[-: ]+\| :---: \|$/m.test(centeredTable);
-    await vscode.commands.executeCommand("mde.table.alignRight");
+    await vscode.commands.executeCommand("mde.table.align", "alignRight");
     result.tableEditing.continuousSecondColumn =
       /^\| --- \| ---: \|$/m.test(tableEditor.document.getText());
     await vscode.commands.executeCommand("undo");
@@ -559,7 +563,7 @@ async function run() {
     const tableAfterUndo = tableEditor.document.getText();
     result.tableEditing.after = tableAfterUndo;
     result.tableEditing.undoRestored = tableAfterUndo === tableBefore;
-    await vscode.commands.executeCommand("mde.table.insertRowAfter");
+    await vscode.commands.executeCommand("mde.table.insert", "insertRowAfter");
     result.tableEditing.insertRowAfter =
       tableEditor.document.getText().split(/\r?\n/).filter(line =>
         line.startsWith("|")
@@ -815,7 +819,7 @@ async function run() {
     }));
     await setWorkspaceSetting("oneMarkdown", "customThemeFolder", themeFolder);
     await setWorkspaceSetting("oneMarkdown", "customThemeName", "Theme A");
-    await vscode.commands.executeCommand("mde.theme.reloadFolder");
+    await vscode.commands.executeCommand("mde.theme.files", "reloadFolder");
     await delay(800);
     const themeConfiguration = vscode.workspace.getConfiguration("oneMarkdown");
     const generatedPath = themeConfiguration.get("customThemePath", "");

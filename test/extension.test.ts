@@ -30,17 +30,15 @@ test("contributes the expected commands and Markdown Editor menus", async () => 
     manifest.contributes.commands.map(item => item.command),
     [
       "mde.writing.newFromTemplate",
-      "mde.wavedrom.registerMap",
+      "mde.wavedrom.registers",
       "mde.wavedrom.importVcd",
-      "mde.wavedrom.exportRegister",
       "mde.exportSource",
       "mde.workspace.bookTools",
       "mde.images.convert",
       "mde.equations.edit",
-      "mde.wavedrom.convertRegister",
       "mde.exportCompiler",
       "mde.writing.report",
-      "mde.writing.numberAll",
+      "mde.writing.numbering",
       "mde.writing.fixProse",
       "mde.exportProfiles",
       "mde.exportPreview",
@@ -49,15 +47,13 @@ test("contributes the expected commands and Markdown Editor menus", async () => 
       "mde.images.rename",
       "mde.actions",
       "mde.writing.crossReference",
-      "mde.writing.captions",
       "mde.writing.chapters",
       "mde.writing.terms",
       "mde.workspace.rename",
       "mde.workspace.backlinks",
       "mde.workspace.headings",
       "mde.table.sort",
-      "mde.table.fill",
-      "mde.table.cell",
+      "mde.table.cells",
       "mde.images.manage",
       "mde.wavedrom.editForm",
       "mde.equations.browse",
@@ -87,15 +83,10 @@ test("contributes the expected commands and Markdown Editor menus", async () => 
       "mde.formatTable",
       "mde.formatDocument",
       "mde.insertImage",
-      "mde.table.insertRowBefore",
-      "mde.table.insertRowAfter",
+      "mde.table.insert",
       "mde.table.deleteRow",
-      "mde.table.insertColumnBefore",
-      "mde.table.insertColumnAfter",
       "mde.table.deleteColumn",
-      "mde.table.alignLeft",
-      "mde.table.alignCenter",
-      "mde.table.alignRight",
+      "mde.table.align",
       "mde.editing.toggleBold",
       "mde.editing.toggleItalic",
       "mde.editing.toggleStrikethrough",
@@ -109,10 +100,7 @@ test("contributes the expected commands and Markdown Editor menus", async () => 
       "mde.exportDiagramSvg",
       "mde.exportPdf",
       "mde.theme.select",
-      "mde.theme.import",
-      "mde.theme.export",
-      "mde.theme.importFolder",
-      "mde.theme.reloadFolder",
+      "mde.theme.files",
       "mde.footnote.insert",
       "mde.footnote.check",
       "mde.footnote.rename",
@@ -614,19 +602,19 @@ test("specialized palette actions remain searchable once in the source picker", 
     assert.ok(ids.includes(cmd.command));
     assert.match(cmd.enablement ?? "", /activeEditor == workbench.editors.files.textFileEditor/);
   }
-  assert.equal(palette.get("mde.table.fill"), "false");
-  assert.ok(groups.get("tables")?.some(c => c.command === "mde.table.fill"));
+  assert.equal(palette.get("mde.table.cells"), "false");
+  assert.ok(groups.get("tables")?.some(c => c.command === "mde.table.cells"));
 });
 
 test("pinned and recent actions preserve order without bypassing workspace restrictions", () => {
   const commands = ["mde.actions", "mde.table.grid", "mde.images.rename", "mde.exportPreview",
-    "mde.writing.report", "mde.workspace.rename", "mde.table.fill"].map(command => ({ command, title: command }));
+    "mde.writing.report", "mde.workspace.rename", "mde.table.cells"].map(command => ({ command, title: command }));
   const pinned = ["mde.actions", "mde.images.rename", "workbench.action.closeWindow",
-    "mde.table.fill", "mde.table.fill", "mde.writing.report"];
-  const recent = ["mde.table.fill", "mde.workspace.rename", "mde.exportPreview", "mde.table.grid"];
+    "mde.table.cells", "mde.table.cells", "mde.writing.report"];
+  const recent = ["mde.table.cells", "mde.workspace.rename", "mde.exportPreview", "mde.table.grid"];
   const lists = groupActions(commands, pinned, recent, false, true);
   assert.deepEqual([...lists.values()].map(items => items.map(a => a.command)),
-    [["mde.table.fill", "mde.writing.report"], ["mde.table.grid"]]);
+    [["mde.table.cells", "mde.writing.report"], ["mde.table.grid"]]);
   const remote = groupActions(commands, pinned, recent, true, false);
   assert.deepEqual(remote.get("recent")?.map(a => a.command), ["mde.exportPreview", "mde.table.grid"]);
 });

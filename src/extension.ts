@@ -29,6 +29,7 @@ import { MarkdownEditingHost } from "./extension/markdown-editing-service";
 import { chooseChapters } from "./extension/chapters";
 import { editEquations } from "./extension/equations";
 import { registerWaveInput } from "./extension/wave-input";
+import { registerFamily } from "./extension/command-family";
 import { registerWritingTools } from "./extension/writing-tools";
 import { exportHtml } from "./extension/html-export";
 import { ImageService } from "./extension/image-service";
@@ -131,6 +132,7 @@ export function activate(context: vscode.ExtensionContext): MdeExtensionApi {
       const resources = require(modulePath) as typeof import("./extension/resource-commands");
       return resources.runResourceCommand(document, action);
     };
+  const aliases = new Map<string, string>();
   exportHostContext = context;
   markdownlintHost = new LazyMarkdownlintHost(
     () => getMarkdownlintService(context)
@@ -142,7 +144,7 @@ export function activate(context: vscode.ExtensionContext): MdeExtensionApi {
     chineseHints(),
     registerWaveInput(context),
     vscode.commands.registerCommand("mde.wavedrom.editForm", () => editWaveForm(context)),
-    registerWritingTools(context,()=>exportSource(context)),
+    registerWritingTools(context, () => exportSource(context), aliases),
     vscode.commands.registerCommand("mde.exportProfiles",()=>layouts(context.workspaceState,exportPaperOverrides)),
     vscode.commands.registerCommand("mde.exportPreview", async () => {
       const document = await resolveMarkdownDocument(undefined);
@@ -229,30 +231,12 @@ export function activate(context: vscode.ExtensionContext): MdeExtensionApi {
         await selectMarkdownTheme();
       }
     ),
-    vscode.commands.registerCommand(
-      "mde.theme.import",
-      async () => {
-        await importCustomTheme();
-      }
-    ),
-    vscode.commands.registerCommand(
-      "mde.theme.export",
-      async () => {
-        await exportMarkdownTheme();
-      }
-    ),
-    vscode.commands.registerCommand(
-      "mde.theme.importFolder",
-      async () => {
-        await importCustomThemeFolder(context);
-      }
-    ),
-    vscode.commands.registerCommand(
-      "mde.theme.reloadFolder",
-      async () => {
-        await reloadCustomThemeFolder(context);
-      }
-    ),
+    registerFamily(context, aliases, "mde.theme.files", {
+      import: [vscode.l10n.t("Import Markdown Theme"), importCustomTheme],
+      export: [vscode.l10n.t("Export Markdown Theme"), exportMarkdownTheme],
+      importFolder: [vscode.l10n.t("Import Markdown Theme Folder"), () => importCustomThemeFolder(context)],
+      reloadFolder: [vscode.l10n.t("Reload Markdown Theme Folder"), () => reloadCustomThemeFolder(context)]
+    }, "global"),
     vscode.commands.registerCommand(
       "mde.formatDocument",
       async (argument?: unknown) => {

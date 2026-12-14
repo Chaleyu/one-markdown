@@ -142,7 +142,13 @@
     "onCommand:mde.heading.link",
     "onCommand:mde.equations.browse",
     "onCommand:mde.writing.preflight",
-    "onCommand:mde.wavedrom.templates"
+    "onCommand:mde.wavedrom.templates",
+    "onCommand:mde.table.insert",
+    "onCommand:mde.table.align",
+    "onCommand:mde.table.cells",
+    "onCommand:mde.writing.numbering",
+    "onCommand:mde.wavedrom.registers",
+    "onCommand:mde.theme.files"
   ],
   "main": "./out/extension.cjs",
   "contributes": {
@@ -167,20 +173,14 @@
         "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
       },
       {
-        "command": "mde.wavedrom.registerMap",
-        "title": "%command.wavedrom.registerMap%",
+        "command": "mde.wavedrom.registers",
+        "title": "%command.wavedrom.registers%",
         "category": "One Markdown",
         "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
       },
       {
         "command": "mde.wavedrom.importVcd",
         "title": "%command.wavedrom.importVcd%",
-        "category": "One Markdown",
-        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
-      },
-      {
-        "command": "mde.wavedrom.exportRegister",
-        "title": "%command.wavedrom.exportRegister%",
         "category": "One Markdown",
         "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
       },
@@ -209,12 +209,6 @@
         "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
       },
       {
-        "command": "mde.wavedrom.convertRegister",
-        "title": "%command.wavedrom.convertRegister%",
-        "category": "One Markdown",
-        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
-      },
-      {
         "command": "mde.exportCompiler",
         "title": "%command.exportCompiler%",
         "category": "One Markdown",
@@ -227,8 +221,8 @@
         "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
       },
       {
-        "command": "mde.writing.numberAll",
-        "title": "%command.writing.numberAll%",
+        "command": "mde.writing.numbering",
+        "title": "%command.writing.numbering%",
         "category": "One Markdown",
         "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
       },
@@ -282,12 +276,6 @@
         "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
       },
       {
-        "command": "mde.writing.captions",
-        "title": "%command.writing.captions%",
-        "category": "One Markdown",
-        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
-      },
-      {
         "command": "mde.writing.chapters",
         "title": "%command.writing.chapters%",
         "category": "One Markdown",
@@ -324,14 +312,8 @@
         "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
       },
       {
-        "command": "mde.table.fill",
-        "title": "%command.table.fill%",
-        "category": "One Markdown",
-        "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
-      },
-      {
-        "command": "mde.table.cell",
-        "title": "%command.table.cell%",
+        "command": "mde.table.cells",
+        "title": "%command.table.cells%",
         "category": "One Markdown",
         "enablement": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
       },
@@ -505,28 +487,14 @@
         "icon": "$(file-media)"
       },
       {
-        "command": "mde.table.insertRowBefore",
-        "title": "%command.table.insertRowBefore%",
-        "category": "One Markdown"
-      },
-      {
-        "command": "mde.table.insertRowAfter",
-        "title": "%command.table.insertRowAfter%",
-        "category": "One Markdown"
+        "command": "mde.table.insert",
+        "title": "%command.table.insert%",
+        "category": "One Markdown",
+        "enablement": "oneMarkdown.tableEditingContext && !editorReadonly"
       },
       {
         "command": "mde.table.deleteRow",
         "title": "%command.table.deleteRow%",
-        "category": "One Markdown"
-      },
-      {
-        "command": "mde.table.insertColumnBefore",
-        "title": "%command.table.insertColumnBefore%",
-        "category": "One Markdown"
-      },
-      {
-        "command": "mde.table.insertColumnAfter",
-        "title": "%command.table.insertColumnAfter%",
         "category": "One Markdown"
       },
       {
@@ -535,19 +503,10 @@
         "category": "One Markdown"
       },
       {
-        "command": "mde.table.alignLeft",
-        "title": "%command.table.alignLeft%",
-        "category": "One Markdown"
-      },
-      {
-        "command": "mde.table.alignCenter",
-        "title": "%command.table.alignCenter%",
-        "category": "One Markdown"
-      },
-      {
-        "command": "mde.table.alignRight",
-        "title": "%command.table.alignRight%",
-        "category": "One Markdown"
+        "command": "mde.table.align",
+        "title": "%command.table.align%",
+        "category": "One Markdown",
+        "enablement": "oneMarkdown.tableEditingContext && !editorReadonly"
       },
       {
         "command": "mde.editing.toggleBold",
@@ -628,28 +587,9 @@
         "icon": "$(symbol-color)"
       },
       {
-        "command": "mde.theme.import",
-        "title": "%command.theme.import%",
-        "category": "One Markdown",
-        "icon": "$(cloud-download)"
-      },
-      {
-        "command": "mde.theme.export",
-        "title": "%command.theme.export%",
-        "category": "One Markdown",
-        "icon": "$(cloud-upload)"
-      },
-      {
-        "command": "mde.theme.importFolder",
-        "title": "%command.theme.importFolder%",
-        "category": "One Markdown",
-        "icon": "$(cloud-download)"
-      },
-      {
-        "command": "mde.theme.reloadFolder",
-        "title": "%command.theme.reloadFolder%",
-        "category": "One Markdown",
-        "icon": "$(refresh)"
+        "command": "mde.theme.files",
+        "title": "%command.theme.files%",
+        "category": "One Markdown"
       },
       {
         "command": "mde.footnote.insert",
@@ -707,15 +647,11 @@
           "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
         },
         {
-          "command": "mde.wavedrom.registerMap",
+          "command": "mde.wavedrom.registers",
           "when": "false"
         },
         {
           "command": "mde.wavedrom.importVcd",
-          "when": "false"
-        },
-        {
-          "command": "mde.wavedrom.exportRegister",
           "when": "false"
         },
         {
@@ -735,10 +671,6 @@
           "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor && !editorReadonly"
         },
         {
-          "command": "mde.wavedrom.convertRegister",
-          "when": "false"
-        },
-        {
           "command": "mde.exportCompiler",
           "when": "false"
         },
@@ -747,7 +679,7 @@
           "when": "editorLangId == markdown && activeEditor == workbench.editors.files.textFileEditor"
         },
         {
-          "command": "mde.writing.numberAll",
+          "command": "mde.writing.numbering",
           "when": "false"
         },
         {
@@ -783,10 +715,6 @@
           "when": "false"
         },
         {
-          "command": "mde.writing.captions",
-          "when": "false"
-        },
-        {
           "command": "mde.writing.chapters",
           "when": "false"
         },
@@ -811,11 +739,7 @@
           "when": "false"
         },
         {
-          "command": "mde.table.fill",
-          "when": "false"
-        },
-        {
-          "command": "mde.table.cell",
+          "command": "mde.table.cells",
           "when": "false"
         },
         {
@@ -935,11 +859,7 @@
           "when": "resourceLangId == markdown || editorLangId == markdown || resourceExtname == .md || resourceExtname == .markdown"
         },
         {
-          "command": "mde.table.insertRowBefore",
-          "when": "oneMarkdown.tableEditingContext"
-        },
-        {
-          "command": "mde.table.insertRowAfter",
+          "command": "mde.table.insert",
           "when": "oneMarkdown.tableEditingContext"
         },
         {
@@ -947,27 +867,11 @@
           "when": "oneMarkdown.tableCanDeleteRow"
         },
         {
-          "command": "mde.table.insertColumnBefore",
-          "when": "oneMarkdown.tableEditingContext"
-        },
-        {
-          "command": "mde.table.insertColumnAfter",
-          "when": "oneMarkdown.tableEditingContext"
-        },
-        {
           "command": "mde.table.deleteColumn",
           "when": "oneMarkdown.tableCanDeleteColumn"
         },
         {
-          "command": "mde.table.alignLeft",
-          "when": "oneMarkdown.tableEditingContext"
-        },
-        {
-          "command": "mde.table.alignCenter",
-          "when": "oneMarkdown.tableEditingContext"
-        },
-        {
-          "command": "mde.table.alignRight",
+          "command": "mde.table.align",
           "when": "oneMarkdown.tableEditingContext"
         },
         {
@@ -1023,16 +927,7 @@
           "when": "resourceLangId == markdown || editorLangId == markdown || resourceExtname == .md || resourceExtname == .markdown"
         },
         {
-          "command": "mde.theme.import"
-        },
-        {
-          "command": "mde.theme.export"
-        },
-        {
-          "command": "mde.theme.importFolder"
-        },
-        {
-          "command": "mde.theme.reloadFolder"
+          "command": "mde.theme.files"
         },
         {
           "command": "mde.footnote.insert",
@@ -1087,11 +982,7 @@
       ],
       "mde.table.edit": [
         {
-          "command": "mde.table.insertRowBefore",
-          "when": "oneMarkdown.tableEditingContext"
-        },
-        {
-          "command": "mde.table.insertRowAfter",
+          "command": "mde.table.insert",
           "when": "oneMarkdown.tableEditingContext"
         },
         {
@@ -1099,27 +990,11 @@
           "when": "oneMarkdown.tableCanDeleteRow"
         },
         {
-          "command": "mde.table.insertColumnBefore",
-          "when": "oneMarkdown.tableEditingContext"
-        },
-        {
-          "command": "mde.table.insertColumnAfter",
-          "when": "oneMarkdown.tableEditingContext"
-        },
-        {
           "command": "mde.table.deleteColumn",
           "when": "oneMarkdown.tableCanDeleteColumn"
         },
         {
-          "command": "mde.table.alignLeft",
-          "when": "oneMarkdown.tableEditingContext"
-        },
-        {
-          "command": "mde.table.alignCenter",
-          "when": "oneMarkdown.tableEditingContext"
-        },
-        {
-          "command": "mde.table.alignRight",
+          "command": "mde.table.align",
           "when": "oneMarkdown.tableEditingContext"
         },
         {

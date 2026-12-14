@@ -5,7 +5,7 @@ export interface Action {
 
 // Match specific workflows before their broader command families.
 const groups = [
-  ["technical", /^mde\.writing\.(numberAll|report|crossReference|captions|chapters)$/],
+  ["technical", /^mde\.writing\.(numbering|report|crossReference|chapters)$/],
   ["writing", /^mde\.(writing|tasks|lint|fix)/],
   ["book", /^mde\.(workspace\.bookTools|exportBook|exportSource|exportCompiler)$/],
   ["headings", /^mde\.(heading|section|workspace|links|toc)/],
