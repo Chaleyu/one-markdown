@@ -206,8 +206,7 @@ async function run() {
     await Promise.race([repairing, delay(3000).then(() => { throw new Error("Repair picker timed out"); })]);
     await delay(150);
     commandResult(repairEditor.document.getText(), text => text === brokenSource.replace("#missing", "#target"));
-    await vscode.commands.executeCommand("undo");
-    await delay(150);
+    await undoIn(repairEditor);
     commandResult(repairEditor.document.getText(), text => text === brokenSource);
     result.editorApi.linkRepair = true;
 
@@ -224,8 +223,7 @@ async function run() {
     await vscode.commands.executeCommand("mde.table.transpose");
     await delay(150);
     commandResult(matrix.document.getText(), text => /Key\s*\|\s*a\s*\|\s*b/.test(text));
-    await vscode.commands.executeCommand("undo");
-    await delay(150);
+    await undoIn(matrix);
     commandResult(matrix.document.getText(), text => text === grid);
     result.editorApi.transposeUndo = true;
 
@@ -255,8 +253,7 @@ async function run() {
       if (!fix || !await vscode.workspace.applyEdit(fix.edit)) throw Error("Missing unit Quick Fix " + JSON.stringify(actions));
       await delay(200);
       commandResult(prose.document.getText(),s=>s.startsWith("接口10 MHz"));
-      await vscode.commands.executeCommand("undo");
-      await delay(180);
+      await undoIn(prose);
       commandResult(prose.document.getText(),s=>s.startsWith("接口10MHz"));
       result.editorApi.chineseQuickFix = true;
     } finally {
@@ -275,8 +272,7 @@ async function run() {
     tasks.selection = new vscode.Selection(0, 0, 0, 0);
     await vscode.commands.executeCommand("mde.tasks.next");
     if (tasks.selection.active.line !== 4) throw new Error("Task cache did not refresh after editing");
-    await vscode.commands.executeCommand("undo");
-    await delay(150);
+    await undoIn(tasks);
     commandResult(tasks.document.getText(), text => text === taskSource);
     tasks.selection = new vscode.Selection(2, 0, 3, 0);
     await vscode.commands.executeCommand("mde.tasks.setStatus", "invalid");
@@ -305,8 +301,7 @@ async function run() {
     await vscode.commands.executeCommand("mde.section.up");
     await delay(100);
     commandResult(writing.document.getText(), text => text === "# Two\n\nSee [一](#一)\n\n# 一");
-    await vscode.commands.executeCommand("undo");
-    await delay(150);
+    await undoIn(writing);
     commandResult(writing.document.getText(), text => text === "# 一\n\n# Two\n\nSee [一](#一)");
     const tableSource = "| N | Name |\n|---|---|\n|10|b|\n|2|a|";
     const sorted = await openText(workspacePath, "sort-rows.md", tableSource);
@@ -314,15 +309,13 @@ async function run() {
     await vscode.commands.executeCommand("mde.table.sortAscending");
     await delay(150);
     commandResult(sorted.document.getText(), text => text.endsWith("|2|a|\n|10|b|"));
-    await vscode.commands.executeCommand("undo");
-    await delay(150);
+    await undoIn(sorted);
     commandResult(sorted.document.getText(), text => text === tableSource);
     sorted.selection = new vscode.Selection(2, 1, 2, 1);
     await vscode.commands.executeCommand("mde.table.sort", "sortAscending");
     await delay(150);
     commandResult(sorted.document.getText(), text => text.endsWith("|2|a|\n|10|b|"));
-    await vscode.commands.executeCommand("undo");
-    await delay(150);
+    await undoIn(sorted);
     commandResult(sorted.document.getText(), text => text === tableSource);
     sorted.selection = new vscode.Selection(2, 1, 2, 1);
     const sorting = vscode.commands.executeCommand("mde.table.sort");
@@ -331,8 +324,7 @@ async function run() {
     await Promise.race([sorting, delay(3000).then(() => { throw new Error("Sort picker timed out"); })]);
     await delay(150);
     commandResult(sorted.document.getText(), text => text.endsWith("|2|a|\n|10|b|"));
-    await vscode.commands.executeCommand("undo");
-    await delay(150);
+    await undoIn(sorted);
     commandResult(sorted.document.getText(), text => text === tableSource);
     result.editorApi.combinedCommands = true;
     result.editorApi.writingTools = true;
@@ -369,16 +361,8 @@ async function run() {
     if (!result.editorApi.waveTemplate || !result.editorApi.waveCompletion) {
       throw new Error("WaveDrom insertion or source completion failed: " + JSON.stringify(result.editorApi));
     }
-    await vscode.commands.executeCommand("workbench.action.focusActiveEditorGroup");
-    await delay(100);
     result.undoContext = { focused: vscode.window.state.focused, active: vscode.window.activeTextEditor?.document.fileName, dirty: waveEditor.document.isDirty };
-    const insertedVersion = waveEditor.document.version;
-    await vscode.commands.executeCommand("undo");
-    // The extension host may receive the document delta after the command resolves.
-    const deadline = Date.now() + 2000;
-    while (waveEditor.document.version === insertedVersion && Date.now() < deadline) {
-      await new Promise(resolve => setTimeout(resolve, 20));
-    }
+    await undoIn(waveEditor);
     if (waveEditor.document.getText().replace(/\r\n/g, "\n") !== "# Timing\n\nEnd") {
       throw new Error("WaveDrom insertion was not undone as one edit. Content " + JSON.stringify(waveEditor.document.getText()));
     }
@@ -543,8 +527,8 @@ async function run() {
     const tableCursor = tableEditor.document.positionAt(
       tableBefore.indexOf("two") + 1
     );
+    // Issue the command before the selection echo reaches the extension host.
     tableEditor.selection = new vscode.Selection(tableCursor, tableCursor);
-    await delay(100);
     await vscode.commands.executeCommand("mde.table.alignCenter");
     const centeredTable = tableEditor.document.getText();
     result.tableEditing.alignCenter =
@@ -552,8 +536,8 @@ async function run() {
     await vscode.commands.executeCommand("mde.table.align", "alignRight");
     result.tableEditing.continuousSecondColumn =
       /^\| --- \| ---: \|$/m.test(tableEditor.document.getText());
-    await vscode.commands.executeCommand("undo");
-    await vscode.commands.executeCommand("undo");
+    await undoIn(tableEditor);
+    await undoIn(tableEditor);
     const tableAfterUndo = tableEditor.document.getText();
     result.tableEditing.after = tableAfterUndo;
     result.tableEditing.undoRestored = tableAfterUndo === tableBefore;
@@ -830,7 +814,7 @@ async function verifySingleTheme(extension, workspacePath) {
   await write(theme, JSON.stringify({name: "Custom", light: palette("#aa0011"), dark: palette("#bb0022")}));
   await setWorkspaceSetting("oneMarkdown", "customThemePath", theme);
   await setWorkspaceSetting("oneMarkdown", "theme", "custom");
-  const MarkdownIt = require("markdown-it");
+  const MarkdownIt = require(path.join(extension.extensionPath, "out", "markdown-it.cjs"));
   const html = extension.exports.extendMarkdownIt(new MarkdownIt()).render("# Theme");
   if (!html.includes('data-mde-theme="custom"') || !html.includes("#aa0011") || !html.includes("#bb0022")) {
     throw new Error("Preview did not load both palettes from one theme file");
@@ -919,6 +903,29 @@ async function openSource(filePath) {
   });
   await delay(200);
   return editor;
+}
+
+// Native undo is focus-sensitive. Require one actual undo in the intended
+// document before continuing, even when the command resolves before the edit.
+async function undoIn(editor) {
+  await vscode.commands.executeCommand("workbench.action.focusActiveEditorGroup");
+  if (vscode.window.activeTextEditor !== editor) throw Error("Unexpected editor before undo");
+  const doc = editor.document;
+  let listener, timer;
+  const undone = new Promise(resolve => {
+    listener = vscode.workspace.onDidChangeTextDocument(event => {
+      if (event.document === doc && event.reason === vscode.TextDocumentChangeReason.Undo) resolve(true);
+    });
+  });
+  try {
+    await vscode.commands.executeCommand("undo");
+    if (!await Promise.race([undone, new Promise(resolve => { timer = setTimeout(() => resolve(false), 2000); })])) {
+      throw Error("No undo event for " + path.basename(doc.fileName));
+    }
+  } finally {
+    clearTimeout(timer);
+    listener.dispose();
+  }
 }
 
 function commandResult(text, predicate) {

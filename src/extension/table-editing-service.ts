@@ -45,17 +45,21 @@ export async function editSourceTable(
   if (!result.ok) return notify("not-applicable", result.message);
   const expectedText = applyReplacementEdits(text, result.edits);
 
-  const current = (): boolean => activeSourceEditor() === editor && document.version === version &&
-    document.getText() === text && editor.selections.length === 1 &&
-    document.offsetAt(editor.selection.anchor) === anchor && document.offsetAt(editor.selection.active) === active;
+  const sameSelection = (selections: readonly vscode.Selection[]) =>
+    selections.length === 1 && document.offsetAt(selections[0]!.anchor) === anchor &&
+    document.offsetAt(selections[0]!.active) === active;
+  const current = () => activeSourceEditor() === editor && document.version === version &&
+    sameSelection(editor.selections) && document.getText() === text;
   if (!current()) return notify("stale", "The table was not changed because the source document or selection changed.");
   if (!result.edits.length) return { status: "unchanged" };
   let stale = false;
   let selectionMovedByUser = false;
   const selectionListener = vscode.window.onDidChangeTextEditorSelection(event => {
-    if (event.textEditor === editor && event.kind !== undefined) {
-      selectionMovedByUser = true;
-    }
+    if (event.textEditor !== editor || event.kind === undefined) return;
+    // A selection set just before the command can be echoed while edit() is pending.
+    if (event.kind === vscode.TextEditorSelectionChangeKind.Command &&
+        document.version === version && sameSelection(event.selections)) return;
+    selectionMovedByUser = true;
   });
   try {
     const applied = await editor.edit(builder => {
@@ -73,17 +77,9 @@ export async function editSourceTable(
       document.getText() === expectedText &&
       editor.selections.length === 1
     ) {
-      const nextContext = getTableEditingContext(expectedText, {
-        start: result.cursorOffset,
-        end: result.cursorOffset
-      });
-      if (
-        nextContext?.row === result.context.row &&
-        nextContext.column === result.context.column
-      ) {
-        const position = document.positionAt(result.cursorOffset);
-        editor.selections = [new vscode.Selection(position, position)];
-      }
+      // planTableEdit already validated the target cell in this exact output.
+      const position = document.positionAt(result.cursorOffset);
+      editor.selections = [new vscode.Selection(position, position)];
     }
     return { status: "applied" };
   } catch (error) {

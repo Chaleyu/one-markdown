@@ -44,6 +44,7 @@ function setup() {
   const undos: string[] = [];
   const selectionListeners = new Set<(event: {
     textEditor: unknown;
+    selections: Selection[];
     kind: number | undefined;
   }) => void>();
   const document = {
@@ -100,7 +101,7 @@ function setup() {
     },
     fireSelection(kind: number | undefined) {
       for (const listener of selectionListeners) {
-        listener({ textEditor: editor, kind });
+        listener({ textEditor: editor, kind, selections: editor.selections });
       }
     },
     showWarningMessage(message: string) { warnings.push(message); return Promise.resolve(undefined); }
@@ -261,4 +262,19 @@ test("does not restore a table cursor over a concurrent document change", async 
     "applied"
   );
   assert.equal(host.editor.selection.active, 0);
+});
+
+test("a delayed command echo must not move continuous alignment to the first column", async () => {
+  const host = setup();
+  host.editor.beforeEdit = () => host.window.fireSelection(3);
+  host.editor.pendingComplete = () => {
+    host.editor.selections = [host.select(host.document.text.indexOf("one"))];
+  };
+  for (const alignment of ["center", "right"] as const) {
+    const result = await host.service.editSourceTable({ kind: "align-column", alignment });
+    assert.equal(result.status, "applied");
+    assert.equal(host.service.getActiveSourceTableContext()?.column, 1);
+  }
+  assert.match(host.document.text, /^\| --- \| ---: \| ---+ \|/m);
+  assert.equal(host.undos.length, 2);
 });
