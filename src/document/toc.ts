@@ -44,9 +44,7 @@ export interface TocInspection {
 
 const TOC_START = "<!-- mde:toc -->";
 const TOC_END = "<!-- /mde:toc -->";
-const tocParser = new MarkdownIt({ html: true });
-installMathBlockRule(tocParser);
-trackInlineLines(tocParser);
+let tocParser: MarkdownIt | undefined;
 
 export function createOrUpdateToc(
   content: string,
@@ -162,6 +160,11 @@ export function createOrUpdateToc(
 }
 
 export function parseTocTokens(content: string) {
+  if (!tocParser) {
+    tocParser = new MarkdownIt({ html: true });
+    installMathBlockRule(tocParser);
+    trackInlineLines(tocParser);
+  }
   return tocParser.parse(blankFrontMatterLines(content), {});
 }
 
@@ -218,10 +221,10 @@ export function headingsFromTokens(tokens: readonly Token[], maxDepth = 6): TocH
 
 export function inspectToc(
   content: string,
-  options: TocOptions = {}
+  options: TocOptions = {},
+  tokens = parseTocTokens(content)
 ): TocInspection {
   const normalized = normalizeTocOptions(options);
-  const tokens = parseTocTokens(content);
   const headings = headingsFromTokens(tokens, normalized.maxDepth);
   if (!content.includes(TOC_START)) return { hasToc: false, outdated: false, headings };
   const lines = splitTextLines(content);

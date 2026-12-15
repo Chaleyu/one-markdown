@@ -1,13 +1,9 @@
 import {parseRows,escapeCell} from "./grid-data";
-import MarkdownIt from "markdown-it";
+import { parseWithMathBlocks } from "./shared-parsers";
 import { blankFrontMatterLines, findFrontMatterRange } from "./frontmatter";
-import { installMathBlockRule } from "./markdown-math-block";
 import { preferredLineEnding, splitTextLines } from "./text-lines";
 
 export type Separator = "," | "\t";
-const md = new MarkdownIt({ html: true });
-installMathBlockRule(md);
-
 export function spreadsheetTable(text: string, separator: Separator, eol = "\n") {
   const rows = parseRows(text, separator);
   const lines: string[] = [];
@@ -41,7 +37,7 @@ export function tableInsertion(source: string, start: number, end: number, data:
       (!finalBreak && source.slice(end, lines[last]?.contentEnd ?? end).trim())) {
     throw new Error("Select complete data lines or place the cursor on a blank line.");
   }
-  const blocked = md.parse(blankFrontMatterLines(source), {}).some(token =>
+  const blocked = parseWithMathBlocks(blankFrontMatterLines(source)).some(token =>
     ["fence", "code_block", "html_block", "math_block"].includes(token.type) && token.map &&
     token.map[0] <= last - Number(finalBreak) && token.map[1] > first);
   if (blocked) throw new Error("Cannot insert a table inside a literal block.");
@@ -53,7 +49,7 @@ export function tableInsertion(source: string, start: number, end: number, data:
   const after = lines[finalBreak ? last : last + 1]?.content.trim() ? eol : "";
   const newText = before + table + after + (finalBreak ? eol : "");
   const output = source.slice(0, from) + newText + source.slice(to);
-  if (!md.parse(blankFrontMatterLines(output), {}).some(token =>
+  if (!parseWithMathBlocks(blankFrontMatterLines(output)).some(token =>
     token.type === "table_open" && !token.level && token.map?.[0] === first + Number(Boolean(before)))) {
     throw new Error("The selected location does not produce a top-level table.");
   }
@@ -69,7 +65,7 @@ function field(value: string, separator: Separator) {
 
 export function copySpreadsheet(source: string, line: number, separator: Separator) {
   if (source.length > 2 * 1024 * 1024) throw new Error("Document exceeds the table editing limit.");
-  const tokens = md.parse(blankFrontMatterLines(source), {});
+  const tokens = parseWithMathBlocks(blankFrontMatterLines(source));
   const start = tokens.findIndex(token => token.type === "table_open" && token.level === 0 &&
     token.map && line >= token.map[0] && line < token.map[1]);
   if (start < 0) throw new Error("Place the cursor in a top-level Markdown table.");

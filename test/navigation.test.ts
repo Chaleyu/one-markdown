@@ -6,6 +6,7 @@ import {
   proseTokens, documentTasks, headingLink, moveSection, nextOpenTask, reviewBeforeExport,
   selectedTaskChanges, writingStats
 } from "../src/document/writing-tools";
+import { localLinks } from "../src/document/local-links";
 import { insertFootnote } from "../src/document/footnotes";
 import {
   collectHeadings,
@@ -956,4 +957,24 @@ test("cross-chapter numbering leaves ordinary links and custom labels intact", (
   const source = ["[1.Figure 9](b.md#title) [manual](b.md#om-fig-1)", "# Title\n\n![b](b.png)"];
   const changes = bookNumbering(source, false, ["a.md", "b.md"]);
   assert.deepEqual(changes[0], []);
+});
+
+test("catalog preserves standalone heading and link semantics across parser rules", () => {
+  for (const source of [
+    "---\r\ntitle: test\r\n---\r\n# [Home](a.md)\r\n[a][ref]\r\n![img](pic.png)\r\n\r\n[ref]: b.md",
+    "# Heading\n[one](a.md) \n[two](#heading) `[code](x.md)`",
+    "# Math\n$[hidden](x.md)$ [visible](y.md)",
+    "# Notes[^a]\n\n[^a]: [inside](a.md)\n\n^[see [b](b.md)]"
+  ]) {
+    assert.deepEqual(catalogEntry(source), { headings: collectHeadings(source), links: localLinks(source) });
+  }
+});
+
+test("ordinary catalog and review each parse the document once", t => {
+  const source = "# Title\n\n<!-- mde:toc -->\n- [Title](#title)\n<!-- /mde:toc -->\n\n[other](a.md)";
+  const parse = t.mock.method(MarkdownIt.prototype, "parse");
+  catalogEntry(source);
+  assert.equal(parse.mock.callCount(), 1);
+  reviewBeforeExport(source);
+  assert.equal(parse.mock.callCount(), 2);
 });

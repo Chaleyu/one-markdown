@@ -10,6 +10,7 @@ import { installDiagramPreviewPlugin } from "../src/renderers/markdown-it-plugin
 import {
   fireConfigurationChange,
   fireOpen,
+  openListenerCount,
   setDocuments
 } from "./lazy-runtime-vscode-mock.test";
 
@@ -21,8 +22,10 @@ test("keeps Markdownlint lazy without a Markdown document", () => {
     return {} as MarkdownlintService;
   });
 
+  fireConfigurationChange(() => true);
   assert.equal(loads, 0);
   host.dispose();
+  assert.equal(openListenerCount(), 0);
 });
 
 test("loads Markdownlint once on a Markdown event and disposes it", () => {
@@ -41,7 +44,9 @@ test("loads Markdownlint once on a Markdown event and disposes it", () => {
 
   fireOpen({ languageId: "plaintext" });
   assert.equal(loads, 0);
+  assert.equal(openListenerCount(), 1);
   fireOpen({ languageId: "markdown" });
+  assert.equal(openListenerCount(), 0);
   assert.equal(loads, 1);
   assert.equal(host.getService(), service);
   assert.equal(loads, 1);

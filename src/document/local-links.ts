@@ -3,16 +3,24 @@ import { inside } from "./local-files";
 export { inside };
 import path from "node:path";
 import MarkdownIt from "markdown-it";
+import type Token from "markdown-it/lib/token.mjs";
 import footnote from "markdown-it-footnote";
 
 import { blankFrontMatterLines } from "./frontmatter";
 import { installMathBlockRule, createMathInlineRule } from "./markdown-math-block";
 import type { ReplacementEdit } from "./text-lines";
 
-const parser = new MarkdownIt({ html: true }).use(footnote);
-installMathBlockRule(parser);
-trackInlineLines(parser);
-parser.inline.ruler.before("escape", "mde_math_inline", createMathInlineRule());
+let parser: MarkdownIt | undefined;
+
+function linkParser() {
+  if (!parser) {
+    parser = new MarkdownIt({ html: true }).use(footnote);
+    installMathBlockRule(parser);
+    trackInlineLines(parser);
+    parser.inline.ruler.before("escape", "mde_math_inline", createMathInlineRule());
+  }
+  return parser;
+}
 
 export interface LocalLink {
   readonly href: string;
@@ -24,19 +32,30 @@ export interface LocalLink {
   readonly suffix: string;
 }
 
-export function localLinks(
-  source: string, onHtml?: (html: string, unescape: (value: string) => string) => void
-): LocalLink[] {
-  const links: LocalLink[] = [];
+type HtmlVisitor = (html: string, unescape: (value: string) => string) => void;
+
+export function localLinks(source: string, onHtml?: HtmlVisitor): LocalLink[] {
   // Autolinks are remote. HTML consumers still need the full token stream.
-  if (!onHtml && !source.includes("]")) return links;
-  for (const block of parser.parse(blankFrontMatterLines(source), {})) {
-    if (block.type === "html_block") onHtml?.(block.content, parser.utils.unescapeAll);
+  if (!onHtml && !source.includes("]")) return [];
+  return linksFromTokens(linkParser().parse(blankFrontMatterLines(source), {}), onHtml);
+}
+
+// TOC and prose tokens have matching line tracking. Footnotes and inline math
+// can change which links are visible, so keep the full link rules for those.
+export function indexedLinks(source: string, tokens: readonly Token[]): LocalLink[] {
+  if (!source.includes("]")) return [];
+  return /[$^]/.test(source) ? localLinks(source) : linksFromTokens(tokens);
+}
+
+function linksFromTokens(tokens: readonly Token[], onHtml?: HtmlVisitor) {
+  const links: LocalLink[] = [];
+  for (const block of tokens) {
+    if (block.type === "html_block") onHtml?.(block.content, linkParser().utils.unescapeAll);
     if (block.type !== "inline" || !block.map) continue;
     let line = block.map[0];
     for (const token of block.children ?? []) {
       if (token.type === "softbreak" || token.type === "hardbreak") line++;
-      if (token.type === "html_inline") onHtml?.(token.content, parser.utils.unescapeAll);
+      if (token.type === "html_inline") onHtml?.(token.content, linkParser().utils.unescapeAll);
       const image = token.type === "image";
       if (!image && token.type !== "link_open") continue;
       const href = token.attrGet(image ? "src" : "href");
@@ -92,6 +111,7 @@ export function destinationRanges(
 ) {
   const ranges = new Map<number, DestinationRange>();
   if (!wanted.size) return ranges;
+  const parser = linkParser();
   const candidates = new Map<string, { start: number; end: number; href: string }>();
   const parts: string[] = [];
   let cursor = 0;

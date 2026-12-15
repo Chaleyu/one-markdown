@@ -12,6 +12,8 @@ class EventEmitter<T> {
     };
   };
 
+  get size() { return this.#listeners.size; }
+
   fire(value: T): void {
     for (const listener of [...this.#listeners]) {
       listener(value);
@@ -33,6 +35,8 @@ const changeDocument = new EventEmitter<{
 }>();
 const saveDocument = new EventEmitter<MockDocument>();
 const configuration = new EventEmitter<MockConfigurationChange>();
+
+export const openListenerCount = () => openDocument.size;
 
 export const workspace = {
   textDocuments: [] as MockDocument[],

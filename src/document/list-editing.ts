@@ -1,5 +1,5 @@
 import { splitTextLines as splitLines } from "./text-lines";
-import MarkdownIt from "markdown-it";
+import { parseMarkdown } from "./shared-parsers";
 import type Token from "markdown-it/lib/token.mjs";
 
 import { blankFrontMatterLines, findFrontMatterRange } from "./frontmatter";
@@ -35,8 +35,6 @@ interface LineBounds {
   readonly contentEnd: number;
   readonly text: string;
 }
-
-const markdownParser = new MarkdownIt({ html: true });
 
 export function parseListMarker(line: string): ParsedListMarker | undefined {
   if (/^ {0,3}(?:(?:-\s*){3,}|(?:\*\s*){3,}|(?:_\s*){3,})$/.test(line)) {
@@ -168,7 +166,7 @@ export function planOrderedListRenumber(
   anchorLine?: number
 ): readonly LineTextEdit[] {
   const normalized = blankFrontMatterLines(text);
-  const tokens = markdownParser.parse(normalized, {});
+  const tokens = parseMarkdown(normalized);
   const scopes = findOrderedListScopes(tokens);
   if (!scopes.length) return [];
   const lines = splitLines(text);
@@ -292,7 +290,7 @@ function findLineBounds(text: string, offset: number): LineBounds | undefined {
 
 function findProtectedLines(
   text: string,
-  tokens = markdownParser.parse(blankFrontMatterLines(text), {}),
+  tokens = parseMarkdown(blankFrontMatterLines(text)),
   lines = splitLines(text)
 ): ReadonlySet<number> {
   const result = new Set<number>();

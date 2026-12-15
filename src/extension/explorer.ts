@@ -102,7 +102,6 @@ export function registerExplorer(context:vscode.ExtensionContext) {
     job?.cancel();
     clearTimeout(timer);
     if (view.visible) timer=setTimeout(()=>change.fire(undefined),650);
-    else job?.cancel();
   }
   const moved=vscode.workspace.onDidRenameFiles(async e=>{
     const change=e.files[0];
@@ -119,10 +118,40 @@ export function registerExplorer(context:vscode.ExtensionContext) {
   });
   const reset=()=>{index=undefined;refresh();};
   const changed=(uri:vscode.Uri)=>{index?.invalidate(uri.fsPath);refresh();};
-  const watcher = vscode.workspace.createFileSystemWatcher("**/*.{md,MD,markdown,MARKDOWN,mkd,mdown,markdn,mdtext,mdtxt,mdwn,mkdn,workbook}");
-  return vscode.Disposable.from(view,change,moved,watcher,vscode.workspace.onDidChangeConfiguration(e=>{if(e.affectsConfiguration("oneMarkdown.book.chapters"))refresh();}),watcher.onDidChange(changed),watcher.onDidCreate(reset),
-    watcher.onDidDelete(reset),view.onDidChangeVisibility(reset),vscode.workspace.onDidGrantWorkspaceTrust(refresh),
-    vscode.window.onDidChangeActiveTextEditor(refresh),vscode.workspace.onDidChangeWorkspaceFolders(reset),vscode.workspace.onDidCloseTextDocument(d=>{if(d.languageId==="markdown")changed(d.uri);}),
-    vscode.workspace.onDidChangeTextDocument(e=>{if(e.document.languageId==="markdown" && e.contentChanges.length)changed(e.document.uri);}),
-    new vscode.Disposable(()=>{clearTimeout(timer);job?.cancel();job?.dispose();}));
+  let observers: vscode.Disposable | undefined;
+  function syncObservers() {
+    observers?.dispose();
+    observers = undefined;
+    reset();
+    if (!view.visible || !vscode.workspace.isTrusted ||
+        !vscode.workspace.workspaceFolders?.some(folder => folder.uri.scheme === "file")) return;
+
+    const watcher = vscode.workspace.createFileSystemWatcher("**/*.{md,MD,markdown,MARKDOWN,mkd,mdown,markdn,mdtext,mdtxt,mdwn,mkdn,workbook}");
+    observers = vscode.Disposable.from(
+      watcher, watcher.onDidChange(changed), watcher.onDidCreate(reset), watcher.onDidDelete(reset),
+      vscode.window.onDidChangeActiveTextEditor(refresh),
+      vscode.workspace.onDidChangeConfiguration(e => {
+        if (e.affectsConfiguration("oneMarkdown.book.chapters")) refresh();
+      }),
+      vscode.workspace.onDidCloseTextDocument(d => {
+        if (d.languageId === "markdown") changed(d.uri);
+      }),
+      vscode.workspace.onDidChangeTextDocument(e => {
+        if (e.document.languageId === "markdown" && e.contentChanges.length) changed(e.document.uri);
+      })
+    );
+  }
+  syncObservers();
+  return vscode.Disposable.from(
+    view.onDidChangeVisibility(syncObservers),
+    vscode.workspace.onDidGrantWorkspaceTrust(syncObservers),
+    vscode.workspace.onDidChangeWorkspaceFolders(syncObservers),
+    view, change, moved,
+    new vscode.Disposable(() => {
+      observers?.dispose();
+      clearTimeout(timer);
+      job?.cancel();
+      job?.dispose();
+    })
+  );
 }

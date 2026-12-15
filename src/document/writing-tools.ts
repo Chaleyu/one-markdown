@@ -1,6 +1,6 @@
 import { trackInlineLines } from "./inline-lines";
 import { anchorIndex } from "./anchors";
-import { localLinks } from "./local-links";
+import { indexedLinks } from "./local-links";
 import { splitTextLines } from "./text-lines";
 import { inspectFootnoteProblems } from "./footnote-navigation";
 import { escapeLinkText, parseTocTokens as tokensFor, headingsFromTokens, inspectToc, type TocHeading, type TocOptions } from "./toc";
@@ -205,7 +205,10 @@ export function reviewBeforeExport(source: string, options: TocOptions = {}): Re
       }
     }
   }
-  const toc = source.includes("<!-- mde:toc -->") ? inspectToc(source, options) : undefined;
+  // TOC rules treat inline math as ordinary text.
+  const toc = source.includes("<!-- mde:toc -->")
+    ? inspectToc(source, options, source.includes("$") ? undefined : tokens)
+    : undefined;
   if (toc) {
     if (toc.outdated && toc.startLine !== undefined) {
       items.push({ kind: "toc", line: toc.startLine, detail: "" });
@@ -225,10 +228,10 @@ export function brokenDocumentLinks(
   source: string,
   tokens = tokensFor(source),
   headings = headingsFromTokens(tokens),
-  toc = source.includes("<!-- mde:toc -->") ? inspectToc(source) : undefined,
+  toc = source.includes("<!-- mde:toc -->") ? inspectToc(source, {}, tokens) : undefined,
   anchors = anchorIndex(tokens, headings)
 ) {
-  const links = source.includes("]") && source.includes("#") ? localLinks(source) : [];
+  const links = source.includes("]") && source.includes("#") ? indexedLinks(source, tokens) : [];
   const issues: { link: (typeof links)[number]; index: number }[] = [];
   for (const [index, link] of links.entries()) {
     if (link.image || !link.href.startsWith("#") || !link.fragment) continue;

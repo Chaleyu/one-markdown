@@ -1,8 +1,9 @@
-import { localLinks } from "./local-links";
-import { collectHeadings } from "./toc";
+import { indexedLinks } from "./local-links";
+import { headingsFromTokens, parseTocTokens } from "./toc";
 
 export function catalogEntry(text:string) {
-  return {headings:collectHeadings(text),links:localLinks(text)};
+  const tokens = parseTocTokens(text);
+  return { headings: headingsFromTokens(tokens), links: indexedLinks(text, tokens) };
 }
 
 export class CatalogCache {

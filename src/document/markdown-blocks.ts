@@ -1,16 +1,12 @@
-import MarkdownIt from "markdown-it";
+import { parseWithMathBlocks } from "./shared-parsers";
 
 import { blankFrontMatterLines } from "./frontmatter";
-import { installMathBlockRule } from "./markdown-math-block";
 
 export interface MarkdownBlockRange {
   readonly startLine: number;
   readonly endLine: number;
   readonly type: string;
 }
-
-const blockParser = new MarkdownIt({ html: true });
-installMathBlockRule(blockParser);
 
 const FORMATTABLE_BLOCKS = new Set([
   "paragraph_open",
@@ -33,7 +29,7 @@ const FORMATTABLE_BLOCKS = new Set([
 export function topLevelMarkdownBlocks(
   source: string
 ): MarkdownBlockRange[] {
-  const tokens = blockParser.parse(blankFrontMatterLines(source), {});
+  const tokens = parseWithMathBlocks(blankFrontMatterLines(source));
   const blocks: MarkdownBlockRange[] = [];
   let inFormattableBlock = false;
   for (const token of tokens) {

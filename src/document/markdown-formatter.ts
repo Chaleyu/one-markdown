@@ -3,7 +3,7 @@ import * as markdownPlugin from "prettier/plugins/markdown";
 import { format as prettierFormat } from "prettier/standalone";
 import { preferredLineEnding } from "./text-lines";
 import { findFrontMatterRange } from "./frontmatter";
-import MarkdownIt from "markdown-it";
+import { parseMarkdown } from "./shared-parsers";
 import type Token from "markdown-it/lib/token.mjs";
 
 export type MarkdownProseWrap = "always" | "never" | "preserve";
@@ -50,8 +50,6 @@ interface LiteralCodeRecord {
   readonly content: string;
   readonly info?: string;
 }
-
-const markdownLiteralParser = new MarkdownIt({ html: true });
 
 export async function format(
   source: string,
@@ -190,7 +188,7 @@ export function validateLiteralCodePreservation(
 
 function literalCodeSignature(source: string): LiteralCodeRecord[] {
   const records: LiteralCodeRecord[] = [];
-  walkLiteralTokens(markdownLiteralParser.parse(source, {}), records);
+  walkLiteralTokens(parseMarkdown(source), records);
   return records;
 }
 

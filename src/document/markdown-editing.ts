@@ -1,7 +1,7 @@
 import { splitTextLines, type TextLine as SourceLine } from "./text-lines";
 import { findFrontMatterRange, blankFrontMatterLines } from "./frontmatter";
 import { isEscaped } from "./markdown-math-block";
-import MarkdownIt from "markdown-it";
+import { parseMarkdown } from "./shared-parsers";
 
 export type MarkdownInlineStyle =
   | "bold"
@@ -138,8 +138,6 @@ interface LinkRange extends OffsetRange {
   readonly labelEnd: number;
   readonly image: boolean;
 }
-
-const markdownParser = new MarkdownIt({ html: true });
 
 export function planMarkdownEditing(
   request: {
@@ -964,7 +962,7 @@ function findBalancedParenthesis(
 
 function editingTokens(source: string) {
   try {
-    return markdownParser.parse(blankFrontMatterLines(source), {});
+    return parseMarkdown(blankFrontMatterLines(source));
   } catch {
     return [];
   }

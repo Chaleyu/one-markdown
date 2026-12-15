@@ -1,4 +1,4 @@
-import MarkdownIt from "markdown-it";
+import { parseMarkdown } from "./shared-parsers";
 
 import {
   preferredLineEnding,
@@ -28,8 +28,6 @@ interface TableBlock {
   readonly formattedText: string;
 }
 
-const tableParser = new MarkdownIt({ html: true });
-
 export function formatMarkdownTables(text: string): TableFormatResult {
   if (!text.includes("|")) {
     return { text, edits: [], tableCount: 0, changedTableCount: 0, skippedTableCount: 0 };
@@ -38,7 +36,7 @@ export function formatMarkdownTables(text: string): TableFormatResult {
   const blocks: TableBlock[] = [];
   let skippedTableCount = 0;
 
-  for (const token of tableParser.parse(text, {})) {
+  for (const token of parseMarkdown(text)) {
     if (token.type !== "table_open" || !token.map) continue;
     const [startLine, endLineExclusive] = token.map;
     const start = lines[startLine];

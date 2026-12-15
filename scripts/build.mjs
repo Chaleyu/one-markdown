@@ -25,13 +25,14 @@ const sharedOptions = {
   target: "es2022"
 };
 
-// Both consumers call require only after finding an HTML anchor candidate.
-// Tests bundle the same dependency normally so they can run independently.
-const lazyHtmlParser = {
-  name: "lazy-html-parser",
+// Node entry points are siblings in out/. Browser bundles and tests stay
+// standalone. parse5 is only required for HTML anchor candidates.
+const sharedParsers = {
+  name: "shared-parsers",
   setup(context) {
-    context.onResolve({ filter: /^parse5$/ }, () => ({
-      path: "./html-parser.cjs", external: true
+    context.onResolve({ filter: /^(markdown-it|parse5)$/ }, ({ path }) => ({
+      path: path === "parse5" ? "./html-parser.cjs" : "./markdown-it.cjs",
+      external: true
     }));
   }
 };
@@ -39,12 +40,25 @@ const lazyHtmlParser = {
 const buildResults = await Promise.all([
   build({
     ...sharedOptions,
-    entryPoints: ["src/extension.ts"],
-    plugins: [lazyHtmlParser],
+    entryPoints: {
+      "extension": "src/extension.ts",
+      "export-host": "src/integration/export-host.ts",
+      "html-worker": "src/export/html-worker.ts",
+      "export-worker": "src/typst/pdf-worker.ts",
+      "formatting-service": "src/extension/formatting-service.ts",
+      "diagram-runtime": "src/extension/lazy-diagram-runtime.ts",
+      "typst-converter": "src/document/typst-converter.ts",
+      "stat-worker": "src/document/stat-worker.ts",
+      "writing-worker": "src/document/writing-worker.ts",
+      "resource-commands": "src/extension/resource-commands.ts",
+      "markdownlint-service": "src/extension/markdownlint-service.ts"
+    },
+    plugins: [sharedParsers],
     external: ["vscode"],
     format: "cjs",
     metafile: true,
-    outfile: path.join(outputDirectory, "extension.cjs"),
+    outdir: outputDirectory,
+    outExtension: { ".js": ".cjs" },
     platform: "node"
   }),
   build({
@@ -110,47 +124,12 @@ const buildResults = await Promise.all([
   }),
   build({
     ...sharedOptions,
-    entryPoints: ["src/integration/export-host.ts"],
-    external: ["vscode"],
+    stdin: {
+      contents: 'import MarkdownIt from "markdown-it"; module.exports = MarkdownIt;',
+      resolveDir: projectDirectory
+    },
     format: "cjs",
-    outfile: path.join(outputDirectory, "export-host.cjs"),
-    platform: "node"
-  }),
-  build({
-    ...sharedOptions,
-    entryPoints: ["src/export/html-worker.ts"],
-    format: "cjs",
-    outfile: path.join(outputDirectory, "html-worker.cjs"),
-    platform: "node"
-  }),
-  build({
-    ...sharedOptions,
-    entryPoints: ["src/typst/pdf-worker.ts"],
-    format: "cjs",
-    outfile: path.join(outputDirectory, "export-worker.cjs"),
-    platform: "node"
-  }),
-  build({
-    ...sharedOptions,
-    entryPoints: ["src/extension/formatting-service.ts"],
-    external: ["vscode"],
-    format: "cjs",
-    outfile: path.join(outputDirectory, "formatting-service.cjs"),
-    platform: "node"
-  }),
-  build({
-    ...sharedOptions,
-    entryPoints: ["src/extension/lazy-diagram-runtime.ts"],
-    external: ["vscode"],
-    format: "cjs",
-    outfile: path.join(outputDirectory, "diagram-runtime.cjs"),
-    platform: "node"
-  }),
-  build({
-    ...sharedOptions,
-    entryPoints: ["src/document/typst-converter.ts"],
-    format: "cjs",
-    outfile: path.join(outputDirectory, "typst-converter.cjs"),
+    outfile: path.join(outputDirectory, "markdown-it.cjs"),
     platform: "node"
   }),
   build({
@@ -161,38 +140,6 @@ const buildResults = await Promise.all([
     },
     format: "cjs",
     outfile: path.join(outputDirectory, "html-parser.cjs"),
-    platform: "node"
-  }),
-  build({
-    ...sharedOptions,
-    entryPoints: ["src/document/stat-worker.ts"],
-    format: "cjs",
-    outfile: path.join(outputDirectory, "stat-worker.cjs"),
-    platform: "node"
-  }),
-  build({
-    ...sharedOptions,
-    entryPoints: ["src/document/writing-worker.ts"],
-    plugins: [lazyHtmlParser],
-    format: "cjs",
-    outfile: path.join(outputDirectory, "writing-worker.cjs"),
-    platform: "node"
-  }),
-  build({
-    ...sharedOptions,
-    entryPoints: ["src/extension/resource-commands.ts"],
-    plugins: [lazyHtmlParser],
-    external: ["vscode"],
-    format: "cjs",
-    outfile: path.join(outputDirectory, "resource-commands.cjs"),
-    platform: "node"
-  }),
-  build({
-    ...sharedOptions,
-    entryPoints: ["src/extension/markdownlint-service.ts"],
-    external: ["vscode"],
-    format: "cjs",
-    outfile: path.join(outputDirectory, "markdownlint-service.cjs"),
     platform: "node"
   }),
   build({
@@ -703,11 +650,8 @@ const buildResults = await Promise.all([
   }),
 ]);
 
-const extensionOutputs = Object.values(
-  buildResults[0].metafile?.outputs ?? {}
-);
 const extensionInputs = Object.keys(
-  extensionOutputs[0]?.inputs ?? {}
+  buildResults[0].metafile.outputs["out/extension.cjs"].inputs
 );
 const eagerlyBundledModules = extensionInputs.filter(input =>
   /(?:^|\/)node_modules\/\.pnpm\/(?:parse5|pele|wavedrom|katex|tex2typst|markdownlint|re2js)@/.test(
