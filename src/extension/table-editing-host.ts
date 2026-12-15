@@ -68,11 +68,13 @@ export class TableEditingHost implements vscode.Disposable {
       vscode.window.onDidChangeActiveTextEditor(() => {
         void this.refresh();
       }),
-      vscode.window.onDidChangeTextEditorSelection(() => {
-        this.#scheduleRefresh();
+      vscode.window.onDidChangeTextEditorSelection(({ textEditor }) => {
+        if (textEditor === vscode.window.activeTextEditor && textEditor.document.languageId === "markdown") {
+          this.#scheduleRefresh();
+        }
       }),
       vscode.workspace.onDidChangeTextDocument(event => {
-        if (event.contentChanges.length === 0) {
+        if (event.document.languageId !== "markdown" || event.contentChanges.length === 0) {
           return;
         }
         const key = event.document.uri.toString();
@@ -121,6 +123,8 @@ export class TableEditingHost implements vscode.Disposable {
   }
 
   async refresh(): Promise<void> {
+    clearTimeout(this.#refreshTimer);
+    this.#refreshTimer = undefined;
     const generation = ++this.#refreshGeneration;
     for (const [key, enabled] of this.contextFlags()) {
       if (

@@ -142,6 +142,9 @@ test("coalesces selection-driven table context refreshes", async () => {
   assert.equal(calls, callsBeforeSelectionEvents);
   await new Promise(resolve => setTimeout(resolve, 70));
   assert.equal(calls, callsBeforeSelectionEvents + 1);
+  windowEvents.selection.fire({ textEditor: {} });
+  await new Promise(resolve => setTimeout(resolve, 70));
+  assert.equal(calls, callsBeforeSelectionEvents + 1);
   assert.equal(contextValues.get(TABLE_EDITING_CONTEXT_KEY), false);
   host.dispose();
 });

@@ -37,11 +37,14 @@ export class ListEditingHost implements vscode.Disposable {
       vscode.window.onDidChangeActiveTextEditor(() => {
         void this.updateContext();
       }),
-      vscode.window.onDidChangeTextEditorSelection(() => {
-        void this.updateContext();
+      vscode.window.onDidChangeTextEditorSelection(({ textEditor }) => {
+        if (textEditor === vscode.window.activeTextEditor && textEditor.document.languageId === "markdown") {
+          void this.updateContext();
+        }
       }),
       vscode.workspace.onDidChangeTextDocument(event => {
-        if (event.document === vscode.window.activeTextEditor?.document) {
+        if (event.contentChanges.length && event.document.languageId === "markdown" &&
+            event.document === vscode.window.activeTextEditor?.document) {
           void this.updateContext(event);
         }
       }),
@@ -262,12 +265,7 @@ export class ListEditingContextResolver {
     const lineText = editor.document.lineAt(lineNumber).text;
     const marker = parseListMarker(lineText);
     if (!marker) {
-      this.#lastContext = snapshotFor(
-        editor,
-        lineNumber,
-        lineText,
-        false
-      );
+      this.reset();
       return { enabled: false, scheduleRefresh: false };
     }
 
@@ -289,6 +287,7 @@ export class ListEditingContextResolver {
         editor,
         lineNumber,
         lineText,
+        marker.markerEnd,
         true
       );
       return { enabled: true, scheduleRefresh: true };
@@ -302,6 +301,7 @@ export class ListEditingContextResolver {
       editor,
       lineNumber,
       lineText,
+      marker.markerEnd,
       !inCode
     );
     return { enabled: !inCode, scheduleRefresh: false };
@@ -429,15 +429,15 @@ function snapshotFor(
   editor: vscode.TextEditor,
   line: number,
   lineText: string,
+  markerEnd: number,
   enabled: boolean
 ): ListContextSnapshot {
-  const marker = parseListMarker(lineText);
   return {
     uri: editor.document.uri.toString(),
     version: editor.document.version,
     line,
     lineText,
-    markerPrefix: marker ? lineText.slice(0, marker.markerEnd) : "",
+    markerPrefix: lineText.slice(0, markerEnd),
     enabled
   };
 }

@@ -11,6 +11,7 @@ import {
   fireConfigurationChange,
   fireOpen,
   openListenerCount,
+  setDiagnosticsMode,
   setDocuments
 } from "./lazy-runtime-vscode-mock.test";
 
@@ -84,6 +85,24 @@ test("schedules lint for Markdown that is already open when the host loads", asy
   } finally {
     host.dispose();
     globalThis.setTimeout = originalSetTimeout;
+  }
+});
+
+test("disabling automatic lint cancels an already scheduled document check", t => {
+  const doc = { languageId: "markdown", uri: { toString: () => "file:///pending.md" } };
+  setDocuments([doc]);
+  const scheduled = t.mock.method(globalThis, "setTimeout");
+  const cleared = t.mock.method(globalThis, "clearTimeout");
+  const service = new MarkdownlintService();
+  try {
+    const timer = scheduled.mock.calls.at(-1)?.result;
+    assert.ok(timer);
+    setDiagnosticsMode("never");
+    assert.ok(cleared.mock.calls.some(call => call.arguments[0] === timer));
+  } finally {
+    service.dispose();
+    setDocuments([]);
+    setDiagnosticsMode("auto");
   }
 });
 

@@ -25,7 +25,7 @@ export class MarkdownlintService implements vscode.Disposable {
   readonly #output = vscode.window.createOutputChannel("one-markdown");
   readonly #snapshots = new Map<string, PublishedLintSnapshot>();
   readonly #timers = new Map<string, ReturnType<typeof setTimeout>>();
-  readonly #checks = new Map<string, vscode.CancellationTokenSource>();
+  #disposed = false;
   readonly #disposables: vscode.Disposable[] = [];
 
   constructor() {
@@ -39,7 +39,7 @@ export class MarkdownlintService implements vscode.Disposable {
         this.schedule(document);
       }),
       vscode.workspace.onDidChangeTextDocument(event => {
-        this.schedule(event.document);
+        if (event.contentChanges.length) this.schedule(event.document);
       }),
       vscode.workspace.onDidSaveTextDocument(document => {
         this.schedule(document);
@@ -75,10 +75,15 @@ export class MarkdownlintService implements vscode.Disposable {
     document: vscode.TextDocument,
     explicit = false
   ): Promise<PublishedLintSnapshot> {
-    this.cancelCheck(document.uri);
+    this.cancelPending(document.uri.toString());
+    return this.runLint(document, explicit, () => !this.#disposed);
+  }
+
+  private async runLint(document: vscode.TextDocument, explicit: boolean, current: () => boolean): Promise<PublishedLintSnapshot> {
     const version = document.version;
-    const disposition = await this.analyze(document);
-    if (document.isClosed || document.version !== version) {
+    const valid = () => current() && !document.isClosed && document.version === version;
+    const disposition = await this.analyze(document, valid);
+    if (!disposition || !valid()) {
       return {
         documentVersion: document.version,
         analysis: {
@@ -139,21 +144,22 @@ export class MarkdownlintService implements vscode.Disposable {
     for (const timer of this.#timers.values()) {
       clearTimeout(timer);
     }
-    for (const check of this.#checks.values()) {
-      check.dispose();
-    }
+    this.#disposed = true;
+    this.#timers.clear();
+    this.#snapshots.clear();
     for (const disposable of this.#disposables) {
       disposable.dispose();
     }
   }
 
   private async analyze(
-    document: vscode.TextDocument
-  ): Promise<{
+    document: vscode.TextDocument, valid: () => boolean
+  ): Promise<undefined | {
     analysis: MarkdownlintAnalysis;
     configWarning?: string;
   }> {
     const loaded = await loadMarkdownlintConfig(document.uri);
+    if (!valid()) return;
     if (loaded.warning) {
       return {
         analysis: {
@@ -177,37 +183,27 @@ export class MarkdownlintService implements vscode.Disposable {
       return;
     }
     if (!this.shouldPublishDiagnostics(document.uri)) {
-      this.#diagnostics.delete(document.uri);
-      this.#snapshots.delete(document.uri.toString());
+      this.clear(document.uri);
       return;
     }
     const key = document.uri.toString();
-    const previous = this.#timers.get(key);
-    if (previous) {
-      clearTimeout(previous);
-    }
+    this.cancelPending(key);
+    // The timer identifies this run until analysis settles. A newer edit,
+    // explicit check or close invalidates it without another per-file map.
     const timer = setTimeout(() => {
-      this.#timers.delete(key);
-      this.cancelCheck(document.uri);
-      const cancellation = new vscode.CancellationTokenSource();
-      this.#checks.set(key, cancellation);
-      void this.lintDocument(document).catch(error => {
-        this.reportError(document, error);
+      const current = () => this.#timers.get(key) === timer;
+      void this.runLint(document, false, current).catch(error => {
+        if (current()) this.reportError(document, error);
       }).finally(() => {
-        if (this.#checks.get(key) === cancellation) {
-          this.#checks.delete(key);
-        }
-        cancellation.dispose();
+        if (current()) this.#timers.delete(key);
       });
     }, delay);
     this.#timers.set(key, timer);
   }
 
-  private cancelCheck(uri: vscode.Uri): void {
-    const key = uri.toString();
-    this.#checks.get(key)?.cancel();
-    this.#checks.get(key)?.dispose();
-    this.#checks.delete(key);
+  private cancelPending(key: string): void {
+    clearTimeout(this.#timers.get(key));
+    this.#timers.delete(key);
   }
 
   private publish(
@@ -304,12 +300,7 @@ export class MarkdownlintService implements vscode.Disposable {
 
   private clear(uri: vscode.Uri): void {
     const key = uri.toString();
-    const timer = this.#timers.get(key);
-    if (timer) {
-      clearTimeout(timer);
-      this.#timers.delete(key);
-    }
-    this.cancelCheck(uri);
+    this.cancelPending(key);
     this.#snapshots.delete(key);
     this.#diagnostics.delete(uri);
   }

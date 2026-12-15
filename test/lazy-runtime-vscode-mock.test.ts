@@ -38,6 +38,12 @@ const configuration = new EventEmitter<MockConfigurationChange>();
 
 export const openListenerCount = () => openDocument.size;
 
+let mode = "auto";
+export function setDiagnosticsMode(value: "auto" | "never") {
+  mode = value;
+  fireConfigurationChange(section => section === "mde.markdownlint");
+}
+
 export const workspace = {
   textDocuments: [] as MockDocument[],
   onDidOpenTextDocument: openDocument.event,
@@ -48,7 +54,7 @@ export const workspace = {
   getConfiguration() {
     return {
       get<T>(key: string, fallback: T): T {
-        return key === "diagnosticsMode" ? "auto" as T : fallback;
+        return key === "diagnosticsMode" ? mode as T : fallback;
       }
     };
   }
