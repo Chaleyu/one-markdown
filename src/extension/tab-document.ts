@@ -1,8 +1,20 @@
 import * as vscode from "vscode";
 
-import { markdownFile } from "../document/markdown-files";
+import { markdownFile } from "../document/local-files";
 
 const maxDescriptionPathComponents = 3;
+
+// Visual and diff tabs expose documents, but their selections are not source cursors.
+export function sourceEditorFor(editor: vscode.TextEditor | undefined, uri?: string): vscode.TextEditor | undefined {
+  const input = vscode.window.tabGroups.activeTabGroup?.activeTab?.input;
+  if (!editor || !(input instanceof vscode.TabInputText)) return;
+  const key = editor.document.uri.toString();
+  return (uri === undefined || key === uri) && input.uri.toString() === key ? editor : undefined;
+}
+
+export function isActiveSourceMarkdownEditor(editor: vscode.TextEditor): boolean {
+  return editor.document.languageId === "markdown" && sourceEditorFor(editor) === editor;
+}
 
 export function getActiveDocumentUri(): vscode.Uri | undefined {
   const activeInput = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
@@ -42,32 +54,20 @@ export async function resolveMarkdownCommandUri(
 }
 
 function collectMarkdownCandidates(): vscode.Uri[] {
-  const documentsByUri = new Map(
-    vscode.workspace.textDocuments.map(document => [
-      document.uri.toString(),
-      document
-    ])
-  );
+  const documents = new Map<string, vscode.Uri>();
+  for (const doc of vscode.workspace.textDocuments) {
+    if (doc.languageId === "markdown") documents.set(doc.uri.toString(), doc.uri);
+  }
   const candidates = new Map<string, vscode.Uri>();
-
-  for (const tab of vscode.window.tabGroups.all.flatMap(group => group.tabs)) {
-    const uri = uriFromTabInput(tab.input);
-    if (!uri) {
-      continue;
-    }
-    const isMarkdown = markdownFile.test(uri.path) ||
-      documentsByUri.get(uri.toString())?.languageId === "markdown";
-    if (isMarkdown) {
-      candidates.set(uri.toString(), uri);
+  for (const group of vscode.window.tabGroups.all) {
+    for (const tab of group.tabs) {
+      const uri = uriFromTabInput(tab.input);
+      if (!uri) continue;
+      const key = uri.toString();
+      if (markdownFile.test(uri.path) || documents.has(key)) candidates.set(key, uri);
     }
   }
-
-  for (const document of vscode.workspace.textDocuments) {
-    if (document.languageId === "markdown") {
-      candidates.set(document.uri.toString(), document.uri);
-    }
-  }
-
+  for (const [key, uri] of documents) candidates.set(key, uri);
   return [...candidates.values()];
 }
 

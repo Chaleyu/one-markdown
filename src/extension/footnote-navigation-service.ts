@@ -11,9 +11,7 @@ import {
   type FootnoteProblem,
   type FootnoteRenamePlanResult
 } from "../document/footnote-navigation";
-import {
-  isActiveSourceMarkdownEditor
-} from "./markdown-editing-service";
+import { isActiveSourceMarkdownEditor } from "./tab-document";
 
 export const FOOTNOTE_NAVIGATION_COMMANDS = [
   {

@@ -1,3 +1,4 @@
+import { isActiveSourceMarkdownEditor } from "./tab-document";
 import * as vscode from "vscode";
 
 import {
@@ -91,10 +92,7 @@ export async function editSourceTable(
 
 export function activeSourceEditor(): vscode.TextEditor | undefined {
   const editor = vscode.window.activeTextEditor;
-  const input = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
-  if (!editor || editor.document.isClosed || editor.document.languageId !== "markdown" ||
-      !(input instanceof vscode.TabInputText) || input.uri.toString() !== editor.document.uri.toString()) return undefined;
-  return editor;
+  return editor && !editor.document.isClosed && isActiveSourceMarkdownEditor(editor) ? editor : undefined;
 }
 
 function notify(

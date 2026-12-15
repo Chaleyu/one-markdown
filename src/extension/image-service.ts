@@ -1,3 +1,4 @@
+import { sourceEditorFor } from "./tab-document";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import * as vscode from "vscode";
@@ -100,21 +101,8 @@ implements ImageInsertionRuntime {
     if (target.selectionGuard === "explicit-range") {
       return true;
     }
-    const activeTabInput =
-      vscode.window.tabGroups.activeTabGroup?.activeTab?.input;
-    if (
-      !(activeTabInput instanceof vscode.TabInputText) ||
-      activeTabInput.uri.toString() !== target.uri
-    ) {
-      return false;
-    }
-    const activeEditor = vscode.window.activeTextEditor;
-    if (
-      !activeEditor ||
-      activeEditor.document.uri.toString() !== target.uri
-    ) {
-      return false;
-    }
+    const activeEditor = sourceEditorFor(vscode.window.activeTextEditor, target.uri);
+    if (!activeEditor) return false;
     return (
       activeEditor.document.offsetAt(activeEditor.selection.anchor) ===
         target.selectionAnchor &&
@@ -186,15 +174,8 @@ export function createImageInsertionTarget(
     range = selectedRange;
     selectionGuard = "explicit-range";
   } else {
-    const activeTabInput =
-      vscode.window.tabGroups.activeTabGroup?.activeTab?.input;
-    const activeEditor = vscode.window.activeTextEditor;
-    if (
-      !(activeTabInput instanceof vscode.TabInputText) ||
-      activeTabInput.uri.toString() !== document.uri.toString() ||
-      !activeEditor ||
-      activeEditor.document.uri.toString() !== document.uri.toString()
-    ) {
+    const activeEditor = sourceEditorFor(vscode.window.activeTextEditor, document.uri.toString());
+    if (!activeEditor) {
       throw new ImageInsertionError(
         "CURSOR_UNAVAILABLE",
         "Explicit image insertion requires an active source Markdown editor. Use the native Markdown image command when the visual editor is active."

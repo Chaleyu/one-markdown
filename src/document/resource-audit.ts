@@ -1,4 +1,4 @@
-import { boundedFile } from "./local-files";
+import { boundedFile, markdownFile, maxDocumentBytes } from "./local-files";
 export { boundedFile } from "./local-files";
 import { createHash } from "node:crypto";
 import { lstat, realpath, stat } from "node:fs/promises";
@@ -8,7 +8,6 @@ import { documentAnchors } from "./anchors";
 import { inside, localLinks, localTarget, type LocalLink } from "./local-links";
 import type { TocHeading } from "./toc";
 
-import { markdownFile, maxDocumentBytes } from "./markdown-files";
 export { markdownFile, maxDocumentBytes };
 export const maxMediaBytes = 16 * 1024 * 1024;
 

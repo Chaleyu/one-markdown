@@ -1,3 +1,4 @@
+import { isActiveSourceMarkdownEditor } from "./tab-document";
 import * as vscode from "vscode";
 
 import {
@@ -273,16 +274,6 @@ export function createMarkdownEditingService(): MarkdownEditingService {
   return new DefaultMarkdownEditingService();
 }
 
-export function isActiveSourceMarkdownEditor(
-  editor: vscode.TextEditor
-): boolean {
-  if (editor.document.languageId !== "markdown") {
-    return false;
-  }
-  const input = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
-  return input instanceof vscode.TabInputText &&
-    input.uri.toString() === editor.document.uri.toString();
-}
 
 function unavailable(): MarkdownEditingRunResult {
   return {

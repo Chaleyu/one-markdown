@@ -1,6 +1,12 @@
 import { lstat, readFile, realpath, stat } from "node:fs/promises";
 import path from "node:path";
 
+// Keep workspace discovery, file watching and tab filtering in sync.
+const extensions = ["md", "markdown", "markdn", "mdtext", "mdtxt", "mdwn", "mkd", "mkdn", "mdown", "workbook"];
+export const markdownFile = new RegExp("\\.(?:" + extensions.join("|") + ")$", "i");
+export const markdownGlob = "**/*.{" + extensions.join(",") + ",MD,MARKDOWN}";
+export const maxDocumentBytes = 2 * 1024 * 1024;
+
 export function inside(root: string, file: string): boolean {
   const relative = path.relative(root, file);
   return !path.isAbsolute(relative) && relative !== ".." && !relative.startsWith(".." + path.sep);

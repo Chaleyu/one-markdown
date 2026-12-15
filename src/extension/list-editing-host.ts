@@ -1,3 +1,4 @@
+import { isActiveSourceMarkdownEditor } from "./tab-document";
 import * as vscode from "vscode";
 
 import {
@@ -392,18 +393,6 @@ function safeActiveLine(editor: vscode.TextEditor): number {
   return Math.max(0, Math.min(line, Math.max(0, document.lineCount - 1)));
 }
 
-export function isActiveSourceMarkdownEditor(
-  editor: vscode.TextEditor
-): boolean {
-  if (
-    editor.document.languageId !== "markdown"
-  ) {
-    return false;
-  }
-  const input = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
-  return input instanceof vscode.TabInputText &&
-    input.uri.toString() === editor.document.uri.toString();
-}
 
 export function isListAtPrimarySelection(
   editor: vscode.TextEditor

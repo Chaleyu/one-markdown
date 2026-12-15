@@ -7,7 +7,7 @@ import {
   type TypstMathConverter
 } from "../integration/typst-formula-edit";
 import type { ReplacementEdit } from "../document/text-lines";
-import { resolveMarkdownCommandUri } from "./tab-document";
+import { resolveMarkdownCommandUri, sourceEditorFor } from "./tab-document";
 import { applyDocumentEdits } from "./workspace-edit";
 
 type CapturedSelection = TypstFormulaSelection;
@@ -24,7 +24,7 @@ export async function convertSelectedTypstFormula(
   if (!document) {
     return;
   }
-  const editor = sourceEditorFor(document);
+  const editor = sourceEditorFor(vscode.window.activeTextEditor, document.uri.toString());
   if (!editor) {
     showSourceEditorRequirement("Converting selected Typst formulas");
     return;
@@ -60,7 +60,7 @@ export async function pasteTypstAsLatex(
   if (!document) {
     return;
   }
-  const editor = sourceEditorFor(document);
+  const editor = sourceEditorFor(vscode.window.activeTextEditor, document.uri.toString());
   if (!editor) {
     showSourceEditorRequirement("Pasting a Typst formula");
     return;
@@ -86,7 +86,7 @@ export async function pasteTypstAsLatex(
 
   if (
     document.version !== documentVersion ||
-    sourceEditorFor(document) !== editorSnapshot ||
+    sourceEditorFor(vscode.window.activeTextEditor, document.uri.toString()) !== editorSnapshot ||
     !editorSelectionsStillMatch(document, editor, captured.selections)
   ) {
     void vscode.window.showWarningMessage(
@@ -213,22 +213,6 @@ function editorSelectionsStillMatch(
       document.offsetAt(selection.start) === item.start &&
       document.offsetAt(selection.end) === item.end;
   });
-}
-
-function sourceEditorFor(
-  document: vscode.TextDocument
-): vscode.TextEditor | undefined {
-  const activeInput = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
-  const editor = vscode.window.activeTextEditor;
-  if (
-    !(activeInput instanceof vscode.TabInputText) ||
-    activeInput.uri.toString() !== document.uri.toString() ||
-    !editor ||
-    editor.document.uri.toString() !== document.uri.toString()
-  ) {
-    return undefined;
-  }
-  return editor;
 }
 
 function showSourceEditorRequirement(action: string): void {
