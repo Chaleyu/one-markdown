@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFile } from "node:fs/promises";
+import { filterTableActions, groupActions } from "../src/integration/action-groups";
 import type { ExtensionContext } from "vscode";
 import { registerFamily } from "../src/extension/command-family";
 
@@ -305,4 +307,34 @@ test("combined commands route aliases and explicit modes without a picker and re
   };
   await execute("mde.heading.link");
   assert.deepEqual(calls, ["alpha", "beta", "copy"]);
+});
+
+test("picker follows the current table position before the debounced menu refresh", async t => {
+  const { commands, menus } = JSON.parse(await readFile("package.json", "utf8")).contributes;
+  const editor = resetListMock([
+    "text", "", "| A | B | C |", "| --- | --- | --- |", "| one | two | three |",
+    "", "| A | B |", "| --- | --- |", "| left | right |"
+  ].join("\n"));
+  const host = new TableEditingHost();
+  t.after(() => host.dispose());
+  function actions(line: number) {
+    const cursor = new Position(line, 2);
+    editor.selection = new Selection(cursor, cursor);
+    const available = filterTableActions(commands, menus["mde.table.edit"], host.contextFlags());
+    const groups = groupActions(available, ["mde.table.deleteRow"], ["mde.table.deleteColumn"], true, true);
+    return new Set([...groups.values()].flat().map(item => item.command));
+  }
+  const body = actions(4);
+  assert.ok(body.has("mde.table.deleteRow"));
+  assert.ok(body.has("mde.table.deleteColumn"));
+  const narrow = actions(8);
+  assert.ok(narrow.has("mde.table.deleteRow"));
+  assert.ok(!narrow.has("mde.table.deleteColumn"));
+  const header = actions(2);
+  assert.ok(!header.has("mde.table.deleteRow"));
+  assert.ok(header.has("mde.table.align"));
+  const prose = actions(0);
+  for (const item of menus["mde.table.edit"]) assert.ok(!prose.has(item.command), item.command);
+  assert.ok(prose.has("mde.table.transfer"));
+  assert.ok(prose.has("mde.formatDocument"));
 });

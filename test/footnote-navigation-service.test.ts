@@ -14,7 +14,6 @@ import {
   getMessage,
   getRegisteredProvider,
   Location,
-  MockTextEditor,
   Position,
   resetFootnoteMock,
   Selection,

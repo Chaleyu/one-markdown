@@ -169,7 +169,6 @@ rasterTest("actual Typst layout width adapts six roots in a multi-digit ordered 
     "ordered-six",
     source,
     10,
-    SIX_ROOT_FORMULA,
     page
   );
   assert.equal(raster.detectedLongHorizontalRuns, 6);
@@ -256,7 +255,6 @@ rasterTest("actual Typst width adapts math between ordered actual width and JS e
     "ordered-boundary",
     source,
     10,
-    BOUNDARY_FORMULA,
     page,
     24
   );
@@ -383,8 +381,7 @@ rasterTest("renders fitted six-root math and same-line short math into real PDFs
       outputDirectory,
       "deep-six",
       sixSource,
-      10,
-      SIX_ROOT_FORMULA
+      10
     );
     assert.equal(sixRaster.detectedLongHorizontalRuns, 6);
     assert.equal(sixRaster.beyondBody, false);
@@ -591,7 +588,6 @@ async function inspectPgm(
   name: string,
   source = nestedMarkdown(10, SIX_ROOT_FORMULA),
   depth = 10,
-  formula = SIX_ROOT_FORMULA,
   pageNumber = 1,
   minimumRunPixels = 24
 ): Promise<{
@@ -842,10 +838,6 @@ function hash(value: string | Uint8Array): string {
 
 function formatNumber(value: number): string {
   return value.toFixed(2).replace(/\.?0+$/, "");
-}
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 function run(command: string, args: readonly string[]): Promise<void> {

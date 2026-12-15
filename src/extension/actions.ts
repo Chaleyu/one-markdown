@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import { groupActions, type ActionGroup } from "../integration/action-groups";
+import { groupActions, filterTableActions, type ActionGroup } from "../integration/action-groups";
 import { activeSourceEditor } from "./table-editing-service";
 
 const recentKey = "oneMarkdown.recentActions";
@@ -10,14 +10,19 @@ const settings = [
   "mde.export", "oneMarkdown.pinnedActions", "markdown.math.macros"
 ];
 
-export async function showActions(context: vscode.ExtensionContext, aliases: ReadonlyMap<string, string>) {
+export async function showActions(
+  context: vscode.ExtensionContext,
+  aliases: ReadonlyMap<string, string>,
+  tableFlags: ReadonlyMap<string, boolean>
+) {
   const editor = activeSourceEditor();
   if (!editor) return;
   const config = vscode.workspace.getConfiguration("oneMarkdown", editor.document.uri);
   const pinned = config.get<string[]>("pinnedActions", []);
   const canonical = (id: string) => aliases.get(id) ?? id;
   const recent = () => context.workspaceState.get<string[]>(recentKey, []).map(canonical);
-  const groups = groupActions(context.extension.packageJSON.contributes.commands,
+  const { commands, menus } = context.extension.packageJSON.contributes;
+  const groups = groupActions(filterTableActions(commands, menus["mde.table.edit"], tableFlags),
     Array.isArray(pinned) ? pinned.map(canonical) : [], recent(), vscode.workspace.isTrusted, editor.document.uri.scheme === "file");
   const labels: Record<ActionGroup, string> = {
     pinned: vscode.l10n.t("Pinned"),

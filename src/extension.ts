@@ -132,13 +132,15 @@ export function activate(context: vscode.ExtensionContext): MdeExtensionApi {
     () => getMarkdownlintService(context)
   );
 
+  const tables = new TableEditingHost();
   context.subscriptions.push(
     markdownlintHost,
+    tables,
     registerExplorer(context),
     chineseHints(),
     registerWaveInput(context),
     vscode.commands.registerCommand("mde.wavedrom.editForm", () => editWaveForm(context)),
-    registerWritingTools(context, () => exportSource(context), () => checkFonts(exportPaperOverrides())),
+    registerWritingTools(context, () => exportSource(context), () => checkFonts(exportPaperOverrides()), tables),
     vscode.commands.registerCommand("mde.exportPreview", async () => {
       const document = await resolveMarkdownDocument(undefined);
       if(!document)return;
@@ -205,7 +207,6 @@ export function activate(context: vscode.ExtensionContext): MdeExtensionApi {
     new ListEditingHost(),
     new MarkdownEditingHost(),
     new FootnoteNavigationHost(),
-    new TableEditingHost(),
     new TocCodeLensProvider(),
     new TypstInputHost(() => getTypstConverter(context)),
     new vscode.Disposable(() => {

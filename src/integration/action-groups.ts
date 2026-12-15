@@ -3,6 +3,17 @@ export interface Action {
   title: string | { value: string };
 }
 
+// The table submenu and picker share the same context keys. Filter before
+// ranking so pinned and recent entries cannot bypass deletion constraints.
+export function filterTableActions(
+  commands: readonly Action[],
+  menu: readonly { command: string; when: string }[],
+  flags: ReadonlyMap<string, boolean>
+) {
+  const hidden = new Set(menu.filter(item => !flags.get(item.when)).map(item => item.command));
+  return commands.filter(item => !hidden.has(item.command));
+}
+
 // Match specific workflows before their broader command families.
 const groups = [
   ["technical", /^mde\.writing\.(numbering|report|crossReference|chapters)$/],

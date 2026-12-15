@@ -268,10 +268,6 @@ interface Message {
   readonly text: string;
 }
 
-interface ProviderRegistration {
-  readonly provider: unknown;
-}
-
 const state = {
   message: undefined as Message | undefined,
   inputBox: (options?: {

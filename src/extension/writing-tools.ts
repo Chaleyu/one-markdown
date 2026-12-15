@@ -32,10 +32,14 @@ async function newFromTemplate() {
 }
 
 import { registerFamily } from "./command-family";
+import type { TableEditingHost } from "./table-editing-host";
 import { showActions } from "./actions";
 
 export function registerWritingTools(
-  context: vscode.ExtensionContext, exportSource: () => Promise<void>, checkFonts: () => Promise<void>
+  context: vscode.ExtensionContext,
+  exportSource: () => Promise<void>,
+  checkFonts: () => Promise<void>,
+  tables: TableEditingHost
 ) {
   const aliases = new Map<string, string>();
   const family = registerFamily.bind(undefined, context, aliases);
@@ -117,7 +121,7 @@ export function registerWritingTools(
     vscode.commands.registerCommand("mde.writing.report", () => technical("report")),
     vscode.commands.registerCommand("mde.writing.fixProse", fixProse),
     vscode.commands.registerCommand("mde.table.grid", () => openGrid(context)),
-    vscode.commands.registerCommand("mde.actions", () => showActions(context, aliases)),
+    vscode.commands.registerCommand("mde.actions", () => showActions(context, aliases, tables.contextFlags())),
     vscode.commands.registerCommand("mde.writing.crossReference", () => technical("reference")),
     vscode.commands.registerCommand("mde.writing.chapters", () => technical("chapters")),
     vscode.commands.registerCommand("mde.writing.terms", () => technical("terms")),

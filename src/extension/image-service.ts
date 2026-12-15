@@ -76,7 +76,6 @@ implements ImageInsertionRuntime {
     filePath: string,
     contents: Uint8Array
   ): Promise<boolean> {
-    const target = vscode.Uri.file(filePath);
     await vscode.workspace.fs.createDirectory(
       vscode.Uri.file(path.dirname(filePath))
     );

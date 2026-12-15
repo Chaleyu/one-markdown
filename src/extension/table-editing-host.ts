@@ -1,6 +1,7 @@
 import * as vscode from "vscode";
 
 import {
+  activeSourceEditor,
   editSourceTable,
   type SourceTableEditResult
 } from "./table-editing-service";
@@ -107,17 +108,21 @@ export class TableEditingHost implements vscode.Disposable {
     void this.refresh();
   }
 
-  async refresh(): Promise<void> {
-    const generation = ++this.#refreshGeneration;
+  // Read the current selection even if a menu refresh is still debounced.
+  contextFlags(): ReadonlyMap<string, boolean> {
     const context = activeSourceLineMayContainTable()
       ? this.#contextProvider()
       : undefined;
-    const values = new Map<string, boolean>([
+    return new Map<string, boolean>([
       [TABLE_EDITING_CONTEXT_KEY, Boolean(context)],
       [TABLE_CAN_DELETE_ROW_KEY, context?.canDeleteRow === true],
       [TABLE_CAN_DELETE_COLUMN_KEY, context?.canDeleteColumn === true]
     ]);
-    for (const [key, enabled] of values) {
+  }
+
+  async refresh(): Promise<void> {
+    const generation = ++this.#refreshGeneration;
+    for (const [key, enabled] of this.contextFlags()) {
       if (
         generation !== this.#refreshGeneration ||
         this.#contextValues.get(key) === enabled
@@ -190,20 +195,4 @@ function activeSourceLineMayContainTable(): boolean {
   return editor.document.lineAt(
     editor.selection.active.line
   ).text.includes("|");
-}
-
-function activeSourceEditor(): vscode.TextEditor | undefined {
-  const editor = vscode.window.activeTextEditor;
-  if (
-    !editor ||
-    editor.document.isClosed ||
-    editor.document.languageId !== "markdown"
-  ) {
-    return undefined;
-  }
-  const input = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
-  return input instanceof vscode.TabInputText &&
-    input.uri.toString() === editor.document.uri.toString()
-    ? editor
-    : undefined;
 }

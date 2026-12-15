@@ -11,7 +11,6 @@ import {
 
 const ALL_IN_ONE_EXTENSION_ID = "yzhang.markdown-all-in-one";
 const LIST_CONTEXT_KEY = "oneMarkdown.listEditingContext";
-const LIST_EDITING_SETTING = "oneMarkdown.listEditing.enabled";
 
 export class ListEditingHost implements vscode.Disposable {
   readonly #disposables: vscode.Disposable[];

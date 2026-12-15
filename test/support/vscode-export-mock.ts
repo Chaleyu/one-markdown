@@ -104,7 +104,7 @@ export const workspace = {
   get textDocuments(): MockTextDocument[] {
     return documents;
   },
-  getWorkspaceFolder(uri: Uri) {
+  getWorkspaceFolder(_uri: Uri) {
     return {
       uri: Uri.file(workspaceRoot),
       name: path.basename(workspaceRoot),

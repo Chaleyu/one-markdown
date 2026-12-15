@@ -2,10 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type * as vscode from "vscode";
 
-import {
-  PdfExportService,
-  type PdfExportProgress
-} from "../src/extension/pdf-export-service";
+import { PdfExportService } from "../src/extension/pdf-export-service";
 
 interface Deferred<T> {
   readonly promise: Promise<T>;

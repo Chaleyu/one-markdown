@@ -8,7 +8,6 @@ import {
 import {
   commandApi,
   contextValues,
-  MockTextEditor,
   Position,
   resetListMock,
   setActiveTabInput,
@@ -110,7 +109,7 @@ test("does not enable list interception in code, visual editors or with All in O
   assert.equal(contextValues.get("oneMarkdown.listEditingContext"), false);
   visualHost.dispose();
 
-  const allInOne = resetListMock("- source", {
+  resetListMock("- source", {
     allInOneInstalled: true
   });
   const allInOneHost = new ListEditingHost();
