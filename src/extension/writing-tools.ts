@@ -553,7 +553,6 @@ async function vcdWindow(){
   }catch(e){void vscode.window.showWarningMessage(String(e));}
 }
 
-import {exportSvd,importSvd} from "../document/svd";
 async function showMap(){
   const document=activeSourceEditor()?.document;
   if(!document)return;
@@ -564,10 +563,12 @@ async function showMap(){
       const uri=(await vscode.window.showOpenDialog({filters:{SVD:["svd","xml"]},canSelectMany:false}))?.[0];
       if(!uri||uri.scheme!=="file")return;
       if((await vscode.workspace.fs.stat(uri)).size>2097152)throw Error("SVD limit 2 MiB");
+      const { importSvd } = require("../document/svd") as typeof import("../document/svd");
       const content=importSvd(new TextDecoder("utf-8",{fatal:true}).decode(await vscode.workspace.fs.readFile(uri)));
       return await vscode.window.showTextDocument(await vscode.workspace.openTextDocument({content,language:"markdown"}),vscode.ViewColumn.Beside);
     }
     if(format==="Export SVD"||format==="Export flat SVD"){
+      const { exportSvd } = require("../document/svd") as typeof import("../document/svd");
       const content=exportSvd(document.getText(),format==="Export flat SVD");
       return await vscode.window.showTextDocument(await vscode.workspace.openTextDocument({content,language:"xml"}),vscode.ViewColumn.Beside);
     }

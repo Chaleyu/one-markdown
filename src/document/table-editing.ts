@@ -1,4 +1,4 @@
-import MarkdownIt from "markdown-it";
+import { lazyParser } from "./shared-parsers";
 import type Token from "markdown-it/lib/token.mjs";
 
 import { blankFrontMatterLines } from "./frontmatter";
@@ -89,55 +89,56 @@ interface TableParserCandidates {
     Array<{ prefixLength: number; logical: string }>
   >;
 }
-const tableParser = new MarkdownIt({ html: true });
-tableParser.block.ruler.before(
-  "table",
-  "table-edit-source-map",
-  (state, start, end, silent) => {
-    if (silent || start + 1 >= end) {
-      return false;
-    }
-    const candidates = (state.env as Partial<TableParserCandidates>)
-      .tableEditCandidates;
-    if (!candidates) {
-      return false;
-    }
-    const header = state.src.slice(
-      state.bMarks[start]! + state.tShift[start]!,
-      state.eMarks[start]
-    );
-    if (
-      !header.includes("|") ||
-      state.sCount[start]! - state.blkIndent >= 4 ||
-      state.sCount[start + 1]! - state.blkIndent >= 4
-    ) {
-      return false;
-    }
-    const delimiter = state.src.slice(
-      state.bMarks[start + 1]! + state.tShift[start + 1]!,
-      state.eMarks[start + 1]
-    );
-    if (!/^[\s|:-]*-[\s|:-]*$/.test(delimiter)) {
-      return false;
-    }
-    const mapped: Array<{ prefixLength: number; logical: string }> = [];
-    for (
-      let row = start;
-      row < Math.min(end, start + MAX_TABLE_LINES);
-      row += 1
-    ) {
-      const offset = state.bMarks[row]! + state.tShift[row]!;
-      const lineStart = state.src.lastIndexOf("\n", offset - 1) + 1;
-      const logical = state.src.slice(offset, state.eMarks[row]);
-      if (!logical.trim()) {
-        break;
+const tableParser = lazyParser(parser => {
+  parser.block.ruler.before(
+    "table",
+    "table-edit-source-map",
+    (state, start, end, silent) => {
+      if (silent || start + 1 >= end) {
+        return false;
       }
-      mapped.push({ prefixLength: offset - lineStart, logical });
+      const candidates = (state.env as Partial<TableParserCandidates>)
+        .tableEditCandidates;
+      if (!candidates) {
+        return false;
+      }
+      const header = state.src.slice(
+        state.bMarks[start]! + state.tShift[start]!,
+        state.eMarks[start]
+      );
+      if (
+        !header.includes("|") ||
+        state.sCount[start]! - state.blkIndent >= 4 ||
+        state.sCount[start + 1]! - state.blkIndent >= 4
+      ) {
+        return false;
+      }
+      const delimiter = state.src.slice(
+        state.bMarks[start + 1]! + state.tShift[start + 1]!,
+        state.eMarks[start + 1]
+      );
+      if (!/^[\s|:-]*-[\s|:-]*$/.test(delimiter)) {
+        return false;
+      }
+      const mapped: Array<{ prefixLength: number; logical: string }> = [];
+      for (
+        let row = start;
+        row < Math.min(end, start + MAX_TABLE_LINES);
+        row += 1
+      ) {
+        const offset = state.bMarks[row]! + state.tShift[row]!;
+        const lineStart = state.src.lastIndexOf("\n", offset - 1) + 1;
+        const logical = state.src.slice(offset, state.eMarks[row]);
+        if (!logical.trim()) {
+          break;
+        }
+        mapped.push({ prefixLength: offset - lineStart, logical });
+      }
+      candidates.set(start, mapped);
+      return false;
     }
-    candidates.set(start, mapped);
-    return false;
-  }
-);
+  );
+});
 
 /** Returns a context only when both selection endpoints map to the same cell. */
 export function getTableEditingContext(
@@ -573,7 +574,7 @@ function parseTables(text: string): ParsedDocument | undefined {
   // Observe the mature table rule at its source-map boundary, while list and
   // quote rules still expose their adjusted bMarks/tShift. Never infer a table
   // from this observation: only actual table_open/tr_open tokens authorize it.
-  const tokens = tableParser.parse(
+  const tokens = tableParser().parse(
     blankFrontMatterLines(text),
     { tableEditCandidates: candidates }
   );

@@ -1,6 +1,7 @@
+import type Token from "markdown-it/lib/token.mjs";
 import { isEscaped, createMathInlineRule, installMathBlockRule } from "./markdown-math-block";
 import { blankFrontMatterLines, findFrontMatterRange } from "./frontmatter";
-import MarkdownIt from "markdown-it";
+import { lazyParser } from "./shared-parsers";
 
 import { splitTextLines, type TextLine as SourceLine, type ReplacementEdit } from "./text-lines";
 
@@ -61,9 +62,10 @@ interface MaskedRange {
   readonly end: number;
 }
 
-const markdownParser = new MarkdownIt({ html: true });
-installMathBlockRule(markdownParser);
-markdownParser.inline.ruler.before("escape", "mde_math_inline", createMathInlineRule());
+const markdownParser = lazyParser(parser => {
+  installMathBlockRule(parser);
+  parser.inline.ruler.before("escape", "mde_math_inline", createMathInlineRule());
+});
 
 export function inspectFootnotes(source: string): FootnoteIndex {
   if (typeof source !== "string") {
@@ -326,9 +328,9 @@ function collectMaskedRanges(
   const header = findFrontMatterRange(source);
   if (header) ranges.push({ start: 0, end: header.endOffset });
 
-  let tokens: ReturnType<MarkdownIt["parse"]>;
+  let tokens: Token[];
   try {
-    tokens = markdownParser.parse(header ? blankFrontMatterLines(source) : source, {});
+    tokens = markdownParser().parse(header ? blankFrontMatterLines(source) : source, {});
   } catch {
     tokens = [];
   }
@@ -359,7 +361,7 @@ function collectMaskedRanges(
     for (const line of lines) {
       if (!line.content.includes("$") || !line.content.includes("[^")) continue;
       let offset = 0;
-      for (const token of markdownParser.parseInline(line.content, {})[0]?.children ?? []) {
+      for (const token of markdownParser().parseInline(line.content, {})[0]?.children ?? []) {
         if (!token.type.startsWith("math_")) continue;
         const literal = token.markup + token.content + token.markup;
         let at = line.content.indexOf(literal, offset);

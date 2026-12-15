@@ -1,15 +1,11 @@
 import JSON5 from "json5";
-import MarkdownIt from "markdown-it";
+import { parseWithMathBlocks } from "./shared-parsers";
 import { blankFrontMatterLines } from "./frontmatter";
 import { splitTextLines } from "./text-lines";
-import { installMathBlockRule } from "./markdown-math-block";
-
-const parser = new MarkdownIt({ html: true });
-installMathBlockRule(parser);
 
 export function waveBody(source: string, line: number) {
   const lines = splitTextLines(source);
-  const token = parser.parse(blankFrontMatterLines(source), {}).find(t => t.type === "fence" &&
+  const token = parseWithMathBlocks(blankFrontMatterLines(source)).find(t => t.type === "fence" &&
     !t.level && /^wavedrom(?:\s|$)/i.test(t.info.trim()) && t.map && t.map[0] <= line && t.map[1] > line);
   if (!token?.map) return;
   const [start, end] = token.map;
@@ -421,7 +417,7 @@ function addressPart(value:unknown){
 export function registerMap(source:string){
   const entries=[];
   const names=new Set<string>();
-  for(const token of parser.parse(blankFrontMatterLines(source),{})){
+  for(const token of parseWithMathBlocks(blankFrontMatterLines(source))){
     if(token.type!=="fence"||token.level||!/^wavedrom(?:\s|$)/i.test(token.info))continue;
     const {reg,config,name,base=0,offset,alternateRegister,alternateGroup}=parseWaveForm(token.content);
     if(!reg)continue;

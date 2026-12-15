@@ -5,8 +5,8 @@ import {
 } from "markdownlint";
 import { lint } from "markdownlint/promise";
 import { blankFrontMatterLines, findFrontMatterRange } from "./frontmatter";
-import { installMathBlockRule, isEscaped } from "./markdown-math-block";
-import MarkdownIt from "markdown-it";
+import { isEscaped } from "./markdown-math-block";
+import { parseWithMathBlocks } from "./shared-parsers";
 
 import {
   preferredLineEnding,
@@ -20,9 +20,6 @@ interface SourceRange {
   readonly start: number;
   readonly end: number;
 }
-
-const sourceParser = new MarkdownIt({ html: true });
-installMathBlockRule(sourceParser);
 
 export const SAFE_FIX_RULES = new Set([
   "MD009",
@@ -208,7 +205,7 @@ function findProtectedRanges(
   const ranges: SourceRange[] = [];
   const header = findFrontMatterRange(content);
   if (header) ranges.push({ start: 0, end: lines[header.endLine]!.end });
-  for (const token of sourceParser.parse(header ? blankFrontMatterLines(content) : content, {})) {
+  for (const token of parseWithMathBlocks(header ? blankFrontMatterLines(content) : content)) {
     if (
       (token.type === "math_block" ||
         token.type === "fence" ||

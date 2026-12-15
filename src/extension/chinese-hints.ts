@@ -32,6 +32,32 @@ async function previousChapters(doc:vscode.TextDocument,token:vscode.Cancellatio
 }
 
 export function chineseHints() {
+  let active: vscode.Disposable | undefined;
+  function configure() {
+    active?.dispose();
+    active = undefined;
+    const doc = vscode.window.activeTextEditor?.document;
+    if (doc?.languageId !== "markdown") return;
+    const config = vscode.workspace.getConfiguration("oneMarkdown", doc.uri);
+    const technical = config.get<boolean>("technicalDiagnostics", false);
+    const hints = config.get<boolean>("chineseHints", false);
+    if (!technical && !hints) return;
+    const ignored = new Set(config.get<string>("ignoredChecks", "").split(",").map(s => s.trim()));
+    const prose = hints && !ignored.has("prose");
+    if (technical || prose) active = activeHints(doc, config, technical, prose, ignored);
+  }
+  configure();
+  return vscode.Disposable.from(
+    vscode.window.onDidChangeActiveTextEditor(configure),
+    vscode.workspace.onDidChangeConfiguration(e => {
+      if (e.affectsConfiguration("oneMarkdown")) configure();
+    }),
+    new vscode.Disposable(() => active?.dispose())
+  );
+}
+
+function activeHints(doc: vscode.TextDocument, config: vscode.WorkspaceConfiguration,
+  technical: boolean, prose: boolean, ignored: ReadonlySet<string>) {
   const collection=vscode.languages.createDiagnosticCollection("oneMarkdown.prose");
   const missingImages=new WeakMap<vscode.Diagnostic,{version:number;index:number;name:string;root:string}>();
   const numbering=new WeakMap<vscode.Diagnostic,{version:number;edit:vscode.WorkspaceEdit;title?:string}>();
@@ -45,18 +71,11 @@ export function chineseHints() {
     pending?.cancel();pending?.dispose();pending=undefined;
     clearTimeout(timer);
     collection.clear();
-    const doc=vscode.window.activeTextEditor?.document;
-    if(doc?.languageId!=="markdown")return;
-    const config=vscode.workspace.getConfiguration("oneMarkdown",doc.uri);
-    const technical=config.get<boolean>("technicalDiagnostics",false);
     const severity=(key:string,fallback:vscode.DiagnosticSeverity)=>{
       const value=config.get<string>("diagnosticSeverity."+key);
       return value==="error"?vscode.DiagnosticSeverity.Error:value==="warning"?vscode.DiagnosticSeverity.Warning:
         value==="hint"?vscode.DiagnosticSeverity.Hint:value==="information"?vscode.DiagnosticSeverity.Information:fallback;
     };
-    const ignored=new Set(config.get<string>("ignoredChecks","").split(",").map(s=>s.trim()));
-    const prose=config.get("chineseHints",false)&&!ignored.has("prose");
-    if(!technical&&!prose)return;
     timer=setTimeout(async()=>{
       if(doc.isClosed || doc!==vscode.window.activeTextEditor?.document)return;
       const text=doc.getText(),version=doc.version;
@@ -136,9 +155,11 @@ export function chineseHints() {
   }
   schedule();
   return vscode.Disposable.from(collection,new vscode.Disposable(()=>{clearTimeout(timer);pending?.cancel();pending?.dispose();pending=undefined;}),
-    vscode.window.onDidChangeActiveTextEditor(schedule),
-    vscode.workspace.onDidChangeTextDocument(e=>{if(e.contentChanges.length && (e.document.languageId==="markdown"||/\.bib$/i.test(e.document.uri.path)))schedule();}),
-    vscode.workspace.onDidChangeConfiguration(e=>{if(e.affectsConfiguration("oneMarkdown"))schedule();}),
+    vscode.workspace.onDidChangeTextDocument(e => {
+      if (!e.contentChanges.length) return;
+      if (e.document === doc || (technical &&
+          (e.document.languageId === "markdown" || /\.bib$/i.test(e.document.uri.path)))) schedule();
+    }),
     vscode.languages.registerCodeActionsProvider("markdown",{
       async provideCodeActions(doc,range,_context,token){
         const actions:vscode.CodeAction[]=[];

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { compileFunction } from "node:vm";
 import { groupActions, type Action } from "../src/integration/action-groups";
 
 test("contributes the expected commands and Markdown Editor menus", async () => {
@@ -401,6 +402,8 @@ test("keeps optional heavy runtimes in packaged lazy chunks", async () => {
     assert.ok(ignore.split(/\r?\n/).includes("!" + asset));
     assert.ok((await readFile(asset)).length > 0);
   }
+  const waveForm = await readFile("out/wave-form.js", "utf8");
+  assert.doesNotMatch(waveForm, /node_modules\/markdown-it\//);
   const htmlParser = await readFile("out/html-parser.cjs", "utf8");
   const resources = await readFile("out/resource-commands.cjs", "utf8");
   for (const name of ["extension", "writing-worker", "resource-commands", "html-worker", "export-worker",
@@ -621,4 +624,16 @@ test("pinned and recent actions preserve order without bypassing workspace restr
     [["mde.table.cells", "mde.writing.report"], ["mde.table.grid"]]);
   const remote = groupActions(commands, pinned, recent, true, false);
   assert.deepEqual(remote.get("recent")?.map(a => a.command), ["mde.exportPreview", "mde.table.grid"]);
+});
+
+test("loading the extension entry does not initialize the Markdown runtime", async () => {
+  const entry = await readFile("out/extension.cjs", "utf8");
+  const load = compileFunction(entry, ["module", "require"]);
+  const extension = { exports: {} as { activate?: unknown } };
+  load(extension, (id: string) => {
+    if (id === "vscode") return {};
+    assert.notEqual(id, "./markdown-it.cjs");
+    return require(id);
+  });
+  assert.equal(typeof extension.exports.activate, "function");
 });

@@ -972,7 +972,8 @@ test("catalog preserves standalone heading and link semantics across parser rule
 
 test("ordinary catalog and review each parse the document once", t => {
   const source = "# Title\n\n<!-- mde:toc -->\n- [Title](#title)\n<!-- /mde:toc -->\n\n[other](a.md)";
-  const parse = t.mock.method(MarkdownIt.prototype, "parse");
+  const runtime = require("markdown-it") as typeof MarkdownIt;
+  const parse = t.mock.method(runtime.prototype, "parse");
   catalogEntry(source);
   assert.equal(parse.mock.callCount(), 1);
   reviewBeforeExport(source);

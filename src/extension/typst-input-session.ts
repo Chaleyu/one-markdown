@@ -1,4 +1,4 @@
-import MarkdownIt from "markdown-it";
+import { parseMarkdown } from "../document/shared-parsers";
 import type Token from "markdown-it/lib/token.mjs";
 
 export type TypstFormulaKind = "inline" | "display";
@@ -23,8 +23,6 @@ interface PendingFormula {
   readonly kind: TypstFormulaKind;
   readonly contentStart: number;
 }
-
-const markdownParser = new MarkdownIt({ html: true });
 
 /**
  * Tracks delimiters typed by the user so automatic conversion never searches
@@ -205,7 +203,7 @@ function isMarkdownLiteralRange(
   start: number,
   end: number
 ): boolean {
-  const tokens = markdownParser.parse(source, {});
+  const tokens = parseMarkdown(source);
   const starts = lineStarts(source);
   return tokens.some(token => tokenContainsLiteralRange(
     source,

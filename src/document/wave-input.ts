@@ -1,6 +1,5 @@
-import MarkdownIt from "markdown-it";
+import { parseWithMathBlocks } from "./shared-parsers";
 import { blankFrontMatterLines, findFrontMatterRange } from "./frontmatter";
-import { installMathBlockRule } from "./markdown-math-block";
 import { preferredLineEnding, splitTextLines } from "./text-lines";
 
 // Keep original command arguments valid in localized hosts, in insertActions order.
@@ -10,9 +9,6 @@ export const originalLabels = [
   "WaveDrom · UART", "WaveDrom · SPI Mode 3", "WaveDrom · AHB", "WaveDrom · CAN", "WaveDrom · DDR", "WaveDrom · AXI write"
 ] as const;
 
-const parser = new MarkdownIt({ html: true });
-installMathBlockRule(parser);
-
 function indexLines(source: string) {
   const lines = splitTextLines(source);
   const contexts = new Array<"blank" | "wave" | undefined>(lines.length + 1);
@@ -20,7 +16,7 @@ function indexLines(source: string) {
   for (let i = first; i <= lines.length; i++) {
     if (!lines[i]?.content.trim()) contexts[i] = "blank";
   }
-  for (const token of parser.parse(blankFrontMatterLines(source), {})) {
+  for (const token of parseWithMathBlocks(blankFrontMatterLines(source))) {
     if (!token.map || token.level !== 0) continue;
     const [start, end] = token.map;
     contexts.fill(undefined, start, end);

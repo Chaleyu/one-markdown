@@ -4,20 +4,19 @@ import { indexedLinks } from "./local-links";
 import { splitTextLines } from "./text-lines";
 import { inspectFootnoteProblems } from "./footnote-navigation";
 import { escapeLinkText, parseTocTokens as tokensFor, headingsFromTokens, inspectToc, type TocHeading, type TocOptions } from "./toc";
-import MarkdownIt from "markdown-it";
+import { lazyParser } from "./shared-parsers";
 import { blankFrontMatterLines } from "./frontmatter";
 import { createMathInlineRule, installMathBlockRule } from "./markdown-math-block";
 
 // Keep the heading and link parsers independent of prose counting.
-let proseParser: MarkdownIt | undefined;
+const proseParser = lazyParser(parser => {
+  installMathBlockRule(parser);
+  trackInlineLines(parser);
+  parser.inline.ruler.before("escape", "mde_math_inline", createMathInlineRule());
+});
+
 export function proseTokens(source: string) {
-  if (!proseParser) {
-    proseParser = new MarkdownIt({ html: true });
-    installMathBlockRule(proseParser);
-    trackInlineLines(proseParser);
-    proseParser.inline.ruler.before("escape", "mde_math_inline", createMathInlineRule());
-  }
-  return proseParser.parse(blankFrontMatterLines(source), {});
+  return proseParser().parse(blankFrontMatterLines(source), {});
 }
 
 // Count Han characters individually and keep Latin contractions together.

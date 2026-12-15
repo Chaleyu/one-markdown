@@ -2,7 +2,7 @@ import { trackInlineLines } from "./inline-lines";
 import { inside } from "./local-files";
 export { inside };
 import path from "node:path";
-import MarkdownIt from "markdown-it";
+import { lazyParser } from "./shared-parsers";
 import type Token from "markdown-it/lib/token.mjs";
 import footnote from "markdown-it-footnote";
 
@@ -10,17 +10,12 @@ import { blankFrontMatterLines } from "./frontmatter";
 import { installMathBlockRule, createMathInlineRule } from "./markdown-math-block";
 import type { ReplacementEdit } from "./text-lines";
 
-let parser: MarkdownIt | undefined;
-
-function linkParser() {
-  if (!parser) {
-    parser = new MarkdownIt({ html: true }).use(footnote);
-    installMathBlockRule(parser);
-    trackInlineLines(parser);
-    parser.inline.ruler.before("escape", "mde_math_inline", createMathInlineRule());
-  }
-  return parser;
-}
+const linkParser = lazyParser(parser => {
+  parser.use(footnote);
+  installMathBlockRule(parser);
+  trackInlineLines(parser);
+  parser.inline.ruler.before("escape", "mde_math_inline", createMathInlineRule());
+});
 
 export interface LocalLink {
   readonly href: string;

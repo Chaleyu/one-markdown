@@ -1,12 +1,10 @@
-import MarkdownIt from "markdown-it";
+import { lazyParser, parseWithMathBlocks } from "./shared-parsers";
 import type Token from "markdown-it/lib/token.mjs";
 import { blankFrontMatterLines } from "./frontmatter";
 import { localLinks, destinationRanges } from "./local-links";
 import { installMathBlockRule } from "./markdown-math-block";
 import { preferredLineEnding, splitTextLines, type ReplacementEdit } from "./text-lines";
 
-const parser = new MarkdownIt({ html: true });
-installMathBlockRule(parser);
 const caption = /^<a id="(eq-[1-9]\d*)"><\/a> \*\*\(([1-9]\d*)\)\*\*$/;
 
 export interface Equation {
@@ -45,7 +43,7 @@ export function equationCaptions(tokens: readonly Token[]) {
 
 export function numberedEquations(source: string): Equation[] {
   if (!source.includes("eq-") || !source.includes("$$")) return [];
-  const tokens = parser.parse(blankFrontMatterLines(source), {});
+  const tokens = parseWithMathBlocks(blankFrontMatterLines(source));
   const captions = equationCaptions(tokens);
   const equations: Equation[] = [];
   for (const token of tokens) {
@@ -59,7 +57,7 @@ export function numberedEquations(source: string): Equation[] {
 export function numberEquations(source: string,offset=0): ReplacementEdit[] {
   if (source.length > 512 * 1024) throw new Error("Equation numbering limit is 512 Ki characters.");
   if (!source.includes("$$")) return [];
-  const tokens = parser.parse(blankFrontMatterLines(source), {});
+  const tokens = parseWithMathBlocks(blankFrontMatterLines(source));
   const current = equationCaptions(tokens);
   const reserved = new Set<string>();
   for (const match of source.matchAll(/\beq-[1-9]\d*\b/g)) reserved.add(match[0]);
@@ -132,7 +130,7 @@ export function referenceAt(source: string, offset: number, item: Equation) {
 
 export function equationReview(source: string,offset=0) {
   if (!source.includes("$$") && !source.includes("eq-")) return [];
-  const tokens = parser.parse(blankFrontMatterLines(source), {});
+  const tokens = parseWithMathBlocks(blankFrontMatterLines(source));
   const entries: {line: number; text: string; kind: "formula" | "duplicate" | "missing" | "stale" | "unnumbered"}[] = [];
   const ids = new Map<string, number>();
   const numbers = new Set<number>();
@@ -167,21 +165,22 @@ export function equationReview(source: string,offset=0) {
 }
 
 import {createMathInlineRule} from "./markdown-math-block";
-const finder=new MarkdownIt({html:true});
-installMathBlockRule(finder);
-const mathRule=createMathInlineRule();
-finder.inline.ruler.before("escape","formula_at",(state,silent)=>{
-  const start=state.pos;
-  if(!mathRule(state,silent))return false;
-  if(!silent)state.tokens.at(-1)!.meta={start};
-  return true;
+const finder = lazyParser(finder => {
+  installMathBlockRule(finder);
+  const mathRule=createMathInlineRule();
+  finder.inline.ruler.before("escape","formula_at",(state,silent)=>{
+    const start=state.pos;
+    if(!mathRule(state,silent))return false;
+    if(!silent)state.tokens.at(-1)!.meta={start};
+    return true;
+  });
 });
 export function formulaAt(source:string,offset:number){
   if (!Number.isSafeInteger(offset) || offset < 0 || offset > source.length || !source.includes("$")) return;
   const lines=splitTextLines(source);
   const line=lines.findIndex(l=>l.start<=offset&&offset<=l.contentEnd);
   if(line<0)return;
-  for(const token of finder.parse(blankFrontMatterLines(source),{})){
+  for(const token of finder().parse(blankFrontMatterLines(source),{})){
     if(!token.map||line<token.map[0]||line>=token.map[1])continue;
     const first=lines[token.map[0]]!,last=lines[token.map[1]-1]!;
     if(token.type==="math_block"&&token.level===0&&first.content.trimStart().startsWith("$$")&&last.content.trimEnd().endsWith("$$"))

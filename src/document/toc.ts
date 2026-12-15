@@ -1,5 +1,5 @@
 import { trackInlineLines } from "./inline-lines";
-import MarkdownIt from "markdown-it";
+import { lazyParser } from "./shared-parsers";
 import type Token from "markdown-it/lib/token.mjs";
 
 import { installMathBlockRule } from "./markdown-math-block";
@@ -44,7 +44,10 @@ export interface TocInspection {
 
 const TOC_START = "<!-- mde:toc -->";
 const TOC_END = "<!-- /mde:toc -->";
-let tocParser: MarkdownIt | undefined;
+const tocParser = lazyParser(parser => {
+  installMathBlockRule(parser);
+  trackInlineLines(parser);
+});
 
 export function createOrUpdateToc(
   content: string,
@@ -160,12 +163,7 @@ export function createOrUpdateToc(
 }
 
 export function parseTocTokens(content: string) {
-  if (!tocParser) {
-    tocParser = new MarkdownIt({ html: true });
-    installMathBlockRule(tocParser);
-    trackInlineLines(tocParser);
-  }
-  return tocParser.parse(blankFrontMatterLines(content), {});
+  return tocParser().parse(blankFrontMatterLines(content), {});
 }
 
 export function collectHeadings(

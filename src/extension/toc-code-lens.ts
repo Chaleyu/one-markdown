@@ -8,7 +8,6 @@ const TOC_START = "<!-- mde:toc -->";
 export class TocCodeLensProvider implements vscode.CodeLensProvider, vscode.Disposable {
   readonly #onDidChangeCodeLenses = new vscode.EventEmitter<void>();
   readonly #registrations: vscode.Disposable[];
-  readonly #trackedDocuments = new Set<string>();
   readonly onDidChangeCodeLenses = this.#onDidChangeCodeLenses.event;
 
   constructor() {
@@ -17,24 +16,7 @@ export class TocCodeLensProvider implements vscode.CodeLensProvider, vscode.Disp
         { language: "markdown" },
         this
       ),
-      vscode.workspace.onDidChangeTextDocument(event => {
-        if (event.document.languageId !== "markdown") {
-          return;
-        }
-        const key = event.document.uri.toString();
-        const insertedStart = event.contentChanges.some(change =>
-          change.text.includes(TOC_START)
-        );
-        if (this.#trackedDocuments.has(key) || insertedStart) {
-          if (insertedStart) {
-            this.#trackedDocuments.add(key);
-          }
-          this.#onDidChangeCodeLenses.fire();
-        }
-      }),
-      vscode.workspace.onDidCloseTextDocument(document => {
-        this.#trackedDocuments.delete(document.uri.toString());
-      }),
+      // VS Code already schedules CodeLens updates when the editor model changes.
       vscode.extensions.onDidChange(() => {
         this.#onDidChangeCodeLenses.fire();
       })
@@ -46,11 +28,7 @@ export class TocCodeLensProvider implements vscode.CodeLensProvider, vscode.Disp
       return [];
     }
     const source = document.getText();
-    if (!source.includes(TOC_START)) {
-      this.#trackedDocuments.delete(document.uri.toString());
-      return [];
-    }
-    this.#trackedDocuments.add(document.uri.toString());
+    if (!source.includes(TOC_START)) return [];
     const configuration = vscode.workspace.getConfiguration(
       "oneMarkdown",
       document.uri

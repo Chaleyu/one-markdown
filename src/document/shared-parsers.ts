@@ -1,19 +1,28 @@
-import MarkdownIt from "markdown-it";
+import type MarkdownIt from "markdown-it";
 import { installMathBlockRule } from "./markdown-math-block";
 
-// Keep rule sets private. Each parse gets a fresh environment and token stream.
-let plain: MarkdownIt | undefined;
-let mathBlocks: MarkdownIt | undefined;
+// Keep rule sets private. Load the Node runtime only on the first actual parse.
+export function lazyParser(configure?: (parser: MarkdownIt) => void) {
+  let cached: MarkdownIt | undefined;
+  return () => {
+    if (!cached) {
+      const Markdown = require("markdown-it") as typeof MarkdownIt;
+      const parser = new Markdown({ html: true });
+      configure?.(parser);
+      cached = parser;
+    }
+    return cached;
+  };
+}
+
+// Webviews that only use unrelated helpers can omit both parser factories.
+const plain = /* @__PURE__ */ lazyParser();
+const mathBlocks = /* @__PURE__ */ lazyParser(installMathBlockRule);
 
 export function parseMarkdown(source: string) {
-  plain ??= new MarkdownIt({ html: true });
-  return plain.parse(source, {});
+  return plain().parse(source, {});
 }
 
 export function parseWithMathBlocks(source: string) {
-  if (!mathBlocks) {
-    mathBlocks = new MarkdownIt({ html: true });
-    installMathBlockRule(mathBlocks);
-  }
-  return mathBlocks.parse(source, {});
+  return mathBlocks().parse(source, {});
 }
