@@ -1,13 +1,13 @@
-import { markdownGlob } from "../document/markdown-files";
+import { markdownGlob } from "../document/local-files";
 import * as vscode from "vscode";
 import path from "node:path";
-import { dependencies,documentParts,outline } from "../document/catalog";
+import { dependencies, documentParts } from "../document/catalog";
 
-type Node = vscode.TreeItem & {children?:Node[];chapter?:string;root?:string};
+type Node = vscode.TreeItem & {children?:()=>Node[];chapter?:string;root?:string};
 
-function branch(label:string, children:Node[]):Node {
-  return {label,children,description:String(children.length),collapsibleState:
-    children.length ? vscode.TreeItemCollapsibleState.Collapsed : vscode.TreeItemCollapsibleState.None};
+function branch(label: string, count: number, children: () => Node[]): Node {
+  return { label, children, description: String(count), collapsibleState:
+    count ? vscode.TreeItemCollapsibleState.Collapsed : vscode.TreeItemCollapsibleState.None };
 }
 function leaf({label,file,line}:{label:string;file:string;line:number}):Node {
   const uri = vscode.Uri.file(file);
@@ -24,8 +24,8 @@ export function registerExplorer(context:vscode.ExtensionContext) {
     onDidChangeTreeData:change.event,
     getTreeItem:item=>item,
     async getChildren(node) {
-      if (node) return node.children ?? [];
       if (!view.visible) return [];
+      if (node) return node.children?.() ?? [];
       const uri = vscode.window.activeTextEditor?.document.uri;
       const folder = (uri && vscode.workspace.getWorkspaceFolder(uri)) ?? vscode.workspace.workspaceFolders?.[0];
       if (!vscode.workspace.isTrusted || folder?.uri.scheme !== "file") {
@@ -39,40 +39,47 @@ export function registerExplorer(context:vscode.ExtensionContext) {
         const resources = require(path.join(context.extensionPath,"out","resource-commands.cjs")) as typeof import("./resource-commands");
         index??=new resources.ExplorerIndex();
         const records = await index.read(root,current.token);
-        const zh=vscode.env.language==="zh-cn";
-        const {isolated,outgoing}=dependencies(root,records,uri?.fsPath);
-        const active=vscode.window.activeTextEditor?.document;
-        const groups:Node[]=[];
-        if(active&&uri?.scheme==="file"&&active.languageId==="markdown"){
-          const file=uri.fsPath;
-          const entry=records.find(r=>r.file===file)?.entry;
-          const labels:Record<string,string>={table:zh?"表格":"Table",math:zh?"公式":"Equation",wavedrom:"WaveDrom",mermaid:"Mermaid"};
-          const parts=documentParts(active.getText()).map(p=>leaf({label:labels[p.kind]!,file,line:p.line}));
-          groups.push(branch(zh?"当前文档":"Current document",[
-            branch(zh?"大纲":"Outline",(entry?.headings??[]).map(h=>leaf({label:h.text,file,line:h.line}))),
-            branch(zh?"图表与公式":"Figures, tables and equations",parts),
-            branch(zh?"文档链接":"Outgoing links",outgoing.map(leaf)),
-          ]));
+        if (current.token.isCancellationRequested) return [];
+        const zh = vscode.env.language === "zh-cn";
+        const { byFile, isolated, outgoing, backlinks } = dependencies(root, records, uri?.fsPath);
+        const active = vscode.window.activeTextEditor?.document;
+        const groups: Node[] = [];
+        const headings = (label: string, file: string) => {
+          const items = byFile.get(file)?.headings ?? [];
+          return branch(label, items.length, () => items.map(h => leaf({ label: h.text, file, line: h.line })));
+        };
+        const documentNode = (file: string, label = path.relative(root, file)) => {
+          const node = headings(label, file);
+          if (byFile.has(file)) node.command = leaf({ label, file, line: 0 }).command;
+          else node.description = "?";
+          return node;
+        };
+        if (active && uri?.scheme === "file" && active.languageId === "markdown") {
+          const file = uri.fsPath;
+          groups.push(branch(zh ? "当前文档" : "Current document", 3, () => {
+            const labels: Record<string,string> = {table:zh?"表格":"Table",math:zh?"公式":"Equation",wavedrom:"WaveDrom",mermaid:"Mermaid"};
+            const parts = active.isClosed ? [] : documentParts(active.getText());
+            return [
+              headings(zh ? "大纲" : "Outline", file),
+              branch(zh ? "图表与公式" : "Figures, tables and equations", parts.length,
+                () => parts.map(p => leaf({ label: labels[p.kind]!, file, line: p.line }))),
+              branch(zh ? "文档链接" : "Outgoing links", outgoing.length, () => outgoing.map(leaf))
+            ];
+          }));
         }
-        const {backlinks} = outline(root,records,uri?.fsPath);
-        const docs = records.sort((a,b)=>a.file.localeCompare(b.file)).map(({file,entry})=>{
-          const title = path.relative(root,file);
-          const doc = branch(title,entry.headings.map(h=>leaf({label:h.text,file,line:h.line})));
-          doc.command = leaf({label:title,file,line:0}).command;
-          return doc;
-        });
-        const chapters=vscode.workspace.getConfiguration("oneMarkdown",folder.uri).get<string[]>("book.chapters",[]);
-        const byFile=new Map(records.map(record=>[record.file,record.entry]));
-        const ordered=chapters.map((chapter,i)=>{
-          const file=path.resolve(root,chapter),entry=byFile.get(file);
-          const label=(i+1)+". "+chapter;
-          const node=branch(label,entry?.headings.map(h=>leaf({label:h.text,file,line:h.line}))??[]);
-          if(entry)node.command=leaf({label,file,line:0}).command;
-          else node.description="?";
-          node.chapter=chapter;node.root=root;return node;
-        });
-        const book=ordered.length?[branch(vscode.env.language==="zh-cn"?"书稿章节":"Book chapters",ordered)]:[];
-        return [...groups,...book,branch(zh?"无文档链接":"Unlinked documents",isolated.map(leaf)),branch(vscode.l10n.t("Documents"),docs),branch(vscode.l10n.t("Backlinks"),backlinks.map(leaf))];
+        const chapters = vscode.workspace.getConfiguration("oneMarkdown", folder.uri).get<string[]>("book.chapters", []);
+        if (chapters.length) groups.push(branch(zh ? "书稿章节" : "Book chapters", chapters.length, () =>
+          chapters.map((chapter, i) => ({
+            ...documentNode(path.resolve(root, chapter), (i + 1) + ". " + chapter), chapter, root
+          }))));
+        return [
+          ...groups,
+          branch(zh ? "无文档链接" : "Unlinked documents", isolated.length,
+            () => isolated.map(file => leaf({ label: path.relative(root, file), file, line: 0 }))),
+          branch(vscode.l10n.t("Documents"), byFile.size,
+            () => [...byFile.keys()].sort((a, b) => a.localeCompare(b)).map(file => documentNode(file))),
+          branch(vscode.l10n.t("Backlinks"), backlinks.length, () => backlinks.map(leaf))
+        ];
       } catch(error) {
         return error instanceof vscode.CancellationError ? [] : [{label:String(error)}];
       }

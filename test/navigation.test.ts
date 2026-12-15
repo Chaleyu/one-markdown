@@ -543,34 +543,38 @@ test("caption refresh tolerates blank lines and skips unclosed diagrams", () => 
   assert.equal(figurePlan("~~~mermaid\nflowchart LR\n~~~~",false).edits.length,1);
 });
 
-import { catalogEntry } from "../src/document/catalog";
+import { catalogEntry, dependencies, documentParts } from "../src/document/catalog";
 import { CatalogCache } from "../src/document/catalog-cache";
 test("catalog reuses exact content and evicts changed or least recently used files",async()=>{
   const cache = new CatalogCache(800);
   let calls = 0;
-  const read = (key:string,text:string) => cache.get(key,text,async()=>{calls++;return catalogEntry(text);});
-  const first = await read("a","# A");
-  assert.equal(await read("a","# A"), first);
-  assert.equal((await read("a","# B")).headings[0]!.text,"B");
+  const read = (key: string, text: string) => {
+    const hit = cache.lookup(key, text);
+    if (hit) return hit;
+    calls++;
+    return cache.store(key, text, catalogEntry(text));
+  };
+  const first = read("a","# A");
+  assert.equal(read("a","# A"), first);
+  assert.equal((read("a","# B")).headings[0]!.text,"B");
   // A task alone adds no catalog metadata. A link should evict the heading.
-  await read("b","- [ ] X");
-  await read("a","# B");
+  read("b","- [ ] X");
+  read("a","# B");
   assert.equal(calls,3);
-  await read("b","[X](a.md)");
-  await read("a","# B");
+  read("b","[X](a.md)");
+  read("a","# B");
   assert.equal(calls,5);
   const worker = new Worker(path.resolve("out/writing-worker.cjs"));
   try {
     const text = "# Heading\n\n- [ ] [ref](target.md)";
-    worker.postMessage({action:"catalog",source:text});
-    assert.deepEqual((await once(worker,"message"))[0],catalogEntry(text));
+    worker.postMessage({action:"batch",source:"",options:{texts:[text]}});
+    assert.deepEqual((await once(worker,"message"))[0],[catalogEntry(text)]);
   } finally {await worker.terminate();}
 });
 
-import { outline } from "../src/document/catalog";
 test("workspace outline ignores self references and literal links",()=>{
   const root = path.resolve("docs"), a = path.join(root,"a.md"), b = path.join(root,"b.md");
-  const index = outline(root,[{file:a,entry:catalogEntry("[me](a.md)\n\n- [X] done")},
+  const index = dependencies(root,[{file:a,entry:catalogEntry("[me](a.md)\n\n- [X] done")},
     {file:b,entry:catalogEntry("- [ ] pending\n\n[go](a.md#top) `[literal](a.md)`")}],a);
   assert.deepEqual(index.backlinks,[{file:b,line:2,label:"a.md#top"}]);
 });
@@ -595,16 +599,16 @@ test("rename updates explicit self links preserving paths and queries",()=>{
     "# New\n\n[a](./a%20b.md?raw#new) [b](other.md#a) [c](#new)");
 });
 
-test("catalog only reuses unchanged disk snapshots, never an editor overlay",async()=>{
+test("catalog only reuses unchanged disk snapshots, never an editor overlay",()=>{
   const cache=new CatalogCache();
   const text="# Disk";
-  await cache.get("a",text,async()=>catalogEntry(text),"1");
-  assert.equal(cache.diskText("a","1"),text);
-  assert.equal(cache.diskText("a","2"),undefined);
-  await cache.get("a",text,async()=>{throw Error("reparse");});
-  assert.equal(cache.diskText("a","1"),undefined);
-  await cache.get("a","# Dirty",async()=>catalogEntry("# Dirty"));
-  assert.equal(cache.diskText("a","1"),undefined);
+  cache.store("a",text,catalogEntry(text),"1");
+  assert.equal(cache.snapshot("a","1")?.text,text);
+  assert.equal(cache.snapshot("a","2")?.text,undefined);
+  assert.ok(cache.lookup("a",text));
+  assert.equal(cache.snapshot("a","1")?.text,undefined);
+  cache.store("a","# Dirty",catalogEntry("# Dirty"));
+  assert.equal(cache.snapshot("a","1")?.text,undefined);
 });
 
 test("mixed prose fixes preserve URLs, labels, code and math while spacing physical units",()=>{
@@ -742,11 +746,10 @@ test("numbering fix uses chapter offsets and is idempotent",()=>{
  assert.equal(publicationIssues(result,true,prior).length,0);
 });
 
-import {dependencies,documentParts} from "../src/document/catalog";
 test("Explorer classifies islands and navigates real technical blocks",()=>{
  const root=path.resolve("docs"),a=path.join(root,"a.md");
  const index=dependencies(root,["a","b","c"].map((n,i)=>({file:path.join(root,n+".md"),entry:catalogEntry(i?"":"[b](b.md)")})),a);
- assert.equal(index.outgoing.length,1);assert.equal(index.isolated[0]?.label,"c.md");
+ assert.equal(index.outgoing.length,1);assert.deepEqual(index.isolated,[path.join(root,"c.md")]);
  assert.deepEqual(documentParts("~~~wavedrom\n{}\n~~~\n\n$$x$$\n\n![a](a.png)").map(p=>p.kind),["wavedrom","math"]);
 });
 

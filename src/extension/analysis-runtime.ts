@@ -9,7 +9,6 @@ import { CatalogCache } from "../document/catalog-cache";
 type Result = {
   publication: ReturnType<typeof import("../document/technical").publicationIssues>;
   batch: ReturnType<typeof import("../document/catalog").catalogEntry>[];
-  catalog: ReturnType<typeof import("../document/catalog").catalogEntry>;
   lookup: ReturnType<typeof lookupSection>;
   rename: ReturnType<typeof renameHeading>;
   review: ReturnType<typeof reviewBeforeExport>;
@@ -18,7 +17,7 @@ type Result = {
 
 class WorkerPool {
   private readonly idle = new Set<Worker>();
-  private readonly active = new Set<Worker>();
+  private readonly active = new Set<() => void>();
   private expiry?: NodeJS.Timeout;
 
   constructor(private readonly file: string, private readonly memory: number, private readonly capacity: number) {}
@@ -29,28 +28,32 @@ class WorkerPool {
       resourceLimits: { maxOldGenerationSizeMb: this.memory }
     });
     this.idle.delete(worker);
-    this.active.add(worker);
     worker.ref();
     let timer: NodeJS.Timeout | undefined;
     let cancellation: vscode.Disposable | undefined;
+    let cancel!: () => void;
     let reuse = false;
     try {
       const result = await new Promise<T>((resolve, reject) => {
         worker.once("message", resolve);
         worker.once("error", reject);
         worker.once("exit", code => reject(new Error(this.file + " exited: " + code)));
-        cancellation = token.onCancellationRequested(() => reject(new vscode.CancellationError()));
+        cancel = () => reject(new vscode.CancellationError());
+        this.active.add(cancel);
+        cancellation = token.onCancellationRequested(cancel);
         timer = setTimeout(() => reject(new Error(timeout())), 30000);
         worker.postMessage(message);
       });
+      // Disposal can race with an already delivered message before this continuation.
+      if (!this.active.has(cancel) || token.isCancellationRequested) throw new vscode.CancellationError();
       reuse = true;
       return result;
     } finally {
       clearTimeout(timer);
       cancellation?.dispose();
       for (const event of ["message", "error", "exit"]) worker.removeAllListeners(event);
-      const owned = this.active.delete(worker);
-      if (owned && reuse && this.idle.size < this.capacity) {
+      this.active.delete(cancel);
+      if (reuse && this.idle.size < this.capacity) {
         const forget = () => this.idle.delete(worker);
         worker.once("error", forget);
         worker.once("exit", forget);
@@ -59,7 +62,7 @@ class WorkerPool {
         clearTimeout(this.expiry);
         this.expiry = setTimeout(() => this.releaseIdle(), 15000);
         this.expiry.unref();
-      } else if (owned) {
+      } else {
         await worker.terminate();
       }
     }
@@ -73,7 +76,7 @@ class WorkerPool {
   dispose() {
     clearTimeout(this.expiry);
     this.releaseIdle();
-    for (const worker of this.active) void worker.terminate();
+    for (const cancel of this.active) cancel();
     this.active.clear();
   }
 }

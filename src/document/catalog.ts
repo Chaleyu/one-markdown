@@ -1,4 +1,4 @@
-import { indexedLinks } from "./local-links";
+import { indexedLinks, localTarget } from "./local-links";
 import { headingsFromTokens, parseTocTokens } from "./toc";
 
 export function catalogEntry(text:string) {
@@ -6,20 +6,7 @@ export function catalogEntry(text:string) {
   return { headings: headingsFromTokens(tokens), links: indexedLinks(text, tokens) };
 }
 
-import { localTarget } from "./local-links";
 export type RecordEntry = {file:string;entry:ReturnType<typeof catalogEntry>};
-export function outline(root:string, records:RecordEntry[], target?:string) {
-  const backlinks:{file:string;line:number;label:string}[] = [];
-  for (const {file,entry} of records) {
-    if (file !== target && target) {
-      for (const link of entry.links) {
-        if (!link.image && localTarget(file,root,link) === target) backlinks.push({file,line:link.line,label:link.href});
-      }
-    }
-  }
-  return {backlinks};
-}
-
 import { isSupportedImagePath } from "./image-insertion";
 export function imageReferences(root:string, records:RecordEntry[]) {
   const images = new Map<string,{file:string;line:number;label:string}[]>();
@@ -35,21 +22,26 @@ export function imageReferences(root:string, records:RecordEntry[]) {
 }
 
 export function dependencies(root:string,records:RecordEntry[],active?:string){
-  const files=new Set(records.map(r=>r.file)),linked=new Set<string>();
-  const outgoing:{label:string;file:string;line:number}[]=[];
-  for(const {file,entry} of records){
-    for(const link of entry.links){
-      if(link.image||!link.file)continue;
-      const to=localTarget(file,root,link);
-      if(!to||to===file||!files.has(to))continue;
-      linked.add(to);linked.add(file);
-      if(file===active)outgoing.push({label:link.href,file,line:link.line});
+  const byFile = new Map(records.map(({file, entry}) => [file, entry]));
+  const linked = new Set<string>();
+  const outgoing: { label: string; file: string; line: number }[] = [];
+  const backlinks: typeof outgoing = [];
+  for (const { file, entry } of records) {
+    for (const link of entry.links) {
+      if (link.image || !link.file) continue;
+      const to = localTarget(file, root, link);
+      if (!to || to === file) continue;
+      if (to === active) backlinks.push({ label: link.href, file, line: link.line });
+      if (!byFile.has(to)) continue;
+      linked.add(to);
+      linked.add(file);
+      if (file === active) outgoing.push({ label: link.href, file, line: link.line });
     }
   }
-  return {outgoing,isolated:[...files].filter(f=>!linked.has(f)).map(file=>({label:path.relative(root,file),file,line:0}))};
+  const isolated = [...byFile.keys()].filter(file => !linked.has(file));
+  return { byFile, outgoing, backlinks, isolated };
 }
 
-import path from "node:path";
 import {proseTokens} from "./writing-tools";
 export function documentParts(text:string){
   const items:{kind:string;line:number}[]=[];

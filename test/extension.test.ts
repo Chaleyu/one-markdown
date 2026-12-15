@@ -681,8 +681,13 @@ test("writing and catalog tasks reuse one worker and discard cancelled work", as
     assert.equal(workers.length, 2);
     const active = runtime.analyze("summary", "dispose", token);
     runtime.disposeAnalysis();
-    await assert.rejects(active);
+    await assert.rejects(active, CancellationError);
     assert.equal(workers[1]?.threadId, -1);
+    const delivered = runtime.analyze("summary", "already delivered", token);
+    workers[2]!.emit("message", {});
+    runtime.disposeAnalysis();
+    await assert.rejects(delivered, CancellationError);
+    assert.equal(workers[2]?.threadId, -1);
   } finally {
     runtime.disposeAnalysis();
   }
