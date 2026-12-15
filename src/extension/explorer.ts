@@ -1,3 +1,4 @@
+import { markdownGlob } from "../document/markdown-files";
 import * as vscode from "vscode";
 import path from "node:path";
 import { dependencies,documentParts,outline } from "../document/catalog";
@@ -126,7 +127,7 @@ export function registerExplorer(context:vscode.ExtensionContext) {
     if (!view.visible || !vscode.workspace.isTrusted ||
         !vscode.workspace.workspaceFolders?.some(folder => folder.uri.scheme === "file")) return;
 
-    const watcher = vscode.workspace.createFileSystemWatcher("**/*.{md,MD,markdown,MARKDOWN,mkd,mdown,markdn,mdtext,mdtxt,mdwn,mkdn,workbook}");
+    const watcher = vscode.workspace.createFileSystemWatcher(markdownGlob);
     observers = vscode.Disposable.from(
       watcher, watcher.onDidChange(changed), watcher.onDidCreate(reset), watcher.onDidDelete(reset),
       vscode.window.onDidChangeActiveTextEditor(refresh),

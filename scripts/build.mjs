@@ -48,6 +48,7 @@ const buildResults = await Promise.all([
       "formatting-service": "src/extension/formatting-service.ts",
       "diagram-runtime": "src/extension/lazy-diagram-runtime.ts",
       "typst-converter": "src/document/typst-converter.ts",
+      "analysis-runtime": "src/extension/analysis-runtime.ts",
       "stat-worker": "src/document/stat-worker.ts",
       "writing-worker": "src/document/writing-worker.ts",
       "resource-commands": "src/extension/resource-commands.ts",

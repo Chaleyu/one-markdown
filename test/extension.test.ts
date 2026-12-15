@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import path from "node:path";
+import { Worker } from "node:worker_threads";
 import { compileFunction } from "node:vm";
 import { groupActions, type Action } from "../src/integration/action-groups";
 
@@ -398,7 +400,7 @@ test("keeps optional heavy runtimes in packaged lazy chunks", async () => {
   const markdownlint = await readFile("out/markdownlint-service.cjs", "utf8");
   const ignore = await readFile(".vscodeignore", "utf8");
 
-  for (const asset of ["out/pdf-preview.mjs","out/convert-images.js","out/formula.js","out/table-grid.js", "out/wave-form.js", "out/writing-worker.cjs", "out/markdown-it.cjs"]) {
+  for (const asset of ["out/pdf-preview.mjs","out/convert-images.js","out/formula.js","out/table-grid.js", "out/wave-form.js", "out/writing-worker.cjs", "out/analysis-runtime.cjs", "out/markdown-it.cjs"]) {
     assert.ok(ignore.split(/\r?\n/).includes("!" + asset));
     assert.ok((await readFile(asset)).length > 0);
   }
@@ -636,4 +638,72 @@ test("loading the extension entry does not initialize the Markdown runtime", asy
     return require(id);
   });
   assert.equal(typeof extension.exports.activate, "function");
+});
+
+async function loadNodeBundle<T>(file: string, imports: Record<string, unknown>): Promise<T> {
+  const source = await readFile(path.join("out", file), "utf8");
+  const load = compileFunction(source, ["module", "require", "__dirname"]);
+  const target = { exports: {} as T };
+  load(target, (id: string) => imports[path.basename(id)] ?? require(id), path.resolve("out"));
+  return target.exports;
+}
+
+test("writing and catalog tasks reuse one worker and discard cancelled work", async () => {
+  const workers: Worker[] = [];
+  class TrackedWorker extends Worker {
+    constructor(file: string) {
+      super(file);
+      workers.push(this);
+    }
+  }
+  class CancellationError extends Error {}
+  let cancel = () => {};
+  const token = {
+    isCancellationRequested: false,
+    onCancellationRequested(callback: (event: unknown) => void) {
+      cancel = () => callback(undefined);
+      return { dispose() { cancel = () => {}; } };
+    }
+  };
+  const runtime = await loadNodeBundle<typeof import("../src/extension/analysis-runtime")>("analysis-runtime.cjs", {
+    vscode: { CancellationError }, "node:worker_threads": { Worker: TrackedWorker }
+  });
+  try {
+    await runtime.analyze("summary", "hello", token);
+    const batch = await runtime.analyze("batch", "", token, { texts: ["# A"] });
+    assert.equal(batch[0]?.headings[0]?.text, "A");
+    assert.equal(workers.length, 1);
+    const pending = runtime.analyze("summary", "cancel", token);
+    cancel();
+    await assert.rejects(pending, CancellationError);
+    assert.equal(workers[0]?.threadId, -1);
+    await runtime.analyze("summary", "retry", token);
+    assert.equal(workers.length, 2);
+    const active = runtime.analyze("summary", "dispose", token);
+    runtime.disposeAnalysis();
+    await assert.rejects(active);
+    assert.equal(workers[1]?.threadId, -1);
+  } finally {
+    runtime.disposeAnalysis();
+  }
+});
+
+test("warm index applies the 2 MiB limit individually and the 16 MiB limit across batches", async () => {
+  const files = Array.from({ length: 2048 }, (_, i) => ({ fsPath: i + ".md" }));
+  const workspace = { isTrusted: true, textDocuments: [], findFiles: async () => files };
+  let bytes = 36 * 1024;
+  const cache = {
+    snapshot: (file: string) => ({ text: "", value: {}, bytes: parseInt(file, 10) < 64 ? bytes : 1 })
+  };
+  const resources = await loadNodeBundle<typeof import("../src/extension/resource-commands")>("resource-commands.cjs", {
+    vscode: { workspace, RelativePattern: class {}, l10n: { t: (s: string) => s } },
+    "analysis-runtime.cjs": { readStamps: async () => files.map(() => "1"), workspaceCatalog: () => cache }
+  });
+  const token = { isCancellationRequested: false, onCancellationRequested: () => ({ dispose() {} }) };
+  const scan = () => resources.scanWorkspace(process.cwd(), token);
+  assert.equal((await scan()).length, files.length);
+  bytes = 256 * 1024;
+  await assert.rejects(scan, /Index limit exceeded/);
+  bytes = 2 * 1024 * 1024 + 1;
+  await assert.rejects(scan, /Index limit exceeded/);
 });

@@ -1,17 +1,7 @@
 import * as vscode from "vscode";
 
-const markdownExtensions = new Set([
-  ".markdown",
-  ".markdn",
-  ".md",
-  ".mdtext",
-  ".mdtxt",
-  ".mdwn",
-  ".mkd",
-  ".mkdn",
-  ".mdown",
-  ".workbook"
-]);
+import { markdownFile } from "../document/markdown-files";
+
 const maxDescriptionPathComponents = 3;
 
 export function getActiveDocumentUri(): vscode.Uri | undefined {
@@ -65,7 +55,7 @@ function collectMarkdownCandidates(): vscode.Uri[] {
     if (!uri) {
       continue;
     }
-    const isMarkdown = isMarkdownPath(uri) ||
+    const isMarkdown = markdownFile.test(uri.path) ||
       documentsByUri.get(uri.toString())?.languageId === "markdown";
     if (isMarkdown) {
       candidates.set(uri.toString(), uri);
@@ -79,13 +69,6 @@ function collectMarkdownCandidates(): vscode.Uri[] {
   }
 
   return [...candidates.values()];
-}
-
-function isMarkdownPath(uri: vscode.Uri): boolean {
-  const normalizedPath = uri.path.toLowerCase();
-  return [...markdownExtensions].some(extension =>
-    normalizedPath.endsWith(extension)
-  );
 }
 
 interface MarkdownQuickPickItem extends vscode.QuickPickItem {

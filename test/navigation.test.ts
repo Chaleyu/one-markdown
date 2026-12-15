@@ -543,7 +543,8 @@ test("caption refresh tolerates blank lines and skips unclosed diagrams", () => 
   assert.equal(figurePlan("~~~mermaid\nflowchart LR\n~~~~",false).edits.length,1);
 });
 
-import { catalogEntry, CatalogCache } from "../src/document/catalog";
+import { catalogEntry } from "../src/document/catalog";
+import { CatalogCache } from "../src/document/catalog-cache";
 test("catalog reuses exact content and evicts changed or least recently used files",async()=>{
   const cache = new CatalogCache(800);
   let calls = 0;

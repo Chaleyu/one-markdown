@@ -8,8 +8,8 @@ import { documentAnchors } from "./anchors";
 import { inside, localLinks, localTarget, type LocalLink } from "./local-links";
 import type { TocHeading } from "./toc";
 
-export const markdownFile = /\.(?:md|markdown|markdn|mdtext|mdtxt|mdwn|mkd|mkdn|mdown|workbook)$/i;
-export const maxDocumentBytes = 2 * 1024 * 1024;
+import { markdownFile, maxDocumentBytes } from "./markdown-files";
+export { markdownFile, maxDocumentBytes };
 export const maxMediaBytes = 16 * 1024 * 1024;
 
 export interface LinkFinding {

@@ -1,7 +1,6 @@
-import {readStamps} from "./stat-pool";
+import { markdownGlob, maxDocumentBytes } from "../document/markdown-files";
 import { reviewChanges } from "./diff";
-import { CatalogCache } from "../document/catalog";
-import { analyze } from "./writing-worker";
+import { analysis } from "./writing-worker";
 import * as vscode from "vscode";
 import path from "node:path";
 import { realpath, lstat } from "node:fs/promises";
@@ -19,7 +18,7 @@ export async function workspaceIndex(document: vscode.TextDocument, root: string
   const target = document.uri.fsPath;
   const source = document.getText();
   const line = editor.selection.active.line;
-  if (!inside(root,target) || Buffer.byteLength(source) > 2 * 1024 * 1024) {
+  if (!inside(root,target) || Buffer.byteLength(source) > maxDocumentBytes) {
     throw new Error(vscode.l10n.t("Maximum document size is 2 MiB."));
   }
   const changes = new Map<string,{text:string; edits: ReplacementEdit[]}>();
@@ -88,7 +87,6 @@ export async function workspaceIndex(document: vscode.TextDocument, root: string
   if (!await vscode.workspace.applyEdit(edit)) throw new Error(vscode.l10n.t("The editor rejected the change."));
 }
 
-const catalog = new CatalogCache();
 export async function scanWorkspace(root:string,token:vscode.CancellationToken,target?:string) {
   return readIndex(root,token,target);
 }
@@ -126,8 +124,7 @@ async function readIndex(root:string,token:vscode.CancellationToken,target?:stri
   const stale = () => new Error(vscode.l10n.t("Document changed. Run the command again."));
   const limit = () => new Error(vscode.l10n.t("Index limit exceeded (10000 files or 16 MiB)."));
     const buffers = new Map(vscode.workspace.textDocuments.filter(doc=>doc.uri.scheme==="file").map(doc=>[doc.uri.fsPath,doc]));
-    const found = subset?subset.map(fsPath=>({fsPath})):await vscode.workspace.findFiles(new vscode.RelativePattern(root,
-      "**/*.{md,markdown,markdn,mdtext,mdtxt,mdwn,mkd,mkdn,mdown,workbook,MD,MARKDOWN}"), "**/{.git,node_modules}/**", 10001, token);
+    const found = subset?subset.map(fsPath=>({fsPath})):await vscode.workspace.findFiles(new vscode.RelativePattern(root, markdownGlob), "**/{.git,node_modules}/**", 10001, token);
     const files = new Set([...(target ? [target] : []),...found.map(f => f.fsPath)]);
     if (files.size > 10000) throw limit();
     const checked=new Map<string,Promise<boolean>>();
@@ -143,11 +140,13 @@ async function readIndex(root:string,token:vscode.CancellationToken,target?:stri
     const cacheKey=async (file:string)=>{
       const info=await lstat(file,{bigint:true});
       if(!info.isFile())throw stale();
-      if(info.size>2097152n)throw limit();
+      if(info.size>BigInt(maxDocumentBytes))throw limit();
       return [info.dev,info.ino,info.size,info.mtimeNs,info.ctimeNs].join("/");
     };
     let remaining = 16 * 1024 * 1024;
     const paths=[...files];
+    const { analyze, readStamps, workspaceCatalog } = analysis();
+    const catalog = workspaceCatalog();
     const stamps=await readStamps(root,paths,token).catch(()=>{
       if(token.isCancellationRequested)throw new vscode.CancellationError();
       throw stale();
@@ -162,11 +161,12 @@ async function readIndex(root:string,token:vscode.CancellationToken,target?:stri
           const file=paths[j]!;
           const cached=catalog.snapshot(file,stamps[j]!);
           if(!cached||buffers.has(file)){hit=false;break;}
-          bytes+=Buffer.byteLength(cached.text);
+          if (cached.bytes > maxDocumentBytes) throw limit();
+          bytes += cached.bytes;
           records.push({file,text:cached.text,entry:cached.value});
         }
         if(hit){
-          if(bytes>2097152||(remaining-=bytes)<0)throw limit();
+          if ((remaining -= bytes) < 0) throw limit();
           continue;
         }
         records.length=begin;
@@ -186,7 +186,7 @@ async function readIndex(root:string,token:vscode.CancellationToken,target?:stri
         if(cached!==undefined)text=cached;
         else {
           const bytes=Number(stamp.split("/")[2]);
-          if(bytes>2097152||(remaining-=bytes)<0)throw limit();
+          if(bytes>maxDocumentBytes||(remaining-=bytes)<0)throw limit();
           text=new TextDecoder("utf-8",{fatal:true}).decode(await boundedFile(root,file,bytes));
           remaining+=bytes;
           if(stamp!==await cacheKey(file))throw stale();
@@ -194,14 +194,14 @@ async function readIndex(root:string,token:vscode.CancellationToken,target?:stri
       }
       if (token.isCancellationRequested) throw new vscode.CancellationError();
       const size=Buffer.byteLength(text);
-      if ((remaining-=size)<0||size>2097152)throw limit();
-      return {file,text,stamp};
+      if ((remaining-=size)<0||size>maxDocumentBytes)throw limit();
+      return {file,text,stamp,size};
       }));
       const missing=batch.filter(b=>!catalog.hasText(b.file,b.text));
       const entries=missing.length?await analyze("batch","",token,{texts:missing.map(m=>m.text)}):[];
       const parsed=new Map(missing.map((m,k)=>[m.file,entries[k]!]));
-      for(const {file,text,stamp} of batch){
-        const entry=await catalog.get(file,text,async()=>parsed.get(file)??await analyze("catalog",text,token),stamp);
+      for(const {file,text,stamp,size} of batch){
+        const entry=await catalog.get(file,text,async()=>parsed.get(file)??await analyze("catalog",text,token),stamp,size);
         records.push({file,text,entry});
       }
     }
