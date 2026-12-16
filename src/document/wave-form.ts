@@ -1,4 +1,3 @@
-import JSON5 from "json5";
 import { parseWithMathBlocks } from "./shared-parsers";
 import { blankFrontMatterLines } from "./frontmatter";
 import { splitTextLines } from "./text-lines";
@@ -16,6 +15,7 @@ export function waveBody(source: string, line: number) {
 }
 
 export function parseWaveForm(text: string) {
+  const JSON5 = require("json5") as typeof import("json5");
   if (text.length > 1200000) throw new Error("WaveDrom input exceeds 1,200,000 characters.");
   const obj = JSON5.parse(text);
   const kind = obj?.signal ? "signal" : "reg";
@@ -68,6 +68,7 @@ function signalRows(rows: unknown[], depth = 0): unknown[] {
 
 // Only replace scalar tokens when the complete parse round-trips to the requested model.
 export function patchWave(source: string, next: unknown, order?: number[]) {
+  const JSON5 = require("json5") as typeof import("json5");
   const tokens = (s: string) => [...s.matchAll(/\/\/[^\r\n]*|\/\*[\s\S]*?\*\/|"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|[{}[\],:]|[^\s{}[\],:/"']+/g)]
     .filter(t => !t[0].startsWith("/"));
   try {

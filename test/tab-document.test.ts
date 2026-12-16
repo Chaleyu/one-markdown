@@ -13,7 +13,6 @@ import {
   type MockTab
 } from "./support/vscode-tab-mock";
 import {
-  getActiveDocumentUri,
   resolveMarkdownCommandUri
 } from "../src/extension/tab-document";
 
@@ -142,7 +141,6 @@ test("requires a picker even for one Markdown candidate behind Preview", async (
   assert.equal(await resolveMarkdownCommandUri(), uri);
   assert.equal(getQuickPickCalls().length, 1);
   assert.equal(getQuickPickCalls()[0]?.items.length, 1);
-  assert.equal(getActiveDocumentUri(), undefined);
 });
 
 test("does not silently select one hidden Markdown tab behind Preview", async () => {

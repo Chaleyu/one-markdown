@@ -4,14 +4,13 @@ export { inside };
 import path from "node:path";
 import { lazyParser } from "./shared-parsers";
 import type Token from "markdown-it/lib/token.mjs";
-import footnote from "markdown-it-footnote";
 
 import { blankFrontMatterLines } from "./frontmatter";
 import { installMathBlockRule, createMathInlineRule } from "./markdown-math-block";
 import type { ReplacementEdit } from "./text-lines";
 
 const linkParser = lazyParser(parser => {
-  parser.use(footnote);
+  parser.use(require("markdown-it-footnote"));
   installMathBlockRule(parser);
   trackInlineLines(parser);
   parser.inline.ruler.before("escape", "mde_math_inline", createMathInlineRule());

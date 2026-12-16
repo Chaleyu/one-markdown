@@ -12,18 +12,16 @@ const settings = [
 
 export async function showActions(
   context: vscode.ExtensionContext,
-  aliases: ReadonlyMap<string, string>,
   tableFlags: ReadonlyMap<string, boolean>
 ) {
   const editor = activeSourceEditor();
   if (!editor) return;
   const config = vscode.workspace.getConfiguration("oneMarkdown", editor.document.uri);
   const pinned = config.get<string[]>("pinnedActions", []);
-  const canonical = (id: string) => aliases.get(id) ?? id;
-  const recent = () => context.workspaceState.get<string[]>(recentKey, []).map(canonical);
+  const recent = () => context.workspaceState.get<string[]>(recentKey, []);
   const { commands, menus } = context.extension.packageJSON.contributes;
   const groups = groupActions(filterTableActions(commands, menus["mde.table.edit"], tableFlags),
-    Array.isArray(pinned) ? pinned.map(canonical) : [], recent(), vscode.workspace.isTrusted, editor.document.uri.scheme === "file");
+    Array.isArray(pinned) ? pinned : [], recent(), vscode.workspace.isTrusted, editor.document.uri.scheme === "file");
   const labels: Record<ActionGroup, string> = {
     pinned: vscode.l10n.t("Pinned"),
     recent: vscode.l10n.t("Recent actions"),

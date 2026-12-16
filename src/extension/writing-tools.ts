@@ -41,8 +41,7 @@ export function registerWritingTools(
   checkFonts: () => Promise<void>,
   tables: TableEditingHost
 ) {
-  const aliases = new Map<string, string>();
-  const family = registerFamily.bind(undefined, context, aliases);
+  const family = registerFamily.bind(undefined, context);
   return vscode.Disposable.from(
     family("mde.table.insert", {
       insertRowBefore: [vscode.l10n.t("Insert Table Row Before"), arg => editSourceTable({ kind: "insert-row", side: "before" }, arg)],
@@ -121,7 +120,7 @@ export function registerWritingTools(
     vscode.commands.registerCommand("mde.writing.report", () => technical("report")),
     vscode.commands.registerCommand("mde.writing.fixProse", fixProse),
     vscode.commands.registerCommand("mde.table.grid", () => openGrid(context)),
-    vscode.commands.registerCommand("mde.actions", () => showActions(context, aliases, tables.contextFlags())),
+    vscode.commands.registerCommand("mde.actions", () => showActions(context, tables.contextFlags())),
     vscode.commands.registerCommand("mde.writing.crossReference", () => technical("reference")),
     vscode.commands.registerCommand("mde.writing.chapters", () => technical("chapters")),
     vscode.commands.registerCommand("mde.writing.terms", () => technical("terms")),

@@ -1,8 +1,7 @@
 import path from "node:path";
 import { documentAnchors } from "./anchors";
 import { anchorDestination, destinationRanges, localLinks } from "./local-links";
-import { splitTextLines, type ReplacementEdit } from "./text-lines";
-import { applyReplacementEdits } from "./table-formatter";
+import { applyReplacementEdits, splitTextLines, type ReplacementEdit } from "./text-lines";
 
 export function sectionIndex(source: string) {
   const anchors = documentAnchors(source);

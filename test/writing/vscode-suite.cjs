@@ -4,102 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vscode = require("vscode");
 
-const commandIds = [
-  "mde.theme.import",
-  "mde.writing.newFromTemplate",
-  "mde.wavedrom.registerMap",
-  "mde.wavedrom.importVcd",
-  "mde.wavedrom.exportRegister",
-  "mde.exportSource",
-  "mde.workspace.bookTools",
-  "mde.images.convert",
-  "mde.equations.edit",
-  "mde.wavedrom.convertRegister",
-  "mde.exportCompiler",
-  "mde.writing.report",
-  "mde.writing.numberAll",
-  "mde.writing.fixProse",
-  "mde.exportPreview",
-  "mde.table.grid",
-  "mde.wavedrom.removeTemplate",
-  "mde.wavedrom.saveTemplate",
-  "mde.images.rename",
-  "mde.actions",
-  "mde.writing.crossReference",
-  "mde.writing.captions",
-  "mde.writing.chapters",
-  "mde.writing.terms",
-  "mde.workspace.rename",
-  "mde.workspace.backlinks",
-  "mde.workspace.headings",
-  "mde.table.sortKeys",
-  "mde.table.fill",
-  "mde.table.cell",
-  "mde.images.manage",
-  "mde.wavedrom.editForm",
-  "mde.equations.check",
-  "mde.equations.goTo",
-  "mde.images.batchName",
-  "mde.table.exportFile",
-  "mde.table.importFile",
-  "mde.table.numberRows",
-  "mde.table.transpose",
-  "mde.heading.rename",
-  "mde.heading.references",
-  "mde.section.select",
-  "mde.links.repairDocument",
-  "mde.writing.nextReview",
-  "mde.tasks.next",
-  "mde.tasks.completeSelected",
-  "mde.tasks.reopenSelected",
-  "mde.writing.stats",
-  "mde.tasks.goTo",
-  "mde.tasks.toggle",
-  "mde.heading.insertLink",
-  "mde.heading.copyLink",
-  "mde.section.up",
-  "mde.section.down",
-  "mde.table.sortAscending",
-  "mde.table.sortDescending",
-  "mde.writing.review",
-  "mde.exportBook",
-  "mde.equations.reference",
-  "mde.equations.number",
-  "mde.table.copyTsv",
-  "mde.table.copyCsv",
-  "mde.table.fromTsv",
-  "mde.table.fromCsv",
-  "mde.wavedrom.insert",
-  "mde.exportHtml",
-  "mde.images.organize",
-  "mde.images.review",
-  "mde.links.check",
-  "mde.editing.toggleBold",
-  "mde.editing.toggleItalic",
-  "mde.editing.toggleStrikethrough",
-  "mde.editing.toggleCodeSpan",
-  "mde.editing.toggleCodeBlock",
-  "mde.editing.toggleHeadingUp",
-  "mde.editing.toggleHeadingDown",
-  "mde.editing.toggleLink",
-  "mde.editing.toggleTask",
-  "mde.list.onEnter",
-  "mde.list.onTab",
-  "mde.list.onShiftTab",
-  "mde.footnote.check",
-  "mde.footnote.rename",
-  "mde.table.insertRowBefore",
-  "mde.table.insertRowAfter",
-  "mde.table.deleteRow",
-  "mde.table.insertColumnBefore",
-  "mde.table.insertColumnAfter",
-  "mde.table.deleteColumn",
-  "mde.table.alignLeft",
-  "mde.table.alignCenter",
-  "mde.table.alignRight",
-  "mde.formatDocument",
-  "mde.insertImage"
-];
+const internalCommands = ["mde.list.onEnter", "mde.list.onTab", "mde.list.onShiftTab"];
 
 async function run() {
   const resultPath = process.env.ONE_MARKDOWN_WRITING_RESULT;
@@ -165,7 +70,10 @@ async function run() {
     const commands = new Set(await vscode.commands.getCommands(true));
     const declared = extension.packageJSON.contributes.commands.map(c => c.command);
     result.manifestCommands = declared.length;
-    result.commandIds = [...new Set([...commandIds, ...declared])].map(command => ({
+    const expected = new Set([...internalCommands, ...declared]);
+    const unexpected = [...commands].filter(id => id.startsWith("mde.") && !expected.has(id));
+    if (unexpected.length) throw Error("Unexpected commands: " + unexpected.join(", "));
+    result.commandIds = [...expected].map(command => ({
       command,
       available: commands.has(command)
     }));
@@ -182,7 +90,7 @@ async function run() {
     const reviewEditor = await openText(workspacePath, "review-links.md",
       '# Title\n\n<a id="explicit"></a>\n\n[ok](#explicit)\n[bad](#later)\n\n- [ ] TODO');
     const nextReview = async line => {
-      await vscode.commands.executeCommand("mde.writing.nextReview");
+      await vscode.commands.executeCommand("mde.writing.preflight", "nextReview");
       if (reviewEditor.selection.active.line !== line) throw new Error("Unexpected review line " + reviewEditor.selection.active.line);
     };
     await nextReview(5);
@@ -229,7 +137,7 @@ async function run() {
 
     const large = await openText(workspacePath, "large-review.md",
       "# Title\n\n" + "word ".repeat(14000) + "\n\n- [ ] pending");
-    await vscode.commands.executeCommand("mde.writing.nextReview");
+    await vscode.commands.executeCommand("mde.writing.preflight", "nextReview");
     if (large.selection.active.line !== 4) throw new Error("Worker missed the open task");
     result.editorApi.largeReview = true;
     await vscode.commands.executeCommand("mde.section.select");
@@ -265,12 +173,12 @@ async function run() {
     await vscode.commands.executeCommand("mde.tasks.browse", "next");
     if (tasks.selection.active.line !== 1) throw new Error("Next task did not select A");
     tasks.selections = [new vscode.Selection(1, 0, 2, 0), new vscode.Selection(3, 3, 3, 4)];
-    await vscode.commands.executeCommand("mde.tasks.completeSelected");
+    await vscode.commands.executeCommand("mde.tasks.setStatus", "completeSelected");
     await delay(100);
     commandResult(tasks.document.getText(), text =>
       text === "# Tasks\n- [x] A\n- [X] B\n- [x] C\n- [ ] D");
     tasks.selection = new vscode.Selection(0, 0, 0, 0);
-    await vscode.commands.executeCommand("mde.tasks.next");
+    await vscode.commands.executeCommand("mde.tasks.browse", "next");
     if (tasks.selection.active.line !== 4) throw new Error("Task cache did not refresh after editing");
     await undoIn(tasks);
     commandResult(tasks.document.getText(), text => text === taskSource);
@@ -281,36 +189,28 @@ async function run() {
     await delay(100);
     commandResult(tasks.document.getText(), text => text === taskSource.replace("[X]", "[ ]"));
     tasks.selection = new vscode.Selection(4, 0, 4, 0);
-    await vscode.commands.executeCommand("mde.tasks.next");
+    await vscode.commands.executeCommand("mde.tasks.browse", "next");
     if (tasks.selection.active.line !== 1) throw new Error("Next task did not wrap to A");
     result.editorApi.taskActions = true;
 
     const writing = await openText(workspacePath, "writing-tools.md", "# 一\n\n# Two\n\nSee ");
     const stats = await vscode.commands.executeCommand("mde.writing.stats");
     if (stats?.headings !== 2 || stats.han !== 1) throw new Error("Unexpected writing statistics");
-    const review = await vscode.commands.executeCommand("mde.writing.review");
+    const review = await vscode.commands.executeCommand("mde.writing.preflight", "review");
     if (review?.length !== 0) throw new Error("Expected a clean preflight");
-    const combinedReview = await vscode.commands.executeCommand("mde.writing.preflight", "review");
-    if (combinedReview?.length !== 0) throw new Error("Combined preflight lost its result");
     const end = writing.document.positionAt(writing.document.getText().length);
     writing.selection = new vscode.Selection(end, end);
-    await vscode.commands.executeCommand("mde.heading.insertLink", "一");
+    await vscode.commands.executeCommand("mde.heading.link", "insertLink", "一");
     await delay(100);
     if (!writing.document.getText().endsWith("See [一](#一)")) throw new Error("Heading link failed");
     writing.selection = new vscode.Selection(2, 0, 2, 0);
-    await vscode.commands.executeCommand("mde.section.up");
+    await vscode.commands.executeCommand("mde.section.move", "up");
     await delay(100);
     commandResult(writing.document.getText(), text => text === "# Two\n\nSee [一](#一)\n\n# 一");
     await undoIn(writing);
     commandResult(writing.document.getText(), text => text === "# 一\n\n# Two\n\nSee [一](#一)");
     const tableSource = "| N | Name |\n|---|---|\n|10|b|\n|2|a|";
     const sorted = await openText(workspacePath, "sort-rows.md", tableSource);
-    sorted.selection = new vscode.Selection(2, 1, 2, 1);
-    await vscode.commands.executeCommand("mde.table.sortAscending");
-    await delay(150);
-    commandResult(sorted.document.getText(), text => text.endsWith("|2|a|\n|10|b|"));
-    await undoIn(sorted);
-    commandResult(sorted.document.getText(), text => text === tableSource);
     sorted.selection = new vscode.Selection(2, 1, 2, 1);
     await vscode.commands.executeCommand("mde.table.sort", "sortAscending");
     await delay(150);
@@ -345,7 +245,7 @@ async function run() {
 
     result.editorApi.convertTsv = await runEditingCommand(
       workspacePath, "convert-tsv.md", "Name\tValue\n甲\tA|B",
-      "mde.table.fromTsv", text => text === "| Name | Value |\n| --- | --- |\n| 甲 | A\\|B |"
+      "mde.table.transfer", text => text === "| Name | Value |\n| --- | --- |\n| 甲 | A\\|B |", "fromTsv"
     );
     const waveEditor = await openText(workspacePath, "wave.md", "# Timing\n\nEnd");
     waveEditor.selection = new vscode.Selection(1, 0, 1, 0);
@@ -529,7 +429,7 @@ async function run() {
     );
     // Issue the command before the selection echo reaches the extension host.
     tableEditor.selection = new vscode.Selection(tableCursor, tableCursor);
-    await vscode.commands.executeCommand("mde.table.alignCenter");
+    await vscode.commands.executeCommand("mde.table.align", "alignCenter");
     const centeredTable = tableEditor.document.getText();
     result.tableEditing.alignCenter =
       /^\|[-: ]+\| :---: \|$/m.test(centeredTable);
@@ -862,14 +762,15 @@ async function runEditingCommand(
   fileName,
   source,
   command,
-  predicate
+  predicate,
+  ...args
 ) {
   const editor = await openText(workspacePath, fileName, source);
   editor.selection = new vscode.Selection(
     editor.document.positionAt(0),
     editor.document.positionAt(source.length)
   );
-  await vscode.commands.executeCommand(command);
+  await vscode.commands.executeCommand(command, ...args);
   return commandResult(editor.document.getText(), predicate);
 }
 

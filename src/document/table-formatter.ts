@@ -1,6 +1,7 @@
 import { parseMarkdown } from "./shared-parsers";
 
 import {
+  applyReplacementEdits,
   preferredLineEnding,
   splitTextLines,
   type ReplacementEdit
@@ -129,36 +130,6 @@ export function formatMarkdownTables(text: string): TableFormatResult {
     changedTableCount: edits.length,
     skippedTableCount
   };
-}
-
-export function applyReplacementEdits(
-  text: string,
-  edits: readonly ReplacementEdit[]
-): string {
-  if (!edits.length) return text;
-  if (edits.length === 1) {
-    const edit = edits[0]!;
-    return text.slice(0, edit.start) + edit.newText + text.slice(edit.end);
-  }
-  const sorted = [...edits].sort((a, b) => b.start - a.start);
-  if (sorted.every((edit, i) => edit.start >= 0 && edit.start <= edit.end &&
-      edit.end <= (i ? sorted[i - 1]!.start : text.length) &&
-      (!i || edit.start !== sorted[i - 1]!.start))) {
-    const parts: string[] = [];
-    let cursor = 0;
-    for (const edit of sorted.reverse()) {
-      parts.push(text.slice(cursor, edit.start), edit.newText);
-      cursor = edit.end;
-    }
-    parts.push(text.slice(cursor));
-    return parts.join("");
-  }
-  // Preserve sequential replacement semantics for overlapping or tied edits.
-  let output = text;
-  for (const edit of sorted) {
-    output = output.slice(0, edit.start) + edit.newText + output.slice(edit.end);
-  }
-  return output;
 }
 
 let segmenter: Intl.Segmenter | undefined;

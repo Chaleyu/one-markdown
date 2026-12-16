@@ -519,7 +519,7 @@ test("bus labels preserve spaces and reject missing entries",()=>{
 });
 
 import {validateField,registerTable,tableRegister} from "../src/document/wave-form";
-import {applyReplacementEdits} from "../src/document/table-formatter";
+import {applyReplacementEdits} from "../src/document/text-lines";
 import {planTableEdit,gridSnapshot} from "../src/document/table-editing";
 for(const bits of [1,2,3,4,7,8,9,15,16,17,24,31,32,33,48,63,64,65,96,127,128,255,256,512,1024]){
   for(const radix of [2,10,16])for(const delta of [-1n,0n,1n,2n]){

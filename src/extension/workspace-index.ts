@@ -8,8 +8,7 @@ import { boundedFile, inside, markdownGlob, maxDocumentBytes } from "../document
 import { incoming, updateIncoming } from "../document/backlinks";
 import { sectionIndex, sectionAt, renameHeading } from "../document/sections";
 import { collectHeadings } from "../document/toc";
-import { applyReplacementEdits } from "../document/table-formatter";
-import type { ReplacementEdit } from "../document/text-lines";
+import { applyReplacementEdits, type ReplacementEdit } from "../document/text-lines";
 
 export async function workspaceIndex(document: vscode.TextDocument, root: string,
   action: "headings" | "backlinks" | "rename") {

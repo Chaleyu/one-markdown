@@ -25,14 +25,31 @@ const sharedOptions = {
   target: "es2022"
 };
 
-// Node entry points are siblings in out/. Browser bundles and tests stay
-// standalone. parse5 is only required for HTML anchor candidates.
-const sharedParsers = {
-  name: "shared-parsers",
+// Only Node bundles share these modules. Workers load the same files in their
+// own isolates. Browser bundles and source-level tests remain standalone.
+const sharedModules = {
+  "markdown-it": 'import MarkdownIt from "markdown-it"; module.exports = MarkdownIt;',
+  "markdown-it-footnote": 'import footnote from "markdown-it-footnote"; module.exports = footnote;',
+  "wave-renderer": 'export * from "./src/renderers/diagram-core"; export * from "./src/renderers/wavedrom";',
+  "html-parser": 'export { parseFragment } from "parse5";',
+  yaml: 'export { parse, parseDocument, visit } from "yaml";',
+  katex: 'import katex from "katex"; module.exports = katex;',
+  json5: 'import JSON5 from "json5"; module.exports = JSON5;'
+};
+const sharedNodeModules = {
+  name: "shared-node-modules",
   setup(context) {
-    context.onResolve({ filter: /^(markdown-it|parse5)$/ }, ({ path }) => ({
-      path: path === "parse5" ? "./html-parser.cjs" : "./markdown-it.cjs",
+    context.onResolve({ filter: /^(markdown-it(-footnote)?|parse5|yaml|katex|json5)$/ }, ({ path }) => ({
+      path: "./" + (path === "parse5" ? "html-parser" : path) + ".cjs",
       external: true
+    }));
+  }
+};
+const sharedRenderer = {
+  name: "shared-renderer",
+  setup(context) {
+    context.onResolve({ filter: /^(\.\/|\.\.\/renderers\/)(wavedrom|diagram-core)$/ }, () => ({
+      path: "./wave-renderer.cjs", external: true
     }));
   }
 };
@@ -54,7 +71,7 @@ const buildResults = await Promise.all([
       "resource-commands": "src/extension/resource-commands.ts",
       "markdownlint-service": "src/extension/markdownlint-service.ts"
     },
-    plugins: [sharedParsers],
+    plugins: [sharedNodeModules, sharedRenderer],
     external: ["vscode"],
     format: "cjs",
     metafile: true,
@@ -123,26 +140,14 @@ const buildResults = await Promise.all([
     outfile: path.join(outputDirectory, "verify", "diagram-renderer.cjs"),
     platform: "node"
   }),
-  build({
+  ...Object.entries(sharedModules).map(([name, contents]) => build({
     ...sharedOptions,
-    stdin: {
-      contents: 'import MarkdownIt from "markdown-it"; module.exports = MarkdownIt;',
-      resolveDir: projectDirectory
-    },
+    stdin: { contents, resolveDir: projectDirectory },
+    plugins: name === "wave-renderer" ? [sharedNodeModules] : [],
     format: "cjs",
-    outfile: path.join(outputDirectory, "markdown-it.cjs"),
+    outfile: path.join(outputDirectory, name + ".cjs"),
     platform: "node"
-  }),
-  build({
-    ...sharedOptions,
-    stdin: {
-      contents: 'export { parseFragment } from "parse5";',
-      resolveDir: projectDirectory
-    },
-    format: "cjs",
-    outfile: path.join(outputDirectory, "html-parser.cjs"),
-    platform: "node"
-  }),
+  })),
   build({
     ...sharedOptions,
     entryPoints: ["test/local-links.test.ts"],

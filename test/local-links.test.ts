@@ -275,7 +275,7 @@ test("image prefix and lossless PNG copy preserve scanlines and skip corrupt inp
 });
 
 import { incoming, updateIncoming } from "../src/document/backlinks";
-import { applyReplacementEdits as applyIncoming } from "../src/document/table-formatter";
+import { applyReplacementEdits as applyIncoming } from "../src/document/text-lines";
 test("backlinks update shared definitions once and preserve explicit anchors, query and code", () => {
   const source = '[a][r] [b][r] [id](../a.md#A) [other](b.md#a) `[code](../a.md#a)`\n\n[r]: ../a.md?q=1#a "title"';
   const root = path.resolve("docs");

@@ -468,7 +468,7 @@ test("review tracks hidden newlines, duplicate anchors and literal formulas", ()
 });
 
 import { sectionAt, renameHeading } from "../src/document/sections";
-import { applyReplacementEdits } from "../src/document/table-formatter";
+import { applyReplacementEdits } from "../src/document/text-lines";
 
 test("exact HTML ids take priority over case-folded heading links", () => {
   const source = '# A\n\n<a id="A"></a>\n\n[html](#A) [heading](#a)';

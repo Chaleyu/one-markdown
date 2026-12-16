@@ -12,6 +12,36 @@ export interface ReplacementEdit {
   readonly newText: string;
 }
 
+export function applyReplacementEdits(
+  text: string,
+  edits: readonly ReplacementEdit[]
+): string {
+  if (!edits.length) return text;
+  if (edits.length === 1) {
+    const edit = edits[0]!;
+    return text.slice(0, edit.start) + edit.newText + text.slice(edit.end);
+  }
+  // Lint and formatter edits already arrive in source order.
+  const ordered = edits.every((edit, i) => !i || edits[i - 1]!.start < edit.start)
+    ? edits : [...edits].sort((a, b) => a.start - b.start);
+  let cursor = 0;
+  const parts: string[] = [];
+  for (const [i, edit] of ordered.entries()) {
+    if (edit.start < cursor || edit.end < edit.start || edit.end > text.length ||
+        (i && edit.start === ordered[i - 1]!.start)) {
+      // Preserve caller order for ties and sequential semantics for overlapping edits.
+      for (const item of [...edits].sort((a, b) => b.start - a.start)) {
+        text = text.slice(0, item.start) + item.newText + text.slice(item.end);
+      }
+      return text;
+    }
+    parts.push(text.slice(cursor, edit.start), edit.newText);
+    cursor = edit.end;
+  }
+  parts.push(text.slice(cursor));
+  return parts.join("");
+}
+
 export function splitTextLines(text: string): TextLine[] {
   const lines: TextLine[] = [];
   let start = 0;

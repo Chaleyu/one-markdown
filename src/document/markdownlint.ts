@@ -9,6 +9,7 @@ import { isEscaped } from "./markdown-math-block";
 import { parseWithMathBlocks } from "./shared-parsers";
 
 import {
+  applyReplacementEdits,
   preferredLineEnding,
   splitTextLines,
   type ReplacementEdit
@@ -181,21 +182,6 @@ export function uniqueRules(errors: readonly LintError[]): string[] {
   const names = new Set<string>();
   for (const error of errors) for (const name of error.ruleNames) names.add(name);
   return [...names].sort();
-}
-
-function applyReplacementEdits(
-  content: string,
-  edits: readonly ReplacementEdit[]
-): string {
-  if (!edits.length) return content;
-  const parts: string[] = [];
-  let start = 0;
-  for (const edit of edits) {
-    parts.push(content.slice(start, edit.start), edit.newText);
-    start = edit.end;
-  }
-  parts.push(content.slice(start));
-  return parts.join("");
 }
 
 function findProtectedRanges(

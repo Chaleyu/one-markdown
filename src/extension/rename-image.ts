@@ -1,4 +1,4 @@
-import { applyReplacementEdits } from "../document/table-formatter";
+import { applyReplacementEdits } from "../document/text-lines";
 import { reviewChanges } from "./diff";
 import * as vscode from "vscode";
 import path from "node:path";

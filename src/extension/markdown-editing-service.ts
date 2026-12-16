@@ -270,11 +270,6 @@ export class MarkdownEditingHost implements vscode.Disposable {
   }
 }
 
-export function createMarkdownEditingService(): MarkdownEditingService {
-  return new DefaultMarkdownEditingService();
-}
-
-
 function unavailable(): MarkdownEditingRunResult {
   return {
     status: "unavailable",

@@ -7,7 +7,7 @@ import {
   FootnoteNavigationHost,
   FootnoteReferenceProvider,
   FootnoteRenameProvider,
-  createFootnoteNavigationService
+  DefaultFootnoteNavigationService
 } from "../src/extension/footnote-navigation-service";
 import {
   cancellationToken,
@@ -32,7 +32,7 @@ test("resolves a footnote reference to its definition and definition to referenc
     "```"
   ].join("\r\n");
   const { document } = resetFootnoteMock(source);
-  const service = createFootnoteNavigationService();
+  const service = new DefaultFootnoteNavigationService();
   const referencePosition = document.positionAt(
     source.indexOf("[^note]") + 3
   );
@@ -72,7 +72,7 @@ test("applies a rename across refs and one definition with one undoable edit", a
   const { document, editor } = resetFootnoteMock(source, {
     cursor: source.indexOf("[^note]") + 3
   });
-  const result = await createFootnoteNavigationService().renameActive(
+  const result = await new DefaultFootnoteNavigationService().renameActive(
     "long-note"
   );
 
@@ -101,7 +101,7 @@ test("rejects rename when the version or selection changes during input", async 
     return Promise.resolve("renamed");
   });
 
-  const result = await createFootnoteNavigationService().renameActive();
+  const result = await new DefaultFootnoteNavigationService().renameActive();
 
   assert.equal(result.status, "rejected");
   assert.equal(editor.editCalls, 0);
@@ -117,7 +117,7 @@ test("does not apply duplicate or missing-definition renames", async () => {
   const duplicateCase = resetFootnoteMock(duplicate, {
     cursor: duplicate.indexOf("[^note]") + 2
   });
-  const duplicateResult = await createFootnoteNavigationService().renameActive(
+  const duplicateResult = await new DefaultFootnoteNavigationService().renameActive(
     "renamed"
   );
   assert.equal(duplicateResult.status, "rejected");
@@ -127,7 +127,7 @@ test("does not apply duplicate or missing-definition renames", async () => {
   const missingCase = resetFootnoteMock(missing, {
     cursor: missing.indexOf("[^missing]") + 2
   });
-  const missingResult = await createFootnoteNavigationService().renameActive(
+  const missingResult = await new DefaultFootnoteNavigationService().renameActive(
     "renamed"
   );
   assert.equal(missingResult.status, "rejected");
@@ -140,7 +140,7 @@ test("providers are source-only and return host-native locations and edits", asy
     cursor: source.indexOf("[^note]") + 3,
     customTab: true
   });
-  const service = createFootnoteNavigationService();
+  const service = new DefaultFootnoteNavigationService();
   const definitionProvider = new FootnoteDefinitionProvider(service);
   const referenceProvider = new FootnoteReferenceProvider(service);
   const renameProvider = new FootnoteRenameProvider(service);
@@ -284,7 +284,7 @@ test("preserves selection direction when a renamed label changes length", async 
     new Selection(new Position(0, 5), new Position(0, 2))
   ];
 
-  const result = await createFootnoteNavigationService().renameActive(
+  const result = await new DefaultFootnoteNavigationService().renameActive(
     "long-name"
   );
 

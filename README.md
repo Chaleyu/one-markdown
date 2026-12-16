@@ -58,12 +58,13 @@ layout. See the [migration guide](docs/SIMPLIFICATION.md) for retired options.
 
 ### 合并后的命令 / Combined commands
 
-在 Markdown 源码编辑器中打开 **One Markdown 操作面板**，搜索下表中的名称或 ID，再选择具体操作。快捷键可以通过 `args` 直接指定操作。旧 ID 仍按原动作执行，旧置顶项会归入对应的新命令。
+在 Markdown 源码编辑器中打开 **One Markdown 操作面板**，搜索下表中的名称或 ID，再选择具体操作。快捷键可以通过 `args` 直接指定操作。已移除 38 个旧命令 ID。请将快捷键和外部调用改为下表中的命令 ID 和参数。置顶项只填合并后的 ID。
 
 Find these commands in **Open One Markdown Actions** in the Markdown source editor.
 Choose an operation or pass its
-name as the first argument to skip the picker. Legacy IDs still run their original
-operation directly. Old pins and recent entries resolve to the combined command.
+name as the first argument to skip the picker. The 38 former IDs have been removed.
+For example, replace `mde.table.alignCenter` with `mde.table.align` and pass `"alignCenter"`.
+Use only the combined ID in `oneMarkdown.pinnedActions`.
 
 | 操作 | Command ID | Argument |
 |---|---|---|

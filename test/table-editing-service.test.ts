@@ -129,7 +129,7 @@ function setup() {
 
 test("applies one table-local Editor transaction with explicit single-undo boundaries", async () => {
   const host = setup();
-  assert.equal(host.service.getActiveSourceTableContext()?.column, 1);
+  assert.equal(getTableEditingContext(host.document.text, host.editor.selection)?.column, 1);
   const result = await host.service.editSourceTable({ kind: "delete-column" });
   assert.equal(result.status, "applied");
   assert.equal(host.batches.length, 1);
@@ -157,7 +157,6 @@ test("requires the active source tab, matching URI, Markdown and one selection",
   ]) {
     const host = setup();
     change(host);
-    assert.equal(host.service.getActiveSourceTableContext(), undefined);
     assert.equal((await host.service.editSourceTable({ kind: "delete-row" })).status, "not-applicable");
     assert.equal(host.batches.length, 0);
     assert.equal(host.document.text, table);
@@ -223,7 +222,7 @@ test("an already formatted alignment returns unchanged without creating an undo 
 
 test("restores the planned table column after the host remaps the replacement selection", async () => {
   const host = setup();
-  assert.equal(host.service.getActiveSourceTableContext()?.column, 1);
+  assert.equal(getTableEditingContext(host.document.text, host.editor.selection)?.column, 1);
   host.editor.pendingComplete = () => {
     host.editor.selections = [
       host.select(host.document.text.indexOf("one") + 2)
@@ -273,7 +272,7 @@ test("a delayed command echo must not move continuous alignment to the first col
   for (const alignment of ["center", "right"] as const) {
     const result = await host.service.editSourceTable({ kind: "align-column", alignment });
     assert.equal(result.status, "applied");
-    assert.equal(host.service.getActiveSourceTableContext()?.column, 1);
+    assert.equal(getTableEditingContext(host.document.text, host.editor.selection)?.column, 1);
   }
   assert.match(host.document.text, /^\| --- \| ---: \| ---+ \|/m);
   assert.equal(host.undos.length, 2);

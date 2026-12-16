@@ -2,26 +2,14 @@ import { isActiveSourceMarkdownEditor } from "./tab-document";
 import * as vscode from "vscode";
 
 import {
-  getTableEditingContext,
   planTableEdit,
-  type TableEditingContext,
   type TableEditOperation
 } from "../document/table-editing";
-import { applyReplacementEdits } from "../document/table-formatter";
+import { applyReplacementEdits } from "../document/text-lines";
 
 export type SourceTableEditResult =
   | { readonly status: "applied" | "unchanged" }
   | { readonly status: "not-applicable" | "stale" | "failed"; readonly message: string };
-
-/** Pure context query for source-editor menu visibility; does not register UI. */
-export function getActiveSourceTableContext(): TableEditingContext | undefined {
-  const editor = activeSourceEditor();
-  if (!editor || editor.selections.length !== 1) return undefined;
-  return getTableEditingContext(editor.document.getText(), {
-    start: editor.document.offsetAt(editor.selection.start),
-    end: editor.document.offsetAt(editor.selection.end)
-  });
-}
 
 /** One TextEditor.edit transaction with explicit undo boundaries. */
 export async function editSourceTable(

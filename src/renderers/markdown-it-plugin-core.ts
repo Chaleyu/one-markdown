@@ -1,6 +1,5 @@
 import type MarkdownIt from "markdown-it";
 import type Token from "markdown-it/lib/token.mjs";
-import footnote from "markdown-it-footnote";
 
 import type {
   DiagramLanguage,
@@ -25,7 +24,7 @@ export function installDiagramPreviewPluginCore(
   markdown: MarkdownIt,
   getRenderer: () => DiagramRenderer
 ): MarkdownIt {
-  markdown.use(footnote);
+  markdown.use(require("markdown-it-footnote"));
   markdown.use(installTaskListPlugin);
   const defaultFence = markdown.renderer.rules.fence;
 

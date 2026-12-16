@@ -1,7 +1,6 @@
 import path from "node:path";
 import { anchorDestination, destinationRanges, localLinks, localTarget } from "./local-links";
-import type { ReplacementEdit } from "./text-lines";
-import { applyReplacementEdits } from "./table-formatter";
+import { applyReplacementEdits, type ReplacementEdit } from "./text-lines";
 
 export function incoming(root: string, file: string, target: string, text: string, links = localLinks(text)) {
   const matches: { index: number; link: (typeof links)[number] }[] = [];

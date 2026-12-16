@@ -143,8 +143,7 @@ The VS Code service is:
 
 ```ts
 import {
-  FootnoteNavigationHost,
-  createFootnoteNavigationService
+  FootnoteNavigationHost
 } from "./extension/footnote-navigation-service";
 ```
 

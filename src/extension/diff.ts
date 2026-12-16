@@ -1,8 +1,7 @@
 import * as vscode from "vscode";
 import {randomUUID} from "node:crypto";
 import path from "node:path";
-import {applyReplacementEdits} from "../document/table-formatter";
-import type {ReplacementEdit} from "../document/text-lines";
+import { applyReplacementEdits, type ReplacementEdit } from "../document/text-lines";
 
 type Plan={file:string;text:string;edits:readonly ReplacementEdit[]};
 export async function reviewChanges(root:string,plans:Plan[],title:string,accept:string){

@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 import { numberedEquations, numberEquations, equationReference, referenceAt } from "../src/document/equations";
-import { applyReplacementEdits } from "../src/document/table-formatter";
+import { applyReplacementEdits } from "../src/document/text-lines";
 import { standaloneHtml } from "../src/export/html";
 import { renderDiagram } from "../src/renderers/diagram-renderer";
 import { markdownToPdf } from "../src/export";

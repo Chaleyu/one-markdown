@@ -383,6 +383,7 @@ test("pins the PDF runtime dependencies and lazy host asset", async () => {
   assert.match(manifest.scripts.test ?? "", /export-math-engine\.test\.cjs/);
   assert.match(manifest.scripts.test ?? "", /export-svg-assets\.test\.cjs/);
   assert.match(host, /export-worker\.cjs/);
+  assert.doesNotMatch(host, /markdown-it|renderWaveDrom|markdownToTypst|markdownToPdf/);
   assert.doesNotMatch(host, /@myriaddreamin|typst-compiler\.wasm/);
   assert.match(worker, /createTypstRuntime|markdownToPdf/);
   assert.doesNotMatch(worker, /typst-compiler\.wasm/);
@@ -400,7 +401,12 @@ test("keeps optional heavy runtimes in packaged lazy chunks", async () => {
   const markdownlint = await readFile("out/markdownlint-service.cjs", "utf8");
   const ignore = await readFile(".vscodeignore", "utf8");
 
-  for (const asset of ["out/pdf-preview.mjs","out/convert-images.js","out/formula.js","out/table-grid.js", "out/wave-form.js", "out/writing-worker.cjs", "out/analysis-runtime.cjs", "out/markdown-it.cjs"]) {
+  for (const name of [
+    "pdf-preview.mjs", "convert-images.js", "formula.js", "table-grid.js", "wave-form.js",
+    "writing-worker.cjs", "analysis-runtime.cjs", "markdown-it.cjs", "markdown-it-footnote.cjs",
+    "json5.cjs", "yaml.cjs", "katex.cjs", "wave-renderer.cjs", "html-parser.cjs"
+  ]) {
+    const asset = "out/" + name;
     assert.ok(ignore.split(/\r?\n/).includes("!" + asset));
     assert.ok((await readFile(asset)).length > 0);
   }
@@ -409,7 +415,7 @@ test("keeps optional heavy runtimes in packaged lazy chunks", async () => {
   const htmlParser = await readFile("out/html-parser.cjs", "utf8");
   const resources = await readFile("out/resource-commands.cjs", "utf8");
   for (const name of ["extension", "writing-worker", "resource-commands", "html-worker", "export-worker",
-    "export-host", "formatting-service", "diagram-runtime", "markdownlint-service"]) {
+    "formatting-service", "diagram-runtime", "markdownlint-service"]) {
     const bundle = await readFile('out/' + name + '.cjs', "utf8");
     assert.match(bundle, /require\("\.\/markdown-it\.cjs"\)/, name);
     assert.doesNotMatch(bundle, /node_modules\/markdown-it\/lib\//, name);
@@ -628,13 +634,13 @@ test("pinned and recent actions preserve order without bypassing workspace restr
   assert.deepEqual(remote.get("recent")?.map(a => a.command), ["mde.exportPreview", "mde.table.grid"]);
 });
 
-test("loading the extension entry does not initialize the Markdown runtime", async () => {
+test("loading the extension entry defers all shared parser and renderer bundles", async () => {
   const entry = await readFile("out/extension.cjs", "utf8");
   const load = compileFunction(entry, ["module", "require"]);
   const extension = { exports: {} as { activate?: unknown } };
   load(extension, (id: string) => {
     if (id === "vscode") return {};
-    assert.notEqual(id, "./markdown-it.cjs");
+    assert.ok(!id.startsWith("./"), id);
     return require(id);
   });
   assert.equal(typeof extension.exports.activate, "function");
@@ -644,7 +650,7 @@ async function loadNodeBundle<T>(file: string, imports: Record<string, unknown>)
   const source = await readFile(path.join("out", file), "utf8");
   const load = compileFunction(source, ["module", "require", "__dirname"]);
   const target = { exports: {} as T };
-  load(target, (id: string) => imports[path.basename(id)] ?? require(id), path.resolve("out"));
+  load(target, (id: string) => imports[path.basename(id)] ?? require(id.startsWith("./") ? path.resolve("out", id) : id), path.resolve("out"));
   return target.exports;
 }
 

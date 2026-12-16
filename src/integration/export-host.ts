@@ -3,15 +3,15 @@ import { boundedFile } from "../document/local-files";
 import { Worker } from "node:worker_threads";
 import * as vscode from "vscode";
 
+import { DEFAULT_EXPORT_PAPER } from "../export/paper";
+import type { MathMacroConfig } from "../export/math-macros";
 import {
-  DEFAULT_EXPORT_PAPER,
   ExportDocumentChangedError,
   type ExportImageRequest,
   type ExportImageResource,
   type ExportPaperTheme,
-  type MathMacroConfig,
   type PdfExportResult
-} from "../export";
+} from "../export/types";
 import { createTypstRuntime, type TypstRuntime, type TypstInitializationState } from "../typst";
 import { compilerInfo, type Backend } from "../typst/compiler";
 import {

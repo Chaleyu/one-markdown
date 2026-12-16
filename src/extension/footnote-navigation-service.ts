@@ -436,10 +436,6 @@ export class FootnoteNavigationHost implements vscode.Disposable {
   }
 }
 
-export function createFootnoteNavigationService(): FootnoteNavigationService {
-  return new DefaultFootnoteNavigationService();
-}
-
 function locationFor(
   document: vscode.TextDocument,
   occurrence: FootnoteOccurrence

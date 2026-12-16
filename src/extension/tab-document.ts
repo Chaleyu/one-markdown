@@ -16,11 +16,6 @@ export function isActiveSourceMarkdownEditor(editor: vscode.TextEditor): boolean
   return editor.document.languageId === "markdown" && sourceEditorFor(editor) === editor;
 }
 
-export function getActiveDocumentUri(): vscode.Uri | undefined {
-  const activeInput = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
-  return uriFromTabInput(activeInput);
-}
-
 export async function resolveMarkdownCommandUri(
   argument?: unknown
 ): Promise<vscode.Uri | undefined> {

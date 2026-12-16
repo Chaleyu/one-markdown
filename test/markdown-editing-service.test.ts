@@ -5,7 +5,7 @@ import {
   MARKDOWN_EDITING_COMMANDS,
   MARKDOWN_EDITING_CONTEXT_KEY,
   MarkdownEditingHost,
-  createMarkdownEditingService
+  DefaultMarkdownEditingService
 } from "../src/extension/markdown-editing-service";
 import {
   commandApi,
@@ -43,7 +43,7 @@ test("applies a multi-selection formatting command in one undoable edit", async 
     return originalEdit(callback);
   };
 
-  const result = await createMarkdownEditingService().execute({
+  const result = await new DefaultMarkdownEditingService().execute({
     kind: "inline",
     style: "bold"
   });
@@ -68,7 +68,7 @@ test("does not edit the native visual Markdown editor", async () => {
   };
   setActiveTabInput(new TabInputCustom(editor.document.uri));
 
-  const result = await createMarkdownEditingService().execute({
+  const result = await new DefaultMarkdownEditingService().execute({
     kind: "inline",
     style: "bold"
   });
@@ -91,7 +91,7 @@ test("does not apply a rejected overlapping multi-selection", async () => {
     return originalEdit(callback);
   };
 
-  const result = await createMarkdownEditingService().execute({
+  const result = await new DefaultMarkdownEditingService().execute({
     kind: "inline",
     style: "italic"
   });
@@ -117,7 +117,7 @@ test("keeps the source unchanged when bold crosses a paragraph boundary", async 
     return originalEdit(callback);
   };
 
-  const result = await createMarkdownEditingService().execute({
+  const result = await new DefaultMarkdownEditingService().execute({
     kind: "inline",
     style: "bold"
   });
@@ -136,7 +136,7 @@ test("preserves CRLF and selection direction through the editor service", async 
     ))
   ];
 
-  const result = await createMarkdownEditingService().execute({
+  const result = await new DefaultMarkdownEditingService().execute({
     kind: "heading",
     direction: "up"
   });
@@ -238,7 +238,7 @@ test("suppresses contributed keys with All in One while keeping explicit command
 
   assert.equal(contextValues.get(MARKDOWN_EDITING_CONTEXT_KEY), false);
 
-  const result = await createMarkdownEditingService().execute({
+  const result = await new DefaultMarkdownEditingService().execute({
     kind: "inline",
     style: "bold"
   });

@@ -110,7 +110,6 @@ delimiter, and rows 2 onward are body rows. A successful plan contains `edits`,
 `src/extension/table-editing-service.ts` exports:
 
 ```typescript
-getActiveSourceTableContext(): TableEditingContext | undefined
 editSourceTable(operation, argument?): Promise<SourceTableEditResult>
 ```
 
@@ -128,20 +127,19 @@ Results are `status: applied | unchanged | not-applicable | stale | failed`;
 the last three also include a user-facing message. Context queries are silent;
 refused command executions show a warning.
 
-The integration team owns host registration, context menus and root build/test integration.
-The agreed mappings are:
+Pass the quoted argument to run a specific operation without the picker.
 
-| Command | Operation |
+| Command and optional argument | Operation |
 | --- | --- |
-| `mde.table.insertRowBefore` | `{ kind: "insert-row", side: "before" }` |
-| `mde.table.insertRowAfter` | `{ kind: "insert-row", side: "after" }` |
+| `mde.table.insert` + `"insertRowBefore"` | `{ kind: "insert-row", side: "before" }` |
+| `mde.table.insert` + `"insertRowAfter"` | `{ kind: "insert-row", side: "after" }` |
 | `mde.table.deleteRow` | `{ kind: "delete-row" }` |
-| `mde.table.insertColumnBefore` | `{ kind: "insert-column", side: "before" }` |
-| `mde.table.insertColumnAfter` | `{ kind: "insert-column", side: "after" }` |
+| `mde.table.insert` + `"insertColumnBefore"` | `{ kind: "insert-column", side: "before" }` |
+| `mde.table.insert` + `"insertColumnAfter"` | `{ kind: "insert-column", side: "after" }` |
 | `mde.table.deleteColumn` | `{ kind: "delete-column" }` |
-| `mde.table.alignLeft` | `{ kind: "align-column", alignment: "left" }` |
-| `mde.table.alignCenter` | `{ kind: "align-column", alignment: "center" }` |
-| `mde.table.alignRight` | `{ kind: "align-column", alignment: "right" }` |
+| `mde.table.align` + `"alignLeft"` | `{ kind: "align-column", alignment: "left" }` |
+| `mde.table.align` + `"alignCenter"` | `{ kind: "align-column", alignment: "center" }` |
+| `mde.table.align` + `"alignRight"` | `{ kind: "align-column", alignment: "right" }` |
 
 Use `oneMarkdown.tableEditingContext` for the source table submenu and
 `oneMarkdown.tableCanDeleteRow` / `oneMarkdown.tableCanDeleteColumn` for deletion.

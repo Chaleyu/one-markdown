@@ -32,6 +32,11 @@
 !out/html-worker.cjs
 !out/html-parser.cjs
 !out/markdown-it.cjs
+!out/markdown-it-footnote.cjs
+!out/yaml.cjs
+!out/katex.cjs
+!out/json5.cjs
+!out/wave-renderer.cjs
 !assets/licenses/highlight-js-LICENSE.txt
 !assets/licenses/parse5-LICENSE.txt
 !assets/licenses/entities-LICENSE.txt

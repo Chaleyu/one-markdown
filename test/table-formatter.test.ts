@@ -170,7 +170,7 @@ test("does not reinterpret pipe-shaped text inside an HTML pre block", () => {
   assert.equal(result.text, source);
 });
 
-import { applyReplacementEdits } from "../src/document/table-formatter";
+import { applyReplacementEdits } from "../src/document/text-lines";
 test("batch edits preserve original offsets, ties and overlap order", () => {
   const a = { start: 1, end: 3, newText: "A" };
   const b = { start: 4, end: 6, newText: "BB" };

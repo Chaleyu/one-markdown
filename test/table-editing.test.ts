@@ -3,7 +3,7 @@ import test from "node:test";
 import MarkdownIt from "markdown-it";
 
 import { blankFrontMatterLines } from "../src/document/frontmatter";
-import { applyReplacementEdits } from "../src/document/table-formatter";
+import { applyReplacementEdits } from "../src/document/text-lines";
 import {
   getTableEditingContext,
   planTableEdit,

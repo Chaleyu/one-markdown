@@ -73,10 +73,10 @@ The reusable service API is:
 
 ```ts
 import {
-  createMarkdownEditingService
+  DefaultMarkdownEditingService
 } from "./extension/markdown-editing-service";
 
-const service = createMarkdownEditingService();
+const service = new DefaultMarkdownEditingService();
 const result = await service.execute({
   kind: "inline",
   style: "bold"

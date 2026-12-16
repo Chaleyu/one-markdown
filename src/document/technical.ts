@@ -2,7 +2,7 @@ import { proseTokens } from "./writing-tools";
 import { collectHeadings } from "./toc";
 import { documentAnchors } from "./anchors";
 import { destinationRanges, localLinks } from "./local-links";
-import { preferredLineEnding, splitTextLines, type ReplacementEdit } from "./text-lines";
+import { applyReplacementEdits, preferredLineEnding, splitTextLines, type ReplacementEdit } from "./text-lines";
 
 export function chapters(source: string) {
   const counts: number[] = [];
@@ -109,7 +109,7 @@ export function figurePlan(source: string, chinese: boolean,offset={fig:0,tab:0}
 
 import { numberEquations, equationReview, numberedEquations } from "./equations";
 import { reviewBeforeExport } from "./writing-tools";
-import { parseTableRow,applyReplacementEdits } from "./table-formatter";
+import { parseTableRow } from "./table-formatter";
 
 export function technicalEdits(source:string,chinese:boolean,offset={fig:0,tab:0,eq:0}){
   const edits=[...figurePlan(source,chinese,offset).edits,...numberEquations(source,offset.eq)].sort((a,b)=>a.start-b.start);

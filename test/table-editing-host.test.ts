@@ -269,24 +269,22 @@ test("keeps an incremental table cache across a same-version empty document even
   host.dispose();
 });
 
-test("combined commands route aliases and explicit modes without a picker and reject stale choices", async t => {
+test("combined commands reject retired aliases, route explicit modes without a picker and reject stale choices", async t => {
   const editor = resetListMock("original");
   const context = { extension: { packageJSON: { contributes: {
     commands: [{ command: "mde.heading.link", title: "Heading link" }]
   } } } } as unknown as ExtensionContext;
   const calls: unknown[] = [];
-  const aliases = new Map<string, string>();
-  const family = registerFamily(context, aliases, "mde.heading.link", {
+  const family = registerFamily(context, "mde.heading.link", {
     insertLink: ["Insert", slug => calls.push(slug)],
     copyLink: ["Copy", () => calls.push("copy")]
   });
   t.after(() => family.dispose());
-  assert.equal(aliases.get("mde.heading.insertLink"), "mde.heading.link");
   const execute = commandApi.executeCommand;
-  assert.equal(await execute("mde.heading.insertLink", "alpha"), 1);
-  assert.equal(await execute("mde.heading.link", "insertLink", "beta"), 2);
+  assert.equal(await execute("mde.heading.insertLink", "alpha"), undefined);
+  assert.equal(await execute("mde.heading.link", "insertLink", "beta"), 1);
   await execute("mde.heading.link", "constructor");
-  assert.deepEqual(calls, ["alpha", "beta"]);
+  assert.deepEqual(calls, ["beta"]);
 
   const picker = window as typeof window & { showQuickPick?: () => unknown };
   t.after(() => { delete picker.showQuickPick; });
@@ -309,7 +307,7 @@ test("combined commands route aliases and explicit modes without a picker and re
     return { key: "insertLink" };
   };
   await execute("mde.heading.link");
-  assert.deepEqual(calls, ["alpha", "beta", "copy"]);
+  assert.deepEqual(calls, ["beta", "copy"]);
 });
 
 test("picker follows the current table position before the debounced menu refresh", async t => {

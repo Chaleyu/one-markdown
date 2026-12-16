@@ -8,7 +8,7 @@ async function frontMatterPaths(text: string, add: (href: string) => void) {
   if (!/^\uFEFF?[ \t]*---[ \t]*\r?\n/.test(text)) return;
   const range = findFrontMatterRange(text);
   if (!range) return;
-  const { parseDocument, visit } = await import("yaml");
+  const { parseDocument, visit } = require("yaml") as typeof import("yaml");
   const header = text.slice(text.indexOf("\n") + 1, text.lastIndexOf("\n", range.endOffset));
   const yaml = parseDocument(header, { schema: "failsafe", resolveKnownTags: false });
   if (yaml.errors.length) throw new Error("Cannot safely review images with invalid YAML front matter.");
