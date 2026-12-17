@@ -56,52 +56,15 @@ Apply grid edits before upgrading. Drafts now last for the current document sess
 Use **Import Markdown Theme** for a single JSON file and VS Code settings for PDF
 layout. See the [migration guide](docs/SIMPLIFICATION.md) for retired options.
 
-### 合并后的命令 / Combined commands
-
-在 Markdown 源码编辑器中打开 **One Markdown 操作面板**，搜索下表中的名称或 ID，再选择具体操作。快捷键可以通过 `args` 直接指定操作。已移除 38 个旧命令 ID。请将快捷键和外部调用改为下表中的命令 ID 和参数。置顶项只填合并后的 ID。
-
-Find these commands in **Open One Markdown Actions** in the Markdown source editor.
-Choose an operation or pass its
-name as the first argument to skip the picker. The 38 former IDs have been removed.
-For example, replace `mde.table.alignCenter` with `mde.table.align` and pass `"alignCenter"`.
-Use only the combined ID in `oneMarkdown.pinnedActions`.
-
-| 操作 | Command ID | Argument |
-|---|---|---|
-| 表格数据交换（CSV / TSV） | `mde.table.transfer` | `fromCsv`, `fromTsv`, `copyCsv`, `copyTsv`, `importFile`, `exportFile` |
-| 表格排序 | `mde.table.sort` | `sortAscending`, `sortDescending`, `sortKeys` |
-| 设置选中任务状态 | `mde.tasks.setStatus` | `completeSelected`, `reopenSelected` |
-| 定位或切换任务 | `mde.tasks.browse` | `goTo`, `next`, `toggle` |
-| 移动章节 | `mde.section.move` | `up`, `down` |
-| 插入或复制标题链接 | `mde.heading.link` | `insertLink`, `copyLink` |
-| 定位或检查公式 | `mde.equations.browse` | `goTo`, `check` |
-| 导出前检查 | `mde.writing.preflight` | `review`, `nextReview` |
-| 管理 WaveDrom 模板 | `mde.wavedrom.templates` | `saveTemplate`, `removeTemplate` |
-| 插入表格行或列 | `mde.table.insert` | `insertRowBefore`, `insertRowAfter`, `insertColumnBefore`, `insertColumnAfter` |
-| 设置表格列对齐方式 | `mde.table.align` | `alignLeft`, `alignCenter`, `alignRight` |
-| 编辑或填充单元格 | `mde.table.cells` | `cell`, `fill` |
-| 更新图表与公式编号 | `mde.writing.numbering` | `captions`, `numberAll` |
-| WaveDrom 寄存器工具 | `mde.wavedrom.registers` | `registerMap`, `convertRegister`, `exportRegister` |
-
-~~~json
-{
-  "key": "ctrl+alt+shift+s",
-  "command": "mde.table.sort",
-  "args": "sortAscending",
-  "when": "oneMarkdown.tableEditingContext && !editorReadonly"
-}
-~~~
-
 ### One Markdown 0.9
 
 在 Markdown 源码编辑器的标题栏、右键菜单或命令面板中选择 **打开 One Markdown 操作面板**。
-按名称或命令 ID 搜索，常用操作可置顶。低频源码命令已集中到这里，原有快捷键和命令 ID 继续可用。
+按名称或命令 ID 搜索，常用操作可置顶。
 选择 **扩展设置** 可查看设置分类。
 
 Choose **Open One Markdown Actions** from the Markdown source editor title bar,
-context menu or Command Palette. Search by name or command ID, including
-specialized source actions grouped here. Existing keybindings and command IDs
-still work. Choose **Extension settings** for settings shortcuts.
+context menu or Command Palette. Search by name or command ID.
+Choose **Extension settings** for settings shortcuts.
 To pin actions and configure optional features,
 start with these settings and adapt the example paths to your workspace.
 
